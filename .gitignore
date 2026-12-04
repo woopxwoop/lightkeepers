@@ -30,8 +30,6 @@ scripts/archive
 # worktree:carry — local-only paths. `pnpm worktree <name>` copies them into
 # the new worktree; `pnpm worktree remove <name>` brings them back here.
 # Plain root paths only (no globs or `!`).
-AGENTS.md
-CLAUDE.md
 DOCKER.md
 .claude
 .cursor
