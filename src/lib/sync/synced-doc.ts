@@ -24,6 +24,7 @@ import { writable, type Readable } from "svelte/store";
 import { decideReconcile } from "#lib/sync/reconcile.js";
 import {
   answerAsk,
+  askBaseOf,
   baseOf,
   decodeSlot as decodeStoredSlot,
   detached,
@@ -740,10 +741,11 @@ export function createSyncedDoc<T>(
         // is stored; one that still asks is left open.
         const remote = pendingAsk.remote;
         // A device question keeps the copy both sides started from. The
-        // editor's `basedOn` already holds its own side's additions.
+        // editor's `basedOn` already holds its own side's additions. A guest
+        // question has none, so nothing on the server counts as removed.
         const base =
           pendingAsk.source === "server"
-            ? baseOf(slot.server)
+            ? askBaseOf(slot.server, pendingAsk)
             : pendingAsk.base !== undefined
               ? pendingAsk.base
               : (opts?.basedOn ?? null);

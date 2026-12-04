@@ -55,7 +55,17 @@ export type SyncSlot<T> = {
  *   answer keeps that copy's own server state and unsent edits.
  */
 export type Ask<T> =
-  | { source: "server"; remote: T; rev: string }
+  | {
+      source: "server";
+      remote: T;
+      rev: string;
+      /**
+       * Merge base while the question is open, when not the slot's own.
+       * `null`: guest data met this server copy, so they share no copy and
+       * nothing on the server counts as removed here.
+       */
+      base?: null;
+    }
   | {
       source: "device";
       remote: T;
@@ -87,6 +97,17 @@ export function detached<T>(server: ServerCopy<T>): ServerCopy<T> {
 /** The merge base: the last copy both sides agreed on, if any. */
 export function baseOf<T>(server: ServerCopy<T>): T | null {
   return server.state === "unseen" ? null : server.base;
+}
+
+/**
+ * The merge base while `ask` is open: a guest question has none (`null`),
+ * any other (or none) uses the agreed copy.
+ */
+export function askBaseOf<T>(
+  server: ServerCopy<T>,
+  ask: Ask<T> | undefined,
+): T | null {
+  return ask?.source === "server" && ask.base === null ? null : baseOf(server);
 }
 
 /** The revision a write is compared against. Null: create only. */
@@ -161,7 +182,12 @@ function decodeAsk<T>(raw: unknown, parse: (raw: unknown) => T): Ask<T> | null {
   const ask = asRecord(raw);
   if (!ask) return null;
   if (ask.source === "server" && typeof ask.rev === "string") {
-    return { source: "server", remote: parse(ask.remote), rev: ask.rev };
+    return {
+      source: "server",
+      remote: parse(ask.remote),
+      rev: ask.rev,
+      ...(ask.base === null ? { base: null } : {}),
+    };
   }
   if (ask.source === "device") {
     return {

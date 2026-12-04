@@ -26,7 +26,12 @@ import type {
 } from "#lib/types/upgrade-costs.js";
 
 const CALCULATOR_GOALS_VERSION = 1 as const;
-export const MAX_CALCULATOR_GOALS = 64;
+export const MAX_CALCULATOR_GOALS = 100;
+/**
+ * The cap of clients released before it was raised. They show only this
+ * many goals and send no `goalLimit` (see `keepGoalsPastClientLimit`).
+ */
+export const LEGACY_MAX_CALCULATOR_GOALS = 64;
 export const MAX_GOAL_ID_LENGTH = 64;
 
 export function emptyGoalsState(): CalculatorGoalsState {
@@ -373,6 +378,42 @@ export function applyCloudGoals(
     selectedId: local.selectedId,
   });
   return next;
+}
+
+/**
+ * A write from a client that shows only the first `clientLimit` goals,
+ * replacing `stored`. That client cut the rest off when it parsed the list,
+ * so leaving them out is not a delete: keep them, after the client's own.
+ * Removals among the goals it showed still stand.
+ */
+export function keepGoalsPastClientLimit(
+  sent: CalculatorGoal[],
+  stored: CalculatorGoal[],
+  clientLimit: number,
+): CalculatorGoal[] {
+  const sentIds = new Set(sent.map((goal) => goal.id));
+  const unseen = stored
+    .slice(clientLimit)
+    .filter((goal) => !sentIds.has(goal.id));
+  return [...sent, ...unseen].slice(0, MAX_CALCULATOR_GOALS);
+}
+
+/**
+ * What the server stores for a write replacing `stored`, and whether it
+ * kept goals the client never saw. When it did, the client must be sent the
+ * stored list (a 409): it would otherwise take its own list for the stored
+ * one, and its next save would delete the kept goals.
+ */
+export function goalsForClientWrite(
+  sent: CalculatorGoal[],
+  stored: CalculatorGoal[],
+  clientLimit: number,
+): { goals: CalculatorGoal[]; keptUnseen: boolean } {
+  if (clientLimit >= MAX_CALCULATOR_GOALS) {
+    return { goals: sent, keptUnseen: false };
+  }
+  const goals = keepGoalsPastClientLimit(sent, stored, clientLimit);
+  return { goals, keptUnseen: goals.length > sent.length };
 }
 
 /** Pick a goal by id (or null). */

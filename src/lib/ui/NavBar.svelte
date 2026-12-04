@@ -121,6 +121,7 @@
             alt=""
             width="32"
             height="32"
+            referrerpolicy="no-referrer"
           />
         {:else}
           <IconPerson size={14} />

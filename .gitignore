@@ -30,13 +30,15 @@ scripts/archive
 # worktree:carry — local-only paths. `pnpm worktree <name>` copies them into
 # the new worktree; `pnpm worktree remove <name>` brings them back here.
 # Plain root paths only (no globs or `!`).
-AGENTS.md
-CLAUDE.md
 DOCKER.md
-.claude
+.claude/settings.local.json
 .cursor
 /docs
 # worktree:end
+
+# Claude Code: local settings stay untracked; project skills are shared.
+.claude/*
+!.claude/skills/
 
 # Sentry Config File
 .env.sentry-build-plugin

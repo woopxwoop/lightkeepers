@@ -482,6 +482,50 @@ describe("accounts", () => {
     assert.deepEqual(server.rows.get("a")?.items, ["guest-1"]);
   });
 
+  it("signing out, editing, and signing back in asks about the guest copy", async () => {
+    const { synced, signIn, server, view, storage } = setup({ ask: true });
+    signIn("a");
+    await synced.idle();
+    await synced.commit(doc("saved"));
+    await synced.idle();
+    signIn(null);
+    await synced.commit(doc("signed-out-edit"));
+    signIn("a");
+    await synced.idle();
+    assert.equal(view().status, "ask");
+    assert.deepEqual(view().data.items, ["signed-out-edit"]);
+    assert.deepEqual(view().remote?.items, ["saved"]);
+    assert.deepEqual(
+      (storage.read("lk:t:guest") as { data: Doc }).data.items,
+      [],
+    );
+    // Nothing is sent until the user answers.
+    assert.deepEqual(server.rows.get("a")?.items, ["saved"]);
+    await synced.resolve("local");
+    await synced.idle();
+    assert.deepEqual(server.rows.get("a")?.items, ["signed-out-edit"]);
+  });
+
+  it("guest data waits while the account has unsent edits", async () => {
+    const { synced, signIn, server, view, storage } = setup({ ask: true });
+    signIn("a");
+    await synced.idle();
+    await synced.commit(doc("saved"));
+    await synced.idle();
+    server.failWrites = true;
+    await synced.commit(doc("saved", "unsent"));
+    server.failWrites = false;
+    signIn(null);
+    await synced.commit(doc("guest-1"));
+    signIn("a");
+    await synced.idle();
+    assert.deepEqual(view().data.items, ["saved", "unsent"]);
+    assert.equal(view().status, "dirty");
+    assert.deepEqual((storage.read("lk:t:guest") as { data: Doc }).data.items, [
+      "guest-1",
+    ]);
+  });
+
   it("explicit adoption replaces the account's copy", async () => {
     const { synced, signIn, server } = setup();
     server.put("a", ["server"]);
@@ -489,8 +533,11 @@ describe("accounts", () => {
     await synced.idle();
     signIn(null);
     await synced.commit(doc("guest-1"));
+    // The sign-in read fails, so the guest copy is still waiting.
+    server.failReads = true;
     signIn("a");
     await synced.idle();
+    server.failReads = false;
     await synced.adoptGuest();
     await synced.idle();
     assert.deepEqual(server.rows.get("a")?.items, ["guest-1"]);
@@ -503,8 +550,10 @@ describe("accounts", () => {
     await synced.idle();
     signIn(null);
     await synced.commit(doc("guest-1"));
+    server.failReads = true;
     signIn("a");
     await synced.idle();
+    server.failReads = false;
     await synced.adoptGuest();
     await synced.idle();
     await synced.adoptGuest();
@@ -1294,5 +1343,92 @@ describe("attachments and answers", () => {
     assert.deepEqual(server.attached.at(-1), { weapons: [2] });
     assert.deepEqual(server.rows.get("a")?.items, ["x"]);
     assert.equal(view().dirty, false);
+  });
+});
+
+describe("guest question on a returning account", () => {
+  /** Union merge that asks once the result is over three items. */
+  function cappedSpec() {
+    return defineSyncedDocSpec<Doc>({
+      ...makeSpec(),
+      saveAnswersAsk: false,
+      merge: (base, local, remote) => {
+        const merged = unionMerge(base, local, remote);
+        return merged.items.length > 3 ? "ask" : merged;
+      },
+    });
+  }
+
+  /** Account "a" synced at s1..s3, then signed out with one guest item. */
+  async function asked() {
+    const storage = memorySlotStorage();
+    const { server, transport } = fakeServer();
+    const open = () => createSyncedDoc(cappedSpec(), { storage, transport });
+    const synced = open();
+    const signIn = (id: string | null) => {
+      server.session = id;
+      synced.setAccount(id);
+    };
+    server.put("a", ["s1", "s2", "s3"]);
+    signIn("a");
+    await synced.idle();
+    signIn(null);
+    await synced.commit(doc("g"));
+    signIn("a");
+    await synced.idle();
+    const view = () => get(synced.view);
+    assert.equal(view().status, "ask");
+    return { storage, server, synced, open, view };
+  }
+
+  it("Save never counts the account's server items as removed", async () => {
+    const { server, synced, view } = await asked();
+    const again = await synced.commit(view().data);
+    await synced.idle();
+    assert.equal(again.status, "ask");
+    assert.equal(view().status, "ask");
+    assert.deepEqual(server.rows.get("a")?.items, ["s1", "s2", "s3"]);
+    synced.dispose();
+  });
+
+  it("the question's base survives a reload", async () => {
+    const { server, synced, open } = await asked();
+    synced.dispose();
+    const reopened = open();
+    server.session = "a";
+    reopened.setAccount("a");
+    await reopened.idle();
+    const again = await reopened.commit(get(reopened.view).data);
+    await reopened.idle();
+    assert.equal(again.status, "ask");
+    assert.deepEqual(server.rows.get("a")?.items, ["s1", "s2", "s3"]);
+    reopened.dispose();
+  });
+
+  it("a later read keeps asking while the union is still too big", async () => {
+    const { server, synced, view } = await asked();
+    server.put("a", ["s1", "s2", "s4"]);
+    await synced.refresh();
+    await synced.idle();
+    assert.equal(view().status, "ask");
+    assert.deepEqual(view().remote?.items, ["s1", "s2", "s4"]);
+    const again = await synced.commit(view().data);
+    assert.equal(again.status, "ask");
+    assert.deepEqual(server.rows.get("a")?.items, ["s1", "s2", "s4"]);
+    synced.dispose();
+  });
+
+  it("a later read that now fits merges quietly and waits for Save", async () => {
+    const { server, synced, view } = await asked();
+    server.put("a", ["s1", "s2"]);
+    await synced.refresh();
+    await synced.idle();
+    assert.equal(view().status, "dirty");
+    assert.deepEqual(view().data.items, ["s1", "s2", "g"]);
+    assert.deepEqual(server.rows.get("a")?.items, ["s1", "s2"]);
+    await synced.commit(view().data);
+    await synced.idle();
+    assert.deepEqual(server.rows.get("a")?.items, ["s1", "s2", "g"]);
+    synced.dispose();
   });
 });

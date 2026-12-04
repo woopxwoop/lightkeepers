@@ -486,7 +486,6 @@ const LARGE_COMPONENT_BUDGETS: Record<string, number> = {
   "src/routes/characters/[slug]/+page.svelte": 693,
   "src/routes/tools/abyss/+page.svelte": 688,
   "src/lib/ui/components/NumberSliderField.svelte": 687,
-  "src/routes/settings/panels/RosterPanel.svelte": 644,
 };
 
 const lineCount = (file: SourceFile) => file.text.split("\n").length;

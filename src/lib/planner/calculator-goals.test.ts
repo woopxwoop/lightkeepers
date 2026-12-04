@@ -1,8 +1,10 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import {
+  LEGACY_MAX_CALCULATOR_GOALS,
   MAX_CALCULATOR_GOALS,
   MAX_GOAL_ID_LENGTH,
+  keepGoalsPastClientLimit,
   addCharacterResult,
   addWeaponResult,
   addAggregate,
@@ -272,5 +274,52 @@ describe("calculator goals", () => {
     assert.equal(off.starred, undefined);
     const on = toggleGoalStarred(plain);
     assert.equal(on.starred, true);
+  });
+});
+
+describe("keepGoalsPastClientLimit", () => {
+  const goals = (n: number, prefix = "g") =>
+    Array.from({ length: n }, (_, i) =>
+      createCharacterGoal("Hutao", { id: `${prefix}${i}` }),
+    );
+
+  it("keeps stored goals a 64-goal client never saw (goal 65 survives)", () => {
+    const stored = goals(LEGACY_MAX_CALCULATOR_GOALS + 6);
+    // The old client parsed the first 64, removed one and edited nothing else.
+    const sent = stored.slice(1, LEGACY_MAX_CALCULATOR_GOALS);
+    const kept = keepGoalsPastClientLimit(
+      sent,
+      stored,
+      LEGACY_MAX_CALCULATOR_GOALS,
+    );
+    assert.deepEqual(
+      kept.map((g) => g.id),
+      [...sent, ...stored.slice(LEGACY_MAX_CALCULATOR_GOALS)].map((g) => g.id),
+    );
+    assert.ok(kept.some((g) => g.id === `g${LEGACY_MAX_CALCULATOR_GOALS}`));
+    assert.ok(!kept.some((g) => g.id === "g0"));
+  });
+
+  it("does not duplicate a hidden goal the client also sent", () => {
+    const stored = goals(LEGACY_MAX_CALCULATOR_GOALS + 1);
+    const hidden = stored[LEGACY_MAX_CALCULATOR_GOALS]!;
+    const sent = [...stored.slice(0, 3), hidden];
+    const kept = keepGoalsPastClientLimit(
+      sent,
+      stored,
+      LEGACY_MAX_CALCULATOR_GOALS,
+    );
+    assert.equal(kept.filter((g) => g.id === hidden.id).length, 1);
+  });
+
+  it("never returns more than the cap", () => {
+    const stored = goals(MAX_CALCULATOR_GOALS);
+    const sent = goals(LEGACY_MAX_CALCULATOR_GOALS, "new");
+    const kept = keepGoalsPastClientLimit(
+      sent,
+      stored,
+      LEGACY_MAX_CALCULATOR_GOALS,
+    );
+    assert.equal(kept.length, MAX_CALCULATOR_GOALS);
   });
 });

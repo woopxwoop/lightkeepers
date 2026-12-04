@@ -299,6 +299,7 @@
             width="36"
             height="36"
             class="user-avatar"
+            referrerpolicy="no-referrer"
           />
         {/if}
         <div class="user-copy">
