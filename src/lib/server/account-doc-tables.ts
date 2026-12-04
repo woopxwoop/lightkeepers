@@ -11,7 +11,7 @@ import {
 } from "#lib/server/account-doc.js";
 import { assertNoDbError } from "#lib/server/validation/core.js";
 import {
-  keepGoalsPastClientLimit,
+  goalsForClientWrite,
   MAX_CALCULATOR_GOALS,
   parseGoalsState,
 } from "#lib/planner/calculator-goals.js";
@@ -28,6 +28,10 @@ type AccountDoc = ReturnType<typeof accountDocTable>;
  * Turn a write result into the route response: `200 { ok, rev, ...extra }`,
  * or `409 { [column], rev }` carrying the server's current copy so the
  * client can merge. Database errors become the generic 500.
+ *
+ * `storedDiffers`: the write landed, but the server stored more than the
+ * client sent. A 200 would let the client take its own copy for the stored
+ * one, so it gets the 409 instead and merges what was stored.
  */
 export async function accountDocWriteResponse(input: {
   label: string;
@@ -36,12 +40,13 @@ export async function accountDocWriteResponse(input: {
   column: string;
   result: AccountDocWrite;
   extra?: Record<string, unknown>;
+  storedDiffers?: boolean;
 }): Promise<Response> {
   const { label, doc, userId, column, result } = input;
   if (result.status === "error") {
     assertNoDbError(label, result.error ?? new Error("write failed"));
   }
-  if (result.status === "written") {
+  if (result.status === "written" && !input.storedDiffers) {
     return Response.json({ ok: true, rev: result.rev, ...input.extra });
   }
   const current = await doc.read(userId, column);
@@ -60,6 +65,12 @@ export async function accountDocWriteResponse(input: {
  * Kept from the copy the write replaces: the one at `baseRev`, or the
  * current one for a legacy write without `baseRev`. A stale `baseRev` is
  * refused with a 409 anyway, and a create (`null`) replaces nothing.
+ *
+ * `keptUnseen`: goals were kept. That client records what it sent as the
+ * stored copy, so the response must hand it the real one (a 409 via
+ * `accountDocWriteResponse`'s `storedDiffers`). Otherwise its next save
+ * would start from its own list, and the kept goals, now within the first
+ * `clientLimit`, would look seen and be deleted.
  */
 export async function goalsToStore(input: {
   label: string;
@@ -67,12 +78,13 @@ export async function goalsToStore(input: {
   goals: CalculatorGoal[];
   baseRev: string | null | undefined;
   clientLimit: number;
-}): Promise<CalculatorGoal[]> {
+}): Promise<{ goals: CalculatorGoal[]; keptUnseen: boolean }> {
   const { label, userId, goals, baseRev, clientLimit } = input;
-  if (clientLimit >= MAX_CALCULATOR_GOALS || baseRev === null) return goals;
+  const unchanged = { goals, keptUnseen: false };
+  if (clientLimit >= MAX_CALCULATOR_GOALS || baseRev === null) return unchanged;
   const current = await goalsDoc.read(userId, "goals");
   assertNoDbError(label, current.error);
-  if (baseRev !== undefined && current.rev !== baseRev) return goals;
+  if (baseRev !== undefined && current.rev !== baseRev) return unchanged;
   const stored = parseGoalsState({ goals: current.data }).goals;
-  return keepGoalsPastClientLimit(goals, stored, clientLimit);
+  return goalsForClientWrite(goals, stored, clientLimit);
 }

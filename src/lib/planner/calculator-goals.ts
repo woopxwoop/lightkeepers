@@ -398,6 +398,24 @@ export function keepGoalsPastClientLimit(
   return [...sent, ...unseen].slice(0, MAX_CALCULATOR_GOALS);
 }
 
+/**
+ * What the server stores for a write replacing `stored`, and whether it
+ * kept goals the client never saw. When it did, the client must be sent the
+ * stored list (a 409): it would otherwise take its own list for the stored
+ * one, and its next save would delete the kept goals.
+ */
+export function goalsForClientWrite(
+  sent: CalculatorGoal[],
+  stored: CalculatorGoal[],
+  clientLimit: number,
+): { goals: CalculatorGoal[]; keptUnseen: boolean } {
+  if (clientLimit >= MAX_CALCULATOR_GOALS) {
+    return { goals: sent, keptUnseen: false };
+  }
+  const goals = keepGoalsPastClientLimit(sent, stored, clientLimit);
+  return { goals, keptUnseen: goals.length > sent.length };
+}
+
 /** Pick a goal by id (or null). */
 export function findGoal(
   state: CalculatorGoalsState,

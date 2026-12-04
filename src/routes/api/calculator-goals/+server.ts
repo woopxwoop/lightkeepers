@@ -5,7 +5,8 @@
  * GET → { goals, rev, account }. POST { goals, baseRev?, account?, goalLimit? }
  * → 200 { ok, rev } or 409 { goals, rev } when `baseRev` is stale
  * (`#lib/server/account-doc.js`). `goalLimit` is how many goals the client
- * shows; without it (older clients) stored goals past 64 are kept.
+ * shows; without it (older clients) stored goals past 64 are kept, and that
+ * write is answered with the 409 body so the client merges what was stored.
  */
 
 import type { RequestHandler } from "./$types";
@@ -60,7 +61,7 @@ export const POST: RequestHandler = async ({
   const clientLimit = requireClientGoalLimit(body.goalLimit);
   requireExpectedAccount(body.account, user.id);
 
-  const goals = await goalsToStore({
+  const { goals, keptUnseen } = await goalsToStore({
     label,
     userId: user.id,
     goals: sent,
@@ -73,6 +74,7 @@ export const POST: RequestHandler = async ({
     userId: user.id,
     column: "goals",
     result: await goalsDoc.write(user.id, { goals }, baseRev),
+    storedDiffers: keptUnseen,
   });
 };
 

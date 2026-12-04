@@ -182,7 +182,9 @@ export function goalsSync(): SyncedDoc<CalculatorGoalsState> {
             clearLegacyGoalsKeys(storage),
           )
         : storage,
-      transport: goalsTransport(),
+      transport: withGoalLimit(
+        fetchTransport(goalsDocSpec.endpoint, goalsDocSpec.field),
+      ),
     });
   }
   return instance;
@@ -193,8 +195,7 @@ export function goalsSync(): SyncedDoc<CalculatorGoalsState> {
  * goals past the limit of a client that does not say (one from before the
  * cap was raised), since that client cut them off without deleting them.
  */
-function goalsTransport(): SyncTransport {
-  const transport = fetchTransport(goalsDocSpec.endpoint, goalsDocSpec.field);
+export function withGoalLimit(transport: SyncTransport): SyncTransport {
   return {
     ...transport,
     write: (wire, baseRev, account, attach) =>
