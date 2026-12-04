@@ -10,6 +10,12 @@ import {
   type AccountDocWrite,
 } from "#lib/server/account-doc.js";
 import { assertNoDbError } from "#lib/server/validation/core.js";
+import {
+  keepGoalsPastClientLimit,
+  MAX_CALCULATOR_GOALS,
+  parseGoalsState,
+} from "#lib/planner/calculator-goals.js";
+import type { CalculatorGoal } from "#lib/types/calculator-goals.js";
 
 const db = serverDb as unknown as AccountDocDb;
 
@@ -44,4 +50,29 @@ export async function accountDocWriteResponse(input: {
     { [column]: current.data, rev: current.rev },
     { status: 409 },
   );
+}
+
+/**
+ * Goals to store for a write from a client that shows only `clientLimit`
+ * goals (an open tab from before the cap was raised). It never saw the
+ * stored goals past that limit, so they are kept rather than deleted.
+ *
+ * Kept from the copy the write replaces: the one at `baseRev`, or the
+ * current one for a legacy write without `baseRev`. A stale `baseRev` is
+ * refused with a 409 anyway, and a create (`null`) replaces nothing.
+ */
+export async function goalsToStore(input: {
+  label: string;
+  userId: string;
+  goals: CalculatorGoal[];
+  baseRev: string | null | undefined;
+  clientLimit: number;
+}): Promise<CalculatorGoal[]> {
+  const { label, userId, goals, baseRev, clientLimit } = input;
+  if (clientLimit >= MAX_CALCULATOR_GOALS || baseRev === null) return goals;
+  const current = await goalsDoc.read(userId, "goals");
+  assertNoDbError(label, current.error);
+  if (baseRev !== undefined && current.rev !== baseRev) return goals;
+  const stored = parseGoalsState({ goals: current.data }).goals;
+  return keepGoalsPastClientLimit(goals, stored, clientLimit);
 }
