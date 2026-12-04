@@ -26,7 +26,7 @@ import type {
 } from "#lib/types/upgrade-costs.js";
 
 const CALCULATOR_GOALS_VERSION = 1 as const;
-export const MAX_CALCULATOR_GOALS = 64;
+export const MAX_CALCULATOR_GOALS = 100;
 export const MAX_GOAL_ID_LENGTH = 64;
 
 export function emptyGoalsState(): CalculatorGoalsState {

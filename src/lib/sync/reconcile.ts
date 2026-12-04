@@ -23,7 +23,7 @@
  */
 
 import {
-  baseOf,
+  askBaseOf,
   detached,
   revOf,
   tracked,
@@ -146,15 +146,14 @@ export function decideReconcile<T>(
     if (merged === "ask") {
       // The remote revision is not the agreed base until the user answers.
       // Recording it now would let a later read look unmoved and a Save
-      // replace the server copy without asking again.
+      // replace the server copy without asking again. The question keeps
+      // this comparison's null base: the account's old copy is not what the
+      // guest data started from, so a Save or later read merging against it
+      // would count every server item missing here as removed.
+      const ask: Ask<T> = { source: "server", remote, rev, base: null };
       return plan("guest-asks", {
-        slot: {
-          ...slot,
-          data: guest.data,
-          dirty: true,
-          ask: { source: "server", remote, rev },
-        },
-        ask: { source: "server", remote, rev },
+        slot: { ...slot, data: guest.data, dirty: true, ask },
+        ask,
       });
     }
     return plan("guest-merged", {
@@ -192,9 +191,22 @@ export function decideReconcile<T>(
     return plan("server-unmoved", { push: continueIf(true) });
   }
 
-  const merged = spec.merge(baseOf(slot.server), slot.data, remote);
+  // An open guest question still has no shared base (see `guest-asks`).
+  const guestAsk = slot.ask?.source === "server" && slot.ask.base === null;
+  const merged = spec.merge(
+    askBaseOf(slot.server, slot.ask),
+    slot.data,
+    remote,
+  );
   if (merged === "ask") {
-    return plan("ask", { ask: { source: "server", remote, rev } });
+    return plan("ask", {
+      ask: {
+        source: "server",
+        remote,
+        rev,
+        ...(guestAsk ? { base: null } : {}),
+      },
+    });
   }
   const dirty = !spec.equal(merged, remote) || input.attachmentPending;
   return plan("merged", {
