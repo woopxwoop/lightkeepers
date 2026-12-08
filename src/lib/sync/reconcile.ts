@@ -97,9 +97,13 @@ export function decideReconcile<T>(
   // signed out. With no server copy it is sent unasked, so only into an
   // untouched account. Against a server copy the spec merges or asks, so
   // any account with no unsent edits of its own may be offered it (signed
-  // out, edited, signed back in on the same device).
+  // out, edited, signed back in on the same device). An account with an
+  // open question is not offered it either: a device question outranks the
+  // guest one when stored, so the guest's question would be dropped while
+  // its slot is emptied (and `take-server` can leave such a slot clean).
   const offerGuest =
-    guestOffered && (wire === null || rev === null ? untouched : !slot.dirty);
+    guestOffered &&
+    (wire === null || rev === null ? untouched : !slot.dirty && !slot.ask);
 
   const plan = (
     rule: ReconcileRule,

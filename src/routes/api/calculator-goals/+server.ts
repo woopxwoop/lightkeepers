@@ -15,7 +15,7 @@ import { enforceApiRateLimit } from "#lib/server/rate-limit.js";
 import {
   accountDocWriteResponse,
   goalsDoc,
-  goalsToStore,
+  writeClientGoals,
 } from "#lib/server/account-doc-tables.js";
 import {
   assertNoDbError,
@@ -61,8 +61,7 @@ export const POST: RequestHandler = async ({
   const clientLimit = requireClientGoalLimit(body.goalLimit);
   requireExpectedAccount(body.account, user.id);
 
-  const { goals, keptUnseen } = await goalsToStore({
-    label,
+  const { result, keptUnseen } = await writeClientGoals({
     userId: user.id,
     goals: sent,
     baseRev,
@@ -73,7 +72,7 @@ export const POST: RequestHandler = async ({
     doc: goalsDoc,
     userId: user.id,
     column: "goals",
-    result: await goalsDoc.write(user.id, { goals }, baseRev),
+    result,
     storedDiffers: keptUnseen,
   });
 };

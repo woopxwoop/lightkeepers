@@ -113,6 +113,29 @@ describe("decideReconcile: server copy", () => {
     assert.deepEqual(plan.ask?.remote.items, ["s"]);
   });
 
+  it("an account with an open question is not offered guest data", () => {
+    const plan = decideReconcile(makeSpec({ ask: true }), {
+      slot: slot({
+        data: doc("s"),
+        server: tracked(doc("s"), "r1"),
+        ask: {
+          source: "device",
+          remote: doc("d"),
+          server: tracked(doc("s"), "r1"),
+          dirty: false,
+        },
+      }),
+      guest: slot({ data: doc("g") }),
+      wire: ["s"],
+      rev: "r1",
+      continueSave: null,
+      attachmentPending: false,
+    });
+    assert.equal(plan.rule, "take-server");
+    assert.equal(plan.clearGuest, false);
+    assert.deepEqual(plan.slot?.data.items, ["s"]);
+  });
+
   it("a guest question keeps no shared base, not the account's old copy", () => {
     const plan = decideReconcile(makeSpec({ ask: true }), {
       slot: slot({ data: doc("s"), server: tracked(doc("s"), "r1") }),

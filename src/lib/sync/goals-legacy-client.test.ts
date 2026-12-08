@@ -1,7 +1,7 @@
 /**
  * A tab from before the goal cap was raised (64 goals) saving against a
  * server that stores up to 100. The server keeps goals the tab never saw
- * and answers such a write with its 409 body (`goalsToStore`,
+ * and answers such a write with its 409 body (`writeGoalsFromClient`,
  * `accountDocWriteResponse`), so the tab merges what was stored.
  *
  * Run: pnpm exec tsx --test src/lib/sync/goals-legacy-client.test.ts

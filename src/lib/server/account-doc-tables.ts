@@ -8,13 +8,10 @@ import {
   accountDocTable,
   type AccountDocDb,
   type AccountDocWrite,
+  type BaseRev,
 } from "#lib/server/account-doc.js";
+import { writeGoalsFromClient } from "#lib/server/goals-write.js";
 import { assertNoDbError } from "#lib/server/validation/core.js";
-import {
-  goalsForClientWrite,
-  MAX_CALCULATOR_GOALS,
-  parseGoalsState,
-} from "#lib/planner/calculator-goals.js";
 import type { CalculatorGoal } from "#lib/types/calculator-goals.js";
 
 const db = serverDb as unknown as AccountDocDb;
@@ -58,33 +55,15 @@ export async function accountDocWriteResponse(input: {
 }
 
 /**
- * Goals to store for a write from a client that shows only `clientLimit`
- * goals (an open tab from before the cap was raised). It never saw the
- * stored goals past that limit, so they are kept rather than deleted.
- *
- * Kept from the copy the write replaces: the one at `baseRev`, or the
- * current one for a legacy write without `baseRev`. A stale `baseRev` is
- * refused with a 409 anyway, and a create (`null`) replaces nothing.
- *
- * `keptUnseen`: goals were kept. That client records what it sent as the
- * stored copy, so the response must hand it the real one (a 409 via
- * `accountDocWriteResponse`'s `storedDiffers`). Otherwise its next save
- * would start from its own list, and the kept goals, now within the first
- * `clientLimit`, would look seen and be deleted.
+ * Write goals from a client that shows `clientLimit` goals, keeping stored
+ * goals it never saw (`writeGoalsFromClient`). Pass the result to
+ * `accountDocWriteResponse` with `storedDiffers: keptUnseen`.
  */
-export async function goalsToStore(input: {
-  label: string;
+export function writeClientGoals(input: {
   userId: string;
   goals: CalculatorGoal[];
-  baseRev: string | null | undefined;
+  baseRev: BaseRev;
   clientLimit: number;
-}): Promise<{ goals: CalculatorGoal[]; keptUnseen: boolean }> {
-  const { label, userId, goals, baseRev, clientLimit } = input;
-  const unchanged = { goals, keptUnseen: false };
-  if (clientLimit >= MAX_CALCULATOR_GOALS || baseRev === null) return unchanged;
-  const current = await goalsDoc.read(userId, "goals");
-  assertNoDbError(label, current.error);
-  if (baseRev !== undefined && current.rev !== baseRev) return unchanged;
-  const stored = parseGoalsState({ goals: current.data }).goals;
-  return goalsForClientWrite(goals, stored, clientLimit);
+}): Promise<{ result: AccountDocWrite; keptUnseen: boolean }> {
+  return writeGoalsFromClient(goalsDoc, input);
 }
