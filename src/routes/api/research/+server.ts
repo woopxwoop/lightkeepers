@@ -60,7 +60,10 @@ export const GET: RequestHandler = async () => {
   }
 
   try {
-    const res = await fetchWithTimeout(`${agentUrl}/health`, {}, 8_000);
+    // A health probe reports what it sees; retrying would hide a flaky agent.
+    const res = await fetchWithTimeout(`${agentUrl}/health`, {}, 8_000, {
+      retries: 0,
+    });
     const body = (await res.json().catch(() => null)) as unknown;
     return Response.json({
       configured: true,

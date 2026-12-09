@@ -67,6 +67,20 @@ describe("getCharacterKitResult", () => {
       (await getCharacterKitResult("KitOutage"))?.kit.name_id,
       "KitOutage",
     );
+    // A persistent 503 spends fetchWithTimeout's retry budget (1 + 2) before
+    // surfacing as an outage; the next request then succeeds first try.
+    assert.equal(calls.length, 4);
+  });
+
+  it("rides out a single transient CDN 500 without throwing", async () => {
+    let failures = 1;
+    const calls = stubFetch(() =>
+      failures-- > 0 ? { status: 500 } : { status: 200, body: kit("KitBlip") },
+    );
+    assert.equal(
+      (await getCharacterKitResult("KitBlip"))?.kit.name_id,
+      "KitBlip",
+    );
     assert.equal(calls.length, 2);
   });
 
