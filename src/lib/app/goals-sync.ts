@@ -12,6 +12,7 @@
 import { get } from "svelte/store";
 import {
   emptyGoalsState,
+  MAX_CALCULATOR_GOALS,
   parseGoalsState,
 } from "#lib/planner/calculator-goals.js";
 import {
@@ -181,10 +182,28 @@ export function goalsSync(): SyncedDoc<CalculatorGoalsState> {
             clearLegacyGoalsKeys(storage),
           )
         : storage,
-      transport: fetchTransport(goalsDocSpec.endpoint, goalsDocSpec.field),
+      transport: withGoalLimit(
+        fetchTransport(goalsDocSpec.endpoint, goalsDocSpec.field),
+      ),
     });
   }
   return instance;
+}
+
+/**
+ * Every write says how many goals this client shows. The server keeps stored
+ * goals past the limit of a client that does not say (one from before the
+ * cap was raised), since that client cut them off without deleting them.
+ */
+export function withGoalLimit(transport: SyncTransport): SyncTransport {
+  return {
+    ...transport,
+    write: (wire, baseRev, account, attach) =>
+      transport.write(wire, baseRev, account, {
+        ...attach,
+        goalLimit: MAX_CALCULATOR_GOALS,
+      }),
+  };
 }
 
 /** Opens the conflict popup again after it was dismissed. Set by the watcher. */

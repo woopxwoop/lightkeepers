@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { requireCalculatorGoals } from "./goals.ts";
+import { requireCalculatorGoals, requireClientGoalLimit } from "./goals.ts";
 import {
+  LEGACY_MAX_CALCULATOR_GOALS,
   MAX_CALCULATOR_GOALS,
   MAX_GOAL_ID_LENGTH,
 } from "../../planner/calculator-goals.ts";
@@ -163,5 +164,24 @@ describe("calculator goals request validation", () => {
       () => requireCalculatorGoals([{ ...char, starred: "yes" }]),
       isBadRequest,
     );
+  });
+});
+
+describe("requireClientGoalLimit", () => {
+  it("treats a missing limit as a client from before the cap was raised", () => {
+    assert.equal(
+      requireClientGoalLimit(undefined),
+      LEGACY_MAX_CALCULATOR_GOALS,
+    );
+    assert.equal(
+      requireClientGoalLimit(MAX_CALCULATOR_GOALS),
+      MAX_CALCULATOR_GOALS,
+    );
+    assert.throws(() => requireClientGoalLimit(0), isBadRequest);
+    assert.throws(
+      () => requireClientGoalLimit(MAX_CALCULATOR_GOALS + 1),
+      isBadRequest,
+    );
+    assert.throws(() => requireClientGoalLimit("100"), isBadRequest);
   });
 });

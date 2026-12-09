@@ -1,0 +1,311 @@
+/**
+ * Randomized goal edits across client versions and the guest slot.
+ *
+ * `synced-doc.fuzz.test.ts` covers interleavings, but its edits only add, so
+ * it cannot see a merge that deletes. This one uses the real goals spec and
+ * cap, real removals, and three actors on one account:
+ *
+ * - a current tab (100-goal cap, sends `goalLimit`) that also signs out,
+ *   edits as a guest, and signs back in (the guest-vs-cloud question);
+ * - an old tab from before the cap was raised (shows 64, sends no limit),
+ *   on another device so it has its own storage;
+ * - another device writing straight to the server.
+ *
+ * The fake server applies the route's rule (`goalsForClientWrite`).
+ *
+ * Invariant: a goal that reached the server is still there at the end
+ * unless some actor deliberately deleted it (removed it, or answered a
+ * question for the other side). Checked after a final round in which every
+ * tab refreshes and saves twice: two saves in a row, since a bug can hide
+ * behind a first save that works.
+ *
+ * Known gap, not modelled: an old and a current tab on the SAME device share
+ * storage, and the old tab can store its cut-down list there.
+ *
+ * Replay: `FUZZ_SEED=<seed> pnpm exec tsx --test src/lib/sync/goals.fuzz.test.ts`.
+ * Tuning: `FUZZ_COUNT=1 FUZZ_RUNS=150 ...` runs every seed and prints how many
+ * fail. Break a fix on purpose and check that it fails often, so the default
+ * run count catches it.
+ */
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
+import { get } from "svelte/store";
+import {
+  appendGoal,
+  createCharacterGoal,
+  goalsForClientWrite,
+  LEGACY_MAX_CALCULATOR_GOALS,
+  MAX_CALCULATOR_GOALS,
+  parseGoalsState,
+  removeGoal,
+  replaceGoal,
+  toggleGoalStarred,
+} from "../planner/calculator-goals.ts";
+import type {
+  CalculatorGoal,
+  CalculatorGoalsState,
+} from "../types/calculator-goals.ts";
+import { withGoalLimit } from "../app/goals-sync.ts";
+import { goalsDocSpec, mergeGoals } from "./goals-doc.ts";
+import { memorySlotStorage } from "./storage.ts";
+import {
+  createSyncedDoc,
+  defineSyncedDocSpec,
+  type SyncedDoc,
+} from "./synced-doc.ts";
+import type { SyncTransport } from "./transport.ts";
+
+// 40 runs take a few seconds. Each bug this was checked against (the guest
+// question's merge base, an old tab's save with and without the 409) fails
+// on about a quarter or more of seeds.
+const RUNS = Number(process.env.FUZZ_RUNS ?? 40);
+const STEPS = 60;
+const LEGACY = LEGACY_MAX_CALCULATOR_GOALS;
+
+/** Deterministic PRNG (mulberry32). */
+function prng(seed: number) {
+  let t = seed >>> 0;
+  const next = () => {
+    t = (t + 0x6d2b79f5) >>> 0;
+    let r = Math.imul(t ^ (t >>> 15), 1 | t);
+    r ^= r + Math.imul(r ^ (r >>> 7), 61 | r);
+    return ((r ^ (r >>> 14)) >>> 0) / 4294967296;
+  };
+  return {
+    int: (n: number) => Math.floor(next() * n),
+    pick: <T>(items: readonly T[]): T =>
+      items[Math.floor(next() * items.length)],
+    chance: (p: number) => next() < p,
+  };
+}
+
+/** The goals spec as clients before the raise ran it: first 64 goals only. */
+function legacyParse(raw: unknown): CalculatorGoalsState {
+  const state = parseGoalsState(raw);
+  return { ...state, goals: state.goals.slice(0, LEGACY) };
+}
+
+const legacySpec = defineSyncedDocSpec<CalculatorGoalsState>({
+  ...goalsDocSpec,
+  parse: legacyParse,
+  fromWire: (wire, local) =>
+    legacyParse({ goals: wire, selectedId: local.selectedId }),
+  merge: (base, local, remote) => {
+    const merged = mergeGoals(base, local, remote);
+    return merged !== "ask" && merged.goals.length > LEGACY ? "ask" : merged;
+  },
+});
+
+/** Account "a" only, compare-and-swap on `baseRev`, the route's limit rule. */
+function goalsServer() {
+  let row: { goals: CalculatorGoal[]; rev: string } | null = null;
+  let revN = 0;
+  const everStored = new Set<string>();
+  const store = (goals: CalculatorGoal[]) => {
+    row = { goals, rev: `r${++revN}` };
+    for (const goal of goals) everStored.add(goal.id);
+  };
+  const transport: SyncTransport = {
+    async read() {
+      return {
+        status: "ok",
+        wire: row?.goals ?? null,
+        rev: row?.rev ?? null,
+        account: "a",
+      };
+    },
+    async write(wire, baseRev, account, attach) {
+      if (account !== "a") return { status: "error", message: "403" };
+      if ((row?.rev ?? null) !== baseRev) {
+        return {
+          status: "conflict",
+          wire: row?.goals ?? null,
+          rev: row?.rev ?? null,
+        };
+      }
+      const sent = parseGoalsState({ goals: wire }).goals;
+      if (sent.length > MAX_CALCULATOR_GOALS) {
+        return { status: "error", message: "400" };
+      }
+      const limit =
+        typeof attach?.goalLimit === "number" ? attach.goalLimit : LEGACY;
+      const { goals, keptUnseen } = row
+        ? goalsForClientWrite(sent, row.goals, limit)
+        : { goals: sent, keptUnseen: false };
+      store(goals);
+      return keptUnseen
+        ? { status: "conflict", wire: goals, rev: row!.rev }
+        : { status: "written", rev: row!.rev };
+    },
+    async remove() {
+      row = null;
+      return { status: "removed" };
+    },
+  };
+  return {
+    transport,
+    everStored,
+    ids: () => new Set((row?.goals ?? []).map((g) => g.id)),
+    goals: () => row?.goals ?? [],
+    /** Another device writes directly. */
+    put: (goals: CalculatorGoal[]) => store(goals),
+  };
+}
+
+type Actor = {
+  name: string;
+  doc: SyncedDoc<CalculatorGoalsState>;
+  cap: number;
+};
+
+async function run(seed: number): Promise<void> {
+  const rng = prng(seed);
+  const log: string[] = [];
+  const fail = (message: string): never =>
+    assert.fail(
+      `seed ${seed}: ${message}\n  actions:\n    ${log.join("\n    ")}`,
+    );
+
+  let idN = 0;
+  const newGoal = (owner: string) =>
+    createCharacterGoal("Hutao", { id: `${owner}${++idN}` });
+  /** Goals some actor meant to delete. Losing any other is a bug. */
+  const deleted = new Set<string>();
+
+  const server = goalsServer();
+  // Start near either limit so both boundaries get crossed.
+  const startCount = rng.pick([LEGACY - 2, LEGACY + 1, LEGACY + 8, 96, 99]);
+  server.put(Array.from({ length: startCount }, () => newGoal("s")));
+  log.push(`start ${startCount} goals`);
+
+  const current: Actor = {
+    name: "current",
+    doc: createSyncedDoc(goalsDocSpec, {
+      storage: memorySlotStorage(),
+      transport: withGoalLimit(server.transport),
+    }),
+    cap: MAX_CALCULATOR_GOALS,
+  };
+  const old: Actor = {
+    name: "old",
+    doc: createSyncedDoc(legacySpec, {
+      storage: memorySlotStorage(),
+      transport: server.transport,
+    }),
+    cap: LEGACY,
+  };
+  const actors = [current, old];
+  current.doc.setAccount("a");
+  old.doc.setAccount("a");
+  for (const actor of actors) await actor.doc.idle();
+
+  const view = (actor: Actor) => get(actor.doc.view);
+  const save = async (actor: Actor, next: CalculatorGoalsState) => {
+    await actor.doc.commit(next);
+    await actor.doc.idle();
+  };
+
+  for (let step = 0; step < STEPS; step++) {
+    const actor = rng.pick(actors);
+    const v = view(actor);
+    // A signed-out tab mostly adds: that is what reaches the cloud question.
+    const roll = v.account === null && rng.chance(0.6) ? 0 : rng.int(100);
+    const where = `${actor.name}(${v.account ?? "guest"})`;
+
+    if (roll < 22) {
+      if (v.data.goals.length >= actor.cap) continue;
+      const goal = newGoal(actor.name[0]);
+      log.push(`${where} add ${goal.id}`);
+      await save(actor, appendGoal(v.data, goal));
+    } else if (roll < 40) {
+      const goal = v.data.goals.length ? rng.pick(v.data.goals) : null;
+      if (!goal) continue;
+      deleted.add(goal.id);
+      log.push(`${where} remove ${goal.id}`);
+      await save(actor, removeGoal(v.data, goal.id));
+    } else if (roll < 52) {
+      const goal = v.data.goals.length ? rng.pick(v.data.goals) : null;
+      if (!goal) continue;
+      log.push(`${where} star ${goal.id}`);
+      await save(actor, replaceGoal(v.data, toggleGoalStarred(goal)));
+    } else if (roll < 62) {
+      log.push(`${where} save unchanged`);
+      await save(actor, v.data);
+    } else if (roll < 72) {
+      if (v.account === null) continue;
+      log.push(`${where} refresh`);
+      await actor.doc.refresh();
+      await actor.doc.idle();
+    } else if (roll < 80) {
+      if (actor !== current) continue;
+      const next = v.account === null ? "a" : null;
+      log.push(`current sign ${next === null ? "out" : "in"}`);
+      current.doc.setAccount(next);
+      await current.doc.idle();
+    } else if (roll < 88) {
+      const goals = server.goals();
+      if (rng.chance(0.5) && goals.length < MAX_CALCULATOR_GOALS) {
+        const goal = newGoal("d");
+        log.push(`device add ${goal.id}`);
+        server.put([...goals, goal]);
+      } else if (goals.length) {
+        const goal = rng.pick(goals);
+        deleted.add(goal.id);
+        log.push(`device remove ${goal.id}`);
+        server.put(goals.filter((g) => g.id !== goal.id));
+      }
+    } else if (roll < 94) {
+      if (v.status !== "ask" || !v.remote) continue;
+      const choice = rng.pick(["local", "remote"] as const);
+      // The side not chosen is deliberately dropped.
+      const keep = new Set(
+        (choice === "local" ? v.data : v.remote).goals.map((g) => g.id),
+      );
+      for (const goal of [...v.data.goals, ...v.remote.goals]) {
+        if (!keep.has(goal.id)) deleted.add(goal.id);
+      }
+      log.push(`${where} answer ${choice}`);
+      await actor.doc.resolve(choice);
+      await actor.doc.idle();
+    }
+    // else: nothing this step
+  }
+
+  // ── Final round: signed in, every tab refreshes and saves twice ──────
+  log.push("── final");
+  current.doc.setAccount("a");
+  for (const actor of actors) await actor.doc.idle();
+  for (let round = 0; round < 2; round++) {
+    for (const actor of actors) {
+      await actor.doc.refresh();
+      await actor.doc.idle();
+      await save(actor, view(actor).data);
+    }
+  }
+
+  const onServer = server.ids();
+  for (const id of server.everStored) {
+    if (!deleted.has(id) && !onServer.has(id)) {
+      fail(`lost ${id}, which no one deleted (server has ${onServer.size})`);
+    }
+  }
+  for (const actor of actors) actor.doc.dispose();
+}
+
+describe("goals across client versions and the guest slot", () => {
+  const only = process.env.FUZZ_SEED;
+  const seeds = only
+    ? [Number(only)]
+    : Array.from({ length: RUNS }, (_, i) => i + 1);
+  it(`never loses a goal no one deleted (${seeds.length} runs)`, async () => {
+    if (!process.env.FUZZ_COUNT) {
+      for (const seed of seeds) await run(seed);
+      return;
+    }
+    const failed: number[] = [];
+    for (const seed of seeds) await run(seed).catch(() => failed.push(seed));
+    console.log(
+      `failing seeds: ${failed.length}/${seeds.length} [${failed.slice(0, 10)}]`,
+    );
+  });
+});

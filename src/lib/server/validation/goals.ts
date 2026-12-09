@@ -4,6 +4,7 @@
  */
 import { error } from "@sveltejs/kit";
 import {
+  LEGACY_MAX_CALCULATOR_GOALS,
   MAX_CALCULATOR_GOALS,
   MAX_GOAL_ID_LENGTH,
 } from "#lib/planner/calculator-goals.js";
@@ -89,6 +90,20 @@ function optionalStarred(
   if (row.starred === true) return { starred: true };
   if (row.starred === false) return {};
   throw error(400, GOALS_PAYLOAD_ERROR);
+}
+
+/**
+ * How many goals the writing client can show. Absent: a client from before
+ * the cap was raised, which shows `LEGACY_MAX_CALCULATOR_GOALS`.
+ */
+export function requireClientGoalLimit(value: unknown): number {
+  if (value === undefined) return LEGACY_MAX_CALCULATOR_GOALS;
+  return requireIntegerInRange(
+    value,
+    1,
+    MAX_CALCULATOR_GOALS,
+    "goalLimit must be a goal count.",
+  );
 }
 
 /** Validate `{ goals: CalculatorGoal[] }` for `/api/calculator-goals`. */
