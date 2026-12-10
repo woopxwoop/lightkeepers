@@ -181,6 +181,11 @@ export interface CharacterIndex {
    */
   talent_importance?: CharacterTalentImportance;
   /**
+   * How much DPS each talent gains going 9 → 10 (the Crown question). Marginal,
+   * so it undervalues energy / breakpoint talents: read with talent_importance.
+   */
+  talent_crown_importance?: CharacterTalentCrownImportance;
+  /**
    * How much DPS drops when the character runs at level 80/90 (talents stay
    * baseline), aggregated across teams.
    */
@@ -336,6 +341,24 @@ export interface CharacterTalentImportance {
   skill: CharacterTalentSlotImportance;
   burst: CharacterTalentSlotImportance;
   /** Talent slots ranked by mean % drop (highest first). */
+  priority: TalentSlot[];
+}
+
+export interface CharacterTalentCrownSlot {
+  teams: number;
+  mean_pct_gain: number;
+  median_pct_gain: number;
+  min_pct_gain: number;
+  max_pct_gain: number;
+}
+
+export interface CharacterTalentCrownImportance {
+  /** Most teams with a 9 → 10 sample for any slot. */
+  teams: number;
+  auto: CharacterTalentCrownSlot;
+  skill: CharacterTalentCrownSlot;
+  burst: CharacterTalentCrownSlot;
+  /** Talent slots ranked by mean % gain (highest first). */
   priority: TalentSlot[];
 }
 

@@ -211,6 +211,38 @@ describe("recommendedSubstatsFromBuilds", () => {
     );
   });
 
+  it("falls back to mid liquid when the checklist is an empty stub", () => {
+    const result = recommendedSubstatsFromBuilds(
+      builds({
+        main_stats: {
+          sands: [{ key: "atk_", teams: 2 }],
+          goblet: [{ key: "electro_dmg_", teams: 2 }],
+          circlet: [{ key: "critRate_", teams: 2 }],
+        },
+        substat_rolls_liquid: {
+          teams: 2,
+          configs: 12,
+          mean: { critDMG_: 10, critRate_: 8, atk_: 2 },
+          ranked: [
+            { key: "critDMG_", mean: 10 },
+            { key: "critRate_", mean: 8 },
+            { key: "atk_", mean: 2 },
+          ],
+        },
+        stat_recommendations: {
+          mode: "checklist",
+          delta_stats: [],
+          enerRech_if_burst: false,
+          critRate_if_fav: false,
+          teams: 0,
+          burst_teams: 0,
+          fav_teams: 0,
+        },
+      }),
+    );
+    assert.ok(result.some((r) => r.key === "critDMG_"));
+  });
+
   it("uses checklist deltas when liquid is absent", () => {
     const result = recommendedSubstatsFromBuilds(
       builds({
