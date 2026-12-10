@@ -12,6 +12,13 @@ if (!url) {
   process.exit(1);
 }
 
+// The self-hosted Postgres doesn't accept TLS, and the Supabase CLI tries
+// it by default. Ask for plaintext unless the URL already says otherwise.
+const dbUrl = new URL(url);
+if (!dbUrl.searchParams.has("sslmode")) {
+  dbUrl.searchParams.set("sslmode", "disable");
+}
+
 const outPath = "src/lib/types/database.types.ts";
 const child = spawn(
   process.execPath,
@@ -21,7 +28,7 @@ const child = spawn(
     "types",
     "typescript",
     "--db-url",
-    url,
+    dbUrl.toString(),
     "--schema",
     "public",
   ],
