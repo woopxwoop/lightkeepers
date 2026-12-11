@@ -21,6 +21,8 @@
     query = $bindable(""),
     art = "portrait",
     showNames = true,
+    selected,
+    emptyText = "No matches.",
     onClose,
     onChoose,
     tile,
@@ -35,6 +37,10 @@
     /** Portrait (3:4) for characters; square for weapon icons. */
     art?: "portrait" | "square";
     showNames?: boolean;
+    /** Value of the current choice; tiles become toggles when set. */
+    selected?: string;
+    /** Shown in place of the grid when there is nothing to list. */
+    emptyText?: string;
     onClose: () => void;
     onChoose: (value: string) => void;
     /** Leading art for each option (portrait, weapon icon, …). */
@@ -91,6 +97,10 @@
       <button
         type="button"
         class="pick-tile"
+        class:is-selected={selected === opt.value}
+        aria-pressed={selected === undefined
+          ? undefined
+          : selected === opt.value}
         title={opt.label}
         onclick={() => onChoose(opt.value)}
       >
@@ -102,7 +112,7 @@
         </span>
       </button>
     {:else}
-      <p class="section-lede pick-empty">No matches.</p>
+      <p class="section-lede pick-empty" role="status">{emptyText}</p>
     {/each}
   </div>
 </ModalSheet>
@@ -186,7 +196,8 @@
   }
 
   .pick-tile:hover .pick-tile-art,
-  .pick-tile:focus-visible .pick-tile-art {
+  .pick-tile:focus-visible .pick-tile-art,
+  .pick-tile.is-selected .pick-tile-art {
     border-color: var(--accent-1);
     box-shadow: 0 0 0 1px var(--accent-1);
   }

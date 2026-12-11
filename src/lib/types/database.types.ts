@@ -500,7 +500,7 @@ isOneToOne: false
                            },
 "get_character_boss_clears_stygian":
 { Args: { "p_name_id": string }; Returns: {
-              "asset": string,"clears": number,"enemy_id": number,"enemy_name": string,"slot_index": number,"team_count": number,"version_name": string,"version_number": number
+              "asset": string,"boss_clears": number,"clears": number,"enemy_id": number,"enemy_name": string,"slot_index": number,"team_count": number,"version_name": string,"version_number": number
             }[]
                            },
 "get_character_top_teams_by_version_abyss":

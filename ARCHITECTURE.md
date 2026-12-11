@@ -25,7 +25,7 @@ src/
     roster/          roster cards, inventory, GOOD import/export, audit grades
     planner/         upgrade goals, itinerary, upgrade costs
     boards/          team solver, board helpers, tier list, pull suggestions
-    characters/      kits, builds, Traveler kits, rotations, TCG cards
+    characters/      kits, builds, Traveler kits, rotations, TCG cards, emotes
     investment/      investment sims and build cards
     research/        dev-only research assistant helpers
     patch-notes/     patch-note catalog + "seen" state
@@ -66,7 +66,7 @@ Postgres (Supabase)
   └─ /api/auth/*           → Better Auth
 
 CDN (api.lightkeepers.moe) → kits, builds, investment sims, images
-  └─ proxied by /api/investment, /api/character-*, /api/tcg-cards, /api/upgrade-costs
+  └─ proxied by /api/investment, /api/character-*, /api/tcg-cards, /api/emotes, /api/upgrade-costs
 ```
 
 On the client, `bootstrapClient` only seeds the version numbers and starts

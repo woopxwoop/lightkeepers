@@ -6,6 +6,7 @@
     loadTcgCardIds,
     tcgCardIndexVersion,
   } from "#lib/app/tcg-cards.js";
+  import { chosenEmoteId, emoteImageUrl } from "#lib/characters/emotes.js";
   import { displayPreferences } from "#lib/stores/preferences.js";
   import {
     getCharacterPortrait,
@@ -16,6 +17,7 @@
   let {
     character,
     zoom = 1,
+    /** An explicit style always shows that art; "preference" also honours a picked emote. */
     iconStyle = "preference",
     /** Prefer eager for above-the-fold teams; lazy can stall until scroll/focus under transforms. */
     loading = "eager",
@@ -34,12 +36,19 @@
   let resolvedIconStyle = $derived(
     iconStyle === "preference" ? $displayPreferences.iconStyle : iconStyle,
   );
+  let emoteFailed = $state(false);
+  let emoteId = $derived(
+    iconStyle === "preference"
+      ? chosenEmoteId($displayPreferences.characterEmotes, character?.name_id)
+      : null,
+  );
   let useEnkaIcon = $derived(resolvedIconStyle === "enka");
   let useTcg = $derived(resolvedIconStyle === "tcg");
+  let useEmote = $derived(emoteId !== null && !emoteFailed);
 
   // Warm the TCG availability index once icons ask for cards.
   $effect(() => {
-    if (useTcg) void loadTcgCardIds();
+    if (useTcg && !useEmote) void loadTcgCardIds();
   });
 
   // When the TCG card image 404s, we fall back to the coop portrait.  But the
@@ -55,10 +64,11 @@
   // style actually changes — avoids replaying the TCG→coop fallback cycle
   // when the parent re-renders with the same character (e.g., after Cancel).
   $effect(() => {
-    const key = `${character?.name_id ?? ""}:${resolvedIconStyle}`;
+    const key = `${character?.name_id ?? ""}:${resolvedIconStyle}:${emoteId ?? ""}`;
     if (key !== characterKey) {
       characterKey = key;
       tcgFailed = false;
+      emoteFailed = false;
       assetFailed = false;
       settled = false;
     }
@@ -90,11 +100,13 @@
   let imgSrc = $derived(
     assetFailed || !character?.name_id
       ? avatarImg
-      : useEnkaIcon
-        ? getCharacterPortrait(character.name_id)
-        : useTcgArt
-          ? getCharacterCard(character.name_id)
-          : getCharacterCoop(character.name_id),
+      : useEmote && emoteId
+        ? emoteImageUrl(emoteId)
+        : useEnkaIcon
+          ? getCharacterPortrait(character.name_id)
+          : useTcgArt
+            ? getCharacterCard(character.name_id)
+            : getCharacterCoop(character.name_id),
   );
 
   /** Whether the coop container styling should be used (including TCG fallback). */
@@ -106,6 +118,7 @@
   class:icon-container-tcg={useTcgArt}
   class:icon-container-coop={useCoopContainer}
   class:icon-container-compact={useEnkaIcon}
+  class:icon-container-emote={useEmote}
   style:--czoom={zoom}
 >
   <img
@@ -116,6 +129,11 @@
     decoding="async"
     style={settled ? "" : "transition: none"}
     onerror={() => {
+      // A missing emote falls back to the usual art.
+      if (useEmote) {
+        emoteFailed = true;
+        return;
+      }
       if (useTcgArt && !tcgFailed) {
         tcgFailed = true;
         // Don't settle yet — the coop fallback image hasn't loaded.
@@ -174,5 +192,14 @@
 
   .icon-container-compact {
     aspect-ratio: 1;
+  }
+
+  /* ── Emote (whole sticker inside whichever frame the style uses) ─ */
+
+  .icon-root.icon-container-emote img {
+    height: 100%;
+    object-fit: contain;
+    object-position: center;
+    transform: none;
   }
 </style>

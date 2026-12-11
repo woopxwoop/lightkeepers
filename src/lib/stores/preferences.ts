@@ -1,10 +1,14 @@
 /**
- * Display preferences (icon style, theme, background, animations, Stygian
+ * Display preferences (icon style, character emotes, theme, background, animations, Stygian
  * seating mode) persisted to `localStorage`. No server fetch:
  * `initDisplayPreferences()` reads storage, `setDisplayPreferences()` writes it.
  */
 
 import { writable, derived, get, readable } from "svelte/store";
+import {
+  parseEmoteChoices,
+  type EmoteChoices,
+} from "#lib/characters/emotes.js";
 import type {
   StygianSolverMode,
   StygianClearDifficulty,
@@ -70,6 +74,8 @@ export function normalizeHexColor(hex: string): string {
 export type DisplayPreferences = {
   animationsEnabled: boolean;
   iconStyle: IconStyle;
+  /** Emotes picked for single characters; they win over `iconStyle`. */
+  characterEmotes: EmoteChoices;
   /** Lighthouse background on non-home pages (and home when apply-to-home is on). */
   backgroundEnabled: boolean;
   /**
@@ -89,6 +95,7 @@ export type DisplayPreferences = {
 const defaultDisplayPreferences: DisplayPreferences = {
   animationsEnabled: true,
   iconStyle: "tcg",
+  characterEmotes: {},
   backgroundEnabled: false,
   backgroundApplyToHome: false,
   colorTheme: "dark",
@@ -118,6 +125,7 @@ export function initDisplayPreferences(): void {
         parsed.iconStyle === "tcg"
           ? parsed.iconStyle
           : defaultDisplayPreferences.iconStyle,
+      characterEmotes: parseEmoteChoices(parsed.characterEmotes),
       backgroundEnabled:
         typeof parsed.backgroundEnabled === "boolean"
           ? parsed.backgroundEnabled

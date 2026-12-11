@@ -11,6 +11,7 @@
     type IconStyle,
     type ThemeColorKey,
   } from "#lib/stores/preferences.js";
+  import EmoteSetting from "./EmoteSetting.svelte";
   import Button from "#lib/ui/components/Button.svelte";
   import Toggle from "#lib/ui/components/Toggle.svelte";
   import IconInfo from "#lib/ui/icons/IconInfo.svelte";
@@ -129,6 +130,8 @@
         </p>
       {/if}
     </div>
+
+    <EmoteSetting />
 
     <div class="preference-row picker-row">
       <div>

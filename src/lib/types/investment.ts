@@ -186,6 +186,11 @@ export interface CharacterIndex {
    */
   talent_crown_importance?: CharacterTalentCrownImportance;
   /**
+   * Alternative artifact builds (pipeline `set_variants`), each as % DPS vs the
+   * team's own baseline build — negative means worse. Most favourable first.
+   */
+  set_importance?: CharacterSetImportance[];
+  /**
    * How much DPS drops when the character runs at level 80/90 (talents stay
    * baseline), aggregated across teams.
    */
@@ -531,4 +536,19 @@ export interface CharacterLiquidSubstats {
   configs: number;
   mean: Record<string, number>;
   ranked: Array<{ key: string; mean: number }>;
+}
+
+export interface CharacterSetImportance {
+  /** Identity of the alternative, e.g. "GildedDreams4" or "A2+B2.hp_.hydro_dmg_.critDMG_". */
+  variant: string;
+  set: string;
+  set_count: number;
+  set2?: string;
+  set2_count?: number;
+  main_stats?: Partial<Record<"sands" | "goblet" | "circlet", string>>;
+  teams: number;
+  mean_pct_gain: number;
+  median_pct_gain: number;
+  min_pct_gain: number;
+  max_pct_gain: number;
 }
