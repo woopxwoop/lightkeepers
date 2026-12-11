@@ -21,44 +21,36 @@
   } = $props();
 
   let recommendedSubstats = $derived(recommendedSubstatsFromBuilds(builds));
+
+  /** Short main-stat names for the one-line cards ("Hydro DMG Bonus" → "Hydro DMG"). */
+  function mainStatName(key: string): string {
+    return translateStatKey(key).replace(/ DMG Bonus$/, " DMG");
+  }
 </script>
 
 <section class="board-section">
   <h2 class="section-title">Main stats</h2>
+  <!-- One card per piece: the slot, then its stats best-first on one line. -->
   <div class="main-stats">
     {#each MAIN_STAT_SLOTS as slot}
-      <div class="main-stat-col">
+      {@const stats = builds.main_stats?.[slot.key] ?? []}
+      <div class="main-stat-card">
         <h3 class="slot-label">
           <img
             src={artifactSlotIconUrl(slot.key)}
             alt=""
-            class="stat-icon main-stat-icon shrink-0"
+            class="main-stat-icon shrink-0"
             loading="lazy"
           />
           {slot.label}
         </h3>
-        {#if (builds.main_stats?.[slot.key] ?? []).length === 0}
-          <p class="muted-note">—</p>
-        {:else}
-          <ul class="stat-list">
-            {#each builds.main_stats?.[slot.key] ?? [] as stat}
-              {@const icon = statIconUrl(stat.key)}
-              <li class="main-stat-item">
-                <span class="flex items-center gap-1.5 min-w-0">
-                  {#if icon}
-                    <img
-                      src={icon}
-                      alt=""
-                      class="stat-icon main-stat-icon shrink-0"
-                      loading="lazy"
-                    />
-                  {/if}
-                  <span class="stat-name">{translateStatKey(stat.key)}</span>
-                </span>
-              </li>
-            {/each}
-          </ul>
-        {/if}
+        <p class="main-stat-value">
+          {#if stats.length === 0}
+            —
+          {:else}
+            {stats.map((stat) => mainStatName(stat.key)).join(" / ")}
+          {/if}
+        </p>
       </div>
     {/each}
   </div>
@@ -113,14 +105,15 @@
 
 <style>
   .slot-label {
-    font-size: 0.65rem;
-    letter-spacing: 0.08em;
+    font-size: var(--text-xs);
+    font-weight: 700;
+    letter-spacing: 0.12em;
     text-transform: uppercase;
     color: var(--foreground-mid);
     display: flex;
     align-items: center;
     gap: 0.35rem;
-    margin-bottom: 0.5rem;
+    margin: 0;
   }
 
   .muted-note {
@@ -128,38 +121,33 @@
     color: var(--foreground-mid);
   }
 
-  .stat-name {
-    color: var(--foreground-color);
-    font-size: var(--text-xs);
-  }
-
-  .main-stat-item {
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
-  }
-
-  .stat-list {
-    display: flex;
-    flex-direction: column;
-    gap: 0.4rem;
-  }
-
   .main-stats {
     display: grid;
-    gap: var(--space-3);
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--space-2);
   }
 
-  @media (min-width: 640px) {
-    .main-stats {
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 0;
-    }
+  .main-stat-card {
+    display: flex;
+    flex-direction: column;
+    gap: 0.2rem;
+    min-width: 0;
+    padding: 0.6rem 0.75rem;
+    border-radius: var(--radius-md);
+    background: rgb(255 255 255 / 0.04);
+    box-shadow: inset 0 0 0 var(--border-width) rgb(255 255 255 / 0.1);
+  }
 
-    .main-stat-col + .main-stat-col {
-      border-left: var(--border-width) solid rgba(255, 255, 255, 0.14);
-      padding-left: var(--space-3);
-      margin-left: var(--space-3);
+  .main-stat-value {
+    margin: 0;
+    font-size: var(--text-sm);
+    font-weight: 600;
+    color: var(--foreground-color);
+  }
+
+  @media (max-width: 30rem) {
+    .main-stats {
+      grid-template-columns: minmax(0, 1fr);
     }
   }
 

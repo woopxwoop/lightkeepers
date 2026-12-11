@@ -46,6 +46,41 @@ export type Solution<T> = {
   neededCharacters: string[];
 };
 
+/**
+ * Seats the player fixed: slot → team_key. A pinned seat is placed before the
+ * greedy fill and never moved by the seat-swap pass (ADR-0014).
+ */
+export type SlotPins = Readonly<Partial<Record<string, string>>>;
+
+type PinTeamLike = { team_key: string | null; members: string[] | null };
+
+/**
+ * Resolve pins against the pool being solved. `null` when a pin can't be
+ * seated (team not in the pool, slot not viable, or two pins share someone):
+ * the solve then has no board rather than silently dropping the pin.
+ */
+function resolvePins<TTeam extends PinTeamLike, TSlot extends string>(
+  teams: TTeam[],
+  allSlots: readonly TSlot[],
+  pins: SlotPins | undefined,
+  canSeat: (team: TTeam, slot: TSlot) => boolean,
+): { team: TTeam; slot: TSlot }[] | null {
+  if (!pins) return [];
+  const seats: { team: TTeam; slot: TSlot }[] = [];
+  const used = new Set<string>();
+  for (const slot of allSlots) {
+    const key = pins[slot];
+    if (key == null) continue;
+    const team = teams.find((candidate) => candidate.team_key === key);
+    if (!team || !canSeat(team, slot)) return null;
+    const members = team.members ?? [];
+    if (members.some((member) => used.has(member))) return null;
+    members.forEach((member) => used.add(member));
+    seats.push({ team, slot });
+  }
+  return seats;
+}
+
 function solutionTeamKey<T extends { team: { team_key: string | null } }>(
   solution: Solution<T>,
 ): string {
@@ -175,8 +210,10 @@ function greedyPass<
   allSlots: TSlot[],
   getPreferredSlot: (team: TTeam) => TSlot,
   forcedFirst?: TTeam,
+  pinned: { team: TTeam; slot: TSlot }[] = [],
 ): Solution<{ team: TTeam; slot: TSlot }> {
   const placement = createPlacementContext<TTeam, TSlot>(allSlots);
+  for (const seat of pinned) placement.commit(seat.team, seat.slot);
 
   const pickBest = (): boolean => {
     let bestTeam: TTeam | null = null;
@@ -202,8 +239,10 @@ function greedyPass<
     return true;
   };
 
-  if (forcedFirst) {
-    const open = allSlots.filter((s) => isSlotViable(forcedFirst, s));
+  if (forcedFirst && placement.canUseTeam(forcedFirst)) {
+    const open = allSlots.filter(
+      (s) => !placement.isSlotFilled(s) && isSlotViable(forcedFirst, s),
+    );
     if (open.length > 0) {
       const preferred = getPreferredSlot(forcedFirst);
       const slot = open.includes(preferred)
@@ -315,18 +354,26 @@ function optimizeSlots<
     field_3_rate?: number | null;
   },
   TSlot extends string,
->(assignments: { team: TTeam; slot: TSlot }[]): { team: TTeam; slot: TSlot }[] {
-  if (assignments.length <= 1) {
+>(
+  assignments: { team: TTeam; slot: TSlot }[],
+  fixedSlots: ReadonlySet<string> = new Set(),
+): { team: TTeam; slot: TSlot }[] {
+  const fixed = assignments.filter((a) => fixedSlots.has(a.slot));
+  const free = assignments.filter((a) => !fixedSlots.has(a.slot));
+  if (free.length <= 1) {
     return assignments.map((a) => ({ ...a }));
   }
 
-  const teams = assignments.map((a) => a.team);
-  const slots = assignments.map((a) => a.slot);
+  const teams = free.map((a) => a.team);
+  const slots = free.map((a) => a.slot);
   let best = assignments.map((a) => ({ ...a }));
   let bestScore = scoreAssignments(best);
 
   for (const perm of permutations(slots)) {
-    const candidate = teams.map((team, i) => ({ team, slot: perm[i]! }));
+    const candidate = [
+      ...fixed.map((a) => ({ ...a })),
+      ...teams.map((team, i) => ({ team, slot: perm[i]! })),
+    ];
     if (candidate.some((a) => !isSlotViable(a.team, a.slot as string))) {
       continue;
     }
@@ -378,6 +425,40 @@ function byUsageDesc<T extends { usage_rate?: number | null }>(
   return [...teams].sort((a, b) => teamUsageRate(b) - teamUsageRate(a));
 }
 
+/**
+ * Teams worth trying in one slot, best first: recommendable, viable there
+ * (MIN_SLOT_RATE), ranked by usage × slot affinity. The per-slot offer list
+ * (ADR-0014) pins each in turn; the pinned solve decides if it is offered.
+ */
+export function slotCandidates<
+  T extends {
+    team_key: string | null;
+    members: string[] | null;
+    usage_rate: number | null;
+    field_1_rate: number | null;
+    field_2_rate: number | null;
+    field_3_rate?: number | null;
+    [key: string]: unknown;
+  },
+>(
+  teams: readonly T[],
+  slot: string,
+  /** Characters already seated in other pinned slots. */
+  blocked: ReadonlySet<string> = new Set(),
+  limit = CANDIDATE_DEPTH,
+): T[] {
+  const seen = new Set<string>();
+  return teams
+    .filter((team) => {
+      if (!team.team_key || seen.has(team.team_key)) return false;
+      seen.add(team.team_key);
+      if (team.members?.some((member) => blocked.has(member))) return false;
+      return isRecommendableTeam(team) && isSlotViable(team, slot);
+    })
+    .sort((a, b) => placementScore(b, slot) - placementScore(a, slot))
+    .slice(0, limit);
+}
+
 function sortAssignments<T extends { slot: TSlot }, TSlot extends string>(
   assignments: T[],
   slotOrder: TSlot[],
@@ -390,6 +471,7 @@ function sortAssignments<T extends { slot: TSlot }, TSlot extends string>(
 export function solveAbyss(
   teams: AbyssTeam[],
   count = 3,
+  pins?: SlotPins,
 ): Solution<AbyssAssignment>[] {
   // Ignore sub-4-member teams — those are high-constellation flex plays, not general suggestions
   const validTeams = byUsageDesc(
@@ -399,6 +481,9 @@ export function solveAbyss(
     ),
   );
   const allSlots = ABYSS_SLOT_ORDER;
+  const pinned = resolvePins(validTeams, allSlots, pins, isSlotViable);
+  if (pinned == null) return [];
+  const fixedSlots = new Set<string>(pinned.map((seat) => seat.slot));
   const candidates = validTeams.slice(0, CANDIDATE_DEPTH);
 
   const solutions = candidates.map((forcedFirst) => {
@@ -407,8 +492,9 @@ export function solveAbyss(
       allSlots,
       preferredAbyssSlot,
       forcedFirst,
+      pinned,
     );
-    const optimized = optimizeSlots(sol.assignments);
+    const optimized = optimizeSlots(sol.assignments, fixedSlots);
     const assignments = sortAssignments(optimized, allSlots).map((a) => ({
       ...a,
       missingCharacters: [] as string[],
@@ -430,9 +516,13 @@ export function solveAbyss(
 export function solveStygian(
   teams: StygianTeam[],
   count = 3,
+  pins?: SlotPins,
 ): Solution<StygianAssignment>[] {
   const validTeams = byUsageDesc(teams.filter(isRecommendableTeam));
   const allSlots = STYGIAN_SLOT_ORDER;
+  const pinned = resolvePins(validTeams, allSlots, pins, isSlotViable);
+  if (pinned == null) return [];
+  const fixedSlots = new Set<string>(pinned.map((seat) => seat.slot));
   const candidates = validTeams.slice(0, CANDIDATE_DEPTH);
 
   const solutions = candidates.map((forcedFirst) => {
@@ -441,8 +531,9 @@ export function solveStygian(
       allSlots,
       preferredStygianSlot,
       forcedFirst,
+      pinned,
     );
-    const optimized = optimizeSlots(sol.assignments);
+    const optimized = optimizeSlots(sol.assignments, fixedSlots);
     const assignments = sortAssignments(optimized, allSlots).map((a) => ({
       ...a,
       missingCharacters: [] as string[],
@@ -461,7 +552,7 @@ export function solveStygian(
 }
 
 /** Drop teams that include anyone outside the roster. Owned passes must not trust the list. */
-function fullyOwnedTeams<T extends { members: string[] | null }>(
+export function fullyOwnedTeams<T extends { members: string[] | null }>(
   teams: T[],
   ownedNames: Set<string>,
 ): T[] {
@@ -475,8 +566,13 @@ export function solveAbyssWithFallback(
   allTeams: AbyssTeam[],
   ownedNames: Set<string>,
   count = 3,
+  pins?: SlotPins,
 ): Solution<AbyssAssignment>[] {
-  const owned = solveAbyss(fullyOwnedTeams(ownedTeams, ownedNames), count).map(
+  const owned = solveAbyss(
+    fullyOwnedTeams(ownedTeams, ownedNames),
+    count,
+    pins,
+  ).map(
     (solution) => ({
       ...solution,
       isFallback: false,
@@ -488,7 +584,7 @@ export function solveAbyssWithFallback(
   );
 
   if (completeOwned.length === 0) {
-    return buildMinMissingAbyssSolutions(allTeams, ownedNames, count);
+    return buildMinMissingAbyssSolutions(allTeams, ownedNames, count, pins);
   }
 
   if (completeOwned.length >= count) {
@@ -499,6 +595,7 @@ export function solveAbyssWithFallback(
     allTeams,
     ownedNames,
     count,
+    pins,
   ).filter((solution) => solution.unfilled.length === 0);
 
   const seen = new Set(
@@ -519,10 +616,12 @@ export function solveStygianWithFallback(
   allTeams: StygianTeam[],
   ownedNames: Set<string>,
   count = 3,
+  pins?: SlotPins,
 ): Solution<StygianAssignment>[] {
   const owned = solveStygian(
     fullyOwnedTeams(ownedTeams, ownedNames),
     count,
+    pins,
   ).map((solution) => ({
     ...solution,
     isFallback: false,
@@ -533,7 +632,7 @@ export function solveStygianWithFallback(
   );
 
   if (completeOwned.length === 0) {
-    return buildMinMissingStygianSolutions(allTeams, ownedNames, count);
+    return buildMinMissingStygianSolutions(allTeams, ownedNames, count, pins);
   }
 
   if (completeOwned.length >= count) {
@@ -544,6 +643,7 @@ export function solveStygianWithFallback(
     allTeams,
     ownedNames,
     count,
+    pins,
   ).filter((solution) => solution.unfilled.length === 0);
 
   const seen = new Set(
@@ -599,10 +699,12 @@ function greedyHybridPass(
   slotEnemies: Record<StygianSlot, number>,
   c0r0Pairs: ReadonlySet<string>,
   forcedFirst?: StygianTeam,
+  pinned: { team: StygianTeam; slot: StygianSlot }[] = [],
 ): Solution<StygianAssignment> {
   const placement = createPlacementContext<StygianTeam, StygianSlot>(
     STYGIAN_SLOT_ORDER,
   );
+  for (const seat of pinned) placement.commit(seat.team, seat.slot);
 
   const pairRank = (
     team: StygianTeam,
@@ -645,8 +747,10 @@ function greedyHybridPass(
     return true;
   };
 
-  if (forcedFirst) {
-    const open = STYGIAN_SLOT_ORDER.filter((s) => isSlotViable(forcedFirst, s));
+  if (forcedFirst && placement.canUseTeam(forcedFirst)) {
+    const open = STYGIAN_SLOT_ORDER.filter(
+      (s) => !placement.isSlotFilled(s) && isSlotViable(forcedFirst, s),
+    );
     if (open.length > 0) {
       const preferred = preferredStygianSlot(forcedFirst);
       const slot = open.includes(preferred)
@@ -695,29 +799,54 @@ export function solveStygianHybrid(
   slotEnemies: Record<StygianSlot, number>,
   c0r0Pairs: ReadonlySet<string>,
   count = 3,
+  pins?: SlotPins,
+  /** Skip the missing-character fallback (per-slot offer lists). */
+  ownedOnly = false,
 ): Solution<StygianAssignment>[] {
   const validOwned = byUsageDesc(
     fullyOwnedTeams(ownedTeams, ownedNames).filter(isRecommendableTeam),
   );
   const candidates = validOwned.slice(0, CANDIDATE_DEPTH);
+  const pinned = resolvePins(
+    validOwned,
+    STYGIAN_SLOT_ORDER,
+    pins,
+    isSlotViable,
+  );
 
   const ownedSolutions = deduplicateSolutions(
-    candidates.map((forcedFirst) =>
-      greedyHybridPass(validOwned, slotEnemies, c0r0Pairs, forcedFirst),
-    ),
+    pinned == null
+      ? []
+      : candidates.map((forcedFirst) =>
+          greedyHybridPass(
+            validOwned,
+            slotEnemies,
+            c0r0Pairs,
+            forcedFirst,
+            pinned,
+          ),
+        ),
   )
     .map((solution) => ({ ...solution, isFallback: false }))
     .filter((solution) => solution.unfilled.length === 0);
 
   let pool = ownedSolutions;
-  if (pool.length === 0) {
-    pool = buildMinMissingStygianSolutions(allTeams, ownedNames, HYBRID_POOL);
+  if (ownedOnly) {
+    // Fall through to ranking with whatever fully owned boards exist.
+  } else if (pool.length === 0) {
+    pool = buildMinMissingStygianSolutions(
+      allTeams,
+      ownedNames,
+      HYBRID_POOL,
+      pins,
+    );
   } else if (pool.length < count) {
     const seen = new Set(pool.map((solution) => solutionTeamKey(solution)));
     const supplemental = buildMinMissingStygianSolutions(
       allTeams,
       ownedNames,
       HYBRID_POOL,
+      pins,
     ).filter((solution) => {
       if (solution.unfilled.length > 0) return false;
       const key = solutionTeamKey(solution);
@@ -759,6 +888,7 @@ export function solveStygianCheapClears(
   characterByNameId: ReadonlyMap<string, CharacterMeta> = new Map(),
   enforceCharacterFloor = false,
   maxCost = 0,
+  pins?: SlotPins,
 ): Solution<StygianAssignment>[] {
   const timeByPair = new Map<string, number>();
   const teamByKey = new Map<string, StygianTeam>();
@@ -799,6 +929,9 @@ export function solveStygianCheapClears(
 
   const teams = [...teamByKey.values()];
   if (teams.length === 0) return [];
+  const pinned = resolvePins(teams, STYGIAN_SLOT_ORDER, pins, canSeat);
+  if (pinned == null) return [];
+  const fixedSlots = new Set<string>(pinned.map((seat) => seat.slot));
 
   /** Fastest best-enemy time first — explore quick forced-first picks. */
   const byBestTime = [...teams].sort((a, b) => {
@@ -821,6 +954,7 @@ export function solveStygianCheapClears(
     const placement = createPlacementContext<StygianTeam, StygianSlot>(
       STYGIAN_SLOT_ORDER,
     );
+    for (const seat of pinned!) placement.commit(seat.team, seat.slot);
 
     const pickBest = (): boolean => {
       let bestTeam: StygianTeam | null = null;
@@ -846,8 +980,10 @@ export function solveStygianCheapClears(
       return true;
     };
 
-    if (forcedFirst) {
-      const open = STYGIAN_SLOT_ORDER.filter((s) => canSeat(forcedFirst, s));
+    if (forcedFirst && placement.canUseTeam(forcedFirst)) {
+      const open = STYGIAN_SLOT_ORDER.filter(
+        (s) => !placement.isSlotFilled(s) && canSeat(forcedFirst, s),
+      );
       if (open.length > 0) {
         const preferred = preferredStygianSlot(forcedFirst);
         const slot = open.includes(preferred)
@@ -867,6 +1003,7 @@ export function solveStygianCheapClears(
       placement.assignments,
       canSeat,
       seatTime,
+      fixedSlots,
     );
     const assignments = sortAssignments(optimized, STYGIAN_SLOT_ORDER).map(
       (a) => ({
@@ -904,21 +1041,24 @@ function optimizeCheapSlots(
   assignments: { team: StygianTeam; slot: StygianSlot }[],
   canSeat: (team: StygianTeam, slot: StygianSlot) => boolean,
   seatTime: (team: StygianTeam, slot: StygianSlot) => number,
+  fixedSlots: ReadonlySet<string> = new Set(),
 ): { team: StygianTeam; slot: StygianSlot }[] {
-  if (assignments.length <= 1) {
+  const fixed = assignments.filter((a) => fixedSlots.has(a.slot));
+  const free = assignments.filter((a) => !fixedSlots.has(a.slot));
+  if (free.length <= 1) {
     return assignments.map((a) => ({ ...a }));
   }
 
-  const teams = assignments.map((a) => a.team);
-  const slots = assignments.map((a) => a.slot);
+  const teams = free.map((a) => a.team);
+  const slots = free.map((a) => a.slot);
   let best = assignments.map((a) => ({ ...a }));
   let bestTime = best.reduce((sum, a) => sum + seatTime(a.team, a.slot), 0);
 
   for (const perm of permutations(slots)) {
-    const candidate = teams.map((team, i) => ({
-      team,
-      slot: perm[i]!,
-    }));
+    const candidate = [
+      ...fixed.map((a) => ({ ...a })),
+      ...teams.map((team, i) => ({ team, slot: perm[i]! })),
+    ];
     if (candidate.some((a) => !canSeat(a.team, a.slot))) continue;
     const time = candidate.reduce(
       (sum, a) => sum + seatTime(a.team, a.slot),
@@ -999,6 +1139,7 @@ function buildMinMissingAbyssSolutions(
   allTeams: AbyssTeam[],
   ownedNames: Set<string>,
   count: number,
+  pins?: SlotPins,
 ): Solution<AbyssAssignment>[] {
   const teamsWithMissing = allTeams.map((team) => ({
     team,
@@ -1015,7 +1156,7 @@ function buildMinMissingAbyssSolutions(
       )
       .map((entry) => entry.team);
 
-    const solutions = solveAbyss(pool, count);
+    const solutions = solveAbyss(pool, count, pins);
     if (solutions.length > 0 && solutions[0].unfilled.length === 0) {
       return sortSolutionsByMissingThenScore(
         solutions.map((solution) =>
@@ -1029,7 +1170,7 @@ function buildMinMissingAbyssSolutions(
   }
 
   return sortSolutionsByMissingThenScore(
-    solveAbyss(allTeams, count).map((solution) =>
+    solveAbyss(allTeams, count, pins).map((solution) =>
       annotateSolutionMissing({ ...solution, isFallback: true }, ownedNames),
     ),
   );
@@ -1039,6 +1180,7 @@ function buildMinMissingStygianSolutions(
   allTeams: StygianTeam[],
   ownedNames: Set<string>,
   count: number,
+  pins?: SlotPins,
 ): Solution<StygianAssignment>[] {
   const teamsWithMissing = allTeams.map((team) => ({
     team,
@@ -1058,7 +1200,7 @@ function buildMinMissingStygianSolutions(
       )
       .map((entry) => entry.team);
 
-    const solutions = solveStygian(pool, count);
+    const solutions = solveStygian(pool, count, pins);
     for (const solution of solutions) {
       if (solution.unfilled.length > 0) continue;
       const annotated = annotateSolutionMissing(
@@ -1081,7 +1223,7 @@ function buildMinMissingStygianSolutions(
 
   // No complete board at any missing budget — keep partials (Abyss-style).
   return sortSolutionsByMissingThenScore(
-    solveStygian(allTeams, count).map((solution) =>
+    solveStygian(allTeams, count, pins).map((solution) =>
       annotateSolutionMissing({ ...solution, isFallback: true }, ownedNames),
     ),
   );

@@ -282,7 +282,6 @@ const LEGACY_MODAL_SHELLS: readonly string[] = [];
 const MODAL_HELPER_OWNERS = new Set<string>([
   "src/lib/ui/components/ModalSheet.svelte",
   "src/lib/ui/components/HoverTooltip.svelte",
-  "src/lib/ui/components/NavMobileDrawer.svelte",
   // Calls clearOrphanBodyScrollLock() on navigation; it owns no shell.
   "src/routes/+layout.svelte",
   ...LEGACY_MODAL_SHELLS,
@@ -484,7 +483,6 @@ const LARGE_COMPONENT_BUDGETS: Record<string, number> = {
   "src/lib/ui/components/character/CharacterKitPanel.svelte": 699,
   "src/lib/ui/components/ResearchChat.svelte": 696,
   "src/routes/characters/[slug]/+page.svelte": 693,
-  "src/routes/tools/abyss/+page.svelte": 688,
   "src/lib/ui/components/NumberSliderField.svelte": 687,
 };
 

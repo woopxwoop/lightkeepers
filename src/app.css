@@ -73,6 +73,22 @@
   --accent-2: #f6d68a;
   --accent-3: #ead7b0;
 
+  /* Resting control surface (ADR-0012): quiet neutral, not a gold outline. */
+  /* Data marks (charts, usage cells): one cool hue so values never read as
+     gold "actions"; silver for the secondary series. */
+  --data-1: #5eb8f5;
+  --data-2: #c7ccd4;
+  /* DPS gains: green only for real gains; small ones fade toward neutral. */
+  --gain-strong: #7ee0a1;
+  --gain-mild: #c4e8b0;
+  --gain-flat: #8f8a80;
+  /* Audit problems: strong = fix this, mild = worth a look. */
+  --fix-strong: #f0a58f;
+  --fix-mild: #e8d9a8;
+
+  --control-fill: rgb(255 255 255 / 0.06);
+  --control-fill-hover: rgb(255 255 255 / 0.1);
+
   /* ── Type families ──────────────────────────────────────────────────── */
   --font-brand: "IBM Plex Sans", system-ui, sans-serif;
   --font-display: "IBM Plex Sans", system-ui, sans-serif;
@@ -81,8 +97,10 @@
   /* ── Type scale ─────────────────────────────────────────────────────── */
   --h1-size: clamp(24px, 3vw + 0.25rem, 2.5rem);
   --h2-size: clamp(20px, 1.5vw + 0.2rem, 1.5rem);
-  --text-xs: 0.7rem;
-  --text-sm: 0.75rem;
+  /* Floor of the scale: Manrope's strokes get thin on dark below ~12px.
+     Nothing site-wide goes under 11px. */
+  --text-xs: 0.75rem;
+  --text-sm: 0.8125rem;
   --text-md: 0.85rem;
   --text-base: 0.95rem;
   --text-lg: 1.05rem;
@@ -152,6 +170,14 @@
   /* ── Page shell ─────────────────────────────────────────────────────── */
   --page-width: 85%;
   --page-gutter: 7.5%; /* navbar pl/pr — keeps logo aligned with content */
+  /* Tips and pop-overs (hover tips, info pop-overs, onboarding tips):
+     bright cream card, dark text, soft deep shadow, no outline. */
+  --tip-bg: var(--foreground-color);
+  --tip-fg: var(--background-color);
+  --tip-radius: var(--radius-lg);
+  --tip-shadow: 0 14px 36px rgb(0 0 0 / 0.55);
+  /* Fixed navbar height; page spacer and fixed overlays sit below it. */
+  --nav-height: 4.5rem;
 
   /* ── Controls / motion ──────────────────────────────────────────────── */
   /* Durations: fast = micro feedback; default = controls; slow = board/page enter */
@@ -175,7 +201,8 @@
     outline-color var(--control-duration) var(--control-ease),
     background-color var(--control-duration) var(--control-ease),
     border-color var(--control-duration) var(--control-ease);
-  --focus-ring: 0 0 0 2px color-mix(in srgb, var(--accent-1) 55%, transparent);
+  /* Silver, not gold (ADR-0012): a focus outline is a border too. */
+  --focus-ring: 0 0 0 2px rgb(220 224 230 / 0.85);
 
   /* Toggle knob / on-accent text — near-bg with enough accent to read on page base */
   --control-knob-on: color-mix(
@@ -377,6 +404,7 @@ a:focus-visible {
 /* Pages that need a row of meta chips add their own flex/gap on top. */
 .page-meta {
   font-size: var(--text-xs);
+  font-weight: 500;
   color: var(--foreground-mid);
 }
 
@@ -407,6 +435,7 @@ a:focus-visible {
 .section-lede {
   margin-top: -0.25rem;
   font-size: var(--text-xs);
+  font-weight: 500;
   color: var(--foreground-mid);
 }
 
@@ -420,7 +449,7 @@ a:focus-visible {
 }
 
 .meta-name {
-  font-size: 0.7rem;
+  font-size: var(--text-sm);
   font-weight: 500;
   line-height: 1.15;
   color: var(--foreground-color);
@@ -430,14 +459,15 @@ a:focus-visible {
 }
 
 .meta-build {
-  font-size: 0.65rem;
+  font-size: var(--text-xs);
   font-weight: 600;
   letter-spacing: 0.06em;
   color: var(--accent-2);
 }
 
 .meta-sub {
-  font-size: 0.6rem;
+  font-size: 0.6875rem;
+  font-weight: 500;
   line-height: 1.15;
   color: var(--foreground-mid);
   overflow: hidden;
@@ -458,4 +488,10 @@ a:focus-visible {
   .motion-enter {
     animation: none !important;
   }
+}
+
+/* Small Tailwind text in Manrope reads thin at 400: 500 unless the element
+   sets its own weight (:where keeps this at zero specificity). */
+:where(.text-xs, .text-sm) {
+  font-weight: 500;
 }

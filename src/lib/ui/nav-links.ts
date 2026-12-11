@@ -4,98 +4,87 @@ export const homePath = resolve("/");
 export const abyssPath = resolve("tools/abyss");
 export const stygianPath = resolve("tools/stygian");
 const pullsPath = resolve("tools/pulls");
-const plannerPath = resolve("tools/planner");
+export const plannerPath = resolve("tools/planner");
 export const auditPath = resolve("tools/audit");
-const teamsPath = resolve("teams");
 const charactersPath = resolve("characters");
+export const inventoryPath = resolve("inventory");
 export const settingsPath = resolve("settings");
+export const accountSettingsPath = `${settingsPath}?tab=account`;
+/** Characters page in roster edit mode: where the roster is edited now. */
+export const rosterPath = resolve("characters?edit=1");
 export const patchNotesPath = resolve("patch-notes");
-const toolsRoot = resolve("tools/abyss");
-const toolsPrefixPath = toolsRoot.slice(0, -"/abyss".length);
 
-export const toolsLinks = [
-  {
-    label: "Abyss",
-    path: abyssPath,
-    match: "prefix" as const,
-    preload: "hover" as const,
-  },
-  {
-    label: "Stygian",
-    path: stygianPath,
-    match: "prefix" as const,
-    preload: "hover" as const,
-  },
-  { label: "Pulls", path: pullsPath, match: "exact" as const },
-  {
-    label: "Planner",
-    path: plannerPath,
-    match: "prefix" as const,
-  },
-  {
-    label: "Audit",
-    path: auditPath,
-    match: "prefix" as const,
-  },
-] as const;
+export type NavLink = {
+  label: string;
+  path: string;
+  preload?: "hover";
+};
 
-export const settingsLinks = [
+export type NavSection = {
+  id: "endgame" | "account" | "planner";
+  label: string;
+  /** One line saying what is inside (phone drawer). */
+  hint: string;
+  /** Pages shown as tabs; the first is where the section link goes. */
+  links: [NavLink, ...NavLink[]];
+};
+
+/** The main nav, its tabs and the phone drawer all read this (ADR-0017). */
+export const navSections: NavSection[] = [
   {
-    label: "Roster",
-    path: settingsPath,
-    tab: "roster",
-    icon: "users" as const,
+    id: "endgame",
+    label: "Endgame",
+    hint: "Spiral Abyss and Stygian Onslaught",
+    links: [
+      { label: "Abyss", path: abyssPath, preload: "hover" },
+      { label: "Stygian", path: stygianPath, preload: "hover" },
+    ],
   },
   {
+    id: "account",
     label: "Account",
-    path: resolve(`settings?tab=account`),
-    tab: "account",
-    icon: "cloud" as const,
+    hint: "Characters and inventory",
+    links: [
+      { label: "Characters", path: charactersPath },
+      { label: "Inventory", path: inventoryPath },
+    ],
   },
   {
-    label: "Display",
-    path: resolve(`settings?tab=display`),
-    tab: "display",
-    icon: "monitor" as const,
+    id: "planner",
+    label: "Planner",
+    hint: "What to build, pull and farm next",
+    links: [
+      { label: "Planner", path: plannerPath },
+      { label: "Audit", path: auditPath },
+      { label: "Pulls", path: pullsPath },
+    ],
   },
+];
+
+/** Settings sections, for the avatar menu and the settings page. */
+export const settingsLinks = [
+  { tab: "account", label: "Sign-in & sync", path: accountSettingsPath },
+  { tab: "display", label: "Display", path: `${settingsPath}?tab=display` },
 ] as const;
 
-export const mainLinks = [
-  { label: "Teams", path: teamsPath, match: "prefix" as const },
-  { label: "Characters", path: charactersPath, match: "prefix" as const },
-] as const;
+export type SettingsTab = (typeof settingsLinks)[number]["tab"];
 
-export type ToolsLink = (typeof toolsLinks)[number];
-export type MainLink = (typeof mainLinks)[number];
-
-export function isPathActive(
-  pathname: string,
-  path: string,
-  match: "exact" | "prefix",
-): boolean {
-  if (match === "exact") return pathname === path;
+/** True on the page itself and anything nested under it. */
+export function isPathActive(pathname: string, path: string): boolean {
   return pathname === path || pathname.startsWith(`${path}/`);
 }
 
-export function isMainLinkActive(pathname: string, link: MainLink): boolean {
-  return isPathActive(pathname, link.path, link.match);
+export function isSectionActive(
+  pathname: string,
+  section: NavSection,
+): boolean {
+  return section.links.some((link) => isPathActive(pathname, link.path));
 }
 
-export function isToolLinkActive(pathname: string, link: ToolsLink): boolean {
-  return isPathActive(pathname, link.path, link.match);
-}
-
-export function isToolsPage(pathname: string): boolean {
-  return isPathActive(pathname, toolsPrefixPath, "prefix");
-}
-
-export function isSettingsPage(pathname: string): boolean {
-  return isPathActive(pathname, settingsPath, "prefix");
-}
-
-/** Settings drawer/submenu tab; missing `tab` defaults to roster. */
+/** Requested settings tab; missing or unknown falls back to sign-in. */
 export function settingsTabFromSearch(searchParams: {
   get(name: string): string | null;
-}): string {
-  return searchParams.get("tab") ?? "roster";
+}): SettingsTab {
+  const raw = searchParams.get("tab");
+  return settingsLinks.find((link) => link.tab === raw)?.tab ?? "account";
 }

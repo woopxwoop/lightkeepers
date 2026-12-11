@@ -335,7 +335,7 @@
 
   .chevron {
     display: inline-flex;
-    transition: transform 150ms ease;
+    transition: transform var(--motion-duration-slow) var(--motion-ease-out);
   }
 
   .chevron.open {

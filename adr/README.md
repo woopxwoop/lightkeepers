@@ -25,3 +25,9 @@ page, and add it to the table.
 | [0009](0009-stores-one-module-per-concern.md)           | Stores: one module per concern, explicit coordination | Accepted |
 | [0010](0010-enforce-checkable-rules-in-tests.md)        | Checkable rules live in tests; judgment rules in docs | Accepted |
 | [0011](0011-verify-refactors-by-computed-style-diff.md) | Verify visual refactors by computed-style diff        | Accepted |
+| [0012](0012-quiet-control-surfaces.md)                  | Controls use quiet neutral surfaces, not gold outlines | Proposed |
+| [0013](0013-separate-rate-budget-for-public-reads.md)   | Separate rate budget for cached public reads           | Proposed |
+| [0014](0014-one-endgame-board-two-routes.md)            | One endgame board behind two routes; build-your-board  | Proposed |
+| [0015](0015-three-kinds-of-non-content-state.md)        | Setup, error and empty are three different states      | Proposed |
+| [0016](0016-ranked-list-with-detail-pane.md)            | Ranked lists show one item in a detail pane (`?c=`)    | Proposed |
+| [0017](0017-three-section-nav.md)                       | The nav is three sections: Endgame, Account, Planner   | Proposed |

@@ -1,0 +1,126 @@
+import { test, expect, type Page } from "@playwright/test";
+import { installApiMocks } from "./helpers";
+
+// ADR-0017: three sections, their pages as tabs, one phone drawer.
+
+async function gotoHydrated(page: Page, path: string): Promise<void> {
+  await installApiMocks(page);
+  await page.goto(path, { waitUntil: "domcontentloaded" });
+  await page.waitForLoadState("networkidle");
+}
+
+const primary = (page: Page) =>
+  page.getByRole("navigation", { name: "Primary" });
+
+test("desktop shows three sections and no hamburger", async ({ page }) => {
+  await page.setViewportSize({ width: 1024, height: 800 });
+  await gotoHydrated(page, "/");
+
+  await expect(primary(page).getByRole("link")).toHaveText([
+    "Endgame",
+    "Account",
+    "Planner",
+  ]);
+  await expect(page.getByRole("button", { name: "Open menu" })).toBeHidden();
+});
+
+const tabs = [
+  { path: "/tools/abyss", section: "Endgame", tab: "Abyss" },
+  { path: "/tools/stygian", section: "Endgame", tab: "Stygian" },
+  { path: "/characters", section: "Account", tab: "Characters" },
+  { path: "/inventory", section: "Account", tab: "Inventory" },
+  { path: "/tools/planner", section: "Planner", tab: "Planner" },
+  { path: "/tools/audit", section: "Planner", tab: "Audit" },
+  { path: "/tools/pulls", section: "Planner", tab: "Pulls" },
+] as const;
+
+for (const { path, section, tab } of tabs) {
+  test(`${path} is the ${tab} tab of ${section}`, async ({ page }) => {
+    await gotoHydrated(page, path);
+
+    await expect(primary(page).locator("[aria-current]")).toHaveText(section);
+    await expect(
+      page
+        .getByRole("navigation", { name: `${section} pages` })
+        .locator("[aria-current]"),
+    ).toHaveText(tab);
+  });
+}
+
+test("hovering a section opens its pages in a second row", async ({ page }) => {
+  await gotoHydrated(page, "/");
+  const nav = primary(page);
+
+  await nav.getByRole("link", { name: "Planner" }).hover();
+  await expect(nav.getByRole("link")).toHaveText([
+    "Endgame",
+    "Account",
+    "Planner",
+    "Planner",
+    "Audit",
+    "Pulls",
+  ]);
+
+  // Moving between sections swaps the row; leaving closes it.
+  await nav.getByRole("link", { name: "Endgame" }).hover();
+  await expect(nav.getByRole("link", { name: "Audit" })).toHaveCount(0);
+  await nav.getByRole("link", { name: "Stygian" }).click();
+  await expect(page).toHaveURL(/\/tools\/stygian$/);
+  await page.mouse.move(640, 600);
+  await expect(nav.getByRole("link")).toHaveCount(3);
+});
+
+test("keyboard focus opens the second row and Escape closes it", async ({
+  page,
+}) => {
+  await gotoHydrated(page, "/");
+  const nav = primary(page);
+
+  await page.getByRole("link", { name: "Lightkeepers", exact: true }).focus();
+  await page.keyboard.press("Tab");
+  await expect(nav.getByRole("link", { name: "Abyss" })).toBeVisible();
+  await page.keyboard.press("Tab");
+  await expect(nav.getByRole("link", { name: "Abyss" })).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(nav.getByRole("link")).toHaveCount(3);
+});
+
+test("profile menu opens settings and closes on navigation", async ({
+  page,
+}) => {
+  await gotoHydrated(page, "/");
+  const trigger = page.getByRole("button", { name: "Profile and settings" });
+
+  await trigger.click();
+  await page.keyboard.press("Escape");
+  await expect(trigger).toHaveAttribute("aria-expanded", "false");
+  await expect(trigger).toBeFocused();
+
+  await trigger.click();
+  await page.getByRole("link", { name: "Display", exact: true }).click();
+  await expect(page).toHaveURL(/\/settings\?tab=display$/);
+  await expect(trigger).toHaveAttribute("aria-expanded", "false");
+});
+
+test("phone drawer has one close button and closes on navigation", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await gotoHydrated(page, "/");
+
+  await page.getByRole("button", { name: "Open menu" }).click();
+  const drawer = page.getByRole("dialog", { name: "Navigation menu" });
+  await expect(drawer.getByRole("button", { name: /close/i })).toHaveCount(1);
+
+  await drawer.getByRole("link", { name: /^Planner/ }).click();
+  await expect(page).toHaveURL(/\/tools\/planner$/);
+  await expect(drawer).toHaveCount(0);
+});
+
+for (const from of ["/settings?tab=inventory", "/settings/inventory"]) {
+  test(`${from} redirects to /inventory`, async ({ request }) => {
+    const res = await request.get(from, { maxRedirects: 0 });
+    expect(res.status()).toBe(308);
+    expect(res.headers()["location"]).toContain("/inventory");
+  });
+}

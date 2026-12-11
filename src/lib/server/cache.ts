@@ -256,7 +256,7 @@ type RateWindow = {
 
 /**
  * Fixed-window rate limiter keyed by IP address (per-process memory).
- * Prefer `checkApiRateLimit` for shared limits across pm2 workers.
+ * Prefer `checkRateLimit` for shared limits across pm2 workers.
  * @param maxRequests — allowed requests per window
  * @param windowMs    — window duration in milliseconds
  */
@@ -324,32 +324,52 @@ export const rpcCache = new LRUCache<unknown>(2_000, TTL_15_MIN, {
   redisNamespace: "rpc",
 });
 
-const API_RATE_MAX = 60;
 const API_RATE_WINDOW_MS = 60_000;
 
 /**
- * In-process fallback when Valkey is unset / unreachable.
- * (Still per-process — used only as fallback.)
+ * Per-IP budgets per minute. `api` is the shared budget for routes that run
+ * queries or compute; `publicRead` is for cached public CDN JSON (character
+ * kits and Builds summaries), which pages fetch one per character, so a
+ * single page view can need dozens (ADR-0013).
  */
-const apiRateLimiter = new RateLimiter(API_RATE_MAX, API_RATE_WINDOW_MS);
+export const RATE_BUDGETS = {
+  api: 60,
+  publicRead: 600,
+} as const;
+export type RateBudget = keyof typeof RATE_BUDGETS;
 
 /**
- * Shared API rate limit (60/min/IP) via Valkey when configured; otherwise
- * falls back to the per-process limiter so local dev / unit tests still work.
- * Valkey is imported dynamically so cache unit tests do not need `$env`.
- * Missing/unknown IP fails open so production clients are not bucketed together.
+ * In-process fallbacks when Valkey is unset / unreachable.
+ * (Still per-process — used only as fallback.)
  */
-export async function checkApiRateLimit(ip: string | null): Promise<boolean> {
+const fallbackLimiters: Record<RateBudget, RateLimiter> = {
+  api: new RateLimiter(RATE_BUDGETS.api, API_RATE_WINDOW_MS),
+  publicRead: new RateLimiter(RATE_BUDGETS.publicRead, API_RATE_WINDOW_MS),
+};
+
+/**
+ * Per-IP rate limit for one budget, via Valkey when configured; otherwise
+ * falls back to the per-process limiter so local dev / unit tests still work.
+ * Each budget counts separately. Valkey is imported dynamically so cache unit
+ * tests do not need `$env`. Missing/unknown IP fails open so production
+ * clients are not bucketed together.
+ */
+export async function checkRateLimit(
+  ip: string | null,
+  budget: RateBudget,
+): Promise<boolean> {
   if (ip == null || ip === "") return true;
+  const fallback = fallbackLimiters[budget];
   try {
     const { valkeyIncrWithTtl } = await import("#lib/server/valkey.js");
     const window = Math.floor(Date.now() / API_RATE_WINDOW_MS);
-    const key = `lk:ratelimit:api:${ip}:${window}`;
-    const count = await valkeyIncrWithTtl(key, API_RATE_WINDOW_MS);
-    if (count == null) return apiRateLimiter.check(ip);
-    return count <= API_RATE_MAX;
+    // The shared budget keeps its original key so live counters carry over.
+    const prefix = budget === "api" ? "lk:ratelimit:api" : `lk:ratelimit:${budget}`;
+    const count = await valkeyIncrWithTtl(`${prefix}:${ip}:${window}`, API_RATE_WINDOW_MS);
+    if (count == null) return fallback.check(ip);
+    return count <= RATE_BUDGETS[budget];
   } catch {
-    return apiRateLimiter.check(ip);
+    return fallback.check(ip);
   }
 }
 

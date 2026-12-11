@@ -111,8 +111,43 @@ export function getCharacterPortrait(nameId: string) {
   return genshinUiUrl(`UI_AvatarIcon_${uiAssetNameId(nameId)}`);
 }
 
+/**
+ * Element emblem (`genshin/ui/pyro.webp`, 60px black silhouette on
+ * transparency), meant as a CSS mask filled with the element's colour.
+ * Masks are fetched with CORS and the CDN sends no CORS headers, so this
+ * goes through the same-origin `/api/asset-proxy`.
+ */
+export function getElementIcon(element: string): string {
+  const cdn = `${GENSIN_UI_BASE}/${encodeURIComponent(element.toLowerCase())}.webp`;
+  return `/api/asset-proxy?u=${encodeURIComponent(cdn)}`;
+}
+
 export function getCharacterCoop(nameId: string) {
   return genshinUiUrl(`UI_CoopImg_${uiAssetNameId(nameId)}`);
+}
+
+/**
+ * Downscaled coop art (`genshin/ui/w{width}/…`, made by the character image
+ * sync). Widths must match THUMB_WIDTHS in scripts/lib/character-thumbs.ts.
+ */
+export const CHARACTER_THUMB_WIDTHS = [400, 800] as const;
+const CHARACTER_COOP_WIDTH = 1024;
+
+/**
+ * `srcset` for coop art drawn at `scale` times its layout box (CharacterIcon
+ * crops with a transform). Browsers pick by layout width × DPR, so each
+ * descriptor is divided by the scale to ask for the pixels actually shown.
+ */
+export function characterCoopSrcset(nameId: string, scale: number): string {
+  const stem = `UI_CoopImg_${uiAssetNameId(nameId)}`;
+  const entry = (url: string, width: number) =>
+    `${url} ${Math.round(width / scale)}w`;
+  return [
+    ...CHARACTER_THUMB_WIDTHS.map((w) =>
+      entry(`${GENSIN_UI_BASE}/w${w}/${encodeURIComponent(stem)}.webp`, w),
+    ),
+    entry(genshinUiUrl(stem), CHARACTER_COOP_WIDTH),
+  ].join(", ");
 }
 
 /**

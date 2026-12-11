@@ -1,5 +1,4 @@
 <script lang="ts">
-  import { resolve } from "$app/paths";
   import { authClient } from "#lib/auth-client.js";
   import Button from "#lib/ui/components/Button.svelte";
   import LoadingState from "#lib/ui/components/LoadingState.svelte";
@@ -18,21 +17,12 @@
     loadRosterWeapons,
     setRosterInventory,
   } from "#lib/app/roster-inventory.js";
+  import { accountSettingsPath, inventoryPath } from "#lib/ui/nav-links.js";
   import GoodImportModal from "#lib/ui/components/GoodImportModal.svelte";
   import {
     probeCloudRoster,
     type CloudRosterProbe,
   } from "#lib/app/cloud-roster-probe.js";
-
-  let {
-    showHeading = true,
-    embed = false,
-    oauthCallbackUrl = "/settings?tab=account",
-  }: {
-    showHeading?: boolean;
-    embed?: boolean;
-    oauthCallbackUrl?: string;
-  } = $props();
 
   const session = authClient.useSession();
   const rosterView = rosterSync().view;
@@ -249,8 +239,7 @@
         rel="noopener noreferrer">Documentation</a
       >
 
-      <a class="back-link" href={resolve("settings?tab=inventory")}>Inventory</a
-      >
+      <a class="back-link" href={inventoryPath}>Inventory</a>
     </p>
     <div class="import-actions">
       <Button
@@ -277,15 +266,11 @@
   </div>
 {/snippet}
 
-<div class="account-panel" class:account-embed={embed}>
-  {#if showHeading}
-    <header class="panel-head">
-      <h2 class="section-title">Account / Sync</h2>
-      <p class="lede">Log in to back up your roster and sync across devices.</p>
-    </header>
-  {:else}
+<div class="account-panel">
+  <header class="panel-head">
+    <h2 class="section-title">Sign-in & sync</h2>
     <p class="lede">Log in to back up your roster and sync across devices.</p>
-  {/if}
+  </header>
 
   {#if $session.isPending}
     <LoadingState message="Loading…" />
@@ -363,7 +348,7 @@
         onclick={() =>
           authClient.signIn.social({
             provider: "google",
-            callbackURL: oauthCallbackUrl,
+            callbackURL: accountSettingsPath,
           })}
       >
         <IconGoogle size={18} />
@@ -375,7 +360,7 @@
         onclick={() =>
           authClient.signIn.social({
             provider: "discord",
-            callbackURL: oauthCallbackUrl,
+            callbackURL: accountSettingsPath,
           })}
       >
         <IconDiscord size={18} />
@@ -402,12 +387,6 @@
     flex-direction: column;
     gap: var(--space-6);
     padding: var(--space-4);
-  }
-
-  .account-embed {
-    min-height: 0;
-    padding: 0;
-    gap: var(--space-4);
   }
 
   .panel-head {

@@ -1128,3 +1128,95 @@ describe("solveStygianHybrid", () => {
     }
   });
 });
+
+describe("slot pins", () => {
+  const flexA = stygianTeam({
+    team_key: "a",
+    members: ["a1", "a2", "a3", "a4"],
+    usage_rate: 90,
+    field_1_rate: 70,
+    field_2_rate: 15,
+    field_3_rate: 15,
+  });
+  const flexB = stygianTeam({
+    team_key: "b",
+    members: ["b1", "b2", "b3", "b4"],
+    usage_rate: 80,
+    field_1_rate: 15,
+    field_2_rate: 15,
+    field_3_rate: 70,
+  });
+  const flexC = stygianTeam({
+    team_key: "c",
+    members: ["c1", "c2", "c3", "c4"],
+    usage_rate: 70,
+    field_1_rate: 15,
+    field_2_rate: 70,
+    field_3_rate: 15,
+  });
+
+  function seat(solution: { assignments: { slot: string; team: StygianTeam }[] }) {
+    return Object.fromEntries(
+      solution.assignments.map((a) => [a.slot, a.team.team_key]),
+    );
+  }
+
+  it("keeps a pinned team in its slot even when a swap would score higher", () => {
+    const [best] = solveStygian([flexA, flexB, flexC], 1);
+    assert.deepEqual(seat(best!), { top: "a", middle: "b", bottom: "c" });
+
+    const [pinned] = solveStygian([flexA, flexB, flexC], 1, { top: "b" });
+    assert.equal(seat(pinned!).top, "b");
+    assert.equal(pinned!.unfilled.length, 0);
+  });
+
+  it("re-solves the other slots without reusing a pinned character", () => {
+    const overlap = stygianTeam({
+      team_key: "overlap",
+      members: ["b1", "x2", "x3", "x4"],
+      usage_rate: 95,
+      field_1_rate: 15,
+      field_2_rate: 15,
+      field_3_rate: 70,
+    });
+    const [pinned] = solveStygian([flexA, flexB, flexC, overlap], 1, {
+      middle: "b",
+    });
+    const used = pinned!.assignments.flatMap((a) => a.team.members ?? []);
+    assert.equal(new Set(used).size, used.length);
+    assert.equal(seat(pinned!).middle, "b");
+  });
+
+  it("returns no board when a pin is below MIN_SLOT_RATE or not in the pool", () => {
+    const narrow = stygianTeam({
+      team_key: "narrow",
+      members: ["n1", "n2", "n3", "n4"],
+      field_1_rate: 95,
+      field_2_rate: 3,
+      field_3_rate: 2,
+    });
+    assert.deepEqual(solveStygian([flexA, narrow], 1, { bottom: "narrow" }), []);
+    assert.deepEqual(solveStygian([flexA], 1, { top: "missing" }), []);
+  });
+
+  it("pins Abyss halves the same way", () => {
+    const top = abyssTeam({
+      team_key: "t",
+      members: ["a", "b", "c", "d"],
+      field_1_rate: 80,
+      field_2_rate: 20,
+    });
+    const bottom = abyssTeam({
+      team_key: "u",
+      members: ["e", "f", "g", "h"],
+      field_1_rate: 20,
+      field_2_rate: 80,
+    });
+    const [pinned] = solveAbyss([top, bottom], 1, { top: "u" });
+    assert.equal(
+      pinned!.assignments.find((a) => a.slot === "top")?.team.team_key,
+      "u",
+    );
+    assert.equal(pinned!.unfilled.length, 0);
+  });
+});

@@ -14,7 +14,7 @@ import { withinOr } from "#lib/server/bounded.js";
 
 /**
  * node-redis has no per-command timeout: a stalled connection would hang the
- * caller — and through getOrSet coalescing or checkApiRateLimit, every request
+ * caller — and through getOrSet coalescing or checkRateLimit, every request
  * behind it. Valkey answers in well under a millisecond locally, so past this
  * a command counts as unavailable and callers take the same fallback as "no
  * Valkey configured" (cache miss / skip write / in-process rate limit).

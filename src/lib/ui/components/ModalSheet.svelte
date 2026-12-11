@@ -31,13 +31,16 @@
   /**
    * Modal shell — backdrop, centered dialog panel, head row with close button.
    * Owns scroll lock, initial focus, Escape, tab trap, and focus restore.
-   * Size comes from `size` ("dialog" | "sheet"); chrome is fixed and
+   * Size comes from `size` ("dialog" | "sheet" | "bottom": a phone sheet
+   * docked to the bottom edge, ADR-0014 | "side": the nav drawer docked to
+   * the right edge, ADR-0017); chrome is fixed and
    * per-modal chrome overrides are not supported. `nested` stacks above.
    */
   import type { Snippet } from "svelte";
   import { tick } from "svelte";
   import { afterNavigate } from "$app/navigation";
   import { fade, scale } from "svelte/transition";
+  import { cubicOut } from "svelte/easing";
   import { prefersReducedMotion } from "svelte/motion";
   import { trapTabKey } from "#lib/ui/focus-trap.js";
   import { acquireBodyScrollLock } from "#lib/ui/body-scroll-lock.js";
@@ -62,7 +65,7 @@
     label?: string;
     labelledby?: string;
     closeOnNavigate?: boolean;
-    size?: "dialog" | "sheet";
+    size?: "dialog" | "sheet" | "bottom" | "side";
     /** Selector inside the panel to focus on open; default: the close button. */
     initialFocus?: string;
     /** Stacked above another overlay: take keys in the capture phase and stop them there. */
@@ -79,6 +82,24 @@
   let closeEl: HTMLButtonElement | null = $state(null);
   const motion = $derived(prefersReducedMotion.current ? 0 : undefined);
   let closedByNavigate = false;
+
+  /** Docked sizes slide the whole panel in from / out past their edge. */
+  const docked = $derived(size === "bottom" || size === "side");
+  /** The full-height drawer covers more ground, so it moves more slowly. */
+  const slideMs = $derived(size === "side" ? 400 : 240);
+
+  function panelTransition(node: Element) {
+    if (!docked) {
+      return scale(node, { duration: motion ?? 200, start: 0.98 });
+    }
+    const axis = size === "side" ? "X" : "Y";
+    // Reversed on close, so cubicOut in becomes an accelerating slide out.
+    return {
+      duration: motion ?? slideMs,
+      easing: cubicOut,
+      css: (t: number) => `transform: translate${axis}(${(1 - t) * 100}%)`,
+    };
+  }
   /** z-index from `stackLayer` at open; also decides who owns the keyboard. */
   let layer = $state(BASE_LAYER);
 
@@ -146,7 +167,9 @@
       aria-label="Close"
       disabled={closeDisabled}
       onclick={onclose}
-      transition:fade|global={{ duration: motion ?? 160 }}
+      transition:fade|global={{
+        duration: motion ?? (docked ? slideMs : 160),
+      }}
     ></button>
     <div
       class="modal-panel"
@@ -156,7 +179,7 @@
       aria-label={label}
       aria-labelledby={labelledby}
       tabindex="-1"
-      transition:scale|global={{ duration: motion ?? 200, start: 0.98 }}
+      transition:panelTransition|global
     >
       <div class="modal-head">
         {@render head?.()}
@@ -229,6 +252,33 @@
   .modal-root.sheet > .modal-panel {
     width: min(90vw, 72rem);
     height: min(88vh, 56rem);
+  }
+
+  .modal-root.bottom {
+    place-items: end center;
+    padding: 0;
+  }
+
+  .modal-root.bottom > .modal-panel {
+    width: min(100%, 56rem);
+    max-height: min(75vh, 40rem);
+    border-bottom: 0;
+    border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+    padding-bottom: calc(1.1rem + env(safe-area-inset-bottom));
+  }
+
+  .modal-root.side {
+    place-items: stretch end;
+    padding: 0;
+    overflow: hidden;
+  }
+
+  .modal-root.side > .modal-panel {
+    width: min(20rem, 88vw);
+    height: 100%;
+    border-width: 0 0 0 var(--border-width);
+    border-radius: 0;
+    padding-bottom: calc(0.75rem + env(safe-area-inset-bottom));
   }
 
   .modal-head {

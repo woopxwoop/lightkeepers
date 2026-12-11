@@ -96,7 +96,7 @@
         aria-label={sortAsc ? "Ascending" : "Descending"}
         title={sortAsc ? "Ascending" : "Descending"}
       >
-        <span class:chevron-flip={sortAsc}>
+        <span class="sort-chevron" class:chevron-flip={sortAsc}>
           <IconChevronDown size={12} strokeWidth={2.5} />
         </span>
       </button>
@@ -217,8 +217,14 @@
     background: var(--surface-quiet);
   }
 
-  .chevron-flip {
+  /* Turns (not snaps) between descending and ascending; same motion as
+     Select's chevron. OS reduced-motion zeroes it via app.css. */
+  .sort-chevron {
     display: inline-flex;
+    transition: transform var(--motion-duration-slow) var(--motion-ease-out);
+  }
+
+  .chevron-flip {
     transform: rotate(180deg);
   }
 

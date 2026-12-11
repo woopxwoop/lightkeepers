@@ -19,6 +19,7 @@
     TOP_TEAMS_LIMIT,
     topSimTeamsForCharacter,
     topTeamsForCharacter,
+    teamRankUsage,
     handCharactersFromGoodKeys,
     handBuilds,
     dimmedKeysFromGoodKeys,
@@ -242,7 +243,11 @@
               <div class="team-hand-footer">
                 <span class="team-hand-meta">
                   <span class="team-hand-rank">#{i + 1}</span>
-                  <span>{(team.usage_rate ?? 0).toFixed(1)}% usage</span>
+                  <span
+                    >{teamRankUsage(team).toFixed(1)}% {teamsMode === "stygian"
+                      ? "avg usage"
+                      : "usage"}</span
+                  >
                 </span>
               </div>
             </li>

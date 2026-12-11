@@ -48,7 +48,7 @@
   {#if builds}
     <EquipmentSections {builds} {elColor} />
     <StatsSections {builds} {elColor} />
-    <UpgradePriorities {kit} {builds} {elColor} />
+    <UpgradePriorities {kit} {builds} />
     <StatGoalsSection {kit} {builds} {goodKey} {goodKeyMap} />
 
     {#if builds.notes}

@@ -23,14 +23,6 @@ export function activeBuildExample(
   return examples.find((e) => e.state_key === pick) ?? examples[0] ?? null;
 }
 
-/** Examples other than the active one, in their original order. */
-export function alternateBuildExamples(
-  examples: readonly CharacterBuildExample[],
-  active: CharacterBuildExample | null,
-): CharacterBuildExample[] {
-  return examples.filter((e) => e.state_key !== active?.state_key);
-}
-
 /** Roll tier the stat-goals card renders for an example. */
 export function exampleCardTier(
   example: CharacterBuildExample,

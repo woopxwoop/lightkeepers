@@ -8,6 +8,7 @@ import {
   auditUngradedNote,
   buildNextRows,
   gradeAuditRoster,
+  onTrackRows,
   type AuditRow,
 } from "./audit-grades.ts";
 import type { CharacterOwned, RosterProgress } from "../definitions.ts";
@@ -31,6 +32,7 @@ function grade(
     axes: null,
     gaps: [],
     adviceSteps: [],
+    goals: [],
     advice: [],
     aside: [],
     priority,
@@ -58,6 +60,7 @@ function row(
     progress,
     weaponKey: null,
     builds: null,
+    artifacts: null,
   };
 }
 
@@ -73,6 +76,18 @@ describe("audit-grades", () => {
       buildNextRows(rows, new Map()).map((r) => r.nameId),
       ["A", "D"],
     );
+  });
+
+  it("adds at-target characters whose artifacts need attention", () => {
+    const attention = { needsAttention: true } as AuditRow["artifacts"];
+    const fine = { needsAttention: false } as AuditRow["artifacts"];
+    const rows = [
+      { ...row("A", "built_well"), artifacts: attention },
+      { ...row("B", "built_well"), artifacts: fine },
+      row("C", "built_well"),
+    ];
+    assert.deepEqual(buildNextRows(rows, new Map()).map((r) => r.nameId), ["A"]);
+    assert.deepEqual(onTrackRows(rows).map((r) => r.nameId), ["B", "C"]);
   });
 
   it("orders build next by usage, then Builds priority, then name", () => {

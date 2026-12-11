@@ -1,224 +1,181 @@
 <script lang="ts">
+  /**
+   * Top of a Stygian field card: the boss art band, fading into the card,
+   * with the field pill, the slot mark and the boss name; the team below.
+   */
   import { resolve } from "$app/paths";
   import Team from "#lib/ui/components/Team.svelte";
-  import ClearVideos from "#lib/ui/components/stygian-solution-board/ClearVideos.svelte";
+  import SlotMarkTag from "#lib/ui/components/endgame-board/SlotMarkTag.svelte";
+  import type { SlotMark } from "#lib/boards/board-pins.js";
   import { stygianSlotLabel } from "#lib/boards/slotLabels.js";
-  import { boardSlotRate } from "#lib/boards/board-solutions.js";
   import type { StygianBoardSlot } from "#lib/boards/stygian-board.js";
   import type { StygianAssignment } from "#lib/boards/solver.js";
   import { getEnemyAsset } from "#lib/utils.js";
-  import type {
-    Character,
-    StygianClearVideo,
-    StygianEnemies,
-  } from "#lib/definitions.js";
+  import type { Character, StygianEnemies } from "#lib/definitions.js";
 
   let {
     slot,
     enemy,
     assignment,
+    mark,
     mapping,
-    clears,
-    time,
-    showTime,
-    clearsLimit,
-    onshowmore,
   }: {
     slot: StygianBoardSlot;
     enemy: StygianEnemies[StygianBoardSlot] | undefined;
     assignment: StygianAssignment | undefined;
+    /** "Your pick" / "Adjusted" and who moved in (ADR-0014). */
+    mark?: SlotMark;
     mapping: Map<string, Character>;
-    clears: StygianClearVideo[];
-    /** Clear time in seconds for the seated team, if known. */
-    time: number | null;
-    showTime: boolean;
-    clearsLimit: number;
-    onshowmore: () => void;
   } = $props();
 
   let fieldName = $derived(enemy?.enemy_name ?? stygianSlotLabel[slot]);
 </script>
 
-<section class="field-hero" aria-label={fieldName}>
+<div class="field-art">
   {#if enemy?.asset}
-    <img
-      src={getEnemyAsset(enemy.asset)}
-      alt=""
-      class="hero-img"
-      aria-hidden="true"
-    />
+    <img src={getEnemyAsset(enemy.asset)} alt="" class="art-glow" />
+    <img src={getEnemyAsset(enemy.asset)} alt="" class="art-glow art-glow-mirror" />
+    <img src={getEnemyAsset(enemy.asset)} alt="" class="art-img" />
   {/if}
-  <div class="hero-scrim" aria-hidden="true"></div>
-
-  <h2 class="field-heading">
+  <span class="art-fade" aria-hidden="true"></span>
+  <span class="field-pill">{stygianSlotLabel[slot]}</span>
+  {#if mark?.state}
+    <span class="field-mark"><SlotMarkTag {mark} /></span>
+  {/if}
+  <h2 class="field-name">
     {#if enemy}
-      <a
-        class="field-heading-link"
-        href={resolve(`tools/stygian/enemies/${enemy.id}`)}
-        >{enemy.enemy_name ?? stygianSlotLabel[slot]}</a
+      <a class="field-name-link" href={resolve(`tools/stygian/enemies/${enemy.id}`)}
+        >{fieldName}</a
       >
     {:else}
-      {stygianSlotLabel[slot]}
+      {fieldName}
     {/if}
   </h2>
+</div>
 
-  <div class="hero-body">
-    {#if assignment}
-      <Team
-        team={assignment.team}
-        {mapping}
-        missingCharacters={assignment.missingCharacters}
-      />
-
-      <div class="rate-row">
-        {#if showTime && time != null}
-          <span>{time}s</span>
-        {/if}
-        {#if clears.length > 0}
-          <ClearVideos {clears} limit={clearsLimit} {onshowmore} />
-        {/if}
-        <span class="rate-slot"
-          >{boardSlotRate(assignment.team, slot).toFixed(0)}% usage in this
-          field</span
-        >
-      </div>
-    {:else}
-      <div class="panel-empty">
-        <p>No team available for this field</p>
-      </div>
-    {/if}
-  </div>
-</section>
+<div class="field-team">
+  {#if assignment}
+    <Team
+      team={assignment.team}
+      {mapping}
+      missingCharacters={assignment.missingCharacters}
+      highlighted={mark?.movedIn ?? []}
+    />
+  {:else}
+    <p class="panel-empty">No team available for this field</p>
+  {/if}
+</div>
 
 <style>
-  .field-hero {
+  .field-art {
     position: relative;
-    display: flex;
-    flex-direction: column;
-    min-width: 0;
-    width: 100%;
-    aspect-ratio: 10 / 9;
+    height: 11.25rem;
     overflow: hidden;
-    background: var(--background-color);
   }
 
-  .hero-img {
+  /* The art is a square emblem on a transparent background: the boss sits
+     in roughly the middle 15–80% of it. Scale the square so the boss fills
+     the band's height, centred on the boss rather than the image top. */
+  .art-img {
     position: absolute;
-    left: 0;
-    right: 0;
-    top: -10%;
-    width: 100%;
-    height: 110%;
-    object-fit: cover;
-    object-position: 50% 0;
+    top: -24%;
+    left: 50%;
+    height: 165%;
+    aspect-ratio: 1;
+    transform: translateX(-50%);
+    object-fit: contain;
     pointer-events: none;
   }
 
-  .hero-scrim {
+  /* Blurred, enlarged copies fill the band's sides with the art's colour.
+     The art is lopsided (swirls on one side), so a mirrored second copy
+     keeps the glow even on both sides. */
+  .art-glow {
+    position: absolute;
+    inset: -30%;
+    width: 160%;
+    max-width: none; /* the global img cap would pin it to the left */
+    height: 160%;
+    object-fit: cover;
+    filter: blur(28px) saturate(1.1);
+    opacity: 0.22;
+    pointer-events: none;
+  }
+
+  .art-glow-mirror {
+    transform: scaleX(-1);
+  }
+
+  /* Fade the art into the card surface so the team reads on the card. */
+  .art-fade {
     position: absolute;
     inset: 0;
     background: linear-gradient(
       to bottom,
-      color-mix(in srgb, var(--background-color) 25%, transparent) 0%,
-      transparent 28%,
-      color-mix(in srgb, var(--background-color) 55%, transparent) 58%,
-      color-mix(in srgb, var(--background-color) 92%, transparent) 82%,
-      var(--background-color) 100%
+      color-mix(in srgb, var(--background-color) 0%, transparent) 60%,
+      var(--background-mid) 100%
     );
     pointer-events: none;
   }
 
-  .field-heading {
+  .field-pill {
     position: absolute;
-    top: 0;
-    left: 10%;
-    right: 10%;
-    z-index: 2;
-    margin: 0;
-    padding: var(--space-3) 0;
+    top: 0.75rem;
+    left: 0.875rem;
+    padding: 0.2rem 0.5rem;
+    border-radius: 0.3rem;
     font-family: var(--font-display);
-    font-size: var(--text-sm);
-    font-weight: 600;
-    letter-spacing: var(--tracking-title);
+    font-size: 0.6875rem;
+    font-weight: 700;
+    letter-spacing: 0.14em;
     text-transform: uppercase;
     color: var(--foreground-color);
-    text-shadow: 0 1px 6px rgba(0, 0, 0, 0.65);
+    background: color-mix(in srgb, var(--background-color) 70%, transparent);
+  }
+
+  .field-mark {
+    position: absolute;
+    top: 0.75rem;
+    right: 0.75rem;
+  }
+
+  .field-name {
+    position: absolute;
+    left: 0.875rem;
+    right: 0.875rem;
+    bottom: 0.5rem;
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: 0.9375rem;
+    font-weight: 600;
+    line-height: 1.25;
+    color: var(--foreground-color);
+    text-shadow: 0 1px 6px rgb(0 0 0 / 0.65);
     display: -webkit-box;
     -webkit-box-orient: vertical;
     -webkit-line-clamp: 2;
     line-clamp: 2;
     overflow: hidden;
-    transition:
-      opacity var(--control-duration) var(--control-ease),
-      transform var(--control-duration) var(--control-ease);
   }
 
-  /* Fine pointer: name is an overlay reveal, not layout. */
-  @media (hover: hover) and (pointer: fine) {
-    .field-heading {
-      opacity: 0;
-      transform: translateY(-0.15rem);
-      pointer-events: none;
-    }
-
-    .field-hero:hover .field-heading,
-    .field-hero:focus-within .field-heading {
-      opacity: 1;
-      transform: none;
-      pointer-events: auto;
-    }
-  }
-
-  .field-heading-link {
+  .field-name-link {
     color: inherit;
     text-decoration: none;
   }
 
-  .field-heading-link:hover {
+  .field-name-link:hover {
     text-decoration: underline;
     text-underline-offset: 0.18em;
   }
 
-  .hero-body {
-    position: relative;
-    z-index: 1;
-    display: flex;
-    flex-direction: column;
-    gap: 0.6rem;
-    width: 80%;
-    margin-top: auto;
-    margin-inline: auto;
-    padding: var(--space-5) 0 var(--space-3);
-  }
-
-  @media (max-width: 640px) {
-    .hero-body {
-      gap: 0.7rem;
-      padding: var(--space-4) 0 var(--space-4);
-    }
-  }
-
-  .rate-row {
-    display: flex;
-    align-items: center;
-    gap: 0.55rem;
-    font-size: var(--text-xs);
-    font-variant-numeric: tabular-nums;
-    color: var(--foreground-mid);
-  }
-
-  .rate-row .rate-slot {
-    margin-left: auto;
-    color: var(--foreground-mid);
+  .field-team {
+    padding: 0.625rem 0.875rem 0;
   }
 
   .panel-empty {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 0.45rem;
-    padding: 2rem 0;
+    margin: 0;
+    padding: 1.5rem 0;
+    text-align: center;
     font-size: var(--text-xs);
     color: var(--foreground-mid);
   }

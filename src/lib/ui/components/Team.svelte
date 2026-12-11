@@ -10,13 +10,17 @@
     team,
     mapping,
     missingCharacters = [],
+    highlighted = [],
   }: {
     team: AbyssTeam | StygianTeam;
     mapping: Map<string, Character>;
     missingCharacters?: string[];
+    /** Members to ring, e.g. who moved in when a slot re-solved. */
+    highlighted?: string[];
   } = $props();
 
   let missingSet = $derived(new Set(missingCharacters));
+  let highlightSet = $derived(new Set(highlighted));
 </script>
 
 <div class="team-grid" style="perspective: 600px;">
@@ -25,6 +29,7 @@
     <div
       class="team-slot"
       class:team-slot-compact={$isIconCompact}
+      class:team-slot-ring={highlightSet.has(member)}
       style={$animationsEnabled
         ? `animation: flip-in 0.35s ease-out both; animation-delay: ${idx * 60}ms;`
         : undefined}
@@ -57,6 +62,17 @@
     background: var(--background-mid);
     /* Hard frame — image assets cannot change this box. */
     aspect-ratio: 3 / 4;
+  }
+
+  /* Drawn above the portrait, which would cover an outline or border. */
+  .team-slot-ring::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    border-radius: inherit;
+    box-shadow: inset 0 0 0 2px var(--foreground-color);
+    pointer-events: none;
   }
 
   .team-slot-compact {

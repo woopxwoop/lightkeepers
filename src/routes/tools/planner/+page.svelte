@@ -3,6 +3,7 @@
   import { goto } from "$app/navigation";
   import { page } from "$app/state";
   import PageShell from "#lib/ui/components/PageShell.svelte";
+  import SectionTabs from "#lib/ui/components/SectionTabs.svelte";
   import LoadingState from "#lib/ui/components/LoadingState.svelte";
   import EmptyState from "#lib/ui/components/EmptyState.svelte";
   import { loadUpgradeCosts } from "#lib/app/upgrade-costs.js";
@@ -319,6 +320,7 @@
 
 <PageShell class="gap-8 planner-page">
   <header class="page-head">
+    <SectionTabs section="planner" />
     <div class="page-head-text">
       <h1 class="page-title">Planner</h1>
       <p class="page-meta">Plan for characters and weapons.</p>

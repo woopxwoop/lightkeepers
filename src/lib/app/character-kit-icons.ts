@@ -13,6 +13,14 @@ import type { CharacterKit } from "#lib/types/character-kit.js";
 const cache = new Map<string, InvestmentBuildKitIcons>();
 const pending = new Map<string, Promise<InvestmentBuildKitIcons>>();
 
+/**
+ * How long a failed load is remembered. Rows ask again every time they
+ * scroll back into view; without this a failing kit (e.g. a 429) is
+ * refetched in a loop and keeps the caller over its rate limit.
+ */
+const KIT_FAILURE_MEMORY_MS = 30_000;
+const failedAt = new Map<string, number>();
+
 export function getCharacterKitIconsCached(
   nameId: string,
 ): InvestmentBuildKitIcons | null {
@@ -26,6 +34,10 @@ export function loadCharacterKitIcons(
   if (hit) return Promise.resolve(hit);
   const existing = pending.get(nameId);
   if (existing) return existing;
+  const failed = failedAt.get(nameId);
+  if (failed != null && Date.now() - failed < KIT_FAILURE_MEMORY_MS) {
+    return Promise.reject(new Error("kit failed recently"));
+  }
 
   const req = (async () => {
     try {
@@ -40,7 +52,11 @@ export function loadCharacterKitIcons(
       );
 
       cache.set(nameId, icons);
+      failedAt.delete(nameId);
       return icons;
+    } catch (err) {
+      failedAt.set(nameId, Date.now());
+      throw err;
     } finally {
       pending.delete(nameId);
     }

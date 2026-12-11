@@ -219,6 +219,12 @@ describe("gradeOwnedBuild", () => {
     assert.deepEqual(grade.advice, []);
     assert.deepEqual(grade.aside, []);
     assert.equal(grade.priority, 0);
+    // Goals stay listed once reached; ascension only shows when it lags.
+    assert.deepEqual(
+      grade.goals.map((step) => step.kind),
+      ["level", "normal", "skill", "burst"],
+    );
+    assert.ok(grade.goals.every((step) => step.current >= step.target));
   });
 
   it("Needs work when talents/level lag; sorted by impact priority", () => {

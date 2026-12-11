@@ -134,7 +134,7 @@
       <div>
         <span class="row-label">Background</span>
         <p class="row-desc">
-          Lighthouse image or solid color. The nav mark toggles this too.
+          Lighthouse image or solid color. Also in the profile menu.
         </p>
       </div>
       <div class="picker">

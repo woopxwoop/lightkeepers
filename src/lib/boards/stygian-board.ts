@@ -1,6 +1,6 @@
 /**
- * Stygian solution-board derivations: boss ids, request/memo keys, solver
- * dispatch by mode, clear-video pairs/labels, and the board status branch.
+ * Stygian solution-board derivations: boss ids, request/memo keys, the
+ * mode's pinned solver (`stygianEndgameSolver`), clear-video pairs/labels, and the board status branch.
  * Markup stays in `StygianSolutionBoard.svelte` and its children.
  */
 
@@ -15,15 +15,23 @@ import type {
   StygianTeam,
 } from "#lib/definitions.js";
 import {
+  fullyOwnedTeams,
+  slotCandidates,
+  solveStygian,
   solveStygianCheapClears,
   solveStygianHybrid,
   solveStygianWithFallback,
   SOLVER_REVISION,
   type Solution,
+  type SlotPins,
   type StygianAssignment,
 } from "#lib/boards/solver.js";
 import {
-  SOLUTIONS_COUNT,
+  ENDGAME_MODES,
+  firstCompleteBoard,
+  type EndgameSolver,
+} from "#lib/boards/endgame-board.js";
+import {
   characterMetaFingerprint,
   cheapClearsFingerprint,
   rosterFingerprint,
@@ -42,11 +50,6 @@ export const STYGIAN_BOARD_SLOTS = ["top", "middle", "bottom"] as const;
 export type StygianBoardSlot = (typeof STYGIAN_BOARD_SLOTS)[number];
 
 export type StygianBoardSolution = Solution<StygianAssignment>;
-
-export type StygianSolutionsResult = {
-  solutions: StygianBoardSolution[];
-  mode: StygianSolverMode | "hybrid" | "yshelper";
-};
 
 type BoardEnemies = StygianEnemies | null | undefined;
 
@@ -102,7 +105,7 @@ type SolveInput = {
   settledRows: StygianCheapClearRow[] | null;
 };
 
-/** Memo key covering every input `solveStygianBoard` reads. */
+/** Memo key covering every input `stygianEndgameSolver` reads. */
 export function stygianSolutionsKey(input: SolveInput): string {
   const { slotEnemies, settledRows, cheapStatus } = input;
   const cheapKey =
@@ -124,18 +127,18 @@ export function stygianSolutionsKey(input: SolveInput): string {
   ].join("|");
 }
 
-/** Run the solver that matches the selected mode. */
-export function solveStygianBoard(input: SolveInput): StygianSolutionsResult {
-  const {
-    solverMode,
-    slotEnemies,
-    cheapStatus,
-    settledRows,
-    mapping,
-    ownedTeams,
-    allTeams,
-  } = input;
-  const videoClearsMode = solverMode === "video-c0r0";
+/**
+ * The selected mode's solver with pins, for the shared board (ADR-0014).
+ * `null` while the mode's inputs aren't ready (the status panel covers it).
+ */
+export function stygianEndgameSolver(
+  input: SolveInput,
+): EndgameSolver<StygianBoardSolution> | null {
+  const { solverMode, slotEnemies, cheapStatus, settledRows, mapping } = input;
+  const { ownedTeams, allTeams } = input;
+  const ownedNames = ownedNameIds(input.owned);
+  const ownedPool = fullyOwnedTeams(ownedTeams, ownedNames);
+  const slots = ENDGAME_MODES.stygian.slots;
 
   if (solverMode === "hybrid") {
     if (
@@ -144,53 +147,68 @@ export function solveStygianBoard(input: SolveInput): StygianSolutionsResult {
       cheapStatus === "loading" ||
       cheapStatus === "error"
     ) {
-      return { solutions: [], mode: "hybrid" as const };
+      return null;
     }
     const c0r0Pairs = c0r0ClearPairKeys(settledRows ?? [], mapping);
+    const run = (pins: SlotPins, ownedOnly: boolean) =>
+      firstCompleteBoard(
+        solveStygianHybrid(
+          ownedTeams,
+          allTeams,
+          ownedNames,
+          slotEnemies,
+          c0r0Pairs,
+          1,
+          pins,
+          ownedOnly,
+        ),
+      );
     return {
-      solutions: solveStygianHybrid(
-        ownedTeams,
-        allTeams,
-        ownedNameIds(input.owned),
-        slotEnemies,
-        c0r0Pairs,
-        SOLUTIONS_COUNT,
-      ),
-      mode: "hybrid" as const,
+      slots,
+      solve: (pins) => run(pins, false),
+      offerSolve: (pins, maxMissing) => run(pins, maxMissing === 0),
+      candidates: (slot, maxMissing, blocked) =>
+        slotCandidates(maxMissing === 0 ? ownedPool : allTeams, slot, blocked),
     };
   }
 
-  if (
-    videoClearsMode &&
-    cheapStatus === "ready" &&
-    settledRows &&
-    slotEnemies
-  ) {
+  if (solverMode === "video-c0r0") {
+    if (cheapStatus !== "ready" || !settledRows || !slotEnemies) return null;
+    const rows = settledRows;
+    const solve = (pins: SlotPins) =>
+      firstCompleteBoard(
+        solveStygianCheapClears(
+          rows,
+          slotEnemies,
+          1,
+          mapping,
+          true,
+          input.maxCost,
+          pins,
+        ),
+      );
     return {
-      solutions: solveStygianCheapClears(
-        settledRows,
-        slotEnemies,
-        SOLUTIONS_COUNT,
-        mapping,
-        solverMode === "video-c0r0",
-        input.maxCost,
-      ),
-      mode: solverMode,
+      slots,
+      solve,
+      offerSolve: solve,
+      candidates: (slot, _maxMissing, blocked) =>
+        slotCandidates(rows, slot, blocked),
     };
   }
 
-  if (videoClearsMode) {
-    return { solutions: [], mode: solverMode };
-  }
-
+  const solve = (pins: SlotPins) =>
+    firstCompleteBoard(
+      solveStygianWithFallback(ownedTeams, allTeams, ownedNames, 1, pins),
+    );
   return {
-    solutions: solveStygianWithFallback(
-      ownedTeams,
-      allTeams,
-      ownedNameIds(input.owned),
-      SOLUTIONS_COUNT,
-    ),
-    mode: "yshelper" as const,
+    slots,
+    solve,
+    offerSolve: (pins, maxMissing) =>
+      maxMissing === 0
+        ? firstCompleteBoard(solveStygian(ownedPool, 1, pins))
+        : solve(pins),
+    candidates: (slot, maxMissing, blocked) =>
+      slotCandidates(maxMissing === 0 ? ownedPool : allTeams, slot, blocked),
   };
 }
 

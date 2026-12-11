@@ -10,7 +10,10 @@ import {
   dimmedKeysFromGoodKeys,
   handBuilds,
   topSimTeamsForCharacter,
+  topTeamsForCharacter,
+  MIN_TEAM_CLEARS,
 } from "./character-teams.ts";
+import type { AbyssTeam, StygianTeam } from "../definitions.ts";
 import type { InvestmentSim, InvestmentTeam } from "../types/investment.ts";
 
 function sim(cost: number, dps: number, keys: string[] = []): InvestmentSim {
@@ -120,5 +123,62 @@ describe("handBuilds", () => {
       { cons: 2, weaponRefinement: 5, weaponKey: "StaffOfHoma" },
       null,
     ]);
+  });
+});
+
+describe("topTeamsForCharacter", () => {
+  const stygian = (
+    key: string,
+    members: string[],
+    usage: number,
+    avg: number,
+    clears: number,
+  ) =>
+    ({
+      team_key: key,
+      members,
+      usage_rate: usage,
+      avg_usage_rate: avg,
+      usage_total: clears,
+    }) as unknown as StygianTeam;
+
+  it("ranks Stygian teams by average usage, not overall usage", () => {
+    const teams = [
+      stygian("a", ["Furina", "B", "C", "D"], 18, 5, 200),
+      stygian("b", ["Furina", "E", "F", "G"], 4, 18, 50),
+    ];
+    assert.deepEqual(
+      topTeamsForCharacter(teams, "Furina").map((t) => t.team_key),
+      ["b", "a"],
+    );
+  });
+
+  it("drops Stygian teams with too few clears, partial teams and others", () => {
+    const teams = [
+      stygian("tiny", ["Furina", "B", "C", "D"], 0.2, 10, MIN_TEAM_CLEARS - 1),
+      stygian("trio", ["Furina", "B", "C"], 9, 9, 200),
+      stygian("other", ["X", "B", "C", "D"], 30, 30, 200),
+      stygian("ok", ["Furina", "E", "F", "G"], 3, 3, MIN_TEAM_CLEARS),
+    ];
+    assert.deepEqual(
+      topTeamsForCharacter(teams, "Furina").map((t) => t.team_key),
+      ["ok"],
+    );
+  });
+
+  it("ranks Abyss teams by usage rate", () => {
+    const abyss = (key: string, usage: number) =>
+      ({
+        team_key: key,
+        members: ["Furina", "B", "C", key],
+        usage_rate: usage,
+        usage_total: 1,
+      }) as unknown as AbyssTeam;
+    assert.deepEqual(
+      topTeamsForCharacter([abyss("low", 1), abyss("high", 13)], "Furina").map(
+        (t) => t.team_key,
+      ),
+      ["high", "low"],
+    );
   });
 });

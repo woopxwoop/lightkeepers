@@ -2,7 +2,6 @@ import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import {
   activeBuildExample,
-  alternateBuildExamples,
   exampleCardTier,
   kitConstellation,
   kitSkillIcon,
@@ -66,21 +65,6 @@ describe("activeBuildExample", () => {
 
   it("returns the picked example", () => {
     assert.equal(activeBuildExample(list, "b")?.state_key, "b");
-  });
-});
-
-describe("alternateBuildExamples", () => {
-  it("drops the active example and keeps order", () => {
-    const list = [example("a"), example("b"), example("c")];
-    assert.deepEqual(
-      alternateBuildExamples(list, list[1] ?? null).map((e) => e.state_key),
-      ["a", "c"],
-    );
-  });
-
-  it("keeps everything when nothing is active", () => {
-    const list = [example("a"), example("b")];
-    assert.equal(alternateBuildExamples(list, null).length, 2);
   });
 });
 

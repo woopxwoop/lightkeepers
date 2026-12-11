@@ -1,14 +1,15 @@
 <script lang="ts">
   import InvestmentBuildCard from "#lib/ui/components/InvestmentBuildCard.svelte";
-  import ExampleTeamPicker from "#lib/ui/components/character/builds-panel/ExampleTeamPicker.svelte";
+  import TeamChipPicker from "#lib/ui/components/character/builds-panel/TeamChipPicker.svelte";
+  import TeamUpgrades from "#lib/ui/components/character/builds-panel/TeamUpgrades.svelte";
   import {
+    exampleTeamKeys,
     buildExamples,
     characterBuildFromExample,
     exampleRelevantGoodKeys,
   } from "#lib/characters/character-builds.js";
   import {
     activeBuildExample,
-    alternateBuildExamples,
     exampleCardTier,
   } from "#lib/characters/character-builds-panel.js";
   import { kitIconsFromCharacterKit } from "#lib/investment/investment-build-card.js";
@@ -32,9 +33,6 @@
   /** User pick among diversified examples; empty → highest-DPS default. */
   let examplePick = $state("");
   let activeExample = $derived(activeBuildExample(exampleBuilds, examplePick));
-  let exampleAlts = $derived(
-    alternateBuildExamples(exampleBuilds, activeExample),
-  );
   let exampleCardBuild = $derived(
     activeExample
       ? characterBuildFromExample(activeExample, exampleCardTier(activeExample))
@@ -51,15 +49,15 @@
 
 {#if activeExample}
   <section class="board-section">
-    <h2 class="section-title">Stat goals</h2>
+    <h2 class="section-title">In a team</h2>
     <p class="section-lede">
       DPS stat goals assume very high artifact investment. A lot of supports
       only care about ER (and Crit Rate if running a Favonius weapon)
     </p>
     <div class="example-build pt-4">
-      <ExampleTeamPicker
+      <TeamChipPicker
+        examples={exampleBuilds}
         active={activeExample}
-        alts={exampleAlts}
         {goodKey}
         {goodKeyMap}
         onselect={(stateKey) => (examplePick = stateKey)}
@@ -74,6 +72,8 @@
           class="example-build-card"
         />
       {/if}
+
+      <TeamUpgrades members={exampleTeamKeys(activeExample)} {goodKey} {goodKeyMap} />
     </div>
   </section>
 {/if}
@@ -81,7 +81,7 @@
 <style>
   .example-build {
     display: grid;
-    grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr);
     column-gap: var(--space-5);
     row-gap: var(--space-4);
     align-items: start;

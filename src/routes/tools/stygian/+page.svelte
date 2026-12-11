@@ -2,6 +2,7 @@
   import { stygianScheduleBoard } from "#lib/stores/boards.js";
   import PageShell from "#lib/ui/components/PageShell.svelte";
   import StygianSolutionBoard from "#lib/ui/components/StygianSolutionBoard.svelte";
+  import SectionTabs from "#lib/ui/components/SectionTabs.svelte";
   import { resolve } from "$app/paths";
 
   let { data } = $props();
@@ -27,6 +28,7 @@
 
 <PageShell class="gap-6">
   <header class="page-head">
+    <SectionTabs section="endgame" />
     <div class="page-head-text">
       <h1 class="page-title">Stygian Onslaught</h1>
       <p class="page-meta">

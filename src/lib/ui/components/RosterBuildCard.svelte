@@ -8,6 +8,7 @@
   import avatarImg from "#lib/assets/default-avatar.jpg";
   import shadeImg from "#lib/assets/enka-shade.svg";
   import EnkaOverlay from "#lib/ui/components/EnkaOverlay.svelte";
+  import ScrollRow from "#lib/ui/components/ScrollRow.svelte";
   import CharacterHeading from "#lib/ui/components/roster-build-card/CharacterHeading.svelte";
   import Constellations from "#lib/ui/components/roster-build-card/Constellations.svelte";
   import Talents from "#lib/ui/components/roster-build-card/Talents.svelte";
@@ -190,7 +191,7 @@
 </script>
 
 <div class="enka-wrap {className}">
-  <div class="card-scroll">
+  <ScrollRow>
     <div
       class="Card showSubstat"
       class:editing={editMode}
@@ -278,7 +279,7 @@
         {/if}
       </div>
     </div>
-  </div>
+  </ScrollRow>
 </div>
 
 <style>
@@ -287,16 +288,6 @@
   .enka-wrap {
     width: 100%;
     max-width: 1300px;
-  }
-
-  .card-scroll {
-    overflow: auto;
-    z-index: 1;
-    box-sizing: border-box;
-    display: flex;
-    width: 100%;
-    scrollbar-width: thin;
-    scrollbar-color: rgba(255, 255, 255, 0.4) transparent;
   }
 
   .Card {

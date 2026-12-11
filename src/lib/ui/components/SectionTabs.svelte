@@ -1,0 +1,65 @@
+<script lang="ts">
+  /**
+   * A nav section's pages as tabs (ADR-0017). Real links, so each page keeps
+   * its own URL and SSR; client navigation makes the switch instant.
+   */
+  import { page } from "$app/state";
+  import {
+    isPathActive,
+    navSections,
+    type NavSection,
+  } from "#lib/ui/nav-links.js";
+
+  let { section: id }: { section: NavSection["id"] } = $props();
+
+  const section = $derived(navSections.find((entry) => entry.id === id));
+</script>
+
+{#if section}
+  <nav class="section-tabs" aria-label="{section.label} pages">
+    {#each section.links as link (link.path)}
+      <a
+        class="section-tab"
+        href={link.path}
+        data-sveltekit-preload-data={link.preload}
+        aria-current={isPathActive(page.url.pathname, link.path)
+          ? "page"
+          : undefined}>{link.label}</a
+      >
+    {/each}
+  </nav>
+{/if}
+
+<style>
+  .section-tabs {
+    display: inline-flex;
+    gap: 0.25rem;
+    padding: 0.2rem;
+    margin-bottom: var(--space-2);
+    border-radius: var(--radius-md);
+    background: var(--control-fill);
+    align-self: flex-start;
+  }
+
+  .section-tab {
+    padding: 0.3rem 0.85rem;
+    border-radius: calc(var(--radius-md) - 2px);
+    font-family: var(--font-display);
+    font-size: var(--text-sm);
+    font-weight: 600;
+    color: var(--foreground-mid);
+    text-decoration: none;
+    transition: var(--control-transition);
+  }
+
+  .section-tab:hover {
+    color: var(--foreground-color);
+    background: var(--control-fill-hover);
+  }
+
+  /* ADR-0012: selected = cream fill, dark text. */
+  .section-tab[aria-current="page"] {
+    background: var(--foreground-color);
+    color: var(--background-color);
+  }
+</style>

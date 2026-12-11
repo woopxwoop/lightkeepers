@@ -3,7 +3,7 @@
    * Read-only browse of GOOD weapons / artifacts already imported.
    * Adding or editing pieces is out of scope — Roster gear equips from this bag.
    */
-  import { resolve } from "$app/paths";
+  import { accountSettingsPath, rosterPath } from "#lib/ui/nav-links.js";
   import { authClient } from "#lib/auth-client.js";
   import {
     getRosterArtifactsCached,
@@ -17,6 +17,8 @@
   import ArtifactIcon from "#lib/ui/components/ArtifactIcon.svelte";
   import EmptyState from "#lib/ui/components/EmptyState.svelte";
   import LoadingState from "#lib/ui/components/LoadingState.svelte";
+  import PageShell from "#lib/ui/components/PageShell.svelte";
+  import SectionTabs from "#lib/ui/components/SectionTabs.svelte";
   import WeaponIcon from "#lib/ui/components/WeaponIcon.svelte";
   import WeaponName from "#lib/ui/components/WeaponName.svelte";
 
@@ -73,21 +75,16 @@
   }
 </script>
 
-<div class="inventory-page">
-  <header class="panel-head">
-    <h2 class="section-title">Inventory</h2>
-    <p class="lede">
-      Weapons and artifacts from your GOOD import. Browse only for now —
-      equipping and adding pieces are not supported yet.
+<PageShell class="gap-6">
+  <header class="page-head">
+    <SectionTabs section="account" />
+    <h1 class="page-title">Inventory</h1>
+    <p class="page-meta">
+      Weapons and artifacts from your GOOD import. Browse only for now.
     </p>
     <p class="section-lede">
-      Import under
-
-      <a class="back-link" href={resolve("settings?tab=account")}>Account</a>
-
-      , or browse your
-      <a class="back-link" href={resolve("settings")}>Roster</a>
-      .
+      Import in <a class="text-link" href={accountSettingsPath}>Settings</a>, or
+      <a class="text-link" href={rosterPath}>edit your roster</a>.
     </p>
   </header>
 
@@ -98,8 +95,8 @@
   {:else if empty}
     <EmptyState message="No weapons or artifacts imported yet.">
       {#snippet action()}
-        <a class="back-link" href={resolve("settings?tab=account")}
-          >Upload GOOD on Account</a
+        <a class="text-link" href={accountSettingsPath}
+          >Upload a GOOD file in Settings</a
         >
       {/snippet}
     </EmptyState>
@@ -109,10 +106,10 @@
     {/if}
 
     <section class="inv-section" aria-labelledby="inv-weapons-title">
-      <h3 id="inv-weapons-title" class="section-title">
+      <h2 id="inv-weapons-title" class="section-title">
         Weapons
         <span class="meta-sub">({weapons.length})</span>
-      </h3>
+      </h2>
       {#if weapons.length === 0}
         <p class="section-lede">No weapons in the bag.</p>
       {:else}
@@ -138,10 +135,10 @@
     </section>
 
     <section class="inv-section" aria-labelledby="inv-artifacts-title">
-      <h3 id="inv-artifacts-title" class="section-title">
+      <h2 id="inv-artifacts-title" class="section-title">
         Artifacts
         <span class="meta-sub">({artifacts.length})</span>
-      </h3>
+      </h2>
       {#if artifacts.length === 0}
         <p class="section-lede">No artifacts in the bag.</p>
       {:else}
@@ -164,28 +161,14 @@
       {/if}
     </section>
   {/if}
-</div>
+</PageShell>
 
 <style>
-  .inventory-page {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-4);
-    padding: var(--space-4);
-  }
-
-  .panel-head {
+  .page-head {
     display: flex;
     flex-direction: column;
     gap: 0.35rem;
     max-width: 42rem;
-  }
-
-  .lede {
-    margin: 0;
-    font-size: var(--text-sm);
-    line-height: 1.45;
-    color: var(--foreground-mid);
   }
 
   .load-error {

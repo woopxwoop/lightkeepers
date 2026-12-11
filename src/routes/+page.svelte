@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { rosterPath } from "#lib/ui/nav-links.js";
   import { resolve } from "$app/paths";
   import { hasSavedRoster } from "#lib/stores/roster.js";
   import { needsRosterSetup } from "#lib/roster/roster-setup.js";
@@ -17,7 +18,6 @@
   const teamsPath = resolve("teams");
   const charactersPath = resolve("characters");
 
-  const rosterPath = resolve("settings");
 
   /** Show the nudge only when the user has never saved a roster AND isn't logged in. */
   let showNudge = $derived(

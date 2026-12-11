@@ -30,7 +30,11 @@
   } from "#lib/characters/character-builds.js";
   import type { CharacterBuild } from "#lib/types/investment.js";
   import type { Character } from "#lib/definitions.js";
-  import type { InvestmentBuildKitIcons } from "#lib/investment/investment-build-card.js";
+  import {
+    goalSheetRows,
+    sheetRowIsRelevant,
+    type InvestmentBuildKitIcons,
+  } from "#lib/investment/investment-build-card.js";
 
   let {
     build,
@@ -94,20 +98,6 @@
     return stat;
   }
 
-  /** Sheet row key matches a GOOD key from ``relevantKeys``. */
-  function sheetRowIsRelevant(rowKey: string, rel: Set<string>): boolean {
-    if (rel.has(rowKey)) return true;
-    if (rowKey === "hp") return rel.has("hp") || rel.has("hp_");
-    if (rowKey === "atk") return rel.has("atk") || rel.has("atk_");
-    if (rowKey === "def") return rel.has("def") || rel.has("def_");
-    if (rowKey === "critRate") return rel.has("critRate_");
-    if (rowKey === "critDMG") return rel.has("critDMG_");
-    if (rowKey === "enerRech") return rel.has("enerRech_");
-    if (rowKey === "heal") return rel.has("heal_");
-    if (rowKey === "eleMas") return rel.has("eleMas");
-    return false;
-  }
-
   let coreStats = $derived.by(() => {
     if (!sheet) return [];
     const rows = [
@@ -130,7 +120,11 @@
       // Team-config default: full sheet without heal (usually 0 / unused).
       return rows.filter((row) => row.key !== "heal");
     }
-    return rows.filter((row) => sheetRowIsRelevant(row.key, rel));
+    // Team stat goals: the rows that matter for her, goals tinted.
+    const mains = Object.values(build.main_stats ?? {}).filter(
+      (v): v is string => typeof v === "string",
+    );
+    return goalSheetRows(rows, (key) => sheetRowIsRelevant(key, rel), mains);
   });
 
   let mainStatRows = $derived.by(() => {
@@ -292,6 +286,7 @@
               label={row.label}
               value={formatSheetStat(row.key, row.value)}
               icon={statIconUrl(iconKeyFor(row.key))}
+              goal={"goal" in row && row.goal === true}
             />
           {/each}
         </div>

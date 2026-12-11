@@ -1,26 +1,14 @@
 <script lang="ts">
   import { page } from "$app/state";
-  import RosterPanel from "./panels/RosterPanel.svelte";
-  import InventoryPanel from "./panels/InventoryPanel.svelte";
   import AccountPanel from "#lib/ui/components/settings/AccountPanel.svelte";
+  import { settingsTabFromSearch } from "#lib/ui/nav-links.js";
   import DisplayPanel from "./panels/DisplayPanel.svelte";
 
-  const TABS = ["roster", "inventory", "account", "display"] as const;
-  type Tab = (typeof TABS)[number];
-
-  let tab = $derived.by((): Tab => {
-    const raw = page.url.searchParams.get("tab");
-    if (raw && (TABS as readonly string[]).includes(raw)) return raw as Tab;
-    return "roster";
-  });
+  let tab = $derived(settingsTabFromSearch(page.url.searchParams));
 </script>
 
-{#if tab === "account"}
-  <AccountPanel />
-{:else if tab === "inventory"}
-  <InventoryPanel />
-{:else if tab === "display"}
+{#if tab === "display"}
   <DisplayPanel />
 {:else}
-  <RosterPanel />
+  <AccountPanel />
 {/if}

@@ -11,6 +11,7 @@
     getCharacterPortrait,
     getCharacterCoop,
     getCharacterCard,
+    characterCoopSrcset,
   } from "#lib/utils.js";
 
   let {
@@ -19,11 +20,17 @@
     iconStyle = "preference",
     /** Prefer eager for above-the-fold teams; lazy can stall until scroll/focus under transforms. */
     loading = "eager",
+    /**
+     * Layout width of the frame, as an `<img sizes>` value. When set, coop art
+     * comes from a `srcset` of downscaled copies instead of the 1024px original.
+     */
+    sizes,
   }: {
     character: CharacterPortraitRef | undefined;
     zoom?: number;
     iconStyle?: "preference" | "enka" | "coop" | "tcg";
     loading?: "lazy" | "eager";
+    sizes?: string;
   } = $props();
 
   $effect(() => {
@@ -47,6 +54,8 @@
   // — so we track whether the fallback fired and swap the container class.
   let tcgFailed = $state(false);
   let assetFailed = $state(false);
+  /** A missing thumbnail falls back to the original, not the default avatar. */
+  let thumbFailed = $state(false);
   let settled = $state(false);
   let characterKey = $state("");
   let imgEl: HTMLImageElement | undefined = $state();
@@ -60,6 +69,7 @@
       characterKey = key;
       tcgFailed = false;
       assetFailed = false;
+      thumbFailed = false;
       settled = false;
     }
   });
@@ -99,6 +109,13 @@
 
   /** Whether the coop container styling should be used (including TCG fallback). */
   let useCoopContainer = $derived(!useEnkaIcon && !useTcgArt);
+
+  /** Matches `.icon-container-coop img`'s `scale(2 * --czoom)`. */
+  let srcset = $derived(
+    sizes && useCoopContainer && !thumbFailed && !assetFailed && character?.name_id
+      ? characterCoopSrcset(character.name_id, 2 * zoom)
+      : undefined,
+  );
 </script>
 
 <div
@@ -111,11 +128,17 @@
   <img
     bind:this={imgEl}
     src={imgSrc}
+    {srcset}
+    sizes={srcset ? sizes : undefined}
     alt={character?.name ?? "Character"}
     {loading}
     decoding="async"
     style={settled ? "" : "transition: none"}
     onerror={() => {
+      if (srcset) {
+        thumbFailed = true;
+        return;
+      }
       if (useTcgArt && !tcgFailed) {
         tcgFailed = true;
         // Don't settle yet — the coop fallback image hasn't loaded.
@@ -166,7 +189,8 @@
   .icon-container-tcg img {
     /* Top of frame = top of card art (also when parents force object-fit: cover). */
     transform-origin: 50% 0%;
-    transform: scale(calc(1.2 * var(--czoom)));
+    /* Never below 1: a zoomed-out card would leave bands at the frame's sides. */
+    transform: scale(max(1, 1.2 * var(--czoom)));
     object-position: top center;
   }
 

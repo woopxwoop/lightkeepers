@@ -78,6 +78,9 @@ COMMIT;
 \\endif
 SQL
   done
+  # PostgREST caches the schema: without this, a new function answers
+  # PGRST202 ("not in the schema cache") until PostgREST restarts.
+  echo "NOTIFY pgrst, 'reload schema';"
 } > "$driver"
 
 psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f "$driver"

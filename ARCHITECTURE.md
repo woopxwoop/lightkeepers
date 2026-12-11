@@ -22,7 +22,7 @@ src/
   routes/            pages + API routes (src/routes/api/*)
   lib/
     equipment/       weapon/artifact tables, build stats (lazy-loaded data)
-    roster/          roster cards, inventory, GOOD import/export, audit grades
+    roster/          roster cards, inventory, GOOD import/export, audit grades + list/detail view
     planner/         upgrade goals, itinerary, upgrade costs
     boards/          team solver, board helpers, tier list, pull suggestions
     characters/      kits, builds, Traveler kits, rotations, TCG cards
@@ -96,6 +96,7 @@ bug even if it works — it's how caches, versions, and stores drift apart.
 | Signed-in DB access (server)       | `requireUser()` + `assertNoDbError()`                                                                        |
 | Characters table (server)          | `loadCharacters()` (`server/characters.ts`)                                                                  |
 | Modals and sheets                  | `ModalSheet.svelte`                                                                                          |
+| Main nav, page tabs, phone drawer  | `navSections` in `ui/nav-links.ts` (ADR-0017, Proposed)                                                      |
 
 ## Recipes
 
@@ -171,8 +172,9 @@ every `src/**/*.test.ts` automatically. Change the solver? Extend
   with a small declarative public surface.
 - **Styling:** tokens and shared classes are in `src/app.css` (`.section-title`,
   `.page-title`, `.text-link`, `.board-section`, …) — reuse them, don't redeclare
-  them in a component. Cream hairlines on mid surfaces; never gold text on the
-  black page background.
+  them in a component. Cream hairlines on mid surfaces; controls sit on a
+  neutral `--control-fill`, not a gold outline (ADR-0012); never gold text on
+  the black page background.
 - **Generated files** — `src/lib/types/database.types.ts`, `materialKey.ts`, and
   `src/lib/data/weapon-{index,refinements}.json` — are never edited by hand.
   Weapon JSON is regenerated with `pnpm data:split-weapons` after the data

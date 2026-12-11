@@ -92,6 +92,7 @@ function needsWorkGrade(
     axes: { weapon: true, set: true, mains: true, progress: false },
     gaps: ["progress"],
     adviceSteps: steps,
+    goals: steps,
     advice: [],
     aside: [],
     priority: 1,

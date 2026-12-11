@@ -7,15 +7,18 @@
     label,
     value,
     icon = null,
+    goal = false,
   }: {
     label: string;
     value: string;
     /** Stat glyph URL; omitted when the stat has no icon. */
     icon?: string | null;
+    /** A stat the selected team's goals ask for: tinted. */
+    goal?: boolean;
   } = $props();
 </script>
 
-<div class="stat-row">
+<div class="stat-row" class:is-goal={goal}>
   <span class="stat-label">
     {#if icon}
       <img src={icon} alt="" class="stat-icon" />
@@ -31,7 +34,7 @@
     align-items: center;
     justify-content: space-between;
     gap: 0.75rem;
-    font-size: 0.7rem;
+    font-size: var(--text-xs);
     line-height: 1.35;
   }
 
@@ -47,6 +50,11 @@
     width: 0.95rem;
     height: 0.95rem;
     flex-shrink: 0;
+  }
+
+  .is-goal .stat-label,
+  .is-goal .stat-value {
+    color: var(--data-1);
   }
 
   .stat-value {

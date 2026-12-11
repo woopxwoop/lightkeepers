@@ -1,12 +1,24 @@
 <script lang="ts">
   import type { CharacterUsageSeriesPoint } from "#lib/definitions.js";
   import type { CharacterUsageSeriesPointAbyss } from "#lib/definitions.js";
+  import { versionLabel } from "#lib/characters/character-analytics-view.js";
+
+  type Point = CharacterUsageSeriesPoint | CharacterUsageSeriesPointAbyss;
 
   let {
     points = [],
+    detailed = false,
+    highlight = null,
     class: className = "",
   }: {
-    points?: CharacterUsageSeriesPoint[] | CharacterUsageSeriesPointAbyss[];
+    points?: Point[];
+    /**
+     * Analytics look: usage plus a dashed ownership line, every version
+     * labelled, the latest value marked. Off = the compact sparkline.
+     */
+    detailed?: boolean;
+    /** Version to call out (Peak / Low hover): index into `points`. */
+    highlight?: { index: number; label: string } | null;
     class?: string;
   } = $props();
 
@@ -14,46 +26,48 @@
   const areaGradId = `usage-area-${uid}`;
 
   const W = 640;
-  const H = 192;
-  const PAD = { top: 14, right: 8, bottom: 12, left: 36 };
-  const innerW = W - PAD.left - PAD.right;
-  const innerH = H - PAD.top - PAD.bottom;
-
-  let values = $derived(
-    points.map((p) =>
-      typeof p.usage_rate === "number" && Number.isFinite(p.usage_rate)
-        ? p.usage_rate
-        : 0,
-    ),
+  let H = $derived(detailed ? 220 : 192);
+  let PAD = $derived(
+    detailed
+      ? { top: 26, right: 40, bottom: 8, left: 36 }
+      : { top: 14, right: 8, bottom: 12, left: 36 },
   );
+  let innerW = $derived(W - PAD.left - PAD.right);
+  let innerH = $derived(H - PAD.top - PAD.bottom);
+
+  const finite = (v: number | null | undefined) =>
+    typeof v === "number" && Number.isFinite(v) ? v : 0;
+
+  let values = $derived(points.map((p) => finite(p.usage_rate)));
+  let owned = $derived(points.map((p) => finite(p.ownership_rate)));
 
   let yMax = $derived.by(() => {
-    const peak = Math.max(0, ...values);
+    const peak = Math.max(0, ...values, ...(detailed ? owned : []));
     if (peak <= 0) return 100;
     const step = peak <= 20 ? 5 : peak <= 50 ? 10 : 20;
     return Math.min(100, Math.ceil(peak / step) * step);
   });
 
+  const xAt = (i: number) =>
+    points.length <= 1
+      ? PAD.left + innerW / 2
+      : PAD.left + (i / (points.length - 1)) * innerW;
+  const yAt = (v: number) => PAD.top + innerH - (v / yMax) * innerH;
+
   let coords = $derived(
-    values.map((v, i) => {
-      const x =
-        points.length <= 1
-          ? PAD.left + innerW / 2
-          : PAD.left + (i / (points.length - 1)) * innerW;
-      const y = PAD.top + innerH - (v / yMax) * innerH;
-      return { x, y, v, point: points[i]! };
-    }),
+    values.map((v, i) => ({ x: xAt(i), y: yAt(v), v, point: points[i]! })),
   );
 
-  let linePath = $derived(
-    coords.length === 0
-      ? ""
-      : coords
-          .map(
-            (c, i) =>
-              `${i === 0 ? "M" : "L"}${c.x.toFixed(1)} ${c.y.toFixed(1)}`,
-          )
-          .join(" "),
+  const pathOf = (cs: { x: number; y: number }[]) =>
+    cs
+      .map((c, i) => `${i === 0 ? "M" : "L"}${c.x.toFixed(1)} ${c.y.toFixed(1)}`)
+      .join(" ");
+
+  let linePath = $derived(coords.length === 0 ? "" : pathOf(coords));
+  let ownedPath = $derived(
+    detailed && owned.length > 0
+      ? pathOf(owned.map((v, i) => ({ x: xAt(i), y: yAt(v) })))
+      : "",
   );
 
   let areaPath = $derived(
@@ -79,11 +93,46 @@
   let hover = $derived(
     hoverIndex === null || !coords[hoverIndex] ? null : coords[hoverIndex],
   );
+  let latest = $derived(coords.at(-1) ?? null);
+  let called = $derived(
+    highlight && coords[highlight.index] ? coords[highlight.index]! : null,
+  );
+  /** Column width for the highlight band. */
+  let step = $derived(points.length > 1 ? innerW / (points.length - 1) : innerW);
 
-  function labelFor(
-    point: CharacterUsageSeriesPoint | CharacterUsageSeriesPointAbyss,
-  ): string {
-    return point.version_name?.trim() || `v${point.version_number}`;
+  /**
+   * X-axis thinning: label every `xStride`-th version, counted back from the
+   * latest so it always shows. The stride comes from the rendered width, so
+   * long Abyss series on narrow screens don't overlap. A called-out version
+   * always shows and hides neighbours it would collide with.
+   */
+  const LABEL_PX_PER_CHAR = 6.5; // ~0.6875rem tabular body text
+  const LABEL_GAP_PX = 10;
+  let labelsWidth = $state(0);
+  let xStride = $derived.by(() => {
+    const n = points.length;
+    if (n <= 1 || labelsWidth <= 0) return 1;
+    const longest = Math.max(...points.map((p) => labelFor(p).length));
+    const need = longest * LABEL_PX_PER_CHAR + LABEL_GAP_PX;
+    const slot = (labelsWidth * (innerW / W)) / (n - 1);
+    return Math.max(1, Math.ceil(need / slot));
+  });
+  let calledIndex = $derived(called ? highlight!.index : -1);
+
+  function showXLabel(i: number): boolean {
+    const last = points.length - 1;
+    if (i === calledIndex) return true;
+    if (calledIndex >= 0 && Math.abs(i - calledIndex) < xStride) return false;
+    if (i === last) return true;
+    return (last - i) % xStride === 0;
+  }
+
+  /** Percent of the drawn box, so HTML labels track the scaled SVG. */
+  const pctX = (x: number) => `${((x / W) * 100).toFixed(3)}%`;
+  const pctY = (y: number) => `${((y / H) * 100).toFixed(3)}%`;
+
+  function labelFor(point: Point): string {
+    return versionLabel(point);
   }
 
   function formatRate(v: number): string {
@@ -115,56 +164,96 @@
 {#if points.length === 0}
   <p class="chart-empty">No usage data for this character yet.</p>
 {:else}
-  <div class="chart-wrap {className}">
-    <svg
-      class="chart"
-      viewBox="0 0 {W} {H}"
-      aria-hidden="true"
-      focusable="false"
-      onpointermove={onMove}
-      onpointerleave={onLeave}
-    >
-      <defs>
-        <linearGradient id={areaGradId} x1="0" y1="0" x2="0" y2="1">
-          <stop class="area-stop-top" offset="0%" />
-          <stop class="area-stop-bot" offset="100%" />
-        </linearGradient>
-      </defs>
+  <div class="chart-wrap {className}" class:detailed>
+    <div class="plot">
+      <svg
+        class="chart"
+        viewBox="0 0 {W} {H}"
+        aria-hidden="true"
+        focusable="false"
+        onpointermove={onMove}
+        onpointerleave={onLeave}
+      >
+        <defs>
+          <linearGradient id={areaGradId} x1="0" y1="0" x2="0" y2="1">
+            <stop class="area-stop-top" offset="0%" />
+            <stop class="area-stop-bot" offset="100%" />
+          </linearGradient>
+        </defs>
 
-      {#each yTicks as tick}
-        {@const y = PAD.top + innerH - (tick / yMax) * innerH}
-        <line class="grid" x1={PAD.left} x2={W - PAD.right} y1={y} y2={y} />
-        <text class="tick" x={PAD.left - 6} y={y + 3} text-anchor="end"
-          >{tick}</text
-        >
-      {/each}
+        {#if called}
+          <rect
+            class="band"
+            x={called.x - step / 2}
+            y={PAD.top - 18}
+            width={step}
+            height={innerH + 18}
+            rx="6"
+          />
+        {/if}
 
-      <line
-        class="baseline"
-        x1={PAD.left}
-        x2={W - PAD.right}
-        y1={PAD.top + innerH}
-        y2={PAD.top + innerH}
-      />
+        {#each yTicks as tick}
+          {@const y = yAt(tick)}
+          <line class="grid" x1={PAD.left} x2={W - PAD.right} y1={y} y2={y} />
+          <text class="tick" x={PAD.left - 6} y={y + 3} text-anchor="end"
+            >{tick}</text
+          >
+        {/each}
 
-      <path class="area" d={areaPath} fill="url(#{areaGradId})" />
-      <path class="line" d={linePath} fill="none" />
-
-      <!-- Single focus mark — dense series stay quiet until hover. -->
-      {#if hover}
         <line
-          class="crosshair"
-          x1={hover.x}
-          x2={hover.x}
-          y1={PAD.top}
+          class="baseline"
+          x1={PAD.left}
+          x2={W - PAD.right}
+          y1={PAD.top + innerH}
           y2={PAD.top + innerH}
         />
-        <circle class="dot" cx={hover.x} cy={hover.y} r="3.5" />
-      {:else if coords.length === 1}
-        {@const c = coords[0]!}
-        <circle class="dot" cx={c.x} cy={c.y} r="3.5" />
+
+        <path class="area" d={areaPath} fill="url(#{areaGradId})" />
+        {#if ownedPath}
+          <path class="owned" d={ownedPath} fill="none" />
+        {/if}
+        <path class="line" d={linePath} fill="none" />
+
+        {#if hover}
+          <line
+            class="crosshair"
+            x1={hover.x}
+            x2={hover.x}
+            y1={PAD.top}
+            y2={PAD.top + innerH}
+          />
+          <circle class="dot" cx={hover.x} cy={hover.y} r="3.5" />
+        {/if}
+        {#if called}
+          <circle class="dot dot-big" cx={called.x} cy={called.y} r="5.5" />
+        {:else if detailed && latest && !hover}
+          <circle class="dot" cx={latest.x} cy={latest.y} r="4" />
+        {:else if coords.length === 1 && !hover}
+          {@const c = coords[0]!}
+          <circle class="dot" cx={c.x} cy={c.y} r="3.5" />
+        {/if}
+      </svg>
+
+      {#if detailed}
+        {#if called}
+          <span
+            class="callout"
+            style:left={pctX(called.x)}
+            style:top={pctY(called.y)}
+          >
+            {formatRate(called.v)} · {highlight!.label}
+          </span>
+        {:else if latest && !hover}
+          <span
+            class="callout"
+            style:left={pctX(latest.x)}
+            style:top={pctY(latest.y)}
+          >
+            {formatRate(latest.v)}
+          </span>
+        {/if}
       {/if}
-    </svg>
+    </div>
 
     <table class="visually-hidden">
       <caption>Usage rate by version</caption>
@@ -172,6 +261,7 @@
         <tr>
           <th scope="col">Version</th>
           <th scope="col">Usage rate</th>
+          {#if detailed}<th scope="col">Ownership rate</th>{/if}
         </tr>
       </thead>
       <tbody>
@@ -179,23 +269,48 @@
           <tr>
             <th scope="row">{labelFor(point)}</th>
             <td>{formatRate(values[i] ?? 0)}</td>
+            {#if detailed}<td>{formatRate(owned[i] ?? 0)}</td>{/if}
           </tr>
         {/each}
       </tbody>
     </table>
 
-    <div class="range" title="{firstLabel} → {lastLabel || firstLabel}">
-      <span class="range-start">{firstLabel}</span>
-      {#if lastLabel}
-        <span class="range-sep" aria-hidden="true"></span>
-        <span class="range-end">{lastLabel}</span>
-      {/if}
-    </div>
+    {#if detailed}
+      <div class="x-labels" aria-hidden="true" bind:clientWidth={labelsWidth}>
+        {#each coords as c, i (c.point.version_number)}
+          {#if showXLabel(i)}
+            <span
+              class="x-label"
+              class:is-end={i === coords.length - 1}
+              class:is-called={called === c}
+              style:left={pctX(c.x)}>{labelFor(c.point)}</span
+            >
+          {/if}
+        {/each}
+      </div>
+      <div class="legend" aria-hidden="true">
+        <span class="key key-usage">Usage</span>
+        <span class="key key-owned">Ownership</span>
+      </div>
+    {:else}
+      <div class="range" title="{firstLabel} → {lastLabel || firstLabel}">
+        <span class="range-start">{firstLabel}</span>
+        {#if lastLabel}
+          <span class="range-sep" aria-hidden="true"></span>
+          <span class="range-end">{lastLabel}</span>
+        {/if}
+      </div>
+    {/if}
 
     {#if hover}
       <div class="tooltip">
         <span class="tooltip-ver">{labelFor(hover.point)}</span>
         <span class="tooltip-val">{formatRate(hover.v)}</span>
+        {#if detailed}
+          <span class="tooltip-ver"
+            >{formatRate(owned[hoverIndex!] ?? 0)} own</span
+          >
+        {/if}
       </div>
     {/if}
   </div>
@@ -205,6 +320,11 @@
   .chart-wrap {
     position: relative;
     width: 100%;
+    container-type: inline-size;
+  }
+
+  .plot {
+    position: relative;
   }
 
   .chart {
@@ -227,7 +347,7 @@
   .tick {
     fill: color-mix(in srgb, var(--foreground-mid) 85%, transparent);
     font-family: var(--font-body);
-    font-size: 9px;
+    font-size: 11px;
     font-variant-numeric: tabular-nums;
   }
 
@@ -257,6 +377,103 @@
   .crosshair {
     stroke: color-mix(in srgb, var(--foreground-color) 14%, transparent);
     stroke-width: 1;
+  }
+
+  /* Detailed (Analytics) look: data hue instead of gold. */
+  .detailed .area-stop-top {
+    stop-color: var(--data-1);
+    stop-opacity: 0.26;
+  }
+
+  .detailed .area-stop-bot {
+    stop-color: var(--data-1);
+  }
+
+  .detailed .line {
+    stroke: var(--data-1);
+    stroke-width: 2.25;
+  }
+
+  .detailed .dot {
+    fill: var(--data-1);
+  }
+
+  .owned {
+    stroke: var(--data-2);
+    stroke-width: 1.5;
+    stroke-dasharray: 5 4;
+    opacity: 0.75;
+  }
+
+  .band {
+    fill: color-mix(in srgb, var(--foreground-color) 7%, transparent);
+  }
+
+  .dot-big {
+    stroke-width: 2.5;
+  }
+
+  .callout {
+    position: absolute;
+    transform: translate(-50%, calc(-100% - 0.55rem));
+    padding: 0.1rem 0.4rem;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--background-mid) 88%, transparent);
+    color: var(--foreground-color);
+    font-family: var(--font-display);
+    font-size: var(--text-xs);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    pointer-events: none;
+  }
+
+  .x-labels {
+    position: relative;
+    height: 1.1rem;
+    margin-top: 0.3rem;
+  }
+
+  .x-label {
+    position: absolute;
+    top: 0;
+    transform: translateX(-50%);
+    color: color-mix(in srgb, var(--foreground-mid) 80%, transparent);
+    font-size: 0.6875rem;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  .x-label.is-end,
+  .x-label.is-called {
+    color: var(--foreground-color);
+    font-weight: 600;
+  }
+
+  .legend {
+    display: flex;
+    gap: var(--space-4);
+    margin-top: 0.4rem;
+    padding-left: 5.625%;
+    color: var(--foreground-mid);
+    font-size: var(--text-xs);
+  }
+
+  .key {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+  }
+
+  .key::before {
+    content: "";
+    width: 1.1rem;
+    height: 0;
+    border-top: 2px solid var(--data-1);
+  }
+
+  .key-owned::before {
+    border-top: 2px dashed var(--data-2);
   }
 
   .range {
@@ -315,7 +532,7 @@
 
   .tooltip-ver {
     color: var(--foreground-mid);
-    font-size: 0.65rem;
+    font-size: 0.6875rem;
     line-height: 1.25;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -330,6 +547,10 @@
     font-weight: 600;
     font-variant-numeric: tabular-nums;
     line-height: 1.2;
+  }
+
+  .detailed .tooltip-val {
+    color: var(--foreground-color);
   }
 
   .chart-empty {

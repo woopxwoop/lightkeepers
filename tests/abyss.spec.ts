@@ -12,7 +12,7 @@ test.beforeEach(async ({ page }) => {
 test("abyss solver fills both slots", async ({ page }) => {
   await page.goto("/tools/abyss");
 
-  await expect(page.getByText("Solution 1")).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByText("Best board")).toBeVisible({ timeout: 15_000 });
   await expect(
     page.getByText("No team available for this side"),
   ).not.toBeVisible();
@@ -25,7 +25,7 @@ test("abyss enemies toggle works", async ({ page }) => {
   );
 
   await page.goto("/tools/abyss");
-  await expect(page.getByText("Solution 1")).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByText("Best board")).toBeVisible({ timeout: 15_000 });
   await teamsRes;
 
   const toggle = page.getByRole("button", { name: /enemies/i });

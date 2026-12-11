@@ -1,6 +1,7 @@
 import { redirect } from "@sveltejs/kit";
-import { resolve } from "$app/paths";
+import { inventoryPath } from "#lib/ui/nav-links.js";
 
+/** Inventory moved out of Settings (ADR-0017). */
 export function load() {
-  redirect(308, `${resolve("settings")}?tab=inventory`);
+  redirect(308, inventoryPath);
 }

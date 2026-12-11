@@ -1,0 +1,101 @@
+/**
+ * Builds tab "What to invest in": talents, level, constellations and
+ * signature weapons as separate cards. Each card is ranked and scaled on its
+ * own — the cards measure different steps (talent 1 → 9, level 80 → 90, one
+ * constellation), so their numbers are never compared with each other.
+ */
+import {
+  primaryUpgradePct,
+  type UpgradeTier,
+} from "#lib/investment/upgrade-priority.js";
+
+export type InvestKind = "talent" | "level" | "constellation" | "signature";
+
+/** How strongly a row reads as a gain: only real gains look positive. */
+export type InvestTone = "strong" | "mild" | "flat";
+
+export type InvestInput = {
+  key: string;
+  name: string;
+  priority?: UpgradeTier;
+  priorityLabel?: string;
+  /** Measured rows only. */
+  mean?: number;
+  median?: number;
+  min?: number;
+  max?: number;
+  teams?: number;
+};
+
+export type InvestRow<T extends InvestInput = InvestInput> = T & {
+  /** Headline % gain, or null for guide rows with no simulation behind them. */
+  gain: number | null;
+  /** Bar width 0–100, relative to the card's largest gain. */
+  bar: number;
+  tone: InvestTone;
+};
+
+export function investTone(tier: UpgradeTier | undefined): InvestTone {
+  if (tier === "exceptional" || tier === "high" || tier === "solid") {
+    return "strong";
+  }
+  if (tier === "modest") return "mild";
+  return "flat";
+}
+
+/**
+ * One-word tier names for the cards. The ladders' long labels ("Largely
+ * inconsequential", "Essential to level to 90") stay in the hover tip.
+ */
+export const INVEST_TIER_SHORT: Record<UpgradeTier, string> = {
+  exceptional: "Essential",
+  high: "Major",
+  solid: "Solid",
+  modest: "Modest",
+  negligible: "Negligible",
+};
+
+/** The step a card's numbers measure, for its hover tip. */
+export const INVEST_STEP: Record<InvestKind, string> = {
+  talent: "Talent level 1 → 9",
+  level: "Level 80 → 90",
+  constellation: "One constellation step",
+  signature: "Signature weapon vs. free options",
+};
+
+export const INVEST_READING: Record<InvestKind, string> = {
+  talent:
+    "Leaving this talent at level 1 costs this much DPS across teams. The 1 → 9 baseline is arbitrary, so go by the order more than the number.",
+  level:
+    "Stopping at level 80 instead of 90 loses this much DPS across teams.",
+  constellation: "This constellation adds this much DPS across teams.",
+  signature:
+    "Equipping this signature adds this much DPS across teams, compared with free options.",
+};
+
+/** Adds gain, bar and tone; any extra fields on the inputs carry through. */
+export function investRows<T extends InvestInput>(
+  inputs: readonly T[],
+): InvestRow<T>[] {
+  const withGain = inputs.map((row) => ({
+    ...row,
+    gain:
+      row.mean != null && row.median != null
+        ? primaryUpgradePct(row.mean, row.median)
+        : null,
+  }));
+  const top = Math.max(0, ...withGain.map((r) => Math.abs(r.gain ?? 0)));
+  return withGain.map((row) => ({
+    ...row,
+    bar:
+      row.gain == null || top === 0
+        ? 0
+        : Math.max(2, (Math.abs(row.gain) / top) * 100),
+    tone: investTone(row.priority),
+  }));
+}
+
+export function formatGain(pct: number): string {
+  const v = pct.toFixed(1).replace("-", "−");
+  return pct > 0 ? `+${v}%` : `${v}%`;
+}

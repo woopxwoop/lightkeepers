@@ -1,0 +1,165 @@
+<script lang="ts">
+  /**
+   * Desktop section links. Hovering or tabbing to one opens a second row with
+   * its pages; `expanded` lets the bar grow to fit. Touch skips the row: a tap
+   * goes to the section, whose page has the same links as tabs.
+   */
+  import { page } from "$app/state";
+  import { onDestroy } from "svelte";
+  import { fade } from "svelte/transition";
+  import {
+    isPathActive,
+    isSectionActive,
+    navSections,
+    type NavSection,
+  } from "#lib/ui/nav-links.js";
+
+  let { expanded = $bindable(false) }: { expanded?: boolean } = $props();
+
+  /** Grace period so a slightly wobbly pointer doesn't close the row. */
+  const CLOSE_DELAY_MS = 120;
+
+  let openId = $state<NavSection["id"] | null>(null);
+  let closeTimer: ReturnType<typeof setTimeout> | undefined;
+
+  onDestroy(() => clearTimeout(closeTimer));
+
+  function show(id: NavSection["id"] | null) {
+    clearTimeout(closeTimer);
+    openId = id;
+    expanded = id !== null;
+  }
+
+  function closeSoon() {
+    clearTimeout(closeTimer);
+    closeTimer = setTimeout(() => show(null), CLOSE_DELAY_MS);
+  }
+
+  function showOnHover(event: PointerEvent, id: NavSection["id"]) {
+    if (event.pointerType !== "touch") show(id);
+  }
+
+  function showOnKeyboardFocus(event: FocusEvent, id: NavSection["id"]) {
+    if ((event.target as Element).matches(":focus-visible")) show(id);
+  }
+
+  function closeOnEscape(event: KeyboardEvent) {
+    if (event.key === "Escape" && openId) show(null);
+  }
+</script>
+
+<svelte:window onkeydown={closeOnEscape} />
+
+<nav class="nav-links" aria-label="Primary">
+  {#each navSections as section (section.id)}
+    {@const open = openId === section.id}
+    <div
+      class="nav-section"
+      role="presentation"
+      onpointerenter={(event) => showOnHover(event, section.id)}
+      onpointerleave={closeSoon}
+      onfocusin={(event) => showOnKeyboardFocus(event, section.id)}
+      onfocusout={closeSoon}
+    >
+      <a
+        href={section.links[0].path}
+        class="nav-link"
+        class:open
+        data-sveltekit-preload-data={section.links[0].preload}
+        aria-expanded={open}
+        aria-current={isSectionActive(page.url.pathname, section)
+          ? "true"
+          : undefined}>{section.label}</a
+      >
+      {#if open}
+        <div class="nav-sub-row" in:fade={{ duration: 160 }}>
+          {#each section.links as link (link.path)}
+            <a
+              href={link.path}
+              class="nav-sub-link"
+              data-sveltekit-preload-data={link.preload}
+              aria-current={isPathActive(page.url.pathname, link.path)
+                ? "page"
+                : undefined}>{link.label}</a
+            >
+          {/each}
+        </div>
+      {/if}
+    </div>
+  {/each}
+</nav>
+
+<style>
+  .nav-links {
+    display: none;
+    height: 100%;
+  }
+
+  /* Full bar height, so there is no dead gap between a link and its row. */
+  .nav-section {
+    position: relative;
+    display: flex;
+    align-items: center;
+    height: 100%;
+    padding: 0 0.75rem;
+  }
+
+  .nav-link {
+    padding: 0.35rem 0;
+    border-bottom: 2px solid transparent;
+    font-family: var(--font-display);
+    font-size: 0.95rem;
+    font-weight: 500;
+    color: var(--foreground-mid);
+    text-decoration: none;
+    transition: var(--control-transition);
+  }
+
+  .nav-link:hover,
+  .nav-link.open,
+  .nav-link[aria-current] {
+    color: var(--foreground-color);
+  }
+
+  .nav-link.open,
+  .nav-link[aria-current] {
+    border-bottom-color: var(--accent-1);
+  }
+
+  .nav-sub-row {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    display: flex;
+    height: var(--nav-sub-height);
+    white-space: nowrap;
+  }
+
+  .nav-sub-link {
+    display: flex;
+    align-items: flex-start;
+    padding: 0.2rem 0.75rem 0;
+    font-family: var(--font-display);
+    font-size: 0.95rem;
+    font-weight: 500;
+    color: var(--foreground-mid);
+    text-decoration: none;
+    transition: var(--control-transition);
+  }
+
+  .nav-sub-link:hover,
+  .nav-sub-link[aria-current] {
+    color: var(--foreground-color);
+  }
+
+  .nav-sub-link:hover {
+    text-decoration: underline;
+    text-underline-offset: 0.3em;
+  }
+
+  @media (min-width: 1024px) {
+    .nav-links {
+      display: flex;
+    }
+  }
+</style>
