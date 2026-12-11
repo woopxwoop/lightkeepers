@@ -55,7 +55,7 @@ Supabase
   ├─ GET  /api/tierlist     → tiers (route-local L1 SWR + Valkey)
   ├─ GET  /api/investment   → CDN investment JSON (L1; also team-config / Valkey)
   ├─ GET  /api/character-index, /api/character-kit/[nameId],
-  │       /api/character-summary/[key], /api/tcg-cards, /api/upgrade-costs
+  │       /api/character-summary/[key], /api/tcg-cards, /api/emotes, /api/upgrade-costs
   │                           → public CDN JSON via #lib/server/* loaders + loadFromCdn
   │                             (upgrade-costs merges live+beta)
   ├─ GET  /api/character-analytics?nameId&mode → per-character usage series + top teams
@@ -161,7 +161,7 @@ Incremental work inside an existing lane is cheap; a second way to do something 
 - **Boards + versions that agree** → `ensureStaticBoards()`. Never re-derive SWR staleness or version rollover in a page.
 - **Weapon / artifact data in UI** → `useWeapon()` / `useEquipmentData()`. Pages don't touch `weaponByKey` or `equipmentVersion`; "is an icon displayable" is `weaponIconSrc`.
 - **Roster-keyed DB read** → `require*` validation, then `cachedRosterRpc`.
-- **Public CDN JSON** (investment, character index/kit/summary, TCG cards, upgrade costs) → fetch + L1/Valkey in a `#lib/server/*` loader, then `loadFromCdn` in the route. No route-file fetching or hand-rolled error mapping; a 404 for a missing entry stays in the handler.
+- **Public CDN JSON** (investment, character index/kit/summary, TCG cards, emotes, upgrade costs) → fetch + L1/Valkey in a `#lib/server/*` loader, then `loadFromCdn` in the route. No route-file fetching or hand-rolled error mapping; a 404 for a missing entry stays in the handler.
 - **Auth-scoped DB access** → `requireUser` + `assertNoDbError`; rows stay scoped to that id.
 - **Client roster save** → `rosterSync().commit(...)`; pages read `charactersOwned`. Calculator goals → `goalsSync()`.
 - **GOOD inventory slices** → `loadRosterWeapons()` / `loadRosterArtifacts()` (`roster-inventory.ts` client module), on demand from the pages that need them (never bootstrap). Bootstrap still only loads the characters roster. `/inventory` browses the bag read-only (equip UI later). Import POST may include `weapons` / `artifacts`; roster-only Save must omit those keys so other columns stay.

@@ -1,13 +1,13 @@
 <script lang="ts">
   import { onMount, tick } from "svelte";
-  import { resolve } from "$app/paths";
   import { dev } from "$app/env";
   import { animationsEnabled } from "#lib/stores/preferences.js";
   import { charactersOwned } from "#lib/stores/roster.js";
+  import EmotePickerModal from "#lib/ui/components/EmotePickerModal.svelte";
   import CharacterIcon from "#lib/ui/components/CharacterIcon.svelte";
   import PageShell from "#lib/ui/components/PageShell.svelte";
   import PageTrail from "#lib/ui/components/PageTrail.svelte";
-  import ActionMenu from "#lib/ui/components/ActionMenu.svelte";
+  import CharacterHeroMenu from "#lib/ui/components/character/CharacterHeroMenu.svelte";
   import Button from "#lib/ui/components/Button.svelte";
   import CharacterKitPanel from "#lib/ui/components/character/CharacterKitPanel.svelte";
   import CharacterTeamsPanel from "#lib/ui/components/character/CharacterTeamsPanel.svelte";
@@ -22,13 +22,11 @@
     getCrimsonWitchLinks,
     simCharacterKey,
   } from "#lib/utils.js";
-  import { travelerElementKitId } from "#lib/characters/traveler-kits.js";
   import { currentKitHash, onKitHashChange } from "#lib/characters/kit-hash.js";
   import type { CharacterKit } from "#lib/types/character-kit.js";
   import type { CharacterIndex } from "#lib/types/investment.js";
   import type { Character } from "#lib/definitions.js";
   import { isStaleBuildSummary } from "#lib/roster/stale-build-summary.js";
-  import type { ActionMenuItem } from "#lib/ui/components/ActionMenu.svelte";
 
   let { data } = $props();
   let kit = $derived(data.kit as CharacterKit);
@@ -57,6 +55,7 @@
   let mobileNavOpen = $state(false);
   let skillsElement = $state("");
   let buildResearchOpen = $state(false);
+  let emotePickerOpen = $state(false);
   let activeTabLabel = $derived(
     TAB_OPTIONS.find((option) => option.value === activeTab)?.label ?? "Builds",
   );
@@ -108,36 +107,6 @@
   // Kit asset stem, not name_id: an elemental Traveler kit (`PlayerBoy-Anemo`)
   // still resolves `UI_NameCardPic_PlayerBoy_P` rather than a missing suffix key.
   let namecard = $derived(getUiAssetUrl(kit.assets.namecard));
-
-  let plannerAddHref = $derived(
-    `${resolve("tools/planner")}?add=${encodeURIComponent(
-      kit.is_traveler
-        ? travelerElementKitId(kit.name_id, kit.element ?? "Pyro")
-        : kit.name_id,
-    )}`,
-  );
-
-  let heroMenuItems = $derived.by((): ActionMenuItem[] => {
-    const items: ActionMenuItem[] = [
-      {
-        id: "planner",
-        label: "Add to planner",
-        href: plannerAddHref,
-      },
-    ];
-    for (const [index, link] of crimsonWitchLinks.entries()) {
-      items.push({
-        id: `crimson-witch-${link.element ?? index}`,
-        label:
-          crimsonWitchLinks.length === 1
-            ? "Crimson Witch guide"
-            : `Crimson Witch · ${link.label}`,
-        href: link.url,
-        external: true,
-      });
-    }
-    return items;
-  });
 
   onMount(() => {
     const hash = currentKitHash();
@@ -200,7 +169,11 @@
             onclick={() => (buildResearchOpen = true)}>Build</Button
           >
         {/if}
-        <ActionMenu label="Character actions" items={heroMenuItems} />
+        <CharacterHeroMenu
+          {kit}
+          {crimsonWitchLinks}
+          onChooseEmote={character ? () => (emotePickerOpen = true) : undefined}
+        />
       </div>
     </section>
 
@@ -298,6 +271,12 @@
     />
   {/await}
 {/if}
+
+<EmotePickerModal
+  open={emotePickerOpen}
+  nameId={kit.name_id}
+  onClose={() => (emotePickerOpen = false)}
+/>
 
 <style>
   .char-page {

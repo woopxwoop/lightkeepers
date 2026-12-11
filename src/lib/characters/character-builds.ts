@@ -150,7 +150,9 @@ export function recommendedSubstatsFromBuilds(
   // Guide merges stamp mid ranks with teams=0; only take that path when ranks exist.
   // Empty/missing liquid must not block checklist delta_stats.
   const guideAuthoredSubs = midTeams <= 0 && ranked.length > 0;
-  const negligible = rec?.mode === "checklist";
+  // The pipeline stamps an empty checklist stub (teams 0) on characters with no
+  // high-allocation samples — that is "not measured", not "negligible".
+  const negligible = rec?.mode === "checklist" && rec.teams > 0;
 
   if (guideAuthoredSubs) {
     for (const r of ranked) {

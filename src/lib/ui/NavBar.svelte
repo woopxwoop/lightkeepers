@@ -76,7 +76,8 @@
   .nav-bar {
     position: fixed;
     top: 0;
-    --nav-sub-height: 2.5rem;
+    /* Tall enough to cover the page tabs underneath. */
+    --nav-sub-height: 3.25rem;
     z-index: 100;
     display: grid;
     grid-template: var(--nav-height) / auto auto 1fr;
