@@ -129,7 +129,8 @@
   .nav-sub-row {
     position: absolute;
     top: 100%;
-    left: 0;
+    left: 50%;
+    transform: translateX(-50%);
     display: flex;
     height: var(--nav-sub-height);
     white-space: nowrap;

@@ -97,7 +97,7 @@
           />
           <p class="section-lede">
             Weapons and artifacts come from a GOOD import for now.
-            <a class="text-link" href="/settings?tab=account">Import</a>
+            <a class="text-link" href="/settings#import">Import</a>
           </p>
         </section>
       {/if}

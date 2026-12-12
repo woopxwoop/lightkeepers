@@ -9,6 +9,8 @@ import {
 } from "$app/env/private";
 import { betterAuth } from "better-auth";
 import { Pool } from "pg";
+import { deleteAccountDocs } from "#lib/server/account-doc-tables.js";
+import { accountDeletion } from "#lib/server/account-deletion.js";
 
 function required(name: string, value: string | undefined): string {
   if (!value) throw new Error(`Missing required env: ${name}`);
@@ -31,6 +33,7 @@ function createAuth() {
     secret: required("BETTER_AUTH_SECRET", BETTER_AUTH_SECRET),
     baseURL,
     trustedOrigins: [baseURL],
+    user: { deleteUser: accountDeletion(deleteAccountDocs) },
     socialProviders: {
       google: {
         clientId: required("GOOGLE_CLIENT_ID", GOOGLE_CLIENT_ID),

@@ -67,3 +67,15 @@ export function writeClientGoals(input: {
 }): Promise<{ result: AccountDocWrite; keptUnseen: boolean }> {
   return writeGoalsFromClient(goalsDoc, input);
 }
+
+/**
+ * Delete everything the app stores for an account. Throws when a row could
+ * not be deleted; running it again is safe.
+ */
+export async function deleteAccountDocs(userId: string): Promise<void> {
+  const results = await Promise.all([
+    serverDb.from("user_rosters").delete().eq("user_id", userId),
+    serverDb.from("user_calculator_goals").delete().eq("user_id", userId),
+  ]);
+  for (const { error } of results) assertNoDbError("deleteAccountDocs", error);
+}

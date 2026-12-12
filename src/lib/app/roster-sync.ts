@@ -140,7 +140,6 @@ function rosterWriteReport(body: Record<string, unknown>): WriteReport {
 const offlineTransport: SyncTransport = {
   read: async () => ({ status: "error", message: "unavailable" }),
   write: async () => ({ status: "error", message: "unavailable" }),
-  remove: async () => ({ status: "error", message: "unavailable" }),
 };
 
 let instance: SyncedDoc<RosterDoc> | null = null;

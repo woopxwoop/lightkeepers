@@ -96,7 +96,7 @@ bug even if it works — it's how caches, versions, and stores drift apart.
 | Signed-in DB access (server)       | `requireUser()` + `assertNoDbError()`                                                                        |
 | Characters table (server)          | `loadCharacters()` (`server/characters.ts`)                                                                  |
 | Modals and sheets                  | `ModalSheet.svelte`                                                                                          |
-| Main nav, page tabs, phone drawer  | `navSections` in `ui/nav-links.ts` (ADR-0017, Proposed)                                                      |
+| Main nav, page tabs, phone drawer  | `navSections` in `ui/nav-links.ts` (ADR-0017)                                                                |
 
 ## Recipes
 

@@ -821,7 +821,6 @@ describe("other tabs", () => {
         await late;
         return res;
       },
-      remove: transport.remove,
     };
     const tab0 = createSyncedDoc(makeSpec(), { storage, transport });
     const tab1 = createSyncedDoc(makeSpec(), { storage, transport: delayed });
@@ -1091,34 +1090,6 @@ describe("durable questions", () => {
     reopened.dispose();
   });
 
-  it("a delete after a queued upload leaves the server row gone", async () => {
-    const { synced, signIn, server } = setup();
-    signIn("a");
-    await synced.idle();
-    const release = server.hold();
-    const pending = synced.commit(doc("uploaded"));
-    const removed = synced.discardServer();
-    release();
-    await pending;
-    assert.deepEqual(await removed, { removed: true });
-    await synced.idle();
-    assert.equal(server.rows.has("a"), false);
-  });
-
-  it("a delete does not run for an account that is no longer signed in", async () => {
-    const { synced, signIn, server } = setup();
-    signIn("a");
-    await synced.idle();
-    server.put("a", ["cloud"]);
-    const release = server.hold();
-    const removed = synced.discardServer();
-    signIn("b");
-    release();
-    assert.deepEqual(await removed, { removed: false, message: null });
-    await synced.idle();
-    assert.equal(server.rows.has("a"), true);
-  });
-
   it("an answer for an earlier conflict does not resolve its replacement", async () => {
     const { synced, signIn, server, view } = setup({ ask: true });
     server.put("a", ["base"]);
@@ -1137,21 +1108,6 @@ describe("durable questions", () => {
     assert.equal(result.status, "unchanged");
     assert.deepEqual(view().data.items, ["mine"]);
     assert.deepEqual(view().remote?.items, ["second"]);
-  });
-
-  it("a delete for A does not remove the row when the session is B", async () => {
-    const { synced, signIn, server } = setup();
-    signIn("a");
-    await synced.idle();
-    server.put("a", ["cloud"]);
-    const release = server.hold();
-    const removed = synced.discardServer();
-    server.session = "b";
-    release();
-    const result = await removed;
-    assert.equal(result.removed, false);
-    assert.equal(server.rows.has("a"), true);
-    await synced.idle();
   });
 });
 
@@ -1323,27 +1279,6 @@ describe("attachments and answers", () => {
     assert.equal(server.attached.length, sentWith);
     assert.deepEqual(server.rows.get("a")?.items, ["theirs", "new"]);
   });
-
-  it("an attachment-only save during a delete is still uploaded", async () => {
-    const { synced, signIn, server, view } = setup();
-    server.put("a", ["x"]);
-    signIn("a");
-    await synced.idle();
-    const release = server.hold();
-    const removed = synced.discardServer();
-    for (let i = 0; i < 20 && !server.calls.includes("remove:a"); i++) {
-      await Promise.resolve();
-    }
-    assert.ok(server.calls.includes("remove:a"));
-    const saved = synced.commit(doc("x"), { attach: { weapons: [2] } });
-    release();
-    assert.deepEqual(await removed, { removed: true });
-    await saved;
-    await synced.idle();
-    assert.deepEqual(server.attached.at(-1), { weapons: [2] });
-    assert.deepEqual(server.rows.get("a")?.items, ["x"]);
-    assert.equal(view().dirty, false);
-  });
 });
 
 describe("guest question on a returning account", () => {
@@ -1430,5 +1365,115 @@ describe("guest question on a returning account", () => {
     await synced.idle();
     assert.deepEqual(server.rows.get("a")?.items, ["s1", "s2", "g"]);
     synced.dispose();
+  });
+});
+
+describe("a deleted account", () => {
+  it("leaves its copy with the guest and nothing under its own name", async () => {
+    const { synced, signIn, server, storage, view } = setup();
+    server.put("a", ["x", "y"]);
+    signIn("a");
+    await synced.idle();
+    server.rows.delete("a");
+    server.session = null;
+
+    assert.equal(await synced.releaseToGuest("a"), true);
+
+    // The page is right before the session update arrives, and after it.
+    for (let i = 0; i < 2; i++) {
+      assert.equal(view().account, null);
+      assert.equal(view().status, "local");
+      assert.deepEqual(view().data.items, ["x", "y"]);
+      synced.setAccount(null);
+    }
+    assert.equal(storage.read("lk:t:a"), null);
+  });
+
+  it("does not come back from a save that was still queued", async () => {
+    const { synced, signIn, server, storage, view } = setup();
+    server.put("a", ["x"]);
+    signIn("a");
+    await synced.idle();
+    const release = server.hold();
+    const saving = synced.commit(doc("x", "late"), { attach: { inv: 1 } });
+    const released = synced.releaseToGuest("a");
+    server.rows.delete("a");
+    server.session = null;
+    release();
+    await saving;
+    assert.equal(await released, true);
+    await synced.idle();
+
+    assert.equal(server.rows.has("a"), false);
+    assert.equal(storage.read("lk:t:a"), null);
+    assert.deepEqual(view().data.items, ["x", "late"]);
+  });
+
+  it("uploads to a new account on the next sign-in, guest edits included", async () => {
+    const { synced, signIn, server } = setup();
+    server.put("a", ["x"]);
+    signIn("a");
+    await synced.idle();
+    server.rows.delete("a");
+    await synced.releaseToGuest("a");
+    signIn(null);
+    await synced.commit(doc("x", "guest"));
+    signIn("b");
+    await synced.idle();
+    assert.deepEqual(server.rows.get("b")?.items, ["x", "guest"]);
+    assert.equal(server.rows.has("a"), false);
+  });
+
+  it("shows the guest copy in another tab of the same browser", async () => {
+    const storage = memorySlotStorage();
+    const { server, transport } = fakeServer();
+    server.put("a", ["x"]);
+    server.session = "a";
+    const here = createSyncedDoc(makeSpec(), { storage, transport });
+    const there = createSyncedDoc(makeSpec(), { storage, transport });
+    here.setAccount("a");
+    there.setAccount("a");
+    await here.idle();
+    await there.idle();
+    server.rows.delete("a");
+    server.session = null;
+    await here.releaseToGuest("a");
+    // Returning to the other tab re-reads before its session update lands.
+    await there.refresh();
+    there.setAccount(null);
+    assert.deepEqual(get(there.view).data.items, ["x"]);
+    assert.equal(storage.read("lk:t:a"), null);
+  });
+
+  it("keeps a guest copy that differs: merged, or asked about", async () => {
+    for (const ask of [false, true]) {
+      const { synced, signIn, server, view } = setup({ ask });
+      server.put("a", ["x"]);
+      signIn("a");
+      await synced.idle();
+      signIn(null);
+      await synced.commit(doc("g"));
+      await synced.releaseToGuest("a");
+      if (ask) {
+        assert.equal(view().status, "ask");
+        assert.deepEqual(view().data.items, ["x"]);
+        assert.deepEqual(view().remote?.items, ["g"]);
+      } else {
+        assert.deepEqual([...view().data.items].sort(), ["g", "x"]);
+      }
+    }
+  });
+
+  it("keeps the account's slot when the guest slot can't be stored", async () => {
+    const { synced, signIn, server, storage, view } = setup();
+    server.put("a", ["x"]);
+    signIn("a");
+    await synced.idle();
+    storage.failWrites = true;
+    assert.equal(await synced.releaseToGuest("a"), false);
+    assert.notEqual(storage.read("lk:t:a"), null);
+    signIn(null);
+    assert.deepEqual(view().data.items, ["x"]);
+    assert.equal(view().error, GUEST_STORAGE_ERROR);
   });
 });

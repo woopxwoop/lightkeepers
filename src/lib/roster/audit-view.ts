@@ -9,6 +9,13 @@ import type {
   AccountBuildAdviceStep,
 } from "#lib/roster/account-build-grade.js";
 import { artifactChips, type ArtifactAudit } from "#lib/roster/artifact-audit.js";
+import { INVEST_TIER_SHORT } from "#lib/characters/invest-cards.js";
+import {
+  talentCrown,
+  type TalentCrown,
+} from "#lib/investment/upgrade-priority.js";
+import { UNCROWNED_TALENT_MAX } from "#lib/planner/planner-targets.js";
+import type { CharacterIndex, TalentSlot } from "#lib/types/investment.js";
 import type { AuditRow } from "#lib/roster/audit-grades.js";
 
 /** Summary tiles double as the list filter; `next` is the default view. */
@@ -87,15 +94,19 @@ export function auditUsageLabel(usage: number | undefined): string | null {
 export type AuditRowTag = { text: string; tone: "strong" | "mild" | "plain" };
 
 /**
- * At most two tags for a queue row: how many level/talent steps, and the
+ * At most two tags for a queue row: how many level/talent steps (or, when only
+ * crowns are left, how much the best one is worth), and the
  * artifact problem in a word or two. The detail panel has the numbers.
  */
 export function auditRowTags(
-  row: Pick<AuditRow, "grade" | "artifacts">,
+  row: Pick<AuditRow, "grade" | "artifacts"> & Partial<Pick<AuditRow, "builds">>,
 ): AuditRowTag[] {
   const tags: AuditRowTag[] = [];
   const steps = row.grade.adviceSteps.length;
-  if (steps > 0) {
+  const crownTag = auditCrownTag(row.grade.adviceSteps, row.builds);
+  if (crownTag) {
+    tags.push(crownTag);
+  } else if (steps > 0) {
     tags.push({
       text: `${steps} ${steps === 1 ? "level step" : "level steps"}`,
       tone: "plain",
@@ -106,6 +117,38 @@ export function auditRowTags(
   const artifactTag = auditArtifactTag(row.artifacts);
   if (artifactTag) tags.push(artifactTag);
   return tags;
+}
+
+const STEP_TALENT_SLOT: Partial<Record<AccountBuildAdviceKind, TalentSlot>> = {
+  normal: "auto",
+  skill: "skill",
+  burst: "burst",
+};
+
+/** The crown a talent step asks for; null for any step that stops below 10. */
+export function auditStepCrown(
+  step: Pick<AccountBuildAdviceStep, "kind" | "target">,
+  builds: CharacterIndex | null | undefined,
+): TalentCrown | null {
+  const slot = STEP_TALENT_SLOT[step.kind];
+  if (!slot || step.target <= UNCROWNED_TALENT_MAX) return null;
+  return talentCrown(builds, slot);
+}
+
+/** "Crown · Major" when every remaining step is a talent waiting at 9. */
+function auditCrownTag(
+  steps: readonly AccountBuildAdviceStep[],
+  builds: CharacterIndex | null | undefined,
+): AuditRowTag | null {
+  let best: TalentCrown | null = null;
+  for (const step of steps) {
+    const crown = auditStepCrown(step, builds);
+    if (!crown || step.current < UNCROWNED_TALENT_MAX) return null;
+    if (!best || crown.gain > best.gain) best = crown;
+  }
+  if (!best) return null;
+  const count = steps.length === 1 ? "Crown" : `${steps.length} crowns`;
+  return { text: `${count} · ${INVEST_TIER_SHORT[best.tier]}`, tone: "plain" };
 }
 
 function auditArtifactTag(audit: ArtifactAudit | null): AuditRowTag | null {

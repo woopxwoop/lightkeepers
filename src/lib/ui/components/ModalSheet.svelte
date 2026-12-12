@@ -33,7 +33,7 @@
    * Owns scroll lock, initial focus, Escape, tab trap, and focus restore.
    * Size comes from `size` ("dialog" | "sheet" | "bottom": a phone sheet
    * docked to the bottom edge, ADR-0014 | "side": the nav drawer docked to
-   * the right edge, ADR-0017); chrome is fixed and
+   * the right edge); chrome is fixed and
    * per-modal chrome overrides are not supported. `nested` stacks above.
    */
   import type { Snippet } from "svelte";
@@ -234,7 +234,7 @@
     border-radius: var(--radius-lg);
     border: var(--border-width) solid
       color-mix(in srgb, var(--foreground-color) 14%, transparent);
-    /* Page base: modal content (pick tiles, itinerary cards, AccountPanel) is
+    /* Page base: modal content (pick tiles, itinerary cards) is
        built on it and uses --background-mid for its own raised surfaces. */
     background: var(--background-color);
     box-shadow: 0 22px 56px color-mix(in oklab, black 50%, transparent);
@@ -270,7 +270,9 @@
   .modal-root.side {
     place-items: stretch end;
     padding: 0;
-    overflow: hidden;
+    /* Not `hidden`: focusing the close button while the panel is off-screen
+       would scroll it into view and skip the slide. */
+    overflow: clip;
   }
 
   .modal-root.side > .modal-panel {

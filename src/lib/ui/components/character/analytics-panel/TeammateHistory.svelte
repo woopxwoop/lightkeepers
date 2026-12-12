@@ -2,7 +2,8 @@
   import HoverTooltip from "#lib/ui/components/HoverTooltip.svelte";
   import type { Character } from "#lib/definitions.js";
   import type { TeamHistory } from "#lib/characters/character-analytics-view.js";
-  import { getCharacterPortrait } from "#lib/utils.js";
+  import { characterHeadshotUrl } from "#lib/characters/emotes.js";
+  import { shownEmotes } from "#lib/stores/preferences.js";
 
   /** Her teams over the last versions: teammates in fixed columns, usage per version. */
   let {
@@ -35,14 +36,16 @@
     {#each history.versions as v, i (v.version_number)}
       <span
         class="history-ver"
-        class:is-latest={i === history.versions.length - 1}
-        >{v.label}</span
+        class:is-latest={i === history.versions.length - 1}>{v.label}</span
       >
     {/each}
     {#each history.rows as row (row.key)}
       <span
         class="history-team"
-        aria-label={row.teammates.filter(Boolean).map((k) => nameOf(k!)).join(", ")}
+        aria-label={row.teammates
+          .filter(Boolean)
+          .map((k) => nameOf(k!))
+          .join(", ")}
       >
         {#each row.teammates as mate, m (m)}
           {#if mate}
@@ -50,7 +53,7 @@
               <img
                 class="face"
                 class:unowned={!ownedNameIdsSet.has(mate)}
-                src={getCharacterPortrait(mate)}
+                src={characterHeadshotUrl($shownEmotes, mate)}
                 alt=""
                 loading="lazy"
                 decoding="async"
@@ -58,7 +61,9 @@
               <HoverTooltip class="max-w-56" label={nameOf(mate)}>
                 <div class="tip-detail-text font-semibold">{nameOf(mate)}</div>
                 {#if !ownedNameIdsSet.has(mate)}
-                  <div class="tip-detail-text tip-detail-text--small mt-1">Not in your roster</div>
+                  <div class="tip-detail-text tip-detail-text--small mt-1">
+                    Not in your roster
+                  </div>
                 {/if}
               </HoverTooltip>
             </span>
@@ -69,9 +74,7 @@
       </span>
       {#each row.cells as v, i (i)}
         {#if v === null}
-          <span class="cell cell-none" aria-label="not in top teams"
-            >—</span
-          >
+          <span class="cell cell-none" aria-label="not in top teams">—</span>
         {:else}
           <span
             class="cell"

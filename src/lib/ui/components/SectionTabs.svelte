@@ -1,6 +1,6 @@
 <script lang="ts">
   /**
-   * A nav section's pages as tabs (ADR-0017). Real links, so each page keeps
+   * A nav section's pages as tabs. Real links, so each page keeps
    * its own URL and SSR; client navigation makes the switch instant.
    */
   import { page } from "$app/state";

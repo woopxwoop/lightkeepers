@@ -1,7 +1,6 @@
 <script lang="ts">
   /**
-   * Avatar button and its menu: sign-in, settings, background toggle and site
-   * links. A disclosure, not an ARIA menu: it holds ordinary links and buttons.
+   * Avatar button and its menu: sign-in, settings and site links. A disclosure, not an ARIA menu: it holds ordinary links and buttons.
    */
   import { dev } from "$app/env";
   import { page } from "$app/state";
@@ -9,17 +8,12 @@
   import { authClient } from "#lib/auth-client.js";
   import { researchChatOpen } from "#lib/research/research-chat-open.js";
   import { DISCORD_INVITE_URL } from "#lib/site.js";
-  import {
-    backgroundVisible,
-    toggleBackgroundVisible,
-  } from "#lib/stores/preferences.js";
   import ProfileAvatar from "#lib/ui/components/ProfileAvatar.svelte";
-  import Toggle from "#lib/ui/components/Toggle.svelte";
   import IconChevronDown from "#lib/ui/icons/IconChevronDown.svelte";
   import {
-    accountSettingsPath,
     patchNotesPath,
     settingsLinks,
+    settingsPath,
   } from "#lib/ui/nav-links.js";
 
   const session = authClient.useSession();
@@ -31,11 +25,16 @@
 
   const user = $derived($session.data?.user);
 
-  // Close on navigation, including Settings ?tab= changes.
+  // Close on navigation. Settings links also close it themselves: choosing
+  // the section already in the URL doesn't navigate.
   $effect(() => {
     void page.url.href;
     untrack(() => (open = false));
   });
+
+  function close() {
+    open = false;
+  }
 
   function closeFromOutside(event: PointerEvent) {
     if (open && !rootEl?.contains(event.target as Node)) open = false;
@@ -88,29 +87,23 @@
           <span class="profile-name">{user.name}</span>
         </div>
       {:else if !$session.isPending}
-        <a class="profile-item profile-sign-in" href={accountSettingsPath}
-          >Sign in</a
+        <a
+          class="profile-item profile-sign-in"
+          href={settingsPath}
+          onclick={close}>Sign in</a
         >
       {/if}
 
       <nav class="profile-group" aria-label="Settings">
         <p class="eyebrow profile-label">Settings</p>
-        {#each settingsLinks as link (link.tab)}
-          <a class="profile-item" href={link.path}>{link.label}</a>
+        {#each settingsLinks as link (link.id)}
+          <a class="profile-item" href={link.path} onclick={close}
+            >{link.label}</a
+          >
         {/each}
       </nav>
 
       <div class="profile-group">
-        <div class="profile-item profile-switch">
-          <span>Lighthouse background</span>
-          <Toggle
-            bind:pressed={
-              () => $backgroundVisible,
-              () => toggleBackgroundVisible(page.url.pathname)
-            }
-            aria-label="Lighthouse background"
-          />
-        </div>
         <a class="profile-item" href={patchNotesPath}>Patch notes</a>
         <a
           class="profile-item"
@@ -226,7 +219,7 @@
     cursor: pointer;
   }
 
-  .profile-item:not(.profile-switch):hover {
+  .profile-item:hover {
     color: var(--foreground-color);
     background: var(--control-fill);
   }
@@ -235,10 +228,5 @@
     margin-bottom: 0.3rem;
     color: var(--foreground-color);
     font-weight: 600;
-  }
-
-  .profile-switch {
-    justify-content: space-between;
-    gap: 0.75rem;
   }
 </style>

@@ -1,7 +1,7 @@
 import { test, expect, type Page } from "@playwright/test";
 import { installApiMocks } from "./helpers";
 
-// ADR-0017: three sections, their pages as tabs, one phone drawer.
+// Nav sections (ADR-0017), their pages as tabs, and the phone drawer.
 
 async function gotoHydrated(page: Page, path: string): Promise<void> {
   await installApiMocks(page);
@@ -12,7 +12,7 @@ async function gotoHydrated(page: Page, path: string): Promise<void> {
 const primary = (page: Page) =>
   page.getByRole("navigation", { name: "Primary" });
 
-test("desktop shows three sections and no hamburger", async ({ page }) => {
+test("desktop shows the sections and no hamburger", async ({ page }) => {
   await page.setViewportSize({ width: 1024, height: 800 });
   await gotoHydrated(page, "/");
 
@@ -98,7 +98,7 @@ test("profile menu opens settings and closes on navigation", async ({
 
   await trigger.click();
   await page.getByRole("link", { name: "Display", exact: true }).click();
-  await expect(page).toHaveURL(/\/settings\?tab=display$/);
+  await expect(page).toHaveURL(/\/settings#display$/);
   await expect(trigger).toHaveAttribute("aria-expanded", "false");
 });
 
@@ -124,3 +124,33 @@ for (const from of ["/settings?tab=inventory", "/settings/inventory"]) {
     expect(res.headers()["location"]).toContain("/inventory");
   });
 }
+
+test("phone drawer slides in instead of jumping", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await gotoHydrated(page, "/");
+
+  // Focusing the close button must not scroll the panel into view mid-slide.
+  const opened = await page.evaluate(async () => {
+    document.querySelector<HTMLElement>('[aria-label="Open menu"]')!.click();
+    await new Promise((done) => setTimeout(done, 150));
+    const root = document.querySelector(".modal-root.side")!;
+    return {
+      focused: root.contains(document.activeElement),
+      scrollLeft: root.scrollLeft,
+    };
+  });
+  expect(opened).toEqual({ focused: true, scrollLeft: 0 });
+});
+
+test("the nav lighthouse toggles the background", async ({ page }) => {
+  await gotoHydrated(page, "/characters");
+  const lighthouse = page.getByRole("button", {
+    name: "Lighthouse background",
+  });
+
+  const before = await lighthouse.getAttribute("aria-pressed");
+  const after = before === "true" ? "false" : "true";
+  await lighthouse.click();
+  await expect(lighthouse).toHaveAttribute("aria-pressed", after);
+  await expect(page).toHaveURL(/\/characters$/);
+});

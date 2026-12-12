@@ -12,6 +12,7 @@ import {
   auditUsageLabel,
 } from "./audit-view.ts";
 import type { CharacterOwned } from "../definitions.ts";
+import type { CharacterIndex } from "../types/investment.ts";
 
 function grade(
   bucket: AccountBuildGrade["bucket"],
@@ -111,6 +112,45 @@ describe("auditSelectedRow", () => {
 describe("auditRowTags", () => {
   it("counts level steps", () => {
     assert.deepEqual(auditRowTags(levelsOnly), [{ text: "1 level step", tone: "plain" }]);
+  });
+
+  describe("when only crowns are left", () => {
+    const gain = (pct: number) => ({
+      teams: 2,
+      mean_pct_gain: pct,
+      median_pct_gain: pct,
+      min_pct_gain: pct,
+      max_pct_gain: pct,
+    });
+    const builds = {
+      talent_crown_importance: {
+        teams: 2,
+        auto: gain(1.5),
+        skill: gain(3),
+        burst: gain(0),
+        priority: ["skill", "auto", "burst"],
+      },
+    } as unknown as CharacterIndex;
+    const tags = (steps: AccountBuildGrade["adviceSteps"]) =>
+      auditRowTags({ grade: grade("needs_work", steps), artifacts: null, builds });
+    const auto = { kind: "normal", current: 9, target: 10 } as const;
+    const skill = { kind: "skill", current: 9, target: 10 } as const;
+
+    it("names the crown's tier", () => {
+      assert.deepEqual(tags([auto]), [{ text: "Crown · Solid", tone: "plain" }]);
+    });
+
+    it("uses the best of several", () => {
+      assert.deepEqual(tags([auto, skill]), [
+        { text: "2 crowns · Major", tone: "plain" },
+      ]);
+    });
+
+    it("counts steps while anything else is unfinished", () => {
+      assert.deepEqual(tags([{ ...auto, current: 8 }, skill]), [
+        { text: "2 level steps", tone: "plain" },
+      ]);
+    });
   });
 
   it("names a single artifact problem", () => {

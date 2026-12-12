@@ -10,13 +10,14 @@
     loadCharacterKitIcons,
   } from "#lib/app/character-kit-icons.js";
   import type { AuditRow } from "#lib/roster/audit-grades.js";
-  import { auditStepMeter } from "#lib/roster/audit-view.js";
+  import { auditStepCrown, auditStepMeter } from "#lib/roster/audit-view.js";
   import type { AuditPlannerState } from "#lib/planner/audit-planner-goals.js";
   import { elementBg } from "#lib/characters/element-colors.js";
   import { useWeapon } from "#lib/equipment/equipment-data.svelte.js";
   import type { InvestmentBuildKitIcons } from "#lib/investment/investment-build-card.js";
-  import { settingsPath } from "#lib/ui/nav-links.js";
+  import { importPath } from "#lib/ui/nav-links.js";
   import AuditArtifactDetail from "#lib/ui/components/AuditArtifactDetail.svelte";
+  import CrownGain from "#lib/ui/components/CrownGain.svelte";
   import Button from "#lib/ui/components/Button.svelte";
   import CharacterIcon from "#lib/ui/components/CharacterIcon.svelte";
   import { getUiAssetUrl } from "#lib/utils.js";
@@ -86,7 +87,11 @@
       aria-hidden="true"
       style="background: {elementBg(row.character.element)};"
     >
-      <CharacterIcon character={row.character} loading="lazy" />
+      <CharacterIcon
+        character={row.character}
+        iconStyle="enka"
+        loading="lazy"
+      />
     </a>
     <div class="hero-text">
       <span class="hero-kicker">{kicker}</span>
@@ -132,15 +137,22 @@
             getUiAssetUrl,
             weapon.icon,
           )}
+          {@const crown = auditStepCrown(meter, row.builds)}
           <li class="meter" class:reached={meter.reached}>
             <span class="meter-head">
               <span class="meter-label">
-                {#if icon}<img class="meter-icon" src={icon} alt="" loading="lazy" />{/if}
+                {#if icon}<img
+                    class="meter-icon"
+                    src={icon}
+                    alt=""
+                    loading="lazy"
+                  />{/if}
                 {meter.label}
               </span>
               <span class="meter-value">
                 {#if meter.reached}<span aria-hidden="true">✓</span>
-                  {meter.current}<span class="sr-only">, goal met</span>{:else}{meter.current} → {meter.target}{/if}
+                  {meter.current}<span class="sr-only">, goal met</span
+                  >{:else}{meter.current} → {meter.target}{/if}
               </span>
             </span>
             <span class="meter-bar" aria-hidden="true">
@@ -152,10 +164,12 @@
               {#if !meter.reached}
                 <span
                   class="meter-gap"
-                  style="left: {meter.currentPct}%; width: {meter.targetPct - meter.currentPct}%"
+                  style="left: {meter.currentPct}%; width: {meter.targetPct -
+                    meter.currentPct}%"
                 ></span>
               {/if}
             </span>
+            {#if crown}<CrownGain {crown} />{/if}
           </li>
         {/each}
       </ul>
@@ -182,7 +196,7 @@
       />
     {:else}
       <p class="block-empty">
-        No equipped artifacts to grade. <a class="text-link" href={settingsPath}
+        No equipped artifacts to grade. <a class="text-link" href={importPath}
           >Import them in Settings</a
         >.
       </p>

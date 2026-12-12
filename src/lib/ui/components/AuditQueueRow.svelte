@@ -46,7 +46,11 @@
       class="queue-portrait"
       style="background: {elementBg(row.character.element)};"
     >
-      <CharacterIcon character={row.character} loading="lazy" />
+      <CharacterIcon
+        character={row.character}
+        iconStyle="enka"
+        loading="lazy"
+      />
     </span>
     <span class="queue-text">
       <span class="queue-title">

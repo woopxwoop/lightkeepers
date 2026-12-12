@@ -7,22 +7,24 @@
   import { tick } from "svelte";
   import { loadEmoteIndex } from "#lib/app/emotes.js";
   import {
+    characterHeadshotUrl,
     chosenEmoteId,
     emoteImageUrl,
     emotesFor,
     findEmote,
+    HEADSHOT,
     withEmoteChoice,
   } from "#lib/characters/emotes.js";
   import {
     displayPreferences,
     setDisplayPreferences,
+    shownEmotes,
   } from "#lib/stores/preferences.js";
   import { charactersOwned } from "#lib/stores/roster.js";
   import type { EmoteIndex } from "#lib/types/emote.js";
   import Button from "#lib/ui/components/Button.svelte";
-  import CharacterIcon from "#lib/ui/components/CharacterIcon.svelte";
-  import CharacterPortraitCard from "#lib/ui/components/CharacterPortraitCard.svelte";
   import PickModal from "#lib/ui/components/PickModal.svelte";
+  import { getCharacterPortrait } from "#lib/utils.js";
 
   let {
     open,
@@ -33,9 +35,6 @@
     nameId?: string | null;
     onClose: () => void;
   } = $props();
-
-  /** Option value for "no emote"; never collides with an emote ID. */
-  const USUAL_ART = "usual-art";
 
   let index = $state.raw<EmoteIndex | null>(null);
   let failed = $state(false);
@@ -50,10 +49,8 @@
     index && activeNameId ? emotesFor(index, activeNameId) : [],
   );
   let selected = $derived(
-    findEmote(
-      emotes,
-      chosenEmoteId($displayPreferences.characterEmotes, activeNameId),
-    )?.id ?? USUAL_ART,
+    findEmote(emotes, chosenEmoteId($shownEmotes, activeNameId))?.id ??
+      HEADSHOT,
   );
 
   let options = $derived.by(() => {
@@ -67,7 +64,7 @@
     }
     if (emotes.length === 0) return [];
     return [
-      { value: USUAL_ART, label: "Usual art" },
+      { value: HEADSHOT, label: "Headshot" },
       ...emotes.map((e) => ({ value: e.id, label: e.name })),
     ];
   });
@@ -81,6 +78,16 @@
           ? "No emotes for this character yet."
           : "No matches.",
   );
+
+  /** Character step: what each one shows now. Emote step: the choice itself. */
+  function tileSrc(value: string): string {
+    if (!activeNameId) {
+      return characterHeadshotUrl($shownEmotes, value);
+    }
+    return value === HEADSHOT
+      ? getCharacterPortrait(activeNameId)
+      : emoteImageUrl(value, 128);
+  }
 
   async function load() {
     failed = false;
@@ -115,7 +122,7 @@
       characterEmotes: withEmoteChoice(
         $displayPreferences.characterEmotes,
         activeNameId,
-        value === USUAL_ART ? null : value,
+        value,
       ),
     });
     if (nameId) onClose();
@@ -143,28 +150,24 @@
       <Button onclick={() => showStep(null)}>All characters</Button>
     {/if}
   {/snippet}
+  {#snippet filters()}
+    <p class="section-lede">
+      Emotes replace the headshot in lists and other small spots.
+    </p>
+  {/snippet}
   {#snippet tile(opt)}
-    {#if !activeNameId}
-      <CharacterPortraitCard
-        character={$charactersOwned.find((c) => c.name_id === opt.value)}
-        tintBackground
-      />
-    {:else if opt.value === USUAL_ART}
-      <CharacterIcon {character} iconStyle={$displayPreferences.iconStyle} />
-    {:else}
-      <img
-        class="emote"
-        src={emoteImageUrl(opt.value, 128)}
-        alt=""
-        loading="lazy"
-        decoding="async"
-      />
-    {/if}
+    <img
+      class="face"
+      src={tileSrc(opt.value)}
+      alt=""
+      loading="lazy"
+      decoding="async"
+    />
   {/snippet}
 </PickModal>
 
 <style>
-  .emote {
+  .face {
     display: block;
     width: 100%;
     height: 100%;

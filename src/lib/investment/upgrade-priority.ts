@@ -14,8 +14,10 @@
  */
 
 import type {
+  CharacterIndex,
   ImpactTierScale,
   ImportanceImpactTier,
+  TalentSlot,
 } from "#lib/types/investment.js";
 
 export type UpgradeTier = ImportanceImpactTier;
@@ -61,6 +63,15 @@ export const CONSTELLATION_UPGRADE: UpgradeImpactLadder = [
 
 /** Same ladder today; separate name so signature tuning can diverge. @alias */
 export const SIGNATURE_UPGRADE: UpgradeImpactLadder = CONSTELLATION_UPGRADE;
+
+/** Talent 9 → 10 gains, for payloads without merge-stamped crown tiers. */
+export const CROWN_UPGRADE: UpgradeImpactLadder = [
+  { minPct: 4, tier: "exceptional", label: "Exceptional impact" },
+  { minPct: 2.4, tier: "high", label: "High impact" },
+  { minPct: 1.2, tier: "solid", label: "Solid impact" },
+  { minPct: 0.4, tier: "modest", label: "Modest impact" },
+  { minPct: 0, tier: "negligible", label: "Negligible impact" },
+];
 
 export const LEVEL_UPGRADE: UpgradeImpactLadder = [
   { minPct: 8, tier: "exceptional", label: "Essential to level to 90" },
@@ -128,4 +139,37 @@ export function resolveUpgradeImpact(
     };
   }
   return classifyUpgradeImpact(pct, ladder);
+}
+
+export interface TalentCrown extends UpgradeImpact {
+  /** Measured % DPS gain from talent 9 → 10. */
+  gain: number;
+  /** Solid impact or better: worth a Crown of Insight. */
+  recommended: boolean;
+}
+
+const CROWN_TIERS: ReadonlySet<UpgradeTier> = new Set([
+  "exceptional",
+  "high",
+  "solid",
+]);
+
+/** What crowning one talent is worth, or null when no team has a sample. */
+export function talentCrown(
+  builds:
+    | Pick<CharacterIndex, "talent_crown_importance" | "impact_tiers">
+    | null
+    | undefined,
+  slot: TalentSlot,
+): TalentCrown | null {
+  const row = builds?.talent_crown_importance?.[slot];
+  if (!row || !(row.teams > 0)) return null;
+  const gain = primaryUpgradePct(row.mean_pct_gain, row.median_pct_gain);
+  const impact = resolveUpgradeImpact(
+    row.tier,
+    gain,
+    CROWN_UPGRADE,
+    builds?.impact_tiers?.talent_crowns,
+  );
+  return { ...impact, gain, recommended: CROWN_TIERS.has(impact.tier) };
 }

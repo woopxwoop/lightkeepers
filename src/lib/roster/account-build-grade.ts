@@ -11,17 +11,22 @@ import {
   INVENTORY_ARTIFACT_SLOTS,
   type RosterBuildView,
 } from "#lib/roster/roster-build-card.js";
-import { plannerTargetFromBuilds } from "#lib/planner/planner-targets.js";
+import {
+  plannerTargetFromBuilds,
+  UNCROWNED_TALENT_MAX,
+} from "#lib/planner/planner-targets.js";
 import { isStaleBuildSummary } from "#lib/roster/stale-build-summary.js";
 import {
   LEVEL_UPGRADE,
   primaryUpgradePct,
   resolveUpgradeImpact,
+  talentCrown,
 } from "#lib/investment/upgrade-priority.js";
 import type {
   CharacterIndex,
   CharacterWeaponLevelGain,
   ImportanceImpactTier,
+  TalentSlot,
 } from "#lib/types/investment.js";
 import type { UpgradePromoteStep } from "#lib/types/upgrade-costs.js";
 import { UPGRADE_DEFAULTS } from "#lib/planner/upgrade-costs.js";
@@ -398,6 +403,18 @@ function slotImpactPct(
   return Math.abs(primaryUpgradePct(row.mean_pct_drop, row.median_pct_drop));
 }
 
+/** Impact of raising a talent: just the crown step once it already sits at 9. */
+function talentImpactPct(
+  builds: CharacterIndex,
+  slot: TalentSlot,
+  current: number,
+): number {
+  if (current >= UNCROWNED_TALENT_MAX) {
+    return Math.abs(talentCrown(builds, slot)?.gain ?? 0);
+  }
+  return slotImpactPct(builds.talent_importance?.[slot]);
+}
+
 /**
  * Rank Needs work characters by Builds impact of unfinished level/talent work.
  */
@@ -415,15 +432,14 @@ function progressPriority(
   if (p.ascension < target.ascension) {
     score += slotImpactPct(builds.ascension_importance);
   }
-  const talent = builds.talent_importance;
   if (p.talents.normal < target.talents.normal) {
-    score += slotImpactPct(talent?.auto);
+    score += talentImpactPct(builds, "auto", p.talents.normal);
   }
   if (p.talents.skill < target.talents.skill) {
-    score += slotImpactPct(talent?.skill);
+    score += talentImpactPct(builds, "skill", p.talents.skill);
   }
   if (p.talents.burst < target.talents.burst) {
-    score += slotImpactPct(talent?.burst);
+    score += talentImpactPct(builds, "burst", p.talents.burst);
   }
   return score;
 }

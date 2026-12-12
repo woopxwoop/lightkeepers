@@ -33,8 +33,6 @@
 
 <div class="field-art">
   {#if enemy?.asset}
-    <img src={getEnemyAsset(enemy.asset)} alt="" class="art-glow" />
-    <img src={getEnemyAsset(enemy.asset)} alt="" class="art-glow art-glow-mirror" />
     <img src={getEnemyAsset(enemy.asset)} alt="" class="art-img" />
   {/if}
   <span class="art-fade" aria-hidden="true"></span>
@@ -69,7 +67,7 @@
 <style>
   .field-art {
     position: relative;
-    height: 11.25rem;
+    height: 13rem;
     overflow: hidden;
   }
 
@@ -85,25 +83,6 @@
     transform: translateX(-50%);
     object-fit: contain;
     pointer-events: none;
-  }
-
-  /* Blurred, enlarged copies fill the band's sides with the art's colour.
-     The art is lopsided (swirls on one side), so a mirrored second copy
-     keeps the glow even on both sides. */
-  .art-glow {
-    position: absolute;
-    inset: -30%;
-    width: 160%;
-    max-width: none; /* the global img cap would pin it to the left */
-    height: 160%;
-    object-fit: cover;
-    filter: blur(28px) saturate(1.1);
-    opacity: 0.22;
-    pointer-events: none;
-  }
-
-  .art-glow-mirror {
-    transform: scaleX(-1);
   }
 
   /* Fade the art into the card surface so the team reads on the card. */

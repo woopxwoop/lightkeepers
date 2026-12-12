@@ -123,6 +123,31 @@ function builds(partial: Partial<CharacterIndex> = {}): CharacterIndex {
       },
       priority: ["skill", "burst", "auto"],
     },
+    talent_crown_importance: {
+      teams: 3,
+      auto: {
+        teams: 3,
+        mean_pct_gain: 0.1,
+        median_pct_gain: 0.1,
+        min_pct_gain: 0.1,
+        max_pct_gain: 0.1,
+      },
+      skill: {
+        teams: 3,
+        mean_pct_gain: 3,
+        median_pct_gain: 3,
+        min_pct_gain: 3,
+        max_pct_gain: 3,
+      },
+      burst: {
+        teams: 3,
+        mean_pct_gain: 2,
+        median_pct_gain: 2,
+        min_pct_gain: 2,
+        max_pct_gain: 2,
+      },
+      priority: ["skill", "burst", "auto"],
+    },
     level_importance: {
       teams: 3,
       mean_pct_drop: 5,
@@ -233,7 +258,7 @@ describe("gradeOwnedBuild", () => {
         ...baseChar,
         progress: {
           ...baseChar.progress!,
-          // Skill only one below high-tier target (10).
+          // Skill only missing its crown.
           talents: { normal: 6, skill: 9, burst: 10 },
         },
       }),
@@ -253,6 +278,8 @@ describe("gradeOwnedBuild", () => {
     });
     assert.equal(lowImpact.bucket, "needs_work");
     assert.equal(highImpact.bucket, "needs_work");
+    // A missing crown counts as its own 9 → 10 gain, not the full drop to 1.
+    assert.equal(lowImpact.priority, 3);
     // Skill+burst lag outranks a single skill point.
     assert.ok(highImpact.priority > lowImpact.priority);
     assert.deepEqual(lowImpact.adviceSteps, [

@@ -2,6 +2,10 @@
   /** Fixed top bar: section links and profile menu; a drawer under 1024px. */
   import { page } from "$app/state";
   import { plannerItineraryOpen } from "#lib/planner/planner-itinerary-open.js";
+  import {
+    backgroundVisible,
+    toggleBackgroundVisible,
+  } from "#lib/stores/preferences.js";
   import NavMobileDrawer from "#lib/ui/components/NavMobileDrawer.svelte";
   import NavProfileMenu from "#lib/ui/components/NavProfileMenu.svelte";
   import NavSectionLinks from "#lib/ui/components/NavSectionLinks.svelte";
@@ -24,21 +28,30 @@
 </script>
 
 <header class="nav-bar" class:scrolled class:expanded>
-  <a
-    href={homePath}
-    class="nav-brand"
-    aria-current={page.url.pathname === homePath ? "page" : undefined}
-  >
-    <img
-      class="nav-mark"
-      src="/lightkeepers-mark.png"
-      alt=""
-      width="32"
-      height="32"
-      decoding="async"
-    />
-    Lightkeepers
-  </a>
+  <div class="nav-brand">
+    <button
+      type="button"
+      class="nav-mark-btn"
+      aria-pressed={$backgroundVisible}
+      aria-label="Lighthouse background"
+      onclick={() => toggleBackgroundVisible(page.url.pathname)}
+    >
+      <img
+        class="nav-mark"
+        src="/lightkeepers-mark.png"
+        alt=""
+        width="32"
+        height="32"
+        decoding="async"
+      />
+    </button>
+    <a
+      href={homePath}
+      class="nav-wordmark"
+      aria-current={page.url.pathname === homePath ? "page" : undefined}
+      >Lightkeepers</a
+    >
+  </div>
 
   <NavSectionLinks bind:expanded />
 
@@ -99,10 +112,10 @@
     border-bottom-color: rgba(255, 255, 255, 0.1);
   }
 
-  /* Near-solid: the second row sits over page content. */
+  /* Solid: the second row sits over page content. */
   .nav-bar.expanded {
     height: calc(var(--nav-height) + var(--nav-sub-height));
-    background: color-mix(in srgb, var(--background-color) 96%, transparent);
+    background: var(--background-color);
     border-bottom-color: rgba(255, 255, 255, 0.1);
   }
 
@@ -110,7 +123,27 @@
     display: flex;
     align-items: center;
     gap: 0.625rem;
-    flex-shrink: 0;
+  }
+
+  /* The lighthouse switches the background; it dims while that is off. */
+  .nav-mark-btn {
+    display: grid;
+    place-items: center;
+    padding: 0;
+    border: none;
+    background: none;
+    cursor: pointer;
+  }
+
+  .nav-mark-btn[aria-pressed="false"] .nav-mark {
+    opacity: 0.55;
+  }
+
+  .nav-mark-btn:hover .nav-mark {
+    opacity: 0.8;
+  }
+
+  .nav-wordmark {
     font-family: var(--font-brand);
     font-size: 1.2rem;
     font-weight: 600;
@@ -125,6 +158,7 @@
     height: 2rem;
     object-fit: contain;
     filter: invert(1);
+    transition: opacity 0.2s ease;
   }
 
   .nav-end {

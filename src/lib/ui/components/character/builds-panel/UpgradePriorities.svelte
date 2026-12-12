@@ -18,6 +18,7 @@
     kitSkillIcon,
   } from "#lib/characters/character-builds-panel.js";
   import { investRows } from "#lib/characters/invest-cards.js";
+  import { talentCrown } from "#lib/investment/upgrade-priority.js";
   import type { CharacterKit } from "#lib/types/character-kit.js";
   import type { CharacterIndex } from "#lib/types/investment.js";
 
@@ -41,7 +42,12 @@
     if (!talentSection) return [];
     if (talentSection.source === "sim") {
       return investRows(
-        talentSection.rows.map((r) => ({ ...r, key: r.slot, name: r.label })),
+        talentSection.rows.map((r) => ({
+          ...r,
+          key: r.slot,
+          name: r.label,
+          crown: talentCrown(builds, r.slot),
+        })),
       );
     }
     return investRows(

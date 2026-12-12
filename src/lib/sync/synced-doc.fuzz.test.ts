@@ -148,12 +148,6 @@ function jittered(
       await ticks();
       return res;
     },
-    async remove(account) {
-      await ticks();
-      const res = await transport.remove(account);
-      await ticks();
-      return res;
-    },
   };
 }
 
@@ -299,7 +293,9 @@ async function run(seed: number): Promise<void> {
       );
       if (result.status !== "sent") {
         const detail =
-          result.status === "unsent" ? (result.error ?? "unsent") : result.status;
+          result.status === "unsent"
+            ? (result.error ?? "unsent")
+            : result.status;
         fail(`probe save was ${detail}`);
       }
       if (!server.rows.get(account)?.items.includes(t)) {

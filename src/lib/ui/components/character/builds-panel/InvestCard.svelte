@@ -4,6 +4,7 @@
    * only. Each row shows its gain and tier; the step being measured and how
    * to read it live in the hover tip.
    */
+  import CrownGain from "#lib/ui/components/CrownGain.svelte";
   import HoverTooltip from "#lib/ui/components/HoverTooltip.svelte";
   import WeaponIcon from "#lib/ui/components/WeaponIcon.svelte";
   import WeaponName from "#lib/ui/components/WeaponName.svelte";
@@ -15,11 +16,14 @@
     type InvestKind,
     type InvestRow,
   } from "#lib/characters/invest-cards.js";
+  import type { TalentCrown } from "#lib/investment/upgrade-priority.js";
 
   type CardRow = InvestRow & {
     icon?: string | null;
     weaponKey?: string;
     rank?: string;
+    /** Talents: what crowning (9 → 10) is worth. */
+    crown?: TalentCrown | null;
   };
 
   let {
@@ -62,6 +66,7 @@
           {#if row.gain != null}
             <span class="invest-bar"><span style="width: {row.bar}%"></span></span>
           {/if}
+          {#if row.crown?.recommended}<CrownGain crown={row.crown} />{/if}
         </span>
         <span class="invest-value">
           {#if row.gain != null}
@@ -83,6 +88,12 @@
               Mean {formatGain(row.mean)} · median {formatGain(row.median)} ·
               range {range(row.min, row.max)} · {row.teams ?? 0} teams
             </div>
+            {#if row.crown}
+              <div class="tip-detail-text tip-detail-text--small mt-1">
+                Crowning it (9 → 10): {formatGain(row.crown.gain)} DPS ·
+                {row.crown.label}
+              </div>
+            {/if}
           {:else}
             <div class="tip-detail-text tip-detail-text--small mt-1">
               Recommended by the build guide; no simulation behind it yet.

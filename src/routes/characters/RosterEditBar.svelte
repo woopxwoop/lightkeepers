@@ -162,7 +162,7 @@
             Team finders, pulls and builds all use your roster.
           </p>
           <div class="tip-actions">
-            <a class="tip-import" href="/settings?tab=account"
+            <a class="tip-import" href="/settings#import"
               >or import from GOOD</a
             >
             <span class="tip-buttons">

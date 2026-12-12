@@ -4,12 +4,15 @@ export const homePath = resolve("/");
 export const abyssPath = resolve("tools/abyss");
 export const stygianPath = resolve("tools/stygian");
 const pullsPath = resolve("tools/pulls");
-export const plannerPath = resolve("tools/planner");
+const plannerPath = resolve("tools/planner");
 export const auditPath = resolve("tools/audit");
 const charactersPath = resolve("characters");
+/** The Account section opens on Characters. */
+export const accountPath = charactersPath;
 export const inventoryPath = resolve("inventory");
 export const settingsPath = resolve("settings");
-export const accountSettingsPath = `${settingsPath}?tab=account`;
+/** Where a GOOD file is imported. */
+export const importPath = `${settingsPath}#import`;
 /** Characters page in roster edit mode: where the roster is edited now. */
 export const rosterPath = resolve("characters?edit=1");
 export const patchNotesPath = resolve("patch-notes");
@@ -61,13 +64,12 @@ export const navSections: NavSection[] = [
   },
 ];
 
-/** Settings sections, for the avatar menu and the settings page. */
+/** Settings sections, for the avatar menu and the settings page's index. */
 export const settingsLinks = [
-  { tab: "account", label: "Sign-in & sync", path: accountSettingsPath },
-  { tab: "display", label: "Display", path: `${settingsPath}?tab=display` },
+  { id: "account", label: "Sign-in & sync", path: `${settingsPath}#account` },
+  { id: "import", label: "Import & export", path: importPath },
+  { id: "display", label: "Display", path: `${settingsPath}#display` },
 ] as const;
-
-export type SettingsTab = (typeof settingsLinks)[number]["tab"];
 
 /** True on the page itself and anything nested under it. */
 export function isPathActive(pathname: string, path: string): boolean {
@@ -79,12 +81,4 @@ export function isSectionActive(
   section: NavSection,
 ): boolean {
   return section.links.some((link) => isPathActive(pathname, link.path));
-}
-
-/** Requested settings tab; missing or unknown falls back to sign-in. */
-export function settingsTabFromSearch(searchParams: {
-  get(name: string): string | null;
-}): SettingsTab {
-  const raw = searchParams.get("tab");
-  return settingsLinks.find((link) => link.tab === raw)?.tab ?? "account";
 }

@@ -1,5 +1,4 @@
 <script lang="ts">
-  import { isIconCompact } from "#lib/stores/preferences.js";
   import type { BoardTeam } from "#lib/boards/summary-columns.js";
   import type { Tables } from "#lib/types/database.types.js";
   import CharacterIcon from "#lib/ui/components/CharacterIcon.svelte";
@@ -20,10 +19,7 @@
 </script>
 
 <div class="featured-team" class:featured-team-alt={alt}>
-  <div
-    class="featured-slot featured-lead"
-    class:featured-slot-compact={$isIconCompact}
-  >
+  <div class="featured-slot featured-lead">
     <div class="featured-slot-art">
       {#if lead}
         <CharacterIcon character={mapping.get(lead)} />
@@ -32,10 +28,7 @@
   </div>
   <div class="featured-supports">
     {#each supports as member, i (i)}
-      <div
-        class="featured-slot featured-support"
-        class:featured-slot-compact={$isIconCompact}
-      >
+      <div class="featured-slot featured-support">
         <div class="featured-slot-art">
           <CharacterIcon character={mapping.get(member)} />
         </div>
@@ -76,10 +69,6 @@
 
   .featured-lead {
     aspect-ratio: 3 / 4;
-  }
-
-  .featured-lead.featured-slot-compact {
-    aspect-ratio: 1;
   }
 
   .featured-support {

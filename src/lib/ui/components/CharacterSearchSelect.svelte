@@ -250,7 +250,7 @@
           {#if getCharacter}
             <span class="char-search-icon">
               {#if char}
-                <CharacterIcon character={char} />
+                <CharacterIcon character={char} iconStyle="enka" />
               {/if}
             </span>
           {:else if iconSrc}

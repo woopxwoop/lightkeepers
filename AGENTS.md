@@ -115,7 +115,7 @@ One module per concern: `preferences.ts`, `roster.ts`, `boards.ts` (static board
 
 ### Auth & DB security
 
-Better Auth, Google + Discord only. Lazy `getAuth()`; `authHandle` sets `locals.user` / `locals.session`. Roster table `user_rosters` (FK to `user`, unique `user_id`) — always gate on `locals.user` and scope by session id.
+Better Auth, Google + Discord only. Lazy `getAuth()`; `authHandle` sets `locals.user` / `locals.session`. Roster table `user_rosters` (FK to `user`, unique `user_id`) — always gate on `locals.user` and scope by session id. Account deletion goes through Better Auth's `deleteUser`, which first runs `deleteAccountDocs()` (`server/account-doc-tables.ts`): a new per-user table needs its delete added there. The `DELETE` account-doc routes only serve tabs still running older code.
 
 **RLS:** enabled on sensitive tables with **no policies** → deny `anon`/`authenticated` via PostgREST. Access only via service-role `serverDb` and Better Auth’s `DATABASE_URL` pool. Do not add broad `USING (true)` policies. Never expose the service role to the client.
 
@@ -130,8 +130,9 @@ Better Auth, Google + Discord only. Lazy `getAuth()`; `authHandle` sets `locals.
 - Abyss: both halves in the DOM (stack mobile, side-by-side desktop).
 - Stygian: all three fields in the DOM; CSS grid stacks on small viewports. Primary actions on `pointerdown`; keyboard `click` only when `event.detail === 0`.
 - Preload: `app.html` defaults to `tap`; Abyss/Stygian links use `hover` via `navSections`.
-- **Nav** (ADR-0017, Proposed): three sections (Endgame, Account, Planner) defined once in `navSections` (`ui/nav-links.ts`); the nav bar (with its hover row), phone drawer and on-page `SectionTabs` all read it. Add a page to the section whose question it answers. Settings holds preferences only: `settingsLinks` feeds the avatar menu and the settings page.
+- **Nav** (ADR-0017): sections (currently Endgame, Account, Planner) are defined once in `navSections` (`ui/nav-links.ts`); the nav bar (with its hover row), phone drawer and on-page `SectionTabs` all read it. Add a page to the section whose question it answers; a new section needs a question the others don't cover. Settings holds preferences only: one page of sections (`routes/settings/sections/`), and `settingsLinks` feeds its index and the avatar menu.
 - Build Audit (ADR-0016, Proposed): slim ranked list + detail. Selection is `?c=`, filter is `?show=` (shallow `goto`); wide screens show a sticky pane, narrow ones a `ModalSheet size="bottom"`. View logic in `roster/audit-view.ts`; detail and filter tiles in `routes/tools/audit/audit-detail/`.
+- Inventory follows the same grid + pane / bottom sheet pattern: `?tab=`, `?show=` (slot or weapon type), `?spare=1`, `?item=` (index in the bag). View logic in `roster/inventory-view.ts`; tile, detail and filters in `routes/inventory/inventory-view/`.
 
 ### Code shape
 

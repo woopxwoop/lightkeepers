@@ -7,7 +7,7 @@
     tcgCardIndexVersion,
   } from "#lib/app/tcg-cards.js";
   import { chosenEmoteId, emoteImageUrl } from "#lib/characters/emotes.js";
-  import { displayPreferences } from "#lib/stores/preferences.js";
+  import { displayPreferences, shownEmotes } from "#lib/stores/preferences.js";
   import {
     getCharacterPortrait,
     getCharacterCoop,
@@ -18,7 +18,7 @@
   let {
     character,
     zoom = 1,
-    /** An explicit style always shows that art; "preference" also honours a picked emote. */
+    /** "preference" follows Display settings (large art); "enka" is the headshot or its picked emote. */
     iconStyle = "preference",
     /** Prefer eager for above-the-fold teams; lazy can stall until scroll/focus under transforms. */
     loading = "eager",
@@ -44,18 +44,17 @@
     iconStyle === "preference" ? $displayPreferences.iconStyle : iconStyle,
   );
   let emoteFailed = $state(false);
-  let emoteId = $derived(
-    iconStyle === "preference"
-      ? chosenEmoteId($displayPreferences.characterEmotes, character?.name_id)
-      : null,
-  );
   let useEnkaIcon = $derived(resolvedIconStyle === "enka");
+  /** A picked emote stands in for the headshot, never for card or coop art. */
+  let emoteId = $derived(
+    useEnkaIcon ? chosenEmoteId($shownEmotes, character?.name_id) : null,
+  );
   let useTcg = $derived(resolvedIconStyle === "tcg");
   let useEmote = $derived(emoteId !== null && !emoteFailed);
 
   // Warm the TCG availability index once icons ask for cards.
   $effect(() => {
-    if (useTcg && !useEmote) void loadTcgCardIds();
+    if (useTcg) void loadTcgCardIds();
   });
 
   // When the TCG card image 404s, we fall back to the coop portrait.  But the
@@ -122,14 +121,10 @@
   /** Whether the coop container styling should be used (including TCG fallback). */
   let useCoopContainer = $derived(!useEnkaIcon && !useTcgArt);
 
-  /**
-   * Matches `.icon-container-coop img`'s `scale(2 * --czoom)`. Off for emotes:
-   * a `srcset` would win over the emote's `src`.
-   */
+  /** Matches `.icon-container-coop img`'s `scale(2 * --czoom)`. */
   let srcset = $derived(
     sizes &&
       useCoopContainer &&
-      !useEmote &&
       !thumbFailed &&
       !assetFailed &&
       character?.name_id
@@ -156,7 +151,7 @@
     decoding="async"
     style={settled ? "" : "transition: none"}
     onerror={() => {
-      // A missing emote falls back to the usual art.
+      // A missing emote falls back to the headshot.
       if (useEmote) {
         emoteFailed = true;
         return;
@@ -226,7 +221,7 @@
     aspect-ratio: 1;
   }
 
-  /* ── Emote (whole sticker inside whichever frame the style uses) ─ */
+  /* ── Emote (whole sticker, even where a parent crops the headshot) ─ */
 
   .icon-root.icon-container-emote img {
     height: 100%;

@@ -571,14 +571,14 @@
       />
     {/if}
     {#if character}
-      <CharacterIcon {character} loading="lazy" />
+      <CharacterIcon {character} iconStyle="enka" loading="lazy" />
     {:else if g.icon}
       <img
         class="farm-face-splash"
         src={g.icon}
         alt={g.name}
         width="64"
-        height="86"
+        height="64"
         loading="lazy"
         onerror={(e) =>
           onGoalArtError(e.currentTarget as HTMLImageElement, g.fallbackIcon)}
@@ -934,7 +934,7 @@
   .farm-face-fallback {
     display: block;
     width: 100%;
-    aspect-ratio: 3 / 4;
+    aspect-ratio: 1;
   }
 
   .farm-face-splash {

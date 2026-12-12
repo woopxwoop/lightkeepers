@@ -4,7 +4,10 @@
    */
   import Button from "#lib/ui/components/Button.svelte";
   import ModalSheet from "#lib/ui/components/ModalSheet.svelte";
-  import { MAX_GOOD_FILE_BYTES } from "#lib/roster/good-import.js";
+  import {
+    MAX_GOOD_FILE_BYTES,
+    readGoodFile,
+  } from "#lib/roster/good-import.js";
 
   let {
     open = false,
@@ -50,25 +53,13 @@
     const file = input.files?.[0];
     input.value = "";
     if (!file || busy) return;
-    if (file.size > MAX_GOOD_FILE_BYTES) {
-      fileError = "JSON is too large (max 10 MB).";
-      return;
-    }
     readingFile = true;
     const generation = readGeneration;
-    try {
-      const text = await file.text();
-      if (generation !== readGeneration || !open) return;
-      onImport(text);
-    } catch {
-      if (generation === readGeneration) {
-        fileError = "Couldn't read that file.";
-      }
-    } finally {
-      if (generation === readGeneration) {
-        readingFile = false;
-      }
-    }
+    const read = await readGoodFile(file);
+    if (generation !== readGeneration || !open) return;
+    readingFile = false;
+    if (read.ok) onImport(read.text);
+    else fileError = read.message;
   }
 
   function importPaste() {

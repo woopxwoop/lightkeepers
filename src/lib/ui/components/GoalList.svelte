@@ -1,6 +1,7 @@
 <script lang="ts">
   import { goalRowIcon, goalRowSummary } from "#lib/planner/goal-row.js";
   import { itineraryGoalLabel } from "#lib/planner/planner-itinerary.js";
+  import { shownEmotes } from "#lib/stores/preferences.js";
   import type { CalculatorGoal } from "#lib/types/calculator-goals.js";
   import type { UpgradeCostsCatalog } from "#lib/types/upgrade-costs.js";
   import IconCog from "#lib/ui/icons/IconCog.svelte";
@@ -95,7 +96,7 @@
     {@const active = goal.id === selectedId}
     {@const removed = removedIds.has(goal.id)}
     {@const label = itineraryGoalLabel(goal, catalog)}
-    {@const icon = goalRowIcon(goal, catalog)}
+    {@const icon = goalRowIcon(goal, catalog, $shownEmotes)}
     {@const summary = goalRowSummary(goal, catalog)}
     {@const starred = !!goal.starred && !removed}
     {#snippet face()}

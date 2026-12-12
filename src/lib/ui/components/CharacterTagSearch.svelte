@@ -219,7 +219,7 @@
         >
           <span class="suggestion-icon">
             {#if char}
-              <CharacterIcon character={char} />
+              <CharacterIcon character={char} iconStyle="enka" />
             {/if}
           </span>
           <span>{getLabel(key)}</span>

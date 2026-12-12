@@ -1,5 +1,5 @@
 <script lang="ts">
-  /** Phone nav: the three sections, the farming sheet and site links. */
+  /** Phone nav: the sections, the farming sheet and site links. */
   import { page } from "$app/state";
   import { authClient } from "#lib/auth-client.js";
   import { plannerItineraryOpen } from "#lib/planner/planner-itinerary-open.js";
@@ -8,7 +8,6 @@
   import ProfileAvatar from "#lib/ui/components/ProfileAvatar.svelte";
   import IconCalendarWeek from "#lib/ui/icons/IconCalendarWeek.svelte";
   import {
-    accountSettingsPath,
     isPathActive,
     isSectionActive,
     navSections,
@@ -46,11 +45,7 @@
   {/snippet}
 
   <!-- Same-page links don't navigate, so each link also closes the drawer. -->
-  <a
-    class="drawer-profile drawer-enter"
-    href={accountSettingsPath}
-    onclick={close}
-  >
+  <a class="drawer-profile drawer-enter" href={settingsPath} onclick={close}>
     <ProfileAvatar size="2.25rem" />
     <span class="drawer-text">
       <span class="drawer-name">{user?.name ?? "Sign in"}</span>

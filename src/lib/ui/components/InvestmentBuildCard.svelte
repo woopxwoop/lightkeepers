@@ -54,8 +54,6 @@
     class?: string;
   } = $props();
 
-  let iconStyle = $derived($displayPreferences.iconStyle);
-
   const equipment = useEquipmentData({ baseStats: true });
   const weaponLookup = useWeapon(() => build.weapon.key);
   const setLookup = useArtifactSet(() => build.set.key);
@@ -179,10 +177,7 @@
   <div class="build-grid">
     <div
       class="build-art"
-      class:build-art--enka={iconStyle === "enka"}
-      class:build-art--coop={iconStyle === "coop"}
-      class:build-art--tcg={iconStyle === "tcg"}
-      class:build-art--portrait={iconStyle !== "enka"}
+      class:build-art--tcg={$displayPreferences.iconStyle === "tcg"}
     >
       {#if character}
         <div class="build-avatar">
@@ -383,14 +378,7 @@
     overflow: hidden;
     background: color-mix(in srgb, var(--foreground-color) 6%, #0a0e14);
     align-self: stretch;
-  }
-
-  .build-art--portrait {
     width: 12rem;
-  }
-
-  .build-art--enka {
-    width: 11rem;
   }
 
   .build-avatar {
@@ -694,12 +682,8 @@
       min-height: 16rem;
     }
 
-    .build-art--portrait {
+    .build-art {
       width: 8rem;
-    }
-
-    .build-art--enka {
-      width: 7.5rem;
     }
 
     .build-art-meta {

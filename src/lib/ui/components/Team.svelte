@@ -1,6 +1,6 @@
 <script lang="ts">
   import CharacterIcon from "#lib/ui/components/CharacterIcon.svelte";
-  import { animationsEnabled, isIconCompact } from "#lib/stores/preferences.js";
+  import { animationsEnabled } from "#lib/stores/preferences.js";
   import type { AbyssTeam, StygianTeam } from "#lib/definitions.js";
   import type { Tables } from "#lib/types/database.types.js";
 
@@ -28,7 +28,6 @@
     {@const isMissing = missingSet.has(member)}
     <div
       class="team-slot"
-      class:team-slot-compact={$isIconCompact}
       class:team-slot-ring={highlightSet.has(member)}
       style={$animationsEnabled
         ? `animation: flip-in 0.35s ease-out both; animation-delay: ${idx * 60}ms;`
@@ -73,10 +72,6 @@
     border-radius: inherit;
     box-shadow: inset 0 0 0 2px var(--foreground-color);
     pointer-events: none;
-  }
-
-  .team-slot-compact {
-    aspect-ratio: 1;
   }
 
   .team-slot-art {
