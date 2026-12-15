@@ -3,7 +3,7 @@ name: Playwright Tests
 # Pushes to main run this through deploy.yml, which waits for it to pass.
 on:
   pull_request:
-    branches: [main, master]
+    branches: [main, master, develop]
   workflow_call:
 
 jobs:
