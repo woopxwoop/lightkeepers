@@ -82,33 +82,32 @@ function builds(gains: Record<TalentSlot, number>): CharacterIndex {
 const data = builds({ auto: 0.1, skill: 3.4, burst: 1.5 });
 
 describe("goalCrowns", () => {
-  it("explains every 10 the autofill sets, and only those", () => {
+  it("shows required and optional crowns on autofilled targets", () => {
     const { talents } = plannerTargetFromBuilds(data, []);
-    assert.deepEqual(talents, { normal: 9, skill: 10, burst: 10 });
+    assert.deepEqual(talents, { normal: 9, skill: 10, burst: 9 });
     const rows = goalCrowns(
       goal([talents.normal, talents.skill, talents.burst]),
       data,
     );
     assert.deepEqual(
-      rows.map((r) => [r.label, r.crown.tier, r.crown.gain]),
+      rows.map((r) => [r.label, r.crown.need, r.crown.gain]),
       [
-        ["Skill", "high", 3.4],
-        ["Burst", "solid", 1.5],
+        ["Skill", "required", 3.4],
+        ["Burst", "optional", 1.5],
       ],
     );
   });
 
-  it("leaves out a 10 the data doesn't recommend", () => {
-    const rows = goalCrowns(goal([10, 9, 9]), data);
-    assert.deepEqual(rows, []);
-  });
-
-  it("leaves out a target lowered below 10", () => {
-    const rows = goalCrowns(goal([9, 9, 10]), data);
-    assert.deepEqual(
-      rows.map((r) => r.slot),
-      ["burst"],
-    );
+  it("ignores the target: a hand-set one neither adds nor hides a crown", () => {
+    for (const target of [
+      [10, 10, 10],
+      [8, 8, 8],
+    ] as Talents[]) {
+      assert.deepEqual(
+        goalCrowns(goal(target), data).map((r) => r.slot),
+        ["skill", "burst"],
+      );
+    }
   });
 
   it("leaves out talents already crowned", () => {
@@ -132,11 +131,12 @@ describe("goalCrowns", () => {
 });
 
 describe("goalsNeedCrownData", () => {
-  it("asks for data only when a goal raises a talent to 10", () => {
+  it("asks for data only when a goal has an uncrowned talent", () => {
     assert.equal(goalsNeedCrownData([]), false);
-    assert.equal(goalsNeedCrownData([weaponGoal, goal([9, 9, 9])]), false);
-    assert.equal(goalsNeedCrownData([goal([10, 9, 9], [10, 9, 9])]), false);
-    assert.equal(goalsNeedCrownData([goal([9, 10, 9])]), true);
+    assert.equal(goalsNeedCrownData([weaponGoal]), false);
+    const crowned: Talents = [10, 10, 10];
+    assert.equal(goalsNeedCrownData([goal(crowned, crowned)]), false);
+    assert.equal(goalsNeedCrownData([goal([9, 9, 9], [9, 9, 9])]), true);
   });
 });
 

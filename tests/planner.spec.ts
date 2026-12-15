@@ -66,7 +66,7 @@ const index = {
         teams: 3,
         auto: gain(0.1),
         skill: gain(3.4),
-        burst: gain(4.2),
+        burst: gain(1.5),
       },
     },
   },
@@ -92,8 +92,8 @@ async function openPlanner(page: Page): Promise<void> {
         kind: "character",
         name_id: "Furina",
         start: config(1, 9, 9),
-        // Normal is a hand-picked 10 the data doesn't back.
-        target: config(10, 10, 10),
+        // Burst's crown is optional, so its target stops at 9.
+        target: config(9, 10, 9),
       },
     ],
   );
@@ -101,18 +101,18 @@ async function openPlanner(page: Page): Promise<void> {
 }
 
 for (const width of [1280, 360]) {
-  test(`goals say what each suggested crown is worth at ${width}px`, async ({
+  test(`goals show required and optional crown gains at ${width}px`, async ({
     page,
   }) => {
     await page.setViewportSize({ width, height: 800 });
     await openPlanner(page);
 
     const crowns = page
-      .getByRole("list", { name: "Suggested crowns for Furina" })
+      .getByRole("list", { name: "Crowns for Furina" })
       .getByRole("listitem");
     await expect(crowns).toHaveText([
-      /Skill\s*Crown · Major\s*\+3\.4%/,
-      /Burst\s*Crown · Essential\s*\+4\.2%/,
+      /Skill\s*\+3\.4%\s*Crown, \+3\.4% DPS/,
+      /Burst\s*\+1\.5%\s*Optional crown, \+1\.5% DPS/,
     ]);
 
     const overflow = await page.evaluate(

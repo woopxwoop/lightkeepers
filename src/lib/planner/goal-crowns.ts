@@ -1,15 +1,16 @@
 /**
- * The crowns a character goal asks for, with what each one is worth.
+ * The crowns still open on a character goal, with what each one is worth.
  *
- * Goals store plain targets, not where a 10 came from. A crown counts as
- * suggested while the goal raises that talent to 10 and the Builds data still
- * recommends it, so a 10 picked by hand against the data stays unmarked.
+ * A crown shows until the character has it, whatever the goal's target says:
+ * an optional one is the player's call, and a target lowered by hand is too.
  */
 
 import { TALENT_SLOT_LABELS } from "#lib/characters/character-builds.js";
-import type { TalentCrown } from "#lib/investment/upgrade-priority.js";
+import {
+  openCrown,
+  type TalentCrown,
+} from "#lib/investment/upgrade-priority.js";
 import { simKeyForCatalogCharacter } from "#lib/planner/planner-goal-edits.js";
-import { suggestedCrown } from "#lib/planner/planner-targets.js";
 import { MAX_TALENT } from "#lib/planner/upgrade-costs.js";
 import { isStaleBuildSummary } from "#lib/roster/stale-build-summary.js";
 import type {
@@ -42,38 +43,34 @@ const GOAL_TALENTS: readonly {
   { key: "burst", slot: "burst" },
 ];
 
-function crownedTalents(goal: CharacterCalculatorGoal) {
-  return GOAL_TALENTS.filter(
-    ({ key }) =>
-      goal.start.talents[key] < MAX_TALENT &&
-      goal.target.talents[key] >= MAX_TALENT,
-  );
+function uncrownedTalents(goal: CharacterCalculatorGoal) {
+  return GOAL_TALENTS.filter(({ key }) => goal.start.talents[key] < MAX_TALENT);
 }
 
-/** Whether any goal raises a talent to 10, so Builds data is worth loading. */
+/** Whether any goal has an uncrowned talent, so Builds data is worth loading. */
 export function goalsNeedCrownData(goals: readonly CalculatorGoal[]): boolean {
   return goals.some(
-    (goal) => goal.kind === "character" && crownedTalents(goal).length > 0,
+    (goal) => goal.kind === "character" && uncrownedTalents(goal).length > 0,
   );
 }
 
-/** Suggested crowns for one goal, in talent order. */
+/** Open crowns for one goal, in talent order. */
 export function goalCrowns(
   goal: CalculatorGoal,
   builds: CharacterIndex | null | undefined,
 ): GoalCrown[] {
   if (goal.kind !== "character") return [];
-  // Target autofill ignores outdated summaries; so does its explanation.
+  // Target autofill ignores outdated summaries, and so does this.
   if (isStaleBuildSummary(goal.name_id) || builds?.upToDate === false) {
     return [];
   }
-  return crownedTalents(goal).flatMap(({ slot }) => {
-    const crown = suggestedCrown(builds, slot);
+  return uncrownedTalents(goal).flatMap(({ key, slot }) => {
+    const crown = openCrown(builds, slot, goal.start.talents[key]);
     return crown ? [{ slot, label: TALENT_SLOT_LABELS[slot], crown }] : [];
   });
 }
 
-/** Suggested crowns by goal id; goals without one are left out. */
+/** Open crowns by goal id; goals without one are left out. */
 export function crownsByGoal(
   goals: readonly CalculatorGoal[],
   catalog: UpgradeCostsCatalog | null,

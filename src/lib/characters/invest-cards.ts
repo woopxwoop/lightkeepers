@@ -6,6 +6,7 @@
  */
 import {
   primaryUpgradePct,
+  type TalentCrown,
   type UpgradeTier,
 } from "#lib/investment/upgrade-priority.js";
 
@@ -98,4 +99,14 @@ export function investRows<T extends InvestInput>(
 export function formatGain(pct: number): string {
   const v = pct.toFixed(1).replace("-", "−");
   return pct > 0 ? `+${v}%` : `${v}%`;
+}
+
+/** Words for the crown line, whose visible part is only an icon and a number. */
+export function crownGainLabel(
+  crown: Pick<TalentCrown, "gain" | "need">,
+  count = 1,
+): string {
+  const gain = `${formatGain(crown.gain)} DPS`;
+  if (count > 1) return `${count} crowns, best ${gain}`;
+  return `${crown.need === "optional" ? "Optional crown" : "Crown"}, ${gain}`;
 }

@@ -28,7 +28,7 @@
     selectedId?: string | null;
     /** Soft-deleted rows stay visible with a strike until Save. */
     removedIds?: ReadonlySet<string>;
-    /** Suggested crowns by goal id, shown under the goal's summary. */
+    /** Open crowns by goal id, shown under the goal's summary. */
     crowns?: ReadonlyMap<string, GoalCrown[]>;
     onSelect?: (id: string) => void;
     onStar: (id: string) => void;
@@ -192,7 +192,7 @@
         </button>
       {/if}
       {#if goalCrowns}
-        <ul class="goal-crowns" aria-label={`Suggested crowns for ${label}`}>
+        <ul class="goal-crowns" aria-label={`Crowns for ${label}`}>
           {#each goalCrowns as { slot, label: talent, crown } (slot)}
             <li>
               <span class="meta-sub">{talent}</span>

@@ -66,7 +66,7 @@
           {#if row.gain != null}
             <span class="invest-bar"><span style="width: {row.bar}%"></span></span>
           {/if}
-          {#if row.crown?.recommended}<CrownGain crown={row.crown} />{/if}
+          {#if row.crown?.need}<CrownGain crown={row.crown} />{/if}
         </span>
         <span class="invest-value">
           {#if row.gain != null}

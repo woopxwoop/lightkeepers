@@ -7,6 +7,7 @@ import {
   auditFilterCounts,
   auditFilterRows,
   auditRowTags,
+  auditStepCrown,
   auditSelectedRow,
   auditStepMeter,
   auditUsageLabel,
@@ -125,7 +126,7 @@ describe("auditRowTags", () => {
     const builds = {
       talent_crown_importance: {
         teams: 2,
-        auto: gain(1.5),
+        auto: gain(2.5),
         skill: gain(3),
         burst: gain(0),
         priority: ["skill", "auto", "burst"],
@@ -136,14 +137,17 @@ describe("auditRowTags", () => {
     const auto = { kind: "normal", current: 9, target: 10 } as const;
     const skill = { kind: "skill", current: 9, target: 10 } as const;
 
-    it("names the crown's tier", () => {
-      assert.deepEqual(tags([auto]), [{ text: "Crown · Solid", tone: "plain" }]);
+    const summary = (steps: AccountBuildGrade["adviceSteps"]) =>
+      tags(steps).map((tag) =>
+        "crown" in tag ? [tag.crown.gain, tag.count] : tag.text,
+      );
+
+    it("shows the crown and its gain", () => {
+      assert.deepEqual(summary([auto]), [[2.5, 1]]);
     });
 
     it("uses the best of several", () => {
-      assert.deepEqual(tags([auto, skill]), [
-        { text: "2 crowns · Major", tone: "plain" },
-      ]);
+      assert.deepEqual(summary([auto, skill]), [[3, 2]]);
     });
 
     it("counts steps while anything else is unfinished", () => {
@@ -174,6 +178,28 @@ describe("auditRowTags", () => {
       artifacts: artifacts({ needsAttention: false }),
     });
     assert.deepEqual(auditRowTags(fine), []);
+  });
+});
+
+describe("auditStepCrown", () => {
+  const builds = {
+    talent_crown_importance: {
+      teams: 2,
+      burst: { teams: 2, mean_pct_gain: 1.4, median_pct_gain: 1.4 },
+      skill: { teams: 2, mean_pct_gain: 0.5, median_pct_gain: 0.5 },
+    },
+  } as unknown as CharacterIndex;
+
+  it("keeps an optional crown on a met talent until it is crowned", () => {
+    const at = (current: number) =>
+      auditStepCrown({ kind: "burst", current }, builds)?.need;
+    assert.equal(at(9), "optional");
+    assert.equal(at(10), undefined);
+  });
+
+  it("is null for small gains and for steps that aren't talents", () => {
+    assert.equal(auditStepCrown({ kind: "skill", current: 9 }, builds), null);
+    assert.equal(auditStepCrown({ kind: "level", current: 9 }, builds), null);
   });
 });
 

@@ -7,6 +7,7 @@
   import type { AuditRow } from "#lib/roster/audit-grades.js";
   import { auditRowTags } from "#lib/roster/audit-view.js";
   import { elementBg } from "#lib/characters/element-colors.js";
+  import CrownGain from "#lib/ui/components/CrownGain.svelte";
   import CharacterIcon from "#lib/ui/components/CharacterIcon.svelte";
 
   let {
@@ -63,8 +64,14 @@
       </span>
       {#if tags.length > 0}
         <span class="queue-tags">
-          {#each tags as tag (tag.text)}
-            <span class="queue-tag tag-{tag.tone}">{tag.text}</span>
+          {#each tags as tag ("crown" in tag ? "crown" : tag.text)}
+            {#if "crown" in tag}
+              <span class="queue-tag tag-plain">
+                <CrownGain crown={tag.crown} count={tag.count} />
+              </span>
+            {:else}
+              <span class="queue-tag tag-{tag.tone}">{tag.text}</span>
+            {/if}
           {/each}
         </span>
       {/if}

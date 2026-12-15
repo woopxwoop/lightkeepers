@@ -1,28 +1,27 @@
 <script lang="ts">
   /**
-   * What a suggested Crown of Insight is worth on one talent: tier and the
-   * measured 9 → 10 gain, so characters can be compared before spending one.
+   * What a Crown of Insight is worth on a talent: the crown and the measured
+   * 9 → 10 gain. Green marks a required crown; an optional one stays plain.
    */
-  import {
-    formatGain,
-    INVEST_TIER_SHORT,
-    investTone,
-  } from "#lib/characters/invest-cards.js";
+  import { crownGainLabel, formatGain } from "#lib/characters/invest-cards.js";
   import type { TalentCrown } from "#lib/investment/upgrade-priority.js";
   import { getUiAssetUrl } from "#lib/utils.js";
 
-  let { crown }: { crown: TalentCrown } = $props();
-
-  /** Solid reads a step quieter than Essential / Major. */
-  let tone = $derived(
-    crown.tier === "solid" ? "mild" : investTone(crown.tier),
-  );
+  let {
+    crown,
+    count = 1,
+  }: {
+    crown: TalentCrown;
+    /** Crowns this one stands for, when it is the best of several. */
+    count?: number;
+  } = $props();
 </script>
 
-<span class="crown-gain" data-tone={tone}>
+<span class="crown-gain" class:required={crown.need === "required"}>
   <img src={getUiAssetUrl("UI_ItemIcon_104319")} alt="" loading="lazy" />
-  <span>Crown · {INVEST_TIER_SHORT[crown.tier]}</span>
-  <b>{formatGain(crown.gain)}</b>
+  {#if count > 1}<span aria-hidden="true">×{count}</span>{/if}
+  <b aria-hidden="true">{formatGain(crown.gain)}</b>
+  <span class="sr-only">{crownGainLabel(crown, count)}</span>
 </span>
 
 <style>
@@ -44,10 +43,9 @@
   b {
     font-weight: 700;
     font-variant-numeric: tabular-nums;
-    color: var(--gain-mild);
   }
 
-  [data-tone="strong"] b {
+  .required b {
     color: var(--gain-strong);
   }
 </style>

@@ -289,6 +289,27 @@ describe("gradeOwnedBuild", () => {
     assert.equal(formatAdviceStep(lowImpact.adviceSteps[0]!), "Skill 9 → 10");
   });
 
+  it("keeps 9/9/9 on track when the only crown left is optional", () => {
+    const data = builds();
+    const crowns = data.talent_crown_importance!;
+    crowns.skill = { ...crowns.skill, mean_pct_gain: 1.4, median_pct_gain: 1.4 };
+    crowns.burst = { ...crowns.burst, mean_pct_gain: 2, median_pct_gain: 2 };
+    const grade = gradeOwnedBuild({
+      view: fullView([homa], fullArtifacts, {
+        ...baseChar,
+        progress: {
+          ...baseChar.progress!,
+          talents: { normal: 9, skill: 9, burst: 9 },
+        },
+      }),
+      builds: data,
+      nameId: "Hutao",
+    });
+    assert.equal(grade.bucket, "built_well");
+    assert.deepEqual(grade.adviceSteps, []);
+    assert.equal(grade.priority, 0);
+  });
+
   it("advice shows current → target for level and talents", () => {
     const grade = gradeOwnedBuild({
       view: fullView([homa], fullArtifacts, {
