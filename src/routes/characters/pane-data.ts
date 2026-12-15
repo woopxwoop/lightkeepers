@@ -6,12 +6,18 @@
  */
 import type { CharacterKit } from "#lib/types/character-kit.js";
 import type { CharacterIndex } from "#lib/types/investment.js";
-import { simCharacterKey } from "#lib/utils.js";
+import {
+  mergeTravelerKits,
+  travelerElementKitId,
+} from "#lib/characters/traveler-kits.js";
+import { TRAVELER_GUIDE_ELEMENTS, simCharacterKey } from "#lib/utils.js";
 
 export type PaneData = {
   kit: CharacterKit;
   builds: CharacterIndex | null;
   buildsUnavailable: boolean;
+  /** Element → kit for the Traveler's element picker; empty for anyone else. */
+  travelerKits: Record<string, CharacterKit>;
 };
 
 const cache = new Map<string, Promise<PaneData>>();
@@ -54,13 +60,45 @@ async function fetchBuilds(
   }
 }
 
+/**
+ * Every Traveler element that has a kit. A missing one (404) is skipped for
+ * good; one that failed to load is left out and reported as `incomplete`.
+ */
+async function fetchTravelerKits(
+  base: CharacterKit,
+): Promise<{ kits: Record<string, CharacterKit>; incomplete: boolean }> {
+  if (!base.is_traveler) return { kits: {}, incomplete: false };
+  let incomplete = false;
+  const byElement: Record<string, CharacterKit> = {};
+  await Promise.all(
+    TRAVELER_GUIDE_ELEMENTS.map(async (element) => {
+      const id = travelerElementKitId(base.name_id, element);
+      try {
+        const res = await fetchRetryingOnce(
+          `/api/character-kit/${encodeURIComponent(id)}`,
+        );
+        if (res.ok) byElement[element] = (await res.json()) as CharacterKit;
+        else if (res.status !== 404) incomplete = true;
+      } catch {
+        incomplete = true;
+      }
+    }),
+  );
+  return { kits: mergeTravelerKits(base, byElement), incomplete };
+}
+
 export function loadPaneData(nameId: string): Promise<PaneData> {
   let pending = cache.get(nameId);
   if (!pending) {
-    pending = fetchKit(nameId).then(async (kit) => ({
-      kit,
-      ...(await fetchBuilds(kit)),
-    }));
+    pending = fetchKit(nameId).then(async (kit) => {
+      const [builds, traveler] = await Promise.all([
+        fetchBuilds(kit),
+        fetchTravelerKits(kit),
+      ]);
+      // Show what did load, but let the next selection try the rest again.
+      if (builds.buildsUnavailable || traveler.incomplete) cache.delete(nameId);
+      return { kit, ...builds, travelerKits: traveler.kits };
+    });
     // A failed load must not stick: the next selection retries.
     pending.catch(() => cache.delete(nameId));
     cache.set(nameId, pending);

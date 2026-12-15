@@ -8,7 +8,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { betterAuth } from "better-auth";
 import { memoryAdapter } from "better-auth/adapters/memory";
-import { accountDeletion } from "./account-deletion.ts";
+import { accountDeletion, deleteAccountRows } from "./account-deletion.ts";
 
 const ORIGIN = "http://localhost:3000";
 
@@ -89,6 +89,20 @@ describe("account deletion", () => {
     }
   });
 
+  it("succeeds when the user row already went with the data", async () => {
+    const { db, post, signUp } = setup(async (id) => {
+      db.user = db.user.filter((row) => row.id !== id);
+      db.session = db.session.filter((row) => row.userId !== id);
+      db.account = db.account.filter((row) => row.userId !== id);
+    });
+    const { cookie } = await signUp("mine@example.com");
+
+    const res = await post("/delete-user", {}, { cookie });
+
+    assert.equal(res.status, 200);
+    assert.equal(db.user.length, 0);
+  });
+
   it("keeps the account when its data could not be deleted", async () => {
     const { db, post, signUp } = setup(async () => {
       throw new Error("database is down");
@@ -136,5 +150,55 @@ describe("account deletion", () => {
     );
     assert.equal(foreign.status, 403);
     assert.equal(called, false);
+  });
+});
+
+describe("deleteAccountRows", () => {
+  /** A pool that records queries and fails any matching `failOn`. */
+  function fakePool(failOn: RegExp | null) {
+    const queries: string[] = [];
+    const released: (Error | undefined)[] = [];
+    const pool = {
+      connect: async () => ({
+        query: async (text: string, values?: unknown[]) => {
+          queries.push(text);
+          if (text.startsWith("DELETE")) assert.deepEqual(values, ["u1"]);
+          if (failOn?.test(text)) throw new Error("database is down");
+        },
+        release: (err?: Error) => void released.push(err),
+      }),
+    };
+    return { pool, queries, released };
+  }
+
+  it("commits the data and the user together, the user last", async () => {
+    const { pool, queries, released } = fakePool(null);
+    await deleteAccountRows(pool, "u1");
+    assert.equal(queries[0], "BEGIN");
+    assert.equal(queries.at(-1), "COMMIT");
+    assert.match(queries.at(-2)!, /DELETE FROM "user"/);
+    for (const table of ["user_rosters", "user_calculator_goals"]) {
+      assert.ok(
+        queries.some((sql) => sql.includes(table)),
+        table,
+      );
+    }
+    assert.deepEqual(released, [undefined]);
+  });
+
+  it("rolls everything back when any delete fails", async () => {
+    for (const failOn of [/user_calculator_goals/, /"user"/]) {
+      const { pool, queries, released } = fakePool(failOn);
+      await assert.rejects(deleteAccountRows(pool, "u1"), /database is down/);
+      assert.equal(queries.at(-1), "ROLLBACK");
+      assert.ok(!queries.includes("COMMIT"));
+      assert.deepEqual(released, [undefined]);
+    }
+  });
+
+  it("closes a connection that could not roll back", async () => {
+    const { pool, released } = fakePool(/DELETE|ROLLBACK/);
+    await assert.rejects(deleteAccountRows(pool, "u1"));
+    assert.ok(released[0] instanceof Error);
   });
 });

@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
+import { ensureBaseStatData } from "../equipment/equipment-data.ts";
 import {
   artifactCheckLines,
   artifactChips,
@@ -299,6 +300,27 @@ describe("auditArtifacts", () => {
       stat_recommendations: { ...withEr(4).stat_recommendations!, burst_teams: 1 },
     } as CharacterIndex;
     assert.equal(auditArtifacts({ view: view(artifacts()), builds: thin })!.er, null);
+  });
+
+  it("credits a main stat at the piece's own level and rarity", async () => {
+    await ensureBaseStatData();
+    const needsEr = {
+      ...builds,
+      stat_recommendations: { ...builds.stat_recommendations!, enerRech_if_burst: true, burst_teams: 5 },
+      build_examples: [
+        { substat_rolls: { enerRech_: 0 }, main_stats: { sands: "enerRech_" }, weapon: { key: "X" } },
+      ],
+    } as unknown as CharacterIndex;
+    const erFor = (change: Partial<InventoryArtifact>) => {
+      const arts = artifacts(crit2, "enerRech_").map((a) =>
+        a.slotKey === "sands" ? { ...a, ...change } : a,
+      );
+      return auditArtifacts({ view: view(arts), builds: needsEr })!.er!;
+    };
+    assert.equal(erFor({}).ok, true);
+    assert.match(erFor({}).detail, /^ER from artifacts 52%/);
+    assert.equal(erFor({ level: 0 }).ok, false);
+    assert.equal(erFor({ rarity: 4, level: 16 }).ok, false);
   });
 
   it("checks CRIT Rate only when holding Favonius", () => {

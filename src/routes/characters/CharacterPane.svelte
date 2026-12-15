@@ -121,7 +121,7 @@
       {@render header(character?.name ?? nameId, "", earlyNamecard)}
     </div>
     <LoadingState message="Loading {character?.name ?? nameId}…" />
-  {:then { kit, builds: rawBuilds, buildsUnavailable }}
+  {:then { kit, builds: rawBuilds, buildsUnavailable, travelerKits }}
     {@const summaryStale =
       isStaleBuildSummary(kit.name_id) || rawBuilds?.upToDate === false}
     {@const builds = summaryStale ? null : rawBuilds}
@@ -165,7 +165,7 @@
       {:else if tab === "skills"}
         <CharacterKitPanel
           {kit}
-          travelerKits={{}}
+          {travelerKits}
           bind:skillsElement
           onNeedSkillsTab={() => (tab = "skills")}
         />

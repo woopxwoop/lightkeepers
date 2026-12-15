@@ -10,6 +10,7 @@
  * but never flagged as worth fixing.
  */
 
+import { artifactMainValue } from "#lib/equipment/build-stats.js";
 import { recommendedSubstatsFromBuilds } from "#lib/characters/character-builds.js";
 import {
   INVENTORY_ARTIFACT_SLOTS,
@@ -201,13 +202,19 @@ export function pieceRolls(
   return { rolls, rollsByKey };
 }
 
-/** Artifact-only % for one stat key: substats plus a matching main stat. */
+/** A % main stat at the piece's own rarity and level (the tables hold fractions). */
+function mainPct(piece: InventoryArtifact): number {
+  const value = artifactMainValue(piece.mainStatKey, piece.rarity, piece.level);
+  return (value ?? 0) * 100;
+}
+
+/** Artifact-only % for one % stat key: substats plus a matching main stat. */
 function artifactPct(view: RosterBuildView, key: string): number {
   let total = 0;
   for (const slot of INVENTORY_ARTIFACT_SLOTS) {
     const piece = view.piecesBySlot[slot];
     if (!piece) continue;
-    if (piece.mainStatKey === key) total += MAIN_VALUE[key] ?? 0;
+    if (piece.mainStatKey === key) total += mainPct(piece);
     for (const sub of piece.substats) if (sub.key === key) total += sub.value;
   }
   return total;

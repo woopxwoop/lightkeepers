@@ -117,7 +117,7 @@ One module per concern: `preferences.ts`, `roster.ts`, `boards.ts` (static board
 
 ### Auth & DB security
 
-Better Auth, Google + Discord only. Lazy `getAuth()`; `authHandle` sets `locals.user` / `locals.session`. Roster table `user_rosters` (FK to `user`, unique `user_id`) — always gate on `locals.user` and scope by session id. Account deletion goes through Better Auth's `deleteUser`, which first runs `deleteAccountDocs()` (`server/account-doc-tables.ts`): a new per-user table needs its delete added there. The `DELETE` account-doc routes only serve tabs still running older code.
+Better Auth, Google + Discord only. Lazy `getAuth()`; `authHandle` sets `locals.user` / `locals.session`. Roster table `user_rosters` (FK to `user`, unique `user_id`) — always gate on `locals.user` and scope by session id. Account deletion goes through Better Auth's `deleteUser`, which first runs `deleteAccountRows()` (`server/account-deletion.ts`): one transaction for the app's rows and the user, so a new per-user table needs its delete added there. The `DELETE` account-doc routes only serve tabs still running older code.
 
 **RLS:** enabled on sensitive tables with **no policies** → deny `anon`/`authenticated` via PostgREST. Access only via service-role `serverDb` and Better Auth’s `DATABASE_URL` pool. Do not add broad `USING (true)` policies. Never expose the service role to the client.
 
