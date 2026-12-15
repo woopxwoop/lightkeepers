@@ -147,7 +147,8 @@
                     alt=""
                     loading="lazy"
                   />{/if}
-                {meter.label}
+                <span aria-hidden="true">{meter.label}</span>
+                <span class="sr-only">{meter.name}</span>
               </span>
               <span class="meter-value">
                 {#if meter.reached}<span aria-hidden="true">✓</span>
@@ -330,6 +331,7 @@
     min-width: 0;
     font-size: var(--text-sm);
     font-weight: 600;
+    white-space: nowrap;
   }
 
   .meter-icon {

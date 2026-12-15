@@ -204,6 +204,12 @@ describe("auditStepCrown", () => {
 });
 
 describe("auditStepMeter", () => {
+  it("has a short label and keeps the full name", () => {
+    const meter = auditStepMeter({ kind: "burst", current: 9, target: 10 });
+    assert.equal(meter.label, "Burst");
+    assert.equal(meter.name, "Elemental Burst");
+  });
+
   it("places current and target on the kind's scale", () => {
     const meter = auditStepMeter({ kind: "level", current: 80, target: 90 });
     assert.equal(meter.label, "Level");

@@ -9,6 +9,7 @@ import type {
   AccountBuildAdviceStep,
 } from "#lib/roster/account-build-grade.js";
 import { artifactChips, type ArtifactAudit } from "#lib/roster/artifact-audit.js";
+import { TALENT_SLOT_LABELS } from "#lib/characters/character-builds.js";
 import {
   openCrown,
   type TalentCrown,
@@ -159,7 +160,19 @@ function auditArtifactTag(audit: ArtifactAudit | null): AuditRowTag | null {
   return { text: `Artifacts · ${problems.length} issues`, tone };
 }
 
+/** Tile labels: short enough for one line beside "80 → 90" on a phone. */
 const STEP_LABEL: Record<AccountBuildAdviceKind, string> = {
+  level: "Level",
+  ascension: "Asc.",
+  normal: TALENT_SLOT_LABELS.auto,
+  skill: TALENT_SLOT_LABELS.skill,
+  burst: TALENT_SLOT_LABELS.burst,
+  weapon_level: "Wpn",
+  weapon_ascension: "Wpn asc.",
+};
+
+/** Full names, for screen readers. */
+const STEP_NAME: Record<AccountBuildAdviceKind, string> = {
   level: "Level",
   ascension: "Ascension",
   normal: "Normal Attack",
@@ -183,6 +196,8 @@ const STEP_SCALE: Record<AccountBuildAdviceKind, number> = {
 export type AuditStepMeter = {
   kind: AccountBuildAdviceKind;
   label: string;
+  /** Unabbreviated label. */
+  name: string;
   current: number;
   target: number;
   /** Bar fill for the current value, 0–100. */
@@ -199,6 +214,7 @@ export function auditStepMeter(step: AccountBuildAdviceStep): AuditStepMeter {
   return {
     kind: step.kind,
     label: STEP_LABEL[step.kind],
+    name: STEP_NAME[step.kind],
     current: step.current,
     target: step.target,
     currentPct: pct(step.current),
