@@ -24,7 +24,13 @@ type GearGoalBase = {
 
 export type GearGoal = GearGoalBase &
   (
-    | { kind: "set"; setKey: string; current: number; target: number }
+    | {
+        kind: "set";
+        /** The approved set that is equipped; null when none is. */
+        setKey: string | null;
+        /** Every set that passes, best first. */
+        approved: { key: string; count: number }[];
+      }
     | {
         kind: "main";
         slot: MainSlot;
@@ -43,19 +49,18 @@ function setGoal(
   builds: CharacterIndex,
   audit: ArtifactAudit | null,
 ): GearGoal | null {
-  const recommended = builds.sets ?? [];
+  const approved = (builds.sets ?? []).map(({ key, count }) => ({
+    key,
+    count,
+  }));
+  if (approved.length === 0) return null;
   const owned = (key: string) =>
     audit?.pieces.filter((p) => p.piece?.setKey === key).length ?? 0;
-  // Any recommended set passes, so show the one that did.
-  const set =
-    recommended.find((rec) => owned(rec.key) >= rec.count) ?? recommended[0];
-  if (!set) return null;
   return {
     kind: "set",
     label: "Set",
-    setKey: set.key,
-    current: owned(set.key),
-    target: set.count,
+    setKey: approved.find((set) => owned(set.key) >= set.count)?.key ?? null,
+    approved,
     reached: audit ? audit.set.ok : null,
   };
 }

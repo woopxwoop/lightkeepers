@@ -44,7 +44,7 @@ const find = (goals: GearGoal[], label: string) =>
   goals.find((goal) => goal.label === label);
 
 describe("gearGoals", () => {
-  it("counts pieces of the recommended set and takes the audit's verdicts", () => {
+  it("lists what passes and takes the audit's verdicts", () => {
     const goals = gearGoals(
       builds,
       audit(["ObsidianCodex", "ObsidianCodex", "Other", null, "Other"], {
@@ -58,9 +58,11 @@ describe("gearGoals", () => {
       {
         kind: "set",
         label: "Set",
-        setKey: "ObsidianCodex",
-        current: 2,
-        target: 4,
+        setKey: null,
+        approved: [
+          { key: "ObsidianCodex", count: 4 },
+          { key: "Scroll", count: 2 },
+        ],
         reached: false,
       },
       {
@@ -82,7 +84,7 @@ describe("gearGoals", () => {
     ]);
   });
 
-  it("shows whichever recommended set is met", () => {
+  it("names the approved set that is equipped", () => {
     const set = find(
       gearGoals(
         builds,

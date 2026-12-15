@@ -1,7 +1,8 @@
 <script lang="ts">
   /**
    * Artifact set, main stat, ER and CRIT goals as the same tiles the levels
-   * use. An unmet tile names what to equip instead. Renders list items; the
+   * use. An unmet main stat shows what to equip instead; an unmet set lists the
+   * approved ones on tap. Renders list items; the
    * detail panel owns the grid.
    */
   import { useEquipmentData } from "#lib/equipment/equipment-data.svelte.js";
@@ -11,6 +12,7 @@
   } from "#lib/equipment/equipment-data.js";
   import { shortStatName, type GearGoal } from "#lib/roster/gear-goals.js";
   import { artifactSlotIconUrl, statIconUrl } from "#lib/utils.js";
+  import InfoPopover from "#lib/ui/components/InfoPopover.svelte";
   import AuditMeter from "./AuditMeter.svelte";
 
   let { goals }: { goals: GearGoal[] } = $props();
@@ -42,18 +44,34 @@
 {#each goals as goal (goal.label)}
   {#if goal.kind === "set"}
     <AuditMeter
-      icon={setIcon(goal.setKey)}
+      icon={(goal.setKey && setIcon(goal.setKey)) ||
+        artifactSlotIconUrl("flower")}
       label={goal.label}
       name="Artifact set"
       reached={goal.reached}
-      currentPct={pct(goal.current, goal.target)}
     >
       {#snippet value()}
-        {#if goal.reached !== false}{goal.target}pc{:else}{goal.current}
-          → {goal.target}{/if}
+        {#if goal.reached}<span class="sr-only">Approved</span
+          >{:else if goal.reached === false}<span aria-hidden="true">✗</span
+          ><span class="sr-only">Not approved</span>{/if}
       {/snippet}
       {#snippet detail()}
-        <span class="detail">{setName(goal.setKey)}</span>
+        {#if !goal.reached}
+          <span class="detail">
+            <InfoPopover label="Approved sets" align="start">
+              <span class="sets">
+                {#each goal.approved as set (`${set.key}:${set.count}`)}
+                  {@const src = setIcon(set.key)}
+                  <span class="set">
+                    {#if src}<img {src} alt="" />{/if}
+                    <span>{setName(set.key)}</span>
+                    <span class="set-count">{set.count}pc</span>
+                  </span>
+                {/each}
+              </span>
+            </InfoPopover>
+          </span>
+        {/if}
       {/snippet}
     </AuditMeter>
   {:else if goal.kind === "main"}
@@ -123,6 +141,28 @@
     width: 1rem;
     height: 1rem;
     object-fit: contain;
+  }
+
+  .sets {
+    display: grid;
+    gap: 0.35rem;
+  }
+
+  .set {
+    display: grid;
+    grid-template-columns: 1.5rem 1fr auto;
+    align-items: center;
+    gap: 0.45rem;
+  }
+
+  .set img {
+    width: 1.5rem;
+    height: 1.5rem;
+    object-fit: contain;
+  }
+
+  .set-count {
+    grid-column: 3;
   }
 
   .or {
