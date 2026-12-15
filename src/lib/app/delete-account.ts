@@ -9,7 +9,8 @@ import { rosterSync } from "#lib/app/roster-sync.js";
 import { authClient } from "#lib/auth-client.js";
 
 export type DeleteAccountResult =
-  | { status: "deleted" }
+  /** `notKept`: what this browser could not keep a copy of, in page words. */
+  | { status: "deleted"; notKept: string[] }
   /** Better Auth wants a sign-in from the last day. Nothing was deleted. */
   | { status: "sign-in-again" }
   | { status: "error" };
@@ -40,11 +41,17 @@ export async function deleteAccount(
     return { status: "error" };
   }
 
-  await Promise.all([
+  // False when the guest slot can't be stored or still holds an unanswered
+  // "which copy?" question: the account's copy then stays out of reach.
+  const [rosterKept, goalsKept] = await Promise.all([
     roster.releaseToGuest(account),
     goals.releaseToGuest(account),
   ]);
+  const notKept = [
+    ...(rosterKept ? [] : ["characters"]),
+    ...(goalsKept ? [] : ["planner goals"]),
+  ];
   // The session is already gone. This tells this browser's other tabs.
   await authClient.signOut().catch(() => {});
-  return { status: "deleted" };
+  return { status: "deleted", notKept };
 }

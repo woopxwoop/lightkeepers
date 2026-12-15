@@ -1135,6 +1135,13 @@ function sortSolutionsByMissingThenScore<
 
 // ---- Min-missing fallback helpers -----------------------------------------
 
+/**
+ * Boards to compare before ranking by missing characters. `solveAbyss` and
+ * `solveStygian` cut to their count by score alone, so asking them for only
+ * the caller's count can drop the board that needs the fewest characters.
+ */
+const MIN_MISSING_SEARCH = 6;
+
 function buildMinMissingAbyssSolutions(
   allTeams: AbyssTeam[],
   ownedNames: Set<string>,
@@ -1145,6 +1152,7 @@ function buildMinMissingAbyssSolutions(
     team,
     missing: getMissingForTeam(team, ownedNames),
   }));
+  const search = Math.max(count, MIN_MISSING_SEARCH);
 
   for (let budget = 0; budget <= 4; budget++) {
     const pool = teamsWithMissing
@@ -1156,7 +1164,7 @@ function buildMinMissingAbyssSolutions(
       )
       .map((entry) => entry.team);
 
-    const solutions = solveAbyss(pool, count, pins);
+    const solutions = solveAbyss(pool, search, pins);
     if (solutions.length > 0 && solutions[0].unfilled.length === 0) {
       return sortSolutionsByMissingThenScore(
         solutions.map((solution) =>
@@ -1165,15 +1173,15 @@ function buildMinMissingAbyssSolutions(
             ownedNames,
           ),
         ),
-      );
+      ).slice(0, count);
     }
   }
 
   return sortSolutionsByMissingThenScore(
-    solveAbyss(allTeams, count, pins).map((solution) =>
+    solveAbyss(allTeams, search, pins).map((solution) =>
       annotateSolutionMissing({ ...solution, isFallback: true }, ownedNames),
     ),
-  );
+  ).slice(0, count);
 }
 
 function buildMinMissingStygianSolutions(
@@ -1186,6 +1194,8 @@ function buildMinMissingStygianSolutions(
     team,
     missing: getMissingForTeam(team, ownedNames),
   }));
+
+  const search = Math.max(count, MIN_MISSING_SEARCH);
 
   const collected: Solution<StygianAssignment>[] = [];
   const seen = new Set<string>();
@@ -1200,7 +1210,7 @@ function buildMinMissingStygianSolutions(
       )
       .map((entry) => entry.team);
 
-    const solutions = solveStygian(pool, count, pins);
+    const solutions = solveStygian(pool, search, pins);
     for (const solution of solutions) {
       if (solution.unfilled.length > 0) continue;
       const annotated = annotateSolutionMissing(
@@ -1211,20 +1221,20 @@ function buildMinMissingStygianSolutions(
       if (seen.has(key)) continue;
       seen.add(key);
       collected.push(annotated);
-      if (collected.length >= count) {
-        return sortSolutionsByMissingThenScore(collected);
+      if (collected.length >= search) {
+        return sortSolutionsByMissingThenScore(collected).slice(0, count);
       }
     }
   }
 
   if (collected.length > 0) {
-    return sortSolutionsByMissingThenScore(collected);
+    return sortSolutionsByMissingThenScore(collected).slice(0, count);
   }
 
   // No complete board at any missing budget — keep partials (Abyss-style).
   return sortSolutionsByMissingThenScore(
-    solveStygian(allTeams, count, pins).map((solution) =>
+    solveStygian(allTeams, search, pins).map((solution) =>
       annotateSolutionMissing({ ...solution, isFallback: true }, ownedNames),
     ),
-  );
+  ).slice(0, count);
 }

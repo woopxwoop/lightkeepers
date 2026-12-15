@@ -16,6 +16,7 @@
   let typed = $state("");
   let deleting = $state(false);
   let error = $state("");
+  let notKept = $state<string[]>([]);
 
   const confirmed = $derived(typed.trim().toLowerCase() === CONFIRM_WORD);
 
@@ -33,6 +34,7 @@
     const result = await deleteAccount(account);
     deleting = false;
     if (result.status === "deleted") {
+      notKept = result.notKept;
       ondeleted();
     } else if (result.status === "sign-in-again") {
       error =
@@ -47,8 +49,16 @@
 <SettingsSection id="delete" title="Delete account">
   {#if !account}
     <p class="delete-note" role="status">
-      Your account was deleted. This browser still has your characters and
-      planner goals.
+      {#if notKept.length === 0}
+        Your account was deleted. This browser still has your characters and
+        planner goals.
+      {:else}
+        Your account was deleted, but this browser couldn’t keep the account’s
+        {notKept.join(" and ")}.
+        {#if notKept.includes("characters")}
+          If you have a GOOD export, you can import it again.
+        {/if}
+      {/if}
     </p>
   {:else}
     <SettingsRow

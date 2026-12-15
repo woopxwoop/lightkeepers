@@ -21,6 +21,7 @@
   import EmptyState from "#lib/ui/components/EmptyState.svelte";
   import LoadingState from "#lib/ui/components/LoadingState.svelte";
   import { filterAndSortCharacters } from "#lib/characters/character-filter.js";
+  import { characterListAction } from "#lib/characters/character-list-keys.js";
   import { CharacterListQuery } from "#lib/characters/character-list-query.svelte.js";
   import { elementColor } from "#lib/characters/element-colors.js";
   import { addressUrl, nextSearchPath } from "#lib/query-state.js";
@@ -128,24 +129,28 @@
     );
   }
 
+  /** A field, or an open dialog or dropdown, gets the keys instead. */
+  function keysTaken(target: EventTarget | null): boolean {
+    return (
+      (target instanceof Element &&
+        !!target.closest("input, textarea, select, [contenteditable]")) ||
+      !!document.querySelector('[aria-modal="true"], [role="listbox"]')
+    );
+  }
+
   function onKeydown(event: KeyboardEvent) {
-    const target = event.target as HTMLElement | null;
-    if (target?.closest("input, textarea, select, [contenteditable]")) return;
-    if (editing) {
-      if (event.key === "Escape") editing = false;
-      return;
-    }
-    const moves: Record<string, number> = {
-      ArrowRight: 1,
-      ArrowLeft: -1,
-      ArrowDown: columns(),
-      ArrowUp: -columns(),
-    };
-    if (event.key in moves && (selected || event.key === "ArrowRight")) {
+    const action = characterListAction(event, {
+      editing,
+      open: !!selected,
+      keysTaken: keysTaken(event.target),
+      columns,
+    });
+    if (!action) return;
+    if (action.type === "stop-editing") editing = false;
+    else if (action.type === "close") select(null, "replace");
+    else {
       event.preventDefault();
-      step(moves[event.key]);
-    } else if (event.key === "Escape" && selected) {
-      select(null, "replace");
+      step(action.by);
     }
   }
 </script>

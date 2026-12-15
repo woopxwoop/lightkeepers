@@ -271,3 +271,31 @@ test("an old sign-in deletes nothing and says to sign in again", async ({
   await expect(page.getByText("test@example.com")).toBeVisible();
   expect(await storedRoster(page, "u1")).toContain("bennett");
 });
+
+test("deleting says so when this browser can't keep the account's copy", async ({
+  page,
+}) => {
+  await gotoSignedIn(page, {
+    status: 200,
+    body: { success: true, message: "User deleted" },
+  });
+  // Two signed-out copies are already waiting for an answer, so the account's
+  // characters can't move in beside them. The goals still can.
+  const roster = [{ name_id: "xiangling", isOwned: true, progress: null }];
+  await page.evaluate((data) => {
+    const server = { state: "unseen" };
+    const ask = { source: "device", remote: data, server, dirty: false };
+    localStorage.setItem(
+      "lk:roster:guest",
+      JSON.stringify({ v: 1, data, dirty: false, server, ask }),
+    );
+  }, roster);
+  await confirmDelete(page);
+
+  const note = page.locator("#delete").getByRole("status");
+  await expect(note).toContainText("couldn’t keep the account’s characters.");
+  await expect(note).not.toContainText("still has your characters");
+  // The waiting copy was not replaced, and the account's was not dropped.
+  expect(await storedRoster(page, "guest")).toContain("xiangling");
+  expect(await storedRoster(page, "u1")).toContain("bennett");
+});
