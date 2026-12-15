@@ -50,7 +50,6 @@ export async function loadAuditGrades(
     summaryError: false,
     resolvers: {
       getWeaponStars: (key) => weaponByKey.get(key)?.stars ?? 0,
-      getWeaponName: (key) => weaponByKey.get(key)?.name ?? null,
       getSetName: (key) => artifactSetByKey.get(key)?.name ?? null,
       translateStat: translateStatKey,
     },

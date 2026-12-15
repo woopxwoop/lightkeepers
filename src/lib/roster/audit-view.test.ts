@@ -27,7 +27,6 @@ function grade(
     adviceSteps,
     goals: adviceSteps,
     advice: [],
-    aside: [],
     priority: 0,
     ungradedReason: null,
   };
@@ -71,7 +70,7 @@ const both = row("B", "needs_work", {
   artifacts: artifacts({ set: { ok: false, detail: "2pc" } }),
 });
 const artifactsOnly = row("C", "built_well", {
-  artifacts: artifacts({ er: { ok: false, detail: "140%" } }),
+  artifacts: artifacts({ er: { ok: false, detail: "140%", have: 0, target: 50 } }),
 });
 const buildNext = [levelsOnly, both, artifactsOnly];
 const onTrack = [row("D", "built_well")];
@@ -165,7 +164,7 @@ describe("auditRowTags", () => {
     const many = row("E", "built_well", {
       artifacts: artifacts({
         set: { ok: false, detail: "" },
-        er: { ok: false, detail: "" },
+        er: { ok: false, detail: "", have: 0, target: 50 },
       }),
     });
     assert.deepEqual(auditRowTags(many), [

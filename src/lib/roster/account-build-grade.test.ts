@@ -237,12 +237,10 @@ describe("gradeOwnedBuild", () => {
       view: fullView([{ ...homa, key: "DragonBane" }]),
       builds: builds(),
       nameId: "Hutao",
-      getWeaponName: (key) => (key === "StaffOfHoma" ? "Staff of Homa" : key),
     });
     assert.equal(grade.bucket, "built_well");
     assert.deepEqual(grade.gaps, []);
     assert.deepEqual(grade.advice, []);
-    assert.deepEqual(grade.aside, []);
     assert.equal(grade.priority, 0);
     // Goals stay listed once reached; ascension only shows when it lags.
     assert.deepEqual(
@@ -351,7 +349,6 @@ describe("gradeOwnedBuild", () => {
       { kind: "weapon_ascension", current: 4, target: 6 },
     ]);
     assert.deepEqual(likedLow.advice, ["Lv 70 → Lv 90", "A4 → A6"]);
-    assert.ok(!likedLow.aside.some((line) => /Weapon:/.test(line)));
 
     const negligible = gradeOwnedBuild({
       view: fullView([{ ...homa, level: 70, ascension: 4 }]),
@@ -390,12 +387,10 @@ describe("gradeOwnedBuild", () => {
       builds: builds(),
       nameId: "Hutao",
       getWeaponStars: (key) => (key === "StaffOfHoma" ? 5 : 4),
-      getWeaponName: (key) => (key === "StaffOfHoma" ? "Staff of Homa" : key),
     });
     assert.equal(wrong.bucket, "built_well");
     assert.deepEqual(wrong.gaps, []);
     assert.deepEqual(wrong.adviceSteps, []);
-    assert.ok(!wrong.aside.some((line) => /Weapon:/.test(line)));
 
     const likedMaxed = gradeOwnedBuild({
       view: fullView([homa]),
@@ -407,17 +402,14 @@ describe("gradeOwnedBuild", () => {
     assert.deepEqual(likedMaxed.adviceSteps, []);
   });
 
-  it("Missing gear still grades on progress; gear aside only when Needs work", () => {
+  it("Missing gear still grades on progress", () => {
     const ok = gradeOwnedBuild({
       view: fullView([homa], fullArtifacts.slice(0, 2)),
       builds: builds(),
       nameId: "Hutao",
-      getSetName: (key) =>
-        key === "CrimsonWitchOfFlames" ? "Crimson Witch of Flames" : key,
     });
     assert.equal(ok.bucket, "built_well");
     assert.equal(ok.complete, false);
-    assert.deepEqual(ok.aside, []);
 
     const needs = gradeOwnedBuild({
       view: fullView([homa], fullArtifacts.slice(0, 2), {
@@ -429,11 +421,8 @@ describe("gradeOwnedBuild", () => {
       }),
       builds: builds(),
       nameId: "Hutao",
-      getSetName: (key) =>
-        key === "CrimsonWitchOfFlames" ? "Crimson Witch of Flames" : key,
     });
     assert.equal(needs.bucket, "needs_work");
-    assert.ok(needs.aside.some((line) => /Set:/.test(line)));
   });
 
   it("Ungraded when summary missing", () => {

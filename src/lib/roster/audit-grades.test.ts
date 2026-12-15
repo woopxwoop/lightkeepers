@@ -34,7 +34,6 @@ function grade(
     adviceSteps: [],
     goals: [],
     advice: [],
-    aside: [],
     priority,
     ungradedReason,
   };

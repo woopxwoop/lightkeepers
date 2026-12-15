@@ -1,14 +1,14 @@
 <script lang="ts">
   /**
-   * Expanded Build Audit row: the artifact grade and the five equipped pieces,
-   * relevant rolls highlighted and weak pieces outlined.
+   * Build Audit artifact rolls: the grade and the five equipped pieces,
+   * relevant rolls highlighted and weak pieces outlined. Set, main stat and ER
+   * goals are the gear tiles above it.
    */
   import { useEquipmentData } from "#lib/equipment/equipment-data.svelte.js";
   import { artifactPieceIconSrc } from "#lib/equipment/equipment-data.js";
   import {
     AVG_ROLL,
     FLAT_STAT_KEYS,
-    artifactCheckLines,
     artifactSlotLabel,
     type ArtifactAudit,
   } from "#lib/roster/artifact-audit.js";
@@ -22,7 +22,6 @@
   const GRADE_LABEL = { poor: "Poor", fair: "Fair", good: "Good", great: "Great" };
 
   let rolls = $derived(audit.rolls);
-  let checks = $derived(artifactCheckLines(audit));
   /** Graded but never flagged (artifacts add under a solid amount). */
   let modest = $derived(audit.rolls?.flaggable === false);
   let fill = $derived(
@@ -40,38 +39,29 @@
 </script>
 
 <div class="detail">
-  <div class="checks">
+  <!-- Why rolls aren't graded, or never flagged. -->
+  {#if !rolls}
     <span class="label">
-      <!-- Why rolls aren't graded, or never flagged, lives behind the label. -->
-      {#if !rolls}
-        <InfoPopover label="Checks" align="start">
-          Better substats barely change this character's damage{#if gain != null}
-            (about +{gain.toFixed(1)}% fully optimised){/if}, so only the set
-          and ER are checked.
-        </InfoPopover>
-      {:else if modest}
-        <InfoPopover label="Checks" align="start">
-          Artifacts matter only a little for this character, so their rolls are
-          graded but never flagged.
-        </InfoPopover>
-      {:else}
-        Checks
-      {/if}
+      <InfoPopover label="Rolls not graded" align="start">
+        Better substats barely change this character's damage{#if gain != null}
+          (about +{gain.toFixed(1)}% fully optimised){/if}, so only the set and
+        ER are checked.
+      </InfoPopover>
     </span>
-    {#each checks as c (c.label + c.detail)}
-      <span class="check">
-        <b class:ok={c.ok} class:bad={!c.ok}>{c.ok ? "✓" : "✗"} {c.label}</b>
-        <span>{c.detail}</span>
-      </span>
-    {/each}
-  </div>
+  {:else if modest}
+    <span class="label">
+      <InfoPopover label="Rolls never flagged" align="start">
+        Artifacts matter only a little for this character, so their rolls are
+        graded but never flagged.
+      </InfoPopover>
+    </span>
+  {/if}
   {#if rolls}
     <div class="grade-line">
       <span class="grade grade-{rolls.grade}">{GRADE_LABEL[rolls.grade]}</span>
       <span class="bar" aria-hidden="true"><span class="bar-fill grade-{rolls.grade}" style="width: {fill}%"></span></span>
       <span class="grade-note">
-        {rolls.rolls.toFixed(1)} rolls · target {rolls.cutoffs.great} for Great{#if !modest && rolls.worthFixing !== "low"}
-          · worth fixing: {rolls.worthFixing}{/if}
+        {rolls.rolls.toFixed(1)} rolls · target {rolls.cutoffs.great} for Great{#if !modest && rolls.worthFixing !== "low"}{" "}· worth fixing: {rolls.worthFixing}{/if}
       </span>
     </div>
   {/if}
@@ -114,17 +104,6 @@
     display: flex;
     flex-direction: column;
     gap: 0.6rem;
-    padding: 0.6rem 0.35rem 0.2rem;
-    border-top: var(--border-width) solid
-      color-mix(in srgb, var(--foreground-color) 10%, transparent);
-  }
-
-  .checks {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    gap: 0.3rem 1rem;
-    font-size: var(--text-sm);
   }
 
   .label {
@@ -133,20 +112,6 @@
     letter-spacing: 0.1em;
     text-transform: uppercase;
     color: var(--foreground-mid);
-  }
-
-  .check {
-    display: inline-flex;
-    gap: 0.35rem;
-    color: var(--foreground-mid);
-  }
-
-  .check .ok {
-    color: var(--gain-strong);
-  }
-
-  .check .bad {
-    color: var(--fix-strong);
   }
 
   .grade-line {

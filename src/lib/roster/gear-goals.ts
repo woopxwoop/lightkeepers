@@ -1,0 +1,132 @@
+/**
+ * Build Audit gear tiles: the artifact set, main stats, ER and Favonius CRIT
+ * Rate as goals with a current and a wanted value, met or not. Whether a goal
+ * is met always comes from the artifact audit, so the tiles can't disagree
+ * with the list that flags the character.
+ */
+
+import {
+  artifactSlotLabel,
+  type ArtifactAudit,
+  type ArtifactStatCheck,
+} from "#lib/roster/artifact-audit.js";
+import { MAIN_SLOTS } from "#lib/roster/account-build-grade.js";
+import type { CharacterIndex } from "#lib/types/investment.js";
+import { translateStatKey } from "#lib/utils.js";
+
+type MainSlot = (typeof MAIN_SLOTS)[number];
+
+type GearGoalBase = {
+  label: string;
+  /** Null when no artifacts are known: a recommendation, not a check. */
+  reached: boolean | null;
+};
+
+export type GearGoal = GearGoalBase &
+  (
+    | { kind: "set"; setKey: string; current: number; target: number }
+    | {
+        kind: "main";
+        slot: MainSlot;
+        /** Equipped main stat; null for an empty slot. */
+        current: string | null;
+        /** Main stats that pass, best first. */
+        wanted: string[];
+      }
+    | { kind: "stat"; statKey: string; current: number; target: number }
+  );
+
+/** Main stats shown per slot, the same number the audit accepts. */
+const WANTED_MAINS = 2;
+
+function setGoal(
+  builds: CharacterIndex,
+  audit: ArtifactAudit | null,
+): GearGoal | null {
+  const recommended = builds.sets ?? [];
+  const owned = (key: string) =>
+    audit?.pieces.filter((p) => p.piece?.setKey === key).length ?? 0;
+  // Any recommended set passes, so show the one that did.
+  const set =
+    recommended.find((rec) => owned(rec.key) >= rec.count) ?? recommended[0];
+  if (!set) return null;
+  return {
+    kind: "set",
+    label: "Set",
+    setKey: set.key,
+    current: owned(set.key),
+    target: set.count,
+    reached: audit ? audit.set.ok : null,
+  };
+}
+
+function mainGoals(
+  builds: CharacterIndex,
+  audit: ArtifactAudit | null,
+): GearGoal[] {
+  // Artifacts barely matter in checklist mode, so main stats aren't checked.
+  if (builds.stat_recommendations?.mode === "checklist") return [];
+  return MAIN_SLOTS.flatMap((slot): GearGoal[] => {
+    const wanted = (builds.main_stats?.[slot] ?? [])
+      .slice(0, WANTED_MAINS)
+      .map((row) => row.key);
+    if (wanted.length === 0) return [];
+    const piece = audit?.pieces.find((p) => p.slot === slot)?.piece;
+    return [
+      {
+        kind: "main",
+        label: artifactSlotLabel(slot),
+        slot,
+        current: piece?.mainStatKey ?? null,
+        wanted,
+        reached: audit ? !audit.mains.some((m) => m.slot === slot) : null,
+      },
+    ];
+  });
+}
+
+function statGoal(
+  label: string,
+  statKey: string,
+  check: ArtifactStatCheck | null | undefined,
+): GearGoal[] {
+  if (!check) return [];
+  return [
+    {
+      kind: "stat",
+      label,
+      statKey,
+      current: Math.round(check.have),
+      target: Math.round(check.target),
+      reached: check.ok,
+    },
+  ];
+}
+
+/** Every gear goal for one character. Without artifacts, what to aim for. */
+export function gearGoals(
+  builds: CharacterIndex,
+  audit: ArtifactAudit | null,
+): GearGoal[] {
+  const set = setGoal(builds, audit);
+  return [
+    ...(set ? [set] : []),
+    ...mainGoals(builds, audit),
+    ...statGoal("ER", "enerRech_", audit?.er),
+    ...statGoal("CRIT", "critRate_", audit?.crit),
+  ];
+}
+
+const SHORT_STAT: Readonly<Record<string, string>> = {
+  eleMas: "EM",
+  enerRech_: "ER",
+  heal_: "Healing",
+  physical_dmg_: "Phys DMG",
+};
+
+/** Stat name short enough for half a phone's width. */
+export function shortStatName(key: string): string {
+  return (
+    SHORT_STAT[key] ?? translateStatKey(key).replace(/ DMG Bonus$/, " DMG")
+  );
+}

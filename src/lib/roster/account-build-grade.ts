@@ -3,7 +3,7 @@
  *
  * Character progress (level / ascension / talents) and liked-weapon investment
  * drive Needs work when measured weapon 80→90 impact clears negligible.
- * Set / mains stay soft asides. Never recommend weapon swaps.
+ * Set / mains never drive the bucket. Never recommend weapon swaps.
  */
 
 import { rankWeaponsByRarityAndTeams } from "#lib/characters/character-builds.js";
@@ -58,12 +58,11 @@ const WEAPON_LEVEL_RECOMMEND_TIERS = new Set<ImportanceImpactTier>([
 
 export type AccountBuildBucket = "built_well" | "needs_work" | "ungraded";
 
-/** Soft gear axes (aside only) plus the progress axis that drives the bucket. */
+/** Informational gear axes plus the progress axis that drives the bucket. */
 export type AccountBuildAxis = "weapon" | "set" | "mains" | "progress";
 
 export type AccountBuildNameResolvers = {
   getWeaponStars?: (key: string) => number;
-  getWeaponName?: (key: string) => string | null | undefined;
   getSetName?: (key: string) => string | null | undefined;
   translateStat?: (key: string) => string;
 };
@@ -101,8 +100,6 @@ export type AccountBuildGrade = {
   goals: AccountBuildAdviceStep[];
   /** Text lines — formatted steps, or ungraded guidance. */
   advice: string[];
-  /** Soft gear tips; do not affect the bucket. */
-  aside: string[];
   /**
    * Higher = upgrade first within Needs work.
    * Sum of Builds % impact for lagging level/ascension/talent slots.
@@ -257,58 +254,6 @@ function usableSummary(
   return true;
 }
 
-function setLabel(key: string, resolvers: AccountBuildNameResolvers): string {
-  return resolvers.getSetName?.(key)?.trim() || key;
-}
-
-function statLabel(key: string, resolvers: AccountBuildNameResolvers): string {
-  return resolvers.translateStat?.(key) || key;
-}
-
-function joinNames(names: string[], max = 3): string {
-  const slice = names.slice(0, max);
-  if (slice.length === 0) return "";
-  if (slice.length === 1) return slice[0]!;
-  if (slice.length === 2) return `${slice[0]} or ${slice[1]}`;
-  return `${slice.slice(0, -1).join(", ")}, or ${slice[slice.length - 1]}`;
-}
-
-function topSetAdvice(
-  builds: CharacterIndex,
-  resolvers: AccountBuildNameResolvers,
-): string | null {
-  const recommended = builds.sets ?? [];
-  if (recommended.length === 0) return null;
-  const best = recommended[0]!;
-  const name = setLabel(best.key, resolvers);
-  return `Set: ${name} ${best.count}pc`;
-}
-
-function mainsAdvice(
-  view: RosterBuildView,
-  builds: CharacterIndex,
-  resolvers: AccountBuildNameResolvers,
-): string | null {
-  const parts: string[] = [];
-  for (const slot of MAIN_SLOTS) {
-    const ranked = builds.main_stats?.[slot] ?? [];
-    if (ranked.length === 0) continue;
-    const piece = view.piecesBySlot[slot];
-    const idx = piece
-      ? ranked.findIndex((row) => row.key === piece.mainStatKey)
-      : -1;
-    if (piece && idx >= 0 && idx < MAIN_OK_MAX_RANK) continue;
-    const options = ranked
-      .slice(0, MAIN_OK_MAX_RANK)
-      .map((row) => statLabel(row.key, resolvers));
-    const slotLabel =
-      slot === "sands" ? "Sands" : slot === "goblet" ? "Goblet" : "Circlet";
-    parts.push(`${slotLabel} ${joinNames(options)}`);
-  }
-  if (parts.length === 0) return null;
-  return `Mains: ${parts.join(" · ")}`;
-}
-
 /** Level, ascension and talents against the Builds target, met or not. */
 function progressGoals(
   view: RosterBuildView,
@@ -444,24 +389,6 @@ function progressPriority(
   return score;
 }
 
-/** Soft set/mains notes only — never weapon swaps, never drives the bucket. */
-function gearAside(
-  view: RosterBuildView,
-  builds: CharacterIndex,
-  resolvers: AccountBuildNameResolvers,
-): string[] {
-  const aside: string[] = [];
-  if (!setAxisOk(view, builds)) {
-    const line = topSetAdvice(builds, resolvers);
-    if (line) aside.push(line);
-  }
-  if (!mainsAxisOk(view, builds)) {
-    const line = mainsAdvice(view, builds, resolvers);
-    if (line) aside.push(line);
-  }
-  return aside;
-}
-
 /**
  * Grade one owned build view against its Builds summary.
  * Pass `summaryError: true` when the fetch threw (Ungraded · error).
@@ -473,17 +400,8 @@ export function gradeOwnedBuild(input: {
   nameId?: string | null;
   summaryError?: boolean;
   getWeaponStars?: (key: string) => number;
-  getWeaponName?: (key: string) => string | null | undefined;
-  getSetName?: (key: string) => string | null | undefined;
-  translateStat?: (key: string) => string;
   promotes?: UpgradePromoteStep[];
 }): AccountBuildGrade {
-  const resolvers: AccountBuildNameResolvers = {
-    getWeaponStars: input.getWeaponStars,
-    getWeaponName: input.getWeaponName,
-    getSetName: input.getSetName,
-    translateStat: input.translateStat,
-  };
   const complete = isBuildComplete(input.view);
 
   if (input.summaryError) {
@@ -495,7 +413,6 @@ export function gradeOwnedBuild(input: {
       adviceSteps: [],
       goals: [],
       advice: ["Retry loading Builds, then open the character page"],
-      aside: [],
       priority: 0,
       ungradedReason: "error",
     };
@@ -517,7 +434,6 @@ export function gradeOwnedBuild(input: {
         reason === "stale"
           ? ["Builds is outdated — check the character page for guides"]
           : ["No Builds data yet — open the character page when available"],
-      aside: [],
       priority: 0,
       ungradedReason: reason,
     };
@@ -562,8 +478,6 @@ export function gradeOwnedBuild(input: {
         ? adviceSteps.map(formatAdviceStep)
         : ["Raise level, ascension, or talents"]
       : [],
-    // Soft set/mains only on Needs work — never weapon swaps.
-    aside: needsWork ? gearAside(input.view, builds, resolvers) : [],
     priority,
     ungradedReason: null,
   };
