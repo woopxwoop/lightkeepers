@@ -328,6 +328,17 @@ export function e2eCharacterAnalyticsPayload(
           has_total: 1000,
         },
       ],
+      bossClears: [0, 1, 2].map((slot_index) => ({
+        version_number: 2,
+        version_name: "test-v2",
+        slot_index,
+        enemy_id: 9000 + slot_index,
+        enemy_name: `Test boss ${slot_index + 1}`,
+        asset: "",
+        clears: [220, 190, 140][slot_index],
+        team_count: 1,
+        boss_clears: 1000,
+      })),
     };
   }
 

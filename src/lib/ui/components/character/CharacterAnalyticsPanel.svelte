@@ -3,10 +3,13 @@
   import EmptyState from "#lib/ui/components/EmptyState.svelte";
   import LoadingState from "#lib/ui/components/LoadingState.svelte";
   import Button from "#lib/ui/components/Button.svelte";
-  import TeamCardHand from "#lib/ui/components/TeamCardHand.svelte";
   import Select from "#lib/ui/components/Select.svelte";
   import UsageSeriesChart from "#lib/ui/components/UsageSeriesChart.svelte";
-  import TeamHandList from "#lib/ui/components/character/TeamHandList.svelte";
+  import UsageStats, {
+    type Extreme,
+  } from "./analytics-panel/UsageStats.svelte";
+  import TeammateHistory from "./analytics-panel/TeammateHistory.svelte";
+  import BossClears from "./analytics-panel/BossClears.svelte";
   import {
     analyticsCacheKey,
     fetchCharacterAnalytics,
@@ -15,9 +18,10 @@
     isTimeoutError,
   } from "#lib/app/character-analytics.js";
   import {
-    dimmedKeysFromMembers,
-    handCharactersFromMembers,
-  } from "#lib/boards/character-teams.js";
+    bossClearsView,
+    teamHistory,
+    usageHeadline,
+  } from "#lib/characters/character-analytics-view.js";
   import type {
     Character,
     CharacterAnalyticsMode,
@@ -119,31 +123,28 @@
       });
   }
 
-  let analyticsTeamsByVersion = $derived.by(() => {
-    const payload = analyticsPayload;
-    if (!payload) return [];
-    const nameByVersion = new Map(
-      payload.usage.map((p) => [p.version_number, p.version_name]),
-    );
-    const groups = new Map<number, typeof payload.teams>();
-    for (const team of payload.teams) {
-      const list = groups.get(team.version_number) ?? [];
-      list.push(team);
-      groups.set(team.version_number, list);
-    }
-    return [...groups.entries()]
-      .sort((a, b) => b[0] - a[0])
-      .map(([version_number, teams]) => {
-        const version_name =
-          nameByVersion.get(version_number)?.trim() || `v${version_number}`;
-        return {
-          version_number,
-          version_name,
-          teams: teams
-            .slice()
-            .sort((a, b) => (b.usage_rate ?? 0) - (a.usage_rate ?? 0)),
-        };
-      });
+  let headline = $derived(
+    analyticsPayload ? usageHeadline(analyticsPayload.usage) : null,
+  );
+  let history = $derived(
+    analyticsPayload
+      ? teamHistory(analyticsPayload.teams, analyticsPayload.usage, nameId)
+      : null,
+  );
+  let bosses = $derived(
+    analyticsPayload?.mode === "stygian"
+      ? bossClearsView(analyticsPayload.bossClears ?? [])
+      : null,
+  );
+
+  // Peak / Low call out their version on the chart: hover previews, a click
+  // pins it (useful on touch, where there is no hover).
+  let hovered = $state<Extreme | null>(null);
+  let pinned = $state<Extreme | null>(null);
+  let highlight = $derived.by(() => {
+    const which = hovered ?? pinned;
+    if (!which || !headline) return null;
+    return { index: headline[which].index, label: which };
   });
 
   async function retryAnalytics() {
@@ -190,46 +191,26 @@
             {analyticsError}
           </p>
         {/if}
-        {#if analyticsPayload.usage.length === 0}
+        {#if analyticsPayload.usage.length === 0 || !headline}
           <EmptyState message="No usage history for {characterName} yet." />
         {:else}
+          <UsageStats {headline} bind:hovered bind:pinned />
+
           <div class="analytics-chart">
-            <UsageSeriesChart points={analyticsPayload.usage} />
+            <UsageSeriesChart
+              points={analyticsPayload.usage}
+              detailed
+              {highlight}
+            />
           </div>
         {/if}
-        {#if analyticsTeamsByVersion.length > 0}
-          <div class="analytics-teams">
-            <h2 class="section-title">Top teams by version</h2>
-            {#each analyticsTeamsByVersion as group (group.version_number)}
-              <section class="analytics-version">
-                <h3 class="meta-name">{group.version_name}</h3>
-                <TeamHandList>
-                  {#each group.teams as team, i (team.team_key ?? `${group.version_number}-${i}`)}
-                    <li class="team-hand-row">
-                      <TeamCardHand
-                        characters={handCharactersFromMembers(
-                          team.members ?? [],
-                          mapping,
-                        )}
-                        dimmedKeys={dimmedKeysFromMembers(
-                          team.members ?? [],
-                          ownedNameIdsSet,
-                        )}
-                        spread="flat"
-                      />
-                      <div class="team-hand-footer">
-                        <span class="team-hand-meta">
-                          <span class="team-hand-rank">#{i + 1}</span>
-                          <span>{(team.usage_rate ?? 0).toFixed(1)}% usage</span
-                          >
-                        </span>
-                      </div>
-                    </li>
-                  {/each}
-                </TeamHandList>
-              </section>
-            {/each}
-          </div>
+
+        {#if history && history.rows.length > 0}
+          <TeammateHistory {history} {mapping} {ownedNameIdsSet} {characterName} />
+        {/if}
+
+        {#if bosses && bosses.allTime.length > 0}
+          <BossClears {bosses} {characterName} />
         {/if}
       </div>
     {:else}
@@ -278,16 +259,4 @@
     margin-top: var(--space-2);
   }
 
-  .analytics-teams {
-    margin-top: var(--space-6);
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-5);
-  }
-
-  .analytics-version {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-3);
-  }
 </style>

@@ -8,7 +8,26 @@ export const TOP_TEAMS_LIMIT = 6;
 export const CHARACTER_SIM_COST = 4;
 
 /**
- * Top teams from a meta board that include `nameId`, ranked by usage_rate.
+ * Fewest clears a team needs before its average usage counts. Average usage
+ * is a mean of per-boss rates, so one clear on a lightly used boss can rank
+ * a team that almost nobody runs above the real meta (seen: 1 clear → 10%).
+ */
+export const MIN_TEAM_CLEARS = 10;
+
+/**
+ * The usage figure a team is ranked and labelled by. Stygian rows carry
+ * `avg_usage_rate` (mean across bosses); Abyss rows have only `usage_rate`.
+ */
+export function teamRankUsage(team: AbyssTeam | StygianTeam): number {
+  return "avg_usage_rate" in team
+    ? (team.avg_usage_rate ?? 0)
+    : (team.usage_rate ?? 0);
+}
+
+/**
+ * Top full teams from a meta board that include `nameId`, ranked by
+ * `teamRankUsage` (Stygian: average usage, with at least `MIN_TEAM_CLEARS`
+ * clears; Abyss: usage rate).
  */
 export function topTeamsForCharacter<T extends AbyssTeam | StygianTeam>(
   teams: T[],
@@ -16,11 +35,12 @@ export function topTeamsForCharacter<T extends AbyssTeam | StygianTeam>(
   limit = TOP_TEAMS_LIMIT,
 ): T[] {
   return teams
-    .filter(
-      (t) =>
-        (t.members ?? []).length === 4 && (t.members ?? []).includes(nameId),
-    )
-    .sort((a, b) => (b.usage_rate ?? 0) - (a.usage_rate ?? 0))
+    .filter((t) => {
+      const members = t.members ?? [];
+      if (members.length !== 4 || !members.includes(nameId)) return false;
+      return !("avg_usage_rate" in t) || (t.usage_total ?? 0) >= MIN_TEAM_CLEARS;
+    })
+    .sort((a, b) => teamRankUsage(b) - teamRankUsage(a))
     .slice(0, limit);
 }
 

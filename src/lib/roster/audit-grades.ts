@@ -17,6 +17,7 @@ import type {
   InventoryWeapon,
   RosterProgress,
 } from "#lib/definitions.js";
+import { auditArtifacts, type ArtifactAudit } from "#lib/roster/artifact-audit.js";
 import { rosterBuildViewFromOwned } from "#lib/roster/roster-build-card.js";
 import type { CharacterIndex } from "#lib/types/investment.js";
 import { toGoodKey } from "#lib/utils.js";
@@ -29,6 +30,8 @@ export type AuditRow = {
   progress: RosterProgress;
   weaponKey: string | null;
   builds: CharacterIndex | null;
+  /** Equipped-artifact checks; null without imported artifacts or Builds data. */
+  artifacts: ArtifactAudit | null;
 };
 
 export function gradeAuditRoster(input: {
@@ -64,6 +67,15 @@ export function gradeAuditRoster(input: {
         progress: view.progress,
         weaponKey: view.weapon?.key ?? null,
         builds,
+        artifacts:
+          grade.bucket === "ungraded"
+            ? null
+            : auditArtifacts({
+                view,
+                builds,
+                getSetName: input.resolvers.getSetName,
+                translateStat: input.resolvers.translateStat,
+              }),
       };
     });
 }
@@ -98,18 +110,29 @@ export function auditRosterFingerprint(
     .join("\n");
 }
 
+/** Below level/talent targets, or artifacts that need attention. */
+export function needsBuildWork(row: Pick<AuditRow, "grade" | "artifacts">): boolean {
+  return row.grade.bucket === "needs_work" || row.artifacts?.needsAttention === true;
+}
+
 /**
- * Characters below their Builds targets, highest Stygian usage first, then
- * biggest gaps. At-target and ungraded characters are left out of the queue.
- * Ungraded means the summary was missing or unusable, not that the build is done.
+ * Characters below their Builds targets or with artifacts worth fixing,
+ * highest Stygian usage first, then biggest gaps. On-track and ungraded
+ * characters are left out of the queue. Ungraded means the summary was
+ * missing or unusable, not that the build is done.
  */
 export function buildNextRows(
   rows: readonly AuditRow[],
   usageByNameId: ReadonlyMap<string, number>,
 ): AuditRow[] {
   return rows
-    .filter((r) => r.grade.bucket === "needs_work")
+    .filter(needsBuildWork)
     .sort((a, b) => compareGradeRows(a, b, null, usageByNameId));
+}
+
+/** Graded characters with nothing to do, for the "on track" line. */
+export function onTrackRows(rows: readonly AuditRow[]): AuditRow[] {
+  return rows.filter((r) => r.grade.bucket === "built_well" && !needsBuildWork(r));
 }
 
 function characterCount(count: number): string {

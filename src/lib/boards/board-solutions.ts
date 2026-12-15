@@ -1,11 +1,9 @@
 /**
- * Shared Abyss / Stygian board helpers (solution pager, slot rates).
- * Mode-specific markup stays in the route pages.
+ * Shared Abyss / Stygian board helpers (slot rates, memo fingerprints).
+ * Pins and offers live in `board-pins.ts` / `endgame-board.ts` (ADR-0014).
  */
 
 import { teamSlotFieldRate } from "#lib/boards/slot-fields.js";
-
-export const SOLUTIONS_COUNT = 6;
 
 type SlotRateTeam = {
   usage_rate?: number | null;
@@ -24,43 +22,6 @@ type SolutionLike = {
 /** Slot → field_*_rate (shared mapping with solver via slot-fields). */
 export function boardSlotRate(team: SlotRateTeam, slot: string): number {
   return teamSlotFieldRate(team, slot);
-}
-
-/** Prefer fully-filled solutions; incomplete boards are not shown. */
-export function filterDisplaySolutions<T extends { unfilled: string[] }>(
-  solutions: T[],
-): T[] {
-  return solutions.filter((s) => s.unfilled.length === 0);
-}
-
-export type BoardOutcome = "board" | "none";
-
-/**
- * `none` only means no complete board. A filled budget-0 fallback
- * (nobody missing, `unfilled` empty) is `board`. Call this after
- * loading and error have already been handled.
- */
-export function boardOutcome<T extends { unfilled: string[] }>(
-  solutions: T[],
-): BoardOutcome {
-  return filterDisplaySolutions(solutions).length > 0 ? "board" : "none";
-}
-
-export function clampSolutionIndex(
-  selectedIndex: number,
-  length: number,
-): number {
-  return Math.min(selectedIndex, Math.max(0, length - 1));
-}
-
-export function stepSolutionIndex(
-  safeIndex: number,
-  delta: number,
-  length: number,
-): number | null {
-  const next = safeIndex + delta;
-  if (next < 0 || next > length - 1) return null;
-  return next;
 }
 
 export function assignmentKeyFor(

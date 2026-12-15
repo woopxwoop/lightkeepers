@@ -34,7 +34,7 @@
   import SummaryInfographic from "#lib/ui/components/summary-tool/SummaryInfographic.svelte";
   import AltsModal from "#lib/ui/components/summary-tool/AltsModal.svelte";
   import { ownedNameIds } from "#lib/utils.js";
-  import { abyssPath, settingsPath, stygianPath } from "#lib/ui/nav-links.js";
+  import { abyssPath, rosterPath, stygianPath } from "#lib/ui/nav-links.js";
   import { authClient } from "#lib/auth-client.js";
   import { needsRosterSetup } from "#lib/roster/roster-setup.js";
   import type { Tables } from "#lib/types/database.types.js";
@@ -189,7 +189,7 @@
         aria-label="Roster filter"
       />
       {#if showRosterSetup}
-        <a class="back-link roster-setup-link" href={settingsPath}
+        <a class="back-link roster-setup-link" href={rosterPath}
           >Configure roster</a
         >
       {/if}

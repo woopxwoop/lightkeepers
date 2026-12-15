@@ -166,7 +166,6 @@ describe("migrateLegacyRoster", () => {
       transport: {
         read: async () => ({ status: "error", message: "unavailable" }),
         write: async () => ({ status: "error", message: "unavailable" }),
-        remove: async () => ({ status: "error", message: "unavailable" }),
       },
     });
     doc.setAccount(null);
@@ -190,10 +189,7 @@ describe("migrateLegacyRoster", () => {
       server: { state: "unseen" },
     });
     migrateLegacyRoster(storage);
-    assert.deepEqual(
-      (storage.read("lk:roster:guest") as Slot).data,
-      [],
-    );
+    assert.deepEqual((storage.read("lk:roster:guest") as Slot).data, []);
     doc.dispose();
   });
 });

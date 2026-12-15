@@ -10,6 +10,7 @@
     /** Accessible name for the detail sheet. */
     label = "Details",
     onopen,
+    hoverOnly = false,
   }: {
     children: Snippet;
     class?: string;
@@ -19,10 +20,17 @@
      * measuring), so start on-demand loads for tip-only content here.
      */
     onopen?: () => void;
+    /**
+     * For triggers that already act on click (select, jump): show on hover and
+     * focus only, and leave clicks to the trigger.
+     */
+    hoverOnly?: boolean;
   } = $props();
 
   const EDGE = 8;
-  const GAP = 8;
+  const GAP = 10; // room for the arrow
+  /** Which side of the trigger the tip sits on; the arrow points back. */
+  let tipSide = $state<"above" | "below">("above");
   const tooltipId = $props.id();
 
   let tipEl: HTMLDivElement | undefined = $state();
@@ -134,12 +142,21 @@
 
     tip.style.top = `${top}px`;
     tip.style.left = `${left}px`;
+    // Arrow points at the trigger's centre, kept off the rounded corners.
+    tipSide = top < t.top ? "above" : "below";
+    const arrowX = t.left + t.width / 2 - left;
+    tip.style.setProperty(
+      "--tip-arrow-x",
+      `${Math.max(14, Math.min(arrowX, r.width - 14))}px`,
+    );
   }
 
   function measureTruncation() {
     const tip = tipEl;
     if (!tip) return;
-    truncated = tip.scrollHeight > tip.clientHeight + 2;
+    // The body clips (the tip itself can't, or it would hide the arrow).
+    const body = tipBodyEl ?? tip;
+    truncated = body.scrollHeight > body.clientHeight + 2;
   }
 
   function remeasure(trigger: HTMLElement) {
@@ -286,7 +303,7 @@
     trigger.addEventListener("pointerleave", onPointerLeave);
     trigger.addEventListener("focusin", onFocusEnter);
     trigger.addEventListener("focusout", onFocusLeave);
-    trigger.addEventListener("click", onClick);
+    if (!hoverOnly) trigger.addEventListener("click", onClick);
     window.addEventListener("scroll", reposition, true);
     window.addEventListener("resize", reposition);
     document.addEventListener("focusin", onFocusIn, true);
@@ -326,10 +343,11 @@
 <div
   bind:this={tipEl}
   id={tooltipId}
-  class="hover-tooltip pointer-events-none fixed z-50 w-max max-w-56 rounded-lg px-2.5 py-1.5 text-left {className}"
+  class="hover-tooltip pointer-events-none fixed z-50 w-max max-w-64 text-left {className}"
   class:hover-tooltip-open={open && !detailOpen}
   class:hover-tooltip-truncated={truncated}
-  style="top: 0; left: 0; background: var(--foreground-mid); color: var(--background-color); border: 0.5px solid color-mix(in srgb, var(--accent-1) 30%, transparent);"
+  data-side={tipSide}
+  style="top: 0; left: 0;"
   role="tooltip"
 >
   {#if !detailOpen}
@@ -378,15 +396,18 @@
 
 <style>
   .hover-tooltip {
-    /* Fixed px — tip chrome stays compact; rem utilities would track root/body. */
-    font-size: 11px;
-    line-height: 1.35;
+    /* Same card as the onboarding tips (app.css --tip-*). Fixed px — tip
+       chrome stays compact; rem utilities would track root/body. */
+    padding: 0.6rem 0.75rem;
+    border-radius: var(--tip-radius);
+    background: var(--tip-bg);
+    color: var(--tip-fg);
+    box-shadow: var(--tip-shadow);
+    font-size: 12px;
+    line-height: 1.45;
     white-space: normal;
-    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
     opacity: 0;
     visibility: hidden;
-    max-height: min(11rem, 40dvh);
-    overflow: hidden;
     transition:
       opacity 0.15s ease,
       visibility 0.15s ease;
@@ -399,6 +420,28 @@
 
   .hover-tooltip-body {
     display: block;
+    max-height: min(10rem, 38dvh);
+    overflow: hidden;
+  }
+
+  /* Arrow toward the trigger; place() sets data-side and --tip-arrow-x. */
+  .hover-tooltip::before {
+    content: "";
+    position: absolute;
+    left: calc(var(--tip-arrow-x, 50%) - 6px);
+    width: 12px;
+    height: 12px;
+    background: var(--tip-bg);
+    transform: rotate(45deg);
+    border-radius: 2px;
+  }
+
+  .hover-tooltip[data-side="above"]::before {
+    bottom: -5px;
+  }
+
+  .hover-tooltip[data-side="below"]::before {
+    top: -5px;
   }
 
   .hover-tooltip-truncated {
@@ -412,7 +455,8 @@
     bottom: 0;
     height: 2.75rem;
     pointer-events: none;
-    background: linear-gradient(to top, var(--foreground-mid) 35%, transparent);
+    border-radius: 0 0 var(--tip-radius) var(--tip-radius);
+    background: linear-gradient(to top, var(--tip-bg) 35%, transparent);
   }
 
   .hover-tooltip-more {
@@ -421,7 +465,7 @@
     right: 0.65rem;
     bottom: 0.35rem;
     z-index: 1;
-    font-size: 9px;
+    font-size: 11px;
     font-weight: 600;
     letter-spacing: 0.04em;
     text-transform: uppercase;
@@ -433,13 +477,13 @@
   .hover-tooltip :global(.text-xs),
   .hover-tooltip :global(.text-\[0\.65rem\]),
   .hover-tooltip :global(.tip-detail-text) {
-    font-size: 11px;
-    line-height: 1.35;
+    font-size: 12px;
+    line-height: 1.45;
   }
 
   .hover-tooltip :global(.text-\[0\.65rem\]),
   .hover-tooltip :global(.tip-detail-text--small) {
-    font-size: 10px;
+    font-size: 11px;
     line-height: 1.4;
   }
 
@@ -470,11 +514,10 @@
     width: min(24rem, 100%);
     max-height: min(70dvh, 32rem);
     padding: 1rem;
-    border-radius: var(--radius-lg);
-    background: var(--foreground-mid);
-    color: var(--background-color);
-    border: 0.5px solid color-mix(in srgb, var(--accent-1) 30%, transparent);
-    box-shadow: 0 12px 40px rgba(0, 0, 0, 0.45);
+    border-radius: var(--tip-radius);
+    background: var(--tip-bg);
+    color: var(--tip-fg);
+    box-shadow: var(--tip-shadow);
   }
 
   .tip-sheet-body {

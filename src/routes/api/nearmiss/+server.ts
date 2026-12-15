@@ -8,7 +8,7 @@
  * Body: { characters: string[]; stygianVersion: number; minPmi?: number }
  *
  * Cache: rpcCache (L1 + optional Valkey), keyed by roster + version.
- * Rate limit: 60 req/min/IP via checkApiRateLimit (Valkey when configured).
+ * Rate limit: 60 req/min/IP via enforceApiRateLimit (Valkey when configured).
  */
 
 import type { RequestHandler } from "./$types";

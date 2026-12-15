@@ -199,6 +199,7 @@
                         <span class="diff-portrait">
                           <CharacterIcon
                             character={row.portrait}
+                            iconStyle="enka"
                             loading="lazy"
                           />
                         </span>

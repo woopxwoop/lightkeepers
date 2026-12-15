@@ -123,6 +123,8 @@ export interface ImpactTierScale {
  */
 export interface ImpactTiersMeta {
   talents: ImpactTierScale;
+  /** Talent 9 → 10 impact (optional on older CDN payloads). */
+  talent_crowns?: ImpactTierScale;
   constellations: ImpactTierScale;
   sig_weapons: ImpactTierScale;
   artifacts: ImpactTierScale;
@@ -355,6 +357,8 @@ export interface CharacterTalentCrownSlot {
   median_pct_gain: number;
   min_pct_gain: number;
   max_pct_gain: number;
+  /** Merge-time bucket on the crown scale. Null / absent when not scored. */
+  tier?: ImportanceImpactTier | null;
 }
 
 export interface CharacterTalentCrownImportance {

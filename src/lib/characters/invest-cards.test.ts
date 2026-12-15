@@ -1,0 +1,57 @@
+/**
+ * Run: pnpm exec tsx --test src/lib/characters/invest-cards.test.ts
+ */
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
+import { formatGain, INVEST_TIER_SHORT, investRows, investTone } from "./invest-cards.ts";
+
+describe("investRows", () => {
+  it("scales bars to the card's own largest gain", () => {
+    const rows = investRows([
+      { key: "burst", name: "Burst", mean: 11.8, median: 10, priority: "solid" },
+      { key: "skill", name: "Skill", mean: 5.9, median: 5.9, priority: "modest" },
+    ]);
+    assert.equal(rows[0]!.gain, 11.8);
+    assert.equal(rows[0]!.bar, 100);
+    assert.equal(rows[1]!.bar, 50);
+  });
+
+  it("keeps tiny gains visible as a sliver", () => {
+    const rows = investRows([
+      { key: "a", name: "A", mean: 10, median: 10 },
+      { key: "b", name: "B", mean: 0.01, median: 0.01 },
+    ]);
+    assert.equal(rows[1]!.bar, 2);
+  });
+
+  it("guide rows have no gain and no bar", () => {
+    const [row] = investRows([{ key: "c1", name: "C1", priority: "high" }]);
+    assert.equal(row!.gain, null);
+    assert.equal(row!.bar, 0);
+  });
+});
+
+describe("investTone", () => {
+  it("only solid and above read as strong gains", () => {
+    assert.equal(investTone("exceptional"), "strong");
+    assert.equal(investTone("solid"), "strong");
+    assert.equal(investTone("modest"), "mild");
+    assert.equal(investTone("negligible"), "flat");
+    assert.equal(investTone(undefined), "flat");
+  });
+});
+
+describe("formatGain", () => {
+  it("signs the value", () => {
+    assert.equal(formatGain(11.84), "+11.8%");
+    assert.equal(formatGain(-0.5), "−0.5%");
+  });
+});
+
+describe("INVEST_TIER_SHORT", () => {
+  it("names every tier in one word", () => {
+    for (const name of Object.values(INVEST_TIER_SHORT)) {
+      assert.ok(!name.includes(" "), name);
+    }
+  });
+});

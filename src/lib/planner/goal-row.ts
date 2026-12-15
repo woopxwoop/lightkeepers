@@ -2,14 +2,19 @@ import { assetUrl } from "#lib/asset-urls.js";
 import type { CalculatorGoal } from "#lib/types/calculator-goals.js";
 import type { UpgradeCostsCatalog } from "#lib/types/upgrade-costs.js";
 import { maxLevelForAscension } from "#lib/planner/upgrade-costs.js";
-import { getCharacterPortrait } from "#lib/utils.js";
+import {
+  characterHeadshotUrl,
+  type EmoteChoices,
+} from "#lib/characters/emotes.js";
 
 /** Square icon for a planner goal row. */
 export function goalRowIcon(
   goal: CalculatorGoal,
   catalog: UpgradeCostsCatalog | null,
+  emotes: EmoteChoices,
 ): string | null {
-  if (goal.kind === "character") return getCharacterPortrait(goal.name_id);
+  if (goal.kind === "character")
+    return characterHeadshotUrl(emotes, goal.name_id);
   const icon = catalog?.weapons.find((w) => w.id === goal.weapon_id)?.icon;
   return assetUrl(icon ?? null);
 }

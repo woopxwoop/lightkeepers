@@ -11,30 +11,26 @@ async function gotoHydratedHome(page: Page): Promise<void> {
   await page.waitForLoadState("networkidle");
 }
 
-function accountButton(page: Page) {
-  return page.getByRole("button", { name: "Account", exact: true });
+function farmButton(page: Page) {
+  return page.getByRole("button", { name: "Farm today", exact: true });
 }
 
-function accountDialog(page: Page) {
-  return page.getByRole("dialog", { name: "Account" });
+function farmDialog(page: Page) {
+  return page.getByRole("dialog", { name: "Farming itinerary" });
 }
 
-test("account button opens the account sheet", async ({ page }) => {
+test("farming button opens the farming sheet", async ({ page }) => {
   attachBrowserDebug(page);
   await installApiMocks(page);
   await gotoHydratedHome(page);
 
-  await accountButton(page).click();
+  await farmButton(page).click();
 
-  const dialog = accountDialog(page);
-  await expect(dialog).toBeVisible();
-  await expect(
-    dialog.getByRole("heading", { name: "Account", exact: true }),
-  ).toBeVisible();
-  await expect(accountButton(page)).toHaveAttribute("aria-expanded", "true");
+  await expect(farmDialog(page)).toBeVisible();
+  await expect(farmButton(page)).toHaveAttribute("aria-expanded", "true");
 });
 
-test("account sheet retries after its chunk fails to load", async ({
+test("farming sheet retries after its chunk fails to load", async ({
   page,
 }) => {
   attachBrowserDebug(page);
@@ -57,18 +53,18 @@ test("account sheet retries after its chunk fails to load", async ({
   });
 
   const chunkFailed = page.waitForEvent("requestfailed");
-  await accountButton(page).click();
+  await farmButton(page).click();
   await chunkFailed;
 
   await expect
-    .poll(() => accountButton(page).getAttribute("aria-expanded"))
+    .poll(() => farmButton(page).getAttribute("aria-expanded"))
     .toBe("false");
-  await expect(accountDialog(page)).toHaveCount(0);
+  await expect(farmDialog(page)).toHaveCount(0);
   expect(navigations).toBe(0);
 
   blocked = false;
-  await accountButton(page).click();
+  await farmButton(page).click();
 
-  await expect(accountDialog(page)).toBeVisible();
-  await expect(accountButton(page)).toHaveAttribute("aria-expanded", "true");
+  await expect(farmDialog(page)).toBeVisible();
+  await expect(farmButton(page)).toHaveAttribute("aria-expanded", "true");
 });

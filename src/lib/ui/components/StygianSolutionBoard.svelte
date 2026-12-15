@@ -27,13 +27,17 @@
     abyssVersionNumber,
   } from "#lib/stores/versions.js";
   import {
-    filterDisplaySolutions,
-    boardOutcome,
-    clampSolutionIndex,
-    stepSolutionIndex,
     assignmentKeyFor,
+    boardSlotRate,
     createMemo,
   } from "#lib/boards/board-solutions.js";
+  import {
+    ENDGAME_MODES,
+    buildEndgameBoard,
+    type EndgameBoardView,
+  } from "#lib/boards/endgame-board.js";
+  import { hasPins, pinTeam, pinsKey } from "#lib/boards/board-pins.js";
+  import type { SlotPins } from "#lib/boards/solver.js";
   import {
     STYGIAN_BOARD_SLOTS,
     cheapClearsRequestKey,
@@ -41,13 +45,13 @@
     clearVideosResetKey,
     slotClearTime,
     slotClearVideos,
-    solveStygianBoard,
     stygianBoardStatus,
+    stygianEndgameSolver,
     stygianBossIds,
     stygianSlotEnemies,
     stygianSolutionsKey,
     type StygianBoardSlot as Slot,
-    type StygianSolutionsResult,
+    type StygianBoardSolution,
   } from "#lib/boards/stygian-board.js";
   import Surface from "#lib/ui/components/Surface.svelte";
   import LoadingState from "#lib/ui/components/LoadingState.svelte";
@@ -57,6 +61,9 @@
   import BoardStatus from "#lib/ui/components/stygian-solution-board/BoardStatus.svelte";
   import FieldColumn from "#lib/ui/components/stygian-solution-board/FieldColumn.svelte";
   import PullsCta from "#lib/ui/components/stygian-solution-board/PullsCta.svelte";
+  import SlotOffers from "#lib/ui/components/endgame-board/SlotOffers.svelte";
+  import SlotCard from "#lib/ui/components/endgame-board/SlotCard.svelte";
+  import ClearVideos from "#lib/ui/components/stygian-solution-board/ClearVideos.svelte";
   import {
     STYGIAN_CHEAP_CLEARS_DEFAULT_MAX_COST,
     STYGIAN_CHEAP_CLEARS_DIFFICULTY,
@@ -67,7 +74,7 @@
     type StygianCheapClearRow,
   } from "#lib/definitions.js";
   import { STYGIAN_C0R0_CLEAR_MAX_COST } from "#lib/boards/team-cost.js";
-  import { settingsPath } from "#lib/ui/nav-links.js";
+  import { rosterPath } from "#lib/ui/nav-links.js";
   import { authClient } from "#lib/auth-client.js";
   import { needsRosterSetup } from "#lib/roster/roster-setup.js";
   import {
@@ -91,7 +98,8 @@
     STYGIAN_C0R0_CLEAR_MAX_COST,
     Math.ceil(maxCost),
   );
-  const memoSolutions = createMemo<StygianSolutionsResult>();
+  const memoBoard = createMemo<EndgameBoardView<StygianBoardSolution> | null>();
+  const mode = ENDGAME_MODES.stygian;
 
   let { mapping }: { mapping: Map<string, Character> } = $props();
 
@@ -130,7 +138,8 @@
     }
   }
 
-  let selectedIndex = $state(0);
+  /** Seats the player fixed; cleared whenever the solver inputs change. */
+  let pins = $state<SlotPins>({});
   let clearVideosRevision = $state(0);
   let clearVideosShown = $state<Partial<Record<Slot, number>>>({});
   type CheapClearsFetch =
@@ -233,7 +242,7 @@
       });
   });
 
-  let solutionsResult = $derived.by((): StygianSolutionsResult => {
+  let solveInput = $derived.by(() => {
     const needsOwnedTeams =
       solverMode === "yshelper" || solverMode === "hybrid";
     if (
@@ -241,10 +250,9 @@
       hasOwnedCharacters &&
       $teamsOwnedStatus !== "ready"
     ) {
-      return { solutions: [], mode: solverMode };
+      return null;
     }
-
-    const input = {
+    return {
       solverMode,
       maxCost,
       owned: $charactersOwned,
@@ -255,23 +263,35 @@
       cheapStatus,
       settledRows,
     };
-    return memoSolutions(stygianSolutionsKey(input), () =>
-      solveStygianBoard(input),
-    );
   });
 
-  let solutions = $derived(solutionsResult.solutions);
-  let displaySolutions = $derived(filterDisplaySolutions(solutions));
-  let outcome = $derived(boardOutcome(solutions));
-  let safeIndex = $derived(
-    clampSolutionIndex(selectedIndex, displaySolutions.length),
-  );
+  let solveKey = $derived(solveInput ? stygianSolutionsKey(solveInput) : "");
 
+  // New roster, cycle or solver mode: start again from the best board.
   $effect(() => {
-    if (selectedIndex !== safeIndex) selectedIndex = safeIndex;
+    void solveKey;
+    untrack(() => {
+      if (hasPins(pins)) pins = {};
+    });
   });
 
-  let solution = $derived(displaySolutions[safeIndex]);
+  let view = $derived.by(() => {
+    const input = solveInput;
+    if (!input) return null;
+    const pinned = pins;
+    return memoBoard(`${solveKey}#${pinsKey(pinned)}`, () => {
+      const solver = stygianEndgameSolver(input);
+      return solver ? buildEndgameBoard(solver, pinned) : null;
+    });
+  });
+
+  let outcome = $derived<"board" | "none">(view?.current ? "board" : "none");
+  let solution = $derived(view?.current);
+  let changed = $derived(hasPins(view?.pins ?? {}));
+
+  function useTeam(slot: Slot, teamKey: string) {
+    pins = pinTeam(view?.pins ?? {}, slot, teamKey, view?.best);
+  }
 
   // Reset "show more" when the seated teams or difficulty change.
   let clearVideosReset = $derived(
@@ -317,9 +337,6 @@
       hasOwnedCharacters &&
       $teamsOwnedStatus === "error",
   );
-  let cheapClearBlocking = $derived(
-    needsCheapClears && (cheapStatus === "loading" || cheapStatus === "error"),
-  );
   let boardStatus = $derived(
     stygianBoardStatus({
       ownedTeamsFailed,
@@ -332,12 +349,6 @@
 
   function assignmentKey(slot: Slot): string {
     return assignmentKeyFor(solution, slot);
-  }
-
-  function stepSolution(delta: number) {
-    const next = stepSolutionIndex(safeIndex, delta, displaySolutions.length);
-    if (next == null) return;
-    selectedIndex = next;
   }
 
   function clearsForSlot(slot: Slot): StygianClearVideo[] {
@@ -392,55 +403,78 @@
     message="Set up your roster to find Stygian clears that match what you own."
   >
     {#snippet action()}
-      <PullsCta href={settingsPath}>Configure roster</PullsCta>
+      <PullsCta href={rosterPath}>Configure roster</PullsCta>
     {/snippet}
   </EmptyState>
 {:else}
-  <Surface flush class="solution-board">
+  <div class="solution-board">
     <BoardHead
-      count={displaySolutions.length}
-      ready={!waitingForOwned && !cheapClearBlocking && !ownedTeamsFailed}
-      {safeIndex}
+      {changed}
       {modeHint}
       {solverMode}
       onsolvermode={(value) =>
         setDisplayPreferences({ stygianSolverMode: value })}
-      onstep={stepSolution}
+      onreset={() => (pins = {})}
     />
 
     {#if boardStatus !== "board"}
-      <BoardStatus
-        status={boardStatus}
-        {solverMode}
-        onretryteams={retryTeamsOwned}
-        onretryclears={retryCheapClears}
-      />
+      <Surface flush>
+        <BoardStatus
+          status={boardStatus}
+          {solverMode}
+          onretryteams={retryTeamsOwned}
+          onretryclears={retryCheapClears}
+        />
+      </Surface>
     {:else}
-      {#key safeIndex}
-        <div class="board-body motion-board-swap">
-          {#each STYGIAN_BOARD_SLOTS as slot (slot)}
-            <div class="board-cell" data-panel-slot={slot}>
-              {#key assignmentKey(slot)}
-                <FieldColumn
-                  {slot}
-                  enemy={enemies?.[slot]}
-                  assignment={solution?.assignments.find(
-                    (a) => a.slot === slot,
-                  )}
-                  {mapping}
-                  clears={clearsForSlot(slot)}
-                  time={timeForSlot(slot)}
-                  showTime={videoClearsMode}
-                  clearsLimit={clearsShownLimit(slot)}
-                  onshowmore={() => showMoreClears(slot)}
-                />
-              {/key}
-            </div>
-          {/each}
-        </div>
-      {/key}
+      <div class="board-body">
+        {#each STYGIAN_BOARD_SLOTS as slot (slot)}
+          {@const time = videoClearsMode ? timeForSlot(slot) : null}
+          {@const clears = clearsForSlot(slot)}
+          {@const assignment = solution?.assignments.find(
+            (a) => a.slot === slot,
+          )}
+          <SlotCard slotKey={slot} active={view?.marks[slot]?.state === "pick"}>
+            {#key assignmentKey(slot)}
+              <FieldColumn
+                {slot}
+                enemy={enemies?.[slot]}
+                {assignment}
+                mark={view?.marks[slot]}
+                {mapping}
+              />
+            {/key}
+            <SlotOffers
+              slotKey={slot}
+              label={mode.slotLabel[slot] ?? slot}
+              alternatives={view?.alternatives[slot] ?? []}
+              slotShort={mode.slotShort}
+              {mapping}
+              onuse={(teamKey) => useTeam(slot, teamKey)}
+            >
+              {#snippet lead()}
+                {#if time != null}
+                  <span>{time}s</span>
+                {/if}
+                {#if clears.length > 0}
+                  <ClearVideos
+                    {clears}
+                    limit={clearsShownLimit(slot)}
+                    onshowmore={() => showMoreClears(slot)}
+                  />
+                {/if}
+                {#if assignment}
+                  <span
+                    >{boardSlotRate(assignment.team, slot).toFixed(0)}% usage</span
+                  >
+                {/if}
+              {/snippet}
+            </SlotOffers>
+          </SlotCard>
+        {/each}
+      </div>
     {/if}
-  </Surface>
+  </div>
 
   {#if solution?.isFallback && solution.neededCharacters.length > 0}
     <p class="fallback-note">
@@ -456,37 +490,22 @@
 {/if}
 
 <style>
-  :global(.solution-board) {
-    overflow: hidden;
-    --border-subtle: rgba(255, 255, 255, 0.14);
-    --border-default: rgba(255, 255, 255, 0.24);
-    --border-strong: rgba(255, 255, 255, 0.45);
+  .solution-board {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
   }
 
   .board-body {
     display: grid;
     grid-template-columns: 1fr;
-  }
-
-  .board-cell {
-    min-width: 0;
-    padding: 0;
-    display: flex;
-    flex-direction: column;
-  }
-
-  .board-cell + .board-cell {
-    border-top: var(--border-width) solid var(--border-subtle);
+    gap: var(--space-3);
+    align-items: start;
   }
 
   @media (min-width: 1024px) {
     .board-body {
       grid-template-columns: repeat(3, minmax(0, 1fr));
-    }
-
-    .board-cell + .board-cell {
-      border-top: 0;
-      border-left: var(--border-width) solid var(--border-subtle);
     }
   }
 

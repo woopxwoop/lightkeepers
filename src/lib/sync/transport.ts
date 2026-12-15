@@ -30,10 +30,6 @@ export type TransportWrite =
   | { status: "conflict"; wire: unknown; rev: string | null }
   | { status: "error"; message: string };
 
-export type TransportRemove =
-  | { status: "removed" }
-  | { status: "error"; message: string };
-
 /**
  * Facts a route adds to a successful write. The engine only knows that an
  * attachment was dropped; the document's transport reads its own body.
@@ -54,8 +50,6 @@ export interface SyncTransport {
     account: string,
     attach?: Record<string, unknown>,
   ): Promise<TransportWrite>;
-  /** Delete the signed-in account's server row. `account` must still be that session. */
-  remove(account: string): Promise<TransportRemove>;
 }
 
 const TIMEOUT_MS = 15_000;
@@ -141,22 +135,6 @@ export function fetchTransport(
             ...(report?.attachmentOmitted ? { attachmentOmitted: true } : {}),
           };
         }
-        return { status: "error", message: failure(res.status, body) };
-      } catch {
-        return { status: "error", message: "Sync failed (0) — offline?" };
-      }
-    },
-
-    async remove(account) {
-      try {
-        const res = await fetch(endpoint, {
-          method: "DELETE",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ account }),
-          signal: AbortSignal.timeout(TIMEOUT_MS),
-        });
-        if (res.ok) return { status: "removed" };
-        const body = await bodyOf(res);
         return { status: "error", message: failure(res.status, body) };
       } catch {
         return { status: "error", message: "Sync failed (0) — offline?" };

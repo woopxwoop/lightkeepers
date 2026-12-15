@@ -10,14 +10,14 @@ import {
   PUBLIC_CDN_CACHE_HEADERS,
   loadFromCdn,
 } from "#lib/server/cdn-proxy.js";
-import { enforceApiRateLimit } from "#lib/server/rate-limit.js";
+import { enforcePublicReadRateLimit } from "#lib/server/rate-limit.js";
 
 export const GET: RequestHandler = async ({
   params,
   request,
   getClientAddress,
 }) => {
-  await enforceApiRateLimit({ request, getClientAddress });
+  await enforcePublicReadRateLimit({ request, getClientAddress });
   const key = params.key?.trim();
   if (!key) error(400, "Missing character key");
 

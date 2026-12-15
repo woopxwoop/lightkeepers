@@ -7,25 +7,32 @@
     tcgCardIndexVersion,
   } from "#lib/app/tcg-cards.js";
   import { chosenEmoteId, emoteImageUrl } from "#lib/characters/emotes.js";
-  import { displayPreferences } from "#lib/stores/preferences.js";
+  import { displayPreferences, shownEmotes } from "#lib/stores/preferences.js";
   import {
     getCharacterPortrait,
     getCharacterCoop,
     getCharacterCard,
+    characterCoopSrcset,
   } from "#lib/utils.js";
 
   let {
     character,
     zoom = 1,
-    /** An explicit style always shows that art; "preference" also honours a picked emote. */
+    /** "preference" follows Display settings (large art); "enka" is the headshot or its picked emote. */
     iconStyle = "preference",
     /** Prefer eager for above-the-fold teams; lazy can stall until scroll/focus under transforms. */
     loading = "eager",
+    /**
+     * Layout width of the frame, as an `<img sizes>` value. When set, coop art
+     * comes from a `srcset` of downscaled copies instead of the 1024px original.
+     */
+    sizes,
   }: {
     character: CharacterPortraitRef | undefined;
     zoom?: number;
     iconStyle?: "preference" | "enka" | "coop" | "tcg";
     loading?: "lazy" | "eager";
+    sizes?: string;
   } = $props();
 
   $effect(() => {
@@ -37,18 +44,17 @@
     iconStyle === "preference" ? $displayPreferences.iconStyle : iconStyle,
   );
   let emoteFailed = $state(false);
-  let emoteId = $derived(
-    iconStyle === "preference"
-      ? chosenEmoteId($displayPreferences.characterEmotes, character?.name_id)
-      : null,
-  );
   let useEnkaIcon = $derived(resolvedIconStyle === "enka");
+  /** A picked emote stands in for the headshot, never for card or coop art. */
+  let emoteId = $derived(
+    useEnkaIcon ? chosenEmoteId($shownEmotes, character?.name_id) : null,
+  );
   let useTcg = $derived(resolvedIconStyle === "tcg");
   let useEmote = $derived(emoteId !== null && !emoteFailed);
 
   // Warm the TCG availability index once icons ask for cards.
   $effect(() => {
-    if (useTcg && !useEmote) void loadTcgCardIds();
+    if (useTcg) void loadTcgCardIds();
   });
 
   // When the TCG card image 404s, we fall back to the coop portrait.  But the
@@ -56,6 +62,8 @@
   // — so we track whether the fallback fired and swap the container class.
   let tcgFailed = $state(false);
   let assetFailed = $state(false);
+  /** A missing thumbnail falls back to the original, not the default avatar. */
+  let thumbFailed = $state(false);
   let settled = $state(false);
   let characterKey = $state("");
   let imgEl: HTMLImageElement | undefined = $state();
@@ -70,6 +78,7 @@
       tcgFailed = false;
       emoteFailed = false;
       assetFailed = false;
+      thumbFailed = false;
       settled = false;
     }
   });
@@ -111,6 +120,17 @@
 
   /** Whether the coop container styling should be used (including TCG fallback). */
   let useCoopContainer = $derived(!useEnkaIcon && !useTcgArt);
+
+  /** Matches `.icon-container-coop img`'s `scale(2 * --czoom)`. */
+  let srcset = $derived(
+    sizes &&
+      useCoopContainer &&
+      !thumbFailed &&
+      !assetFailed &&
+      character?.name_id
+      ? characterCoopSrcset(character.name_id, 2 * zoom)
+      : undefined,
+  );
 </script>
 
 <div
@@ -124,14 +144,20 @@
   <img
     bind:this={imgEl}
     src={imgSrc}
+    {srcset}
+    sizes={srcset ? sizes : undefined}
     alt={character?.name ?? "Character"}
     {loading}
     decoding="async"
     style={settled ? "" : "transition: none"}
     onerror={() => {
-      // A missing emote falls back to the usual art.
+      // A missing emote falls back to the headshot.
       if (useEmote) {
         emoteFailed = true;
+        return;
+      }
+      if (srcset) {
+        thumbFailed = true;
         return;
       }
       if (useTcgArt && !tcgFailed) {
@@ -184,7 +210,8 @@
   .icon-container-tcg img {
     /* Top of frame = top of card art (also when parents force object-fit: cover). */
     transform-origin: 50% 0%;
-    transform: scale(calc(1.2 * var(--czoom)));
+    /* Never below 1: a zoomed-out card would leave bands at the frame's sides. */
+    transform: scale(max(1, 1.2 * var(--czoom)));
     object-position: top center;
   }
 
@@ -194,7 +221,7 @@
     aspect-ratio: 1;
   }
 
-  /* ── Emote (whole sticker inside whichever frame the style uses) ─ */
+  /* ── Emote (whole sticker, even where a parent crops the headshot) ─ */
 
   .icon-root.icon-container-emote img {
     height: 100%;

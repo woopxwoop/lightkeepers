@@ -27,7 +27,6 @@ import {
   askBaseOf,
   baseOf,
   decodeSlot as decodeStoredSlot,
-  detached,
   emptySlot as emptySlotOf,
   revOf,
   tracked,
@@ -147,10 +146,6 @@ export function isSaved(result: CommitResult): boolean {
   );
 }
 
-/** What `discardServer` did. `message` is null when no delete was attempted. */
-export type DiscardResult =
-  { removed: true } | { removed: false; message: string | null };
-
 export interface SyncedDoc<T> {
   readonly view: Readable<SyncView<T>>;
   /**
@@ -203,13 +198,13 @@ export interface SyncedDoc<T> {
    */
   adoptGuest(): Promise<CommitOutcome>;
   /**
-   * Delete this account's server row after saves already queued. When the
-   * delete succeeds and the document did not change during it, the slot is
-   * detached and not dirty, so a save that already ran cannot be followed
-   * by another upload of the same copy. A different signed-in account is
-   * not deleted: the cookie would be theirs.
+   * The account no longer exists: make its copy on this device the guest's
+   * and drop its slot. A different guest copy is merged or asked about, never
+   * replaced. Runs after saves already queued, so none can store the slot
+   * again. Resolves false and keeps the account's slot when the guest slot
+   * can't be stored or already holds an unanswered question.
    */
-  discardServer(): Promise<DiscardResult>;
+  releaseToGuest(account: string): Promise<boolean>;
   /** Resolves when queued work has finished. */
   idle(): Promise<void>;
   /** Stop watching other tabs. */
@@ -703,6 +698,32 @@ export function createSyncedDoc<T>(
     return active;
   }
 
+  /** The guest slot after it takes `data`, keeping a guest copy that differs. */
+  function guestSlotWith(data: T, guest: SyncSlot<T>): SyncSlot<T> {
+    if (spec.equal(guest.data, spec.empty()) || spec.equal(guest.data, data)) {
+      return { ...guest, data };
+    }
+    const merged = spec.merge(null, data, guest.data);
+    if (merged !== "ask") return { ...guest, data: merged };
+    const ask: Ask<T> = {
+      source: "device",
+      remote: guest.data,
+      server: guest.server,
+      dirty: false,
+      base: null,
+    };
+    return { ...guest, data, ask };
+  }
+
+  function forget(account: string): void {
+    const key = slotKey(account);
+    storage.remove(key);
+    slots.delete(key);
+    lastSeen.delete(key);
+    transients.delete(key);
+    attachments.delete(account);
+  }
+
   // ── Public surface ───────────────────────────────────────────────────────
 
   return {
@@ -904,55 +925,25 @@ export function createSyncedDoc<T>(
       return send(account);
     },
 
-    discardServer() {
-      const account = requireActive();
-      if (account === null) {
-        return Promise.resolve<DiscardResult>({
-          removed: false,
-          message: null,
-        });
-      }
-      let outcome: DiscardResult = { removed: false, message: null };
+    releaseToGuest(account) {
+      let released = false;
       const run = enqueue(async () => {
-        // The cookie now belongs to someone else. Their row is not deleted.
-        if (account !== active) return;
-        const before = slotOf(account).data;
-        const attachBefore = attachments.get(account);
-        try {
-          const res = await transport.remove(account);
-          if (res.status !== "removed") {
-            outcome = { removed: false, message: res.message };
-            return;
-          }
-        } catch (err) {
-          console.error(`[sync:${spec.key}] discard failed:`, err);
-          outcome = {
-            removed: false,
-            message: err instanceof Error ? err.message : "Sync failed",
-          };
-          return;
+        const guest = slotOf(null);
+        // Two copies are already waiting there for an answer.
+        if (guest.ask) return;
+        const { data } = slotOf(account);
+        if (!spec.equal(data, spec.empty())) {
+          const next = guestSlotWith(data, guest);
+          if (!storeGuestSlot(next, { ask: next.ask ?? null })) return;
         }
-        outcome = { removed: true };
-        const now = slotOf(account);
-        // A save during the delete is a new upload, not the copy we removed.
-        // That includes one that only attached new inventory.
-        if (
-          !spec.equal(now.data, before) ||
-          attachments.get(account) !== attachBefore
-        ) {
-          return;
-        }
-        const next = withoutAsk({
-          ...now,
-          dirty: false,
-          server: detached(now.server),
-        });
-        delete next.attach;
-        attachments.delete(account);
-        storeSlot(account, next);
-        setState(account, { ask: null, error: null, offline: false });
+        released = true;
+        forget(account);
+        if (active !== account) return;
+        // The session update that signs this tab out may not be here yet.
+        active = null;
+        publish(null);
       });
-      return run.then(() => outcome);
+      return run.then(() => released);
     },
 
     async idle() {

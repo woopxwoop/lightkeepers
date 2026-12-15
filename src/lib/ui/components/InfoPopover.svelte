@@ -242,18 +242,17 @@
     display: block;
     width: max-content;
     max-width: min(16rem, calc(100vw - 2rem));
-    padding: 0.5rem 0.65rem;
-    border-radius: var(--radius-md);
+    padding: 0.6rem 0.75rem;
+    border-radius: var(--tip-radius);
     /* Fixed px so the panel keeps its own scale inside small meta text. */
-    font-size: 11px;
-    line-height: 1.4;
+    font-size: 12px;
+    line-height: 1.45;
     letter-spacing: normal;
     text-transform: none;
     text-align: left;
     overflow: auto;
-    background: var(--foreground-mid);
-    color: var(--background-color);
-    border: 0.5px solid color-mix(in srgb, var(--accent-1) 30%, transparent);
-    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
+    background: var(--tip-bg);
+    color: var(--tip-fg);
+    box-shadow: var(--tip-shadow);
   }
 </style>

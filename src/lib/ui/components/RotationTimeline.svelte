@@ -226,7 +226,7 @@
                   <span class="lane-icon">
                     <CharacterIcon
                       character={lane.character}
-                      zoom={0.85}
+                      iconStyle="enka"
                       loading="lazy"
                     />
                   </span>

@@ -28,7 +28,7 @@
     align="start"
     class="clear-videos-trigger"
     panelClass="clear-videos-panel"
-    anchorSelector=".field-hero"
+    anchorSelector=".slot-card"
   >
     {#snippet icon()}
       <IconPlay size={12} />

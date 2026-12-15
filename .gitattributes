@@ -1,0 +1,2 @@
+# Checked out with CRLF (core.autocrlf on Windows), sh cannot run it.
+agent-hooks/run.sh text eol=lf

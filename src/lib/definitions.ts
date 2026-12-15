@@ -97,6 +97,10 @@ export type CharacterTopTeamByVersionAbyss =
 export type CharacterTopTeamByVersionStygian =
   Database["public"]["Functions"]["get_character_top_teams_by_version_stygian"]["Returns"][number];
 
+/** Clears with one character against one Stygian boss in one version. */
+export type CharacterBossClearsStygian =
+  Database["public"]["Functions"]["get_character_boss_clears_stygian"]["Returns"][number];
+
 export type CharacterAnalyticsMode = "abyss" | "stygian";
 
 export type CharacterAnalyticsPayload =
@@ -111,6 +115,8 @@ export type CharacterAnalyticsPayload =
       mode: "stygian";
       usage: CharacterUsageSeriesPoint[];
       teams: CharacterTopTeamByVersionStygian[];
+      /** Three rows per version (one per boss slot), oldest first. */
+      bossClears: CharacterBossClearsStygian[];
     };
 
 /** Per-appearance top team vs a Stygian boss (slot-ranked). */

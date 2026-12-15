@@ -67,9 +67,6 @@ function legacyServer(initial: CalculatorGoal[]) {
         ? { status: "conflict", wire: goals, rev: rev() }
         : { status: "written", rev: rev() };
     },
-    async remove() {
-      return { status: "removed" };
-    },
   };
   return { transport, ids: () => goals.map((g) => g.id) };
 }

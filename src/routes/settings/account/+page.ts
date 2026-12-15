@@ -1,6 +1,6 @@
 import { redirect } from "@sveltejs/kit";
-import { resolve } from "$app/paths";
+import { settingsPath } from "#lib/ui/nav-links.js";
 
 export function load() {
-  redirect(308, `${resolve("settings")}?tab=account`);
+  redirect(308, `${settingsPath}#account`);
 }

@@ -18,7 +18,6 @@
     // in +layout.svelte, `{#await import(…)}` in characters/[slug]) — knip
     // doesn't follow imports written in templates.
     "src/lib/ui/components/PlannerItinerarySheet.svelte",
-    "src/lib/ui/components/AccountSettingsModal.svelte",
     "src/lib/ui/components/ResearchChatSheet.svelte",
     "src/lib/ui/components/BuildResearchSheet.svelte",
   ],

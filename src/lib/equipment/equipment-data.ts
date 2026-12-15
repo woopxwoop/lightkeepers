@@ -375,6 +375,11 @@ export function weaponStars(weaponKey: string): number | null {
   return weaponByKey.get(weaponKey)?.stars ?? null;
 }
 
+/** Raw `weaponType` enum value for a GOOD weapon key; null while loading or unknown. */
+export function weaponTypeOf(weaponKey: string): string | null {
+  return weaponByKey.get(weaponKey)?.weaponType ?? null;
+}
+
 /** Set icon URL for a GOOD artifact set key; null while loading or unknown. */
 export function artifactSetIconSrc(setKey: string): string | null {
   const set = artifactSetByKey.get(setKey);

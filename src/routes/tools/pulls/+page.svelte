@@ -43,10 +43,11 @@
     type LedgerRowModel,
   } from "#lib/boards/pull-view.js";
   import PageShell from "#lib/ui/components/PageShell.svelte";
+  import SectionTabs from "#lib/ui/components/SectionTabs.svelte";
   import LoadingState from "#lib/ui/components/LoadingState.svelte";
   import EmptyState from "#lib/ui/components/EmptyState.svelte";
   import Button from "#lib/ui/components/Button.svelte";
-  import { settingsPath } from "#lib/ui/nav-links.js";
+  import { rosterPath } from "#lib/ui/nav-links.js";
   import LedgerRow from "./LedgerRow.svelte";
   import PullsPanel from "./PullsPanel.svelte";
   import StandoutsBoard from "./StandoutsBoard.svelte";
@@ -280,6 +281,7 @@
 
 <PageShell class="pulls-page gap-8">
   <header class="page-head">
+    <SectionTabs section="planner" />
     <h1 class="page-title">Pull Suggestions</h1>
     <p class="page-meta">
       Based on your {ownedCount} characters · Stygian usage for long-term roster strength
@@ -300,10 +302,10 @@
   {:else if pageState === "empty"}
     {#if ownedCount === 0}
       <EmptyState
-        message="Set up your roster in Settings to get pull suggestions."
+        message="Set up your roster to get pull suggestions."
       >
         {#snippet action()}
-          <a class="pulls-cta" href={settingsPath}>Configure roster</a>
+          <a class="pulls-cta" href={rosterPath}>Configure roster</a>
         {/snippet}
       </EmptyState>
     {:else}
