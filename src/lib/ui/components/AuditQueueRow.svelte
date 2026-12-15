@@ -168,6 +168,8 @@
   }
 
   .queue-tag {
+    display: inline-flex;
+    align-items: center;
     padding: 0.1rem 0.45rem;
     border-radius: var(--radius-sm);
     font-size: var(--text-xs);

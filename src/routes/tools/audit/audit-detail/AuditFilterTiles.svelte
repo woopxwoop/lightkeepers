@@ -110,8 +110,11 @@
     }
 
     .tile {
-      flex-direction: row;
+      /* Label and count share a baseline; wrap is what lets align-content
+         centre that line in the taller pill. */
+      flex-flow: row wrap;
       align-items: baseline;
+      align-content: center;
       flex-shrink: 0;
       gap: 0.4rem;
       min-height: 2.75rem;
