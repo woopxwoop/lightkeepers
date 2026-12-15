@@ -1,11 +1,9 @@
 <script lang="ts">
-  import type { GoalCrown } from "#lib/planner/goal-crowns.js";
   import { goalRowIcon, goalRowSummary } from "#lib/planner/goal-row.js";
   import { itineraryGoalLabel } from "#lib/planner/planner-itinerary.js";
   import { shownEmotes } from "#lib/stores/preferences.js";
   import type { CalculatorGoal } from "#lib/types/calculator-goals.js";
   import type { UpgradeCostsCatalog } from "#lib/types/upgrade-costs.js";
-  import CrownGain from "#lib/ui/components/CrownGain.svelte";
   import IconCog from "#lib/ui/icons/IconCog.svelte";
   import IconGripVertical from "#lib/ui/icons/IconGripVertical.svelte";
   import IconStar from "#lib/ui/icons/IconStar.svelte";
@@ -16,7 +14,6 @@
     catalog = null,
     selectedId = null,
     removedIds = new Set<string>(),
-    crowns,
     onSelect,
     onStar,
     onReorder,
@@ -28,8 +25,6 @@
     selectedId?: string | null;
     /** Soft-deleted rows stay visible with a strike until Save. */
     removedIds?: ReadonlySet<string>;
-    /** Open crowns by goal id, shown under the goal's summary. */
-    crowns?: ReadonlyMap<string, GoalCrown[]>;
     onSelect?: (id: string) => void;
     onStar: (id: string) => void;
     onReorder: (from: number, to: number) => void;
@@ -104,7 +99,6 @@
     {@const icon = goalRowIcon(goal, catalog, $shownEmotes)}
     {@const summary = goalRowSummary(goal, catalog)}
     {@const starred = !!goal.starred && !removed}
-    {@const goalCrowns = removed ? undefined : crowns?.get(goal.id)}
     {#snippet face()}
       {#if icon}
         <img
@@ -191,16 +185,6 @@
           <IconX size={16} />
         </button>
       {/if}
-      {#if goalCrowns}
-        <ul class="goal-crowns" aria-label={`Crowns for ${label}`}>
-          {#each goalCrowns as { slot, label: talent, crown } (slot)}
-            <li>
-              <span class="meta-sub">{talent}</span>
-              <CrownGain {crown} />
-            </li>
-          {/each}
-        </ul>
-      {/if}
     </li>
   {/each}
 </ul>
@@ -238,31 +222,6 @@
     border-radius: var(--radius-md);
     border: var(--border-width) solid transparent;
     background: transparent;
-  }
-
-  /* Everything but the crown line shares the first row. */
-  .goal-item > * {
-    grid-row: 1;
-  }
-
-  /* Own row, so it can run under the buttons on a phone. The inset lines it
-     up with the goal name: select padding + icon + gap. */
-  .goal-item > .goal-crowns {
-    grid-row: 2;
-    /* Through the implicit button columns, which `-1` would miss. */
-    grid-column: 2 / span 4;
-    list-style: none;
-    margin: 0;
-    padding: 0 0.25rem 0.15rem calc(0.25rem + 32px + 0.55rem);
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.1rem 0.85rem;
-  }
-
-  .goal-crowns li {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.4rem;
   }
 
   .goal-item.is-dragging {
