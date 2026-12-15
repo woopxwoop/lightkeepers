@@ -14,6 +14,7 @@ import {
   primaryUpgradePct,
   TALENT_UPGRADE,
   talentCrown,
+  type TalentCrown,
   type UpgradeImpactLadder,
 } from "#lib/investment/upgrade-priority.js";
 import {
@@ -105,6 +106,22 @@ function resolveImportanceTier(
   ).tier;
 }
 
+/**
+ * The crown behind a suggested target of 10, or null when the suggestion
+ * stops at 9 or lower. Surfaces explaining a 10 read this, so the reason
+ * always matches the target.
+ */
+export function suggestedCrown(
+  builds: CharacterIndex | null | undefined,
+  slot: TalentSlot,
+): TalentCrown | null {
+  const importance = builds?.talent_importance;
+  if (!importance || !(importance.teams > 0)) return null;
+  if (!resolveTalentTier(importance, slot)) return null;
+  const crown = talentCrown(builds, slot);
+  return crown?.recommended ? crown : null;
+}
+
 function talentLevelFromImportance(
   builds: CharacterIndex,
   importance: CharacterTalentImportance,
@@ -113,7 +130,7 @@ function talentLevelFromImportance(
 ): number {
   const tier = resolveTalentTier(importance, slot);
   if (!tier) return UPGRADE_DEFAULTS.characterTarget.talents[key];
-  if (talentCrown(builds, slot)?.recommended) return MAX_TALENT;
+  if (suggestedCrown(builds, slot)) return MAX_TALENT;
   return talentLevelFromTier(tier);
 }
 

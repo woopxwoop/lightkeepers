@@ -1,7 +1,13 @@
 <script lang="ts">
   import { auditPath } from "#lib/ui/nav-links.js";
+  import { loadCharacterIndex } from "#lib/app/character-summary.js";
+  import {
+    crownsByGoal,
+    goalsNeedCrownData,
+  } from "#lib/planner/goal-crowns.js";
   import GoalList from "#lib/ui/components/GoalList.svelte";
   import type { CalculatorGoal } from "#lib/types/calculator-goals.js";
+  import type { CharacterIndexFile } from "#lib/types/investment.js";
   import type { UpgradeCostsCatalog } from "#lib/types/upgrade-costs.js";
 
   let {
@@ -32,6 +38,26 @@
     onConfigure: (id: string) => void;
     onRemove: (id: string) => void;
   } = $props();
+
+  let buildsIndex = $state.raw<CharacterIndexFile | null>(null);
+  let needsCrownData = $derived(goalsNeedCrownData(goals));
+  let crowns = $derived(crownsByGoal(goals, catalog, buildsIndex));
+
+  // The crown line is extra context: without Builds data the list still works.
+  $effect(() => {
+    if (!needsCrownData || buildsIndex) return;
+    let cancelled = false;
+    loadCharacterIndex()
+      .then((index) => {
+        if (!cancelled) buildsIndex = index;
+      })
+      .catch((err) => {
+        console.debug("[planner] loadCharacterIndex failed:", err);
+      });
+    return () => {
+      cancelled = true;
+    };
+  });
 </script>
 
 <aside class="goals-panel">
@@ -71,6 +97,7 @@
     <GoalList
       {goals}
       {catalog}
+      {crowns}
       {selectedId}
       {removedIds}
       {onSelect}
