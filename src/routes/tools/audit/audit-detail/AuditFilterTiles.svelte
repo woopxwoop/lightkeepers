@@ -111,7 +111,7 @@
 
     .tile {
       flex-direction: row;
-      align-items: baseline;
+      align-items: center;
       flex-shrink: 0;
       gap: 0.4rem;
       min-height: 2.75rem;
@@ -130,6 +130,7 @@
 
     .tile-label {
       font-size: var(--text-sm);
+      line-height: 1;
     }
 
     .tile-count {

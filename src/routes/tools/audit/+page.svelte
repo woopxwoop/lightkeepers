@@ -403,6 +403,7 @@
     open={sheetRow != null}
     onclose={() => setQuery({ c: null })}
     size="bottom"
+    openInUrl
     label={sheetRow?.character.name ?? sheetRow?.nameId ?? "Character"}
   >
     {#snippet head()}

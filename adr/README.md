@@ -33,3 +33,4 @@ page, and add it to the table.
 | [0017](0017-nav-sections.md)                            | Nav sections are the questions a player brings         | Accepted |
 | [0018](0018-emote-labels-card-characters.md)            | Small labels use headshot/emote; teams use cards       | Proposed |
 | [0019](0019-checks-run-without-being-asked.md)          | Checks run without being asked: CI gate, agent hooks   | Proposed |
+| [0020](0020-back-closes-the-top-modal.md)               | Back closes the top modal                              | Proposed |

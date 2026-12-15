@@ -131,7 +131,8 @@ cache), call it from the route through `loadFromCdn()`, and return
 missing entry stays visible in the handler.
 
 **Add a modal or sheet.** Wrap the content in `ModalSheet` — it owns the
-backdrop, focus trap, Escape, scroll lock, and transitions:
+backdrop, focus trap, Escape, the Back button (ADR-0020), scroll lock, and
+transitions:
 
 ```svelte
 <ModalSheet
@@ -146,7 +147,8 @@ backdrop, focus trap, Escape, scroll lock, and transitions:
 ```
 
 `size` is `"dialog"` (32rem) or `"sheet"` (72rem × 88vh); pass `nested` when it
-opens over another modal. There are no per-modal style overrides. If it's a
+opens over another modal. Pass `openInUrl` when opening it already
+pushes a URL. There are no per-modal style overrides. If it's a
 layout-level sheet, mount it with `<LoadOnFirstOpen>` so its code loads on first
 open.
 
