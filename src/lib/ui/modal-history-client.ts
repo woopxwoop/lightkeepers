@@ -2,9 +2,11 @@
 import { browser } from "$app/env";
 import { goto } from "$app/navigation";
 import { navigating, page } from "$app/state";
-import { createModalHistory } from "./modal-history.js";
+import { createModalHistory, type HistoryMark } from "./modal-history.js";
 
-const KEY = "lk:modal-depth";
+const DEPTH = "lk:modal-depth";
+const RUN = "lk:modal-run";
+const BEYOND = "lk:modal-beyond";
 
 /**
  * The marked entry copies SvelteKit's own `history.state`, so the router sees
@@ -12,20 +14,26 @@ const KEY = "lk:modal-depth";
  * scroll change. Called on the prototype because the dev build wraps the
  * instance methods in a warning about bypassing the router, which is the point.
  */
-function write(method: "pushState" | "replaceState", depth: number): void {
+function write(method: "pushState" | "replaceState", mark: HistoryMark): void {
+  const { depth, run, beyond } = mark;
   History.prototype[method].call(
     history,
-    { ...history.state, [KEY]: depth },
+    { ...history.state, [DEPTH]: depth, [RUN]: run, [BEYOND]: beyond },
     "",
   );
 }
 
 function create() {
   const modalHistory = createModalHistory({
-    push: (depth) => write("pushState", depth),
-    mark: (depth) => write("replaceState", depth),
-    depth: () => Number(history.state?.[KEY] ?? 0),
-    back: (count) => history.go(-count),
+    push: (mark) => write("pushState", mark),
+    mark: (mark) => write("replaceState", mark),
+    read: () => ({
+      depth: Number(history.state?.[DEPTH] ?? 0),
+      run: String(history.state?.[RUN] ?? ""),
+      beyond: Number(history.state?.[BEYOND] ?? 0),
+    }),
+    newRun: () => Math.random().toString(36).slice(2),
+    go: (delta) => history.go(delta),
     href: () => location.href,
     setAddress: (href) =>
       void goto(href, { shallow: true, replace: true, state: page.state }),

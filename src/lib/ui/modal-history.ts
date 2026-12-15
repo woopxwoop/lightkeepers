@@ -11,14 +11,29 @@
  * one is in `modal-history-client.ts`).
  */
 
+/** What we write on a history entry. An untouched page entry is depth 0. */
+export interface HistoryMark {
+  /** Modal entries between the page's own entry and this one. */
+  depth: number;
+  /**
+   * Names one run of modal entries. On the page's own entry: the leftover run
+   * just ahead of it.
+   */
+  run: string;
+  /** Page's own entry only: length of that run if another page follows it. */
+  beyond: number;
+}
+
 export interface HistoryPort {
-  /** Add an entry for the current page, marked with `depth`. */
-  push(depth: number): void;
-  /** Mark the current entry with `depth` (the router drops marks on replace). */
-  mark(depth: number): void;
-  /** Mark on the current entry; 0 for an ordinary page entry. */
-  depth(): number;
-  back(count: number): void;
+  /** Add an entry for the current page. */
+  push(mark: HistoryMark): void;
+  /** Mark the current entry (the router drops marks on replace). */
+  mark(mark: HistoryMark): void;
+  /** Mark on the current entry. */
+  read(): HistoryMark;
+  newRun(): string;
+  /** Move by `delta` entries; negative is back. */
+  go(delta: number): void;
   href(): string;
   /** Put `href` on the current entry without navigating. */
   setAddress(href: string): void;
@@ -42,8 +57,14 @@ export function createModalHistory(port: HistoryPort) {
   const open: ModalEntry[] = [];
   /** Modal entries between the page's own entry and the current one. */
   let entries = 0;
-  /** Waiting for the browser to finish a `back()` we asked for. */
-  let popping = false;
+  /** The run those entries belong to. */
+  let run = "";
+  /** Mark on the page's own entry: the leftover run ahead of it, if any. */
+  let ahead: HistoryMark | null = null;
+  /** Leftover entries we landed on coming Back from the page after them. */
+  let arrived = 0;
+  /** Waiting for the browser to finish a move we asked for. */
+  let moving: "back" | "forward" | null = null;
   /** A link was tapped: let it navigate before touching history. */
   let leaving = false;
   let scheduled = false;
@@ -63,22 +84,45 @@ export function createModalHistory(port: HistoryPort) {
   }
 
   function sync(): void {
-    if (popping || leaving) return;
+    if (moving || leaving) return;
     if (open.length > entries) {
-      if (entries === 0) baseHref = port.href();
+      if (entries === 0) {
+        baseHref = port.href();
+        run = port.newRun();
+      }
+      // Adding an entry drops whatever was ahead.
+      arrived = 0;
       address = port.href();
-      while (entries < open.length) port.push(++entries);
+      while (entries < open.length) {
+        port.push({ depth: ++entries, run, beyond: 0 });
+      }
     } else if (open.length < entries) {
       address = port.href();
-      popping = true;
-      port.back(entries - open.length);
+      moving = "back";
+      port.go(open.length - entries);
     }
+  }
+
+  /** Take over the marks of the entry we are on now. */
+  function readEntry(): void {
+    const mark = port.read();
+    entries = mark.depth;
+    if (entries > 0) run = mark.run;
+    else ahead = mark.run ? mark : null;
+  }
+
+  /**
+   * Back on the page's own entry: note the run left ahead of it, so Forward
+   * can step over it when a page follows and step off it when none does.
+   */
+  function markAhead(): void {
+    ahead = { depth: 0, run, beyond: arrived };
+    arrived = 0;
+    port.mark(ahead);
   }
 
   /** Filters may have changed the address while a modal covered the page. */
   function carryAddress(): void {
-    // Any other address means the jump went past this page's entry.
-    if (entries === 0 && port.href() !== baseHref) return;
     if (port.href() !== address) port.setAddress(address);
   }
 
@@ -110,11 +154,32 @@ export function createModalHistory(port: HistoryPort) {
 
     /** The browser moved to another entry. */
     onPop(): void {
-      const before = entries;
-      entries = port.depth();
-      if (entries < before) carryAddress();
-      if (popping) popping = false;
-      else closeTop(before - entries);
+      const before = { entries, run, ahead };
+      const move = moving;
+      moving = null;
+      readEntry();
+
+      if (entries > before.entries && move === null) {
+        const known = before.entries === 0 && before.ahead?.run === run;
+        if (known && before.ahead!.beyond >= entries && open.length === 0) {
+          moving = "forward";
+          port.go(before.ahead!.beyond - entries + 1);
+          return;
+        }
+        arrived = known ? 0 : entries;
+      } else if (entries < before.entries && move !== "forward") {
+        // Any other address means the jump went past this page's entry.
+        const samePage =
+          move === "back" || entries > 0 || port.href() === baseHref;
+        if (samePage) {
+          if (entries === 0) {
+            run = before.run;
+            markAhead();
+          }
+          carryAddress();
+        }
+      }
+      if (move === null) closeTop(before.entries - entries);
       // Also re-adds the entry of a modal that stayed open, and steps off a
       // leftover entry reached with Back or Forward.
       schedule();
@@ -138,17 +203,18 @@ export function createModalHistory(port: HistoryPort) {
       if (port.href() !== href) port.setAddress(href);
       else if (entries > 0) {
         address = href;
-        port.mark(entries);
-      }
+        port.mark({ depth: entries, run, beyond: 0 });
+      } else if (ahead) port.mark(ahead);
     },
 
     /** The router finished loading a page. */
     onNavigate(href: string, viaHistory: boolean): void {
       leaving = false;
-      if (popping) return;
+      if (moving) return;
       // A link to the page we're on replaces the entry instead of adding one.
-      if (!viaHistory && entries > 0 && href === address) port.mark(entries);
-      else entries = port.depth();
+      if (!viaHistory && entries > 0 && href === address) {
+        port.mark({ depth: entries, run, beyond: 0 });
+      } else readEntry();
       schedule();
     },
   };

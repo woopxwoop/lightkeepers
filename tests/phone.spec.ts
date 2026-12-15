@@ -68,8 +68,19 @@ test("a drawer link navigates and one Back returns", async ({ page }) => {
   await page.goBack();
   await expect(page).toHaveURL(/\/tools\/abyss$/);
   await expect(page.getByText("Best board")).toBeVisible();
-  // The drawer's own entry is stepped over, so this Back leaves.
   await steppedOffModalEntry(page);
+
+  // The drawer's own entry is stepped over in both directions.
+  for (let i = 0; i < 2; i++) {
+    await page.goForward();
+    await expect(page).toHaveURL(/\/tools\/planner$/);
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+      /planner/i,
+    );
+    await page.goBack();
+    await expect(page).toHaveURL(/\/tools\/abyss$/);
+    await steppedOffModalEntry(page);
+  }
   await page.goBack();
   await expect(page).toHaveURL(/\/settings$/);
 });

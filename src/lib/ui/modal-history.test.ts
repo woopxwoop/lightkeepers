@@ -3,9 +3,9 @@
  */
 import assert from "node:assert/strict";
 import { beforeEach, describe, it } from "node:test";
-import { createModalHistory } from "./modal-history.ts";
+import { createModalHistory, type HistoryMark } from "./modal-history.ts";
 
-type Entry = { href: string; depth: number };
+type Entry = { href: string; depth: number } & Partial<HistoryMark>;
 
 /** A browser tab: moves land later, as `popstate` does. */
 class FakeTab {
@@ -17,12 +17,14 @@ class FakeTab {
   loading = false;
   tasks: Array<{ run: () => void; due: number }> = [];
   now = 0;
+  runs = 0;
 
   history = createModalHistory({
-    push: (depth) => this.add({ href: this.entries[this.at].href, depth }),
-    mark: (depth) => (this.entries[this.at].depth = depth),
-    depth: () => this.entries[this.at].depth,
-    back: (count) => this.defer(() => this.move(-count), 5),
+    push: (mark) => this.add({ href: this.entries[this.at].href, ...mark }),
+    mark: (mark) => Object.assign(this.entries[this.at], mark),
+    read: () => ({ run: "", beyond: 0, ...this.entries[this.at] }),
+    newRun: () => String(++this.runs),
+    go: (delta) => this.defer(() => this.move(delta), 5),
     href: () => this.entries[this.at].href,
     setAddress: (href) => (this.entries[this.at].href = href),
     navigating: () => this.loading,
@@ -33,6 +35,8 @@ class FakeTab {
     this.tasks.push({ run, due: this.now + ms });
   }
   private move(by: number) {
+    // A browser ignores a move past either end.
+    if (!this.entries[this.at + by]) return;
     this.at += by;
     this.history.onPop();
   }
@@ -51,6 +55,21 @@ class FakeTab {
   back() {
     this.move(-1);
     this.settle();
+  }
+  forward() {
+    this.move(1);
+    this.settle();
+  }
+  /** Tap a link inside an open modal, which also closes it. */
+  follow(m: { close: () => void }, href: string) {
+    this.history.onLink();
+    m.close();
+    this.add({ href, depth: 0 });
+    this.history.onNavigate(href, false);
+    this.settle();
+  }
+  get address() {
+    return this.entries[this.at].href;
   }
   get hrefs() {
     return this.entries.map((e) => e.href);
@@ -176,6 +195,66 @@ describe("modal history", () => {
     tab.back();
     assert.equal(tab.at, 1);
     assert.deepEqual(tab.hrefs.slice(0, 2), ["/home", "/page"]);
+  });
+
+  it("Forward after that Back reaches the next page, every time", () => {
+    tab.follow(modal(), "/next");
+    for (let i = 0; i < 3; i++) {
+      tab.back();
+      assert.equal(tab.at, 1);
+      tab.forward();
+      assert.equal(tab.address, "/next");
+    }
+    // Still true after going further back, where the page's mark is reread.
+    tab.back();
+    tab.back();
+    assert.equal(tab.address, "/home");
+    tab.forward();
+    tab.forward();
+    assert.equal(tab.address, "/next");
+  });
+
+  it("Back and Forward work across two pages left from a modal", () => {
+    tab.follow(modal(), "/b");
+    tab.follow(modal(), "/c");
+    for (const href of ["/b", "/page", "/home"]) {
+      tab.back();
+      assert.equal(tab.address, href);
+    }
+    for (const href of ["/page", "/b", "/c"]) {
+      tab.forward();
+      assert.equal(tab.address, href);
+    }
+  });
+
+  it("Forward steps over nested modals' entries together", () => {
+    const under = modal(1);
+    const over = modal(2);
+    under.close = ((close) => () => (over.close(), close()))(under.close);
+    tab.follow(under, "/next");
+    tab.back();
+    assert.equal(tab.at, 1);
+    tab.forward();
+    assert.equal(tab.address, "/next");
+  });
+
+  it("Forward after closing with Back or X stays on the page", () => {
+    for (const how of ["back", "close"] as const) {
+      tab = new FakeTab();
+      const m = modal();
+      if (how === "back") tab.back();
+      else m.close();
+      tab.settle();
+      for (let i = 0; i < 2; i++) {
+        tab.forward();
+        assert.equal(tab.at, 1, how);
+      }
+      // And modals still work afterwards.
+      const again = modal();
+      tab.back();
+      assert.equal(again.open, false, how);
+      assert.equal(tab.at, 1, how);
+    }
   });
 
   it("a link to the current page leaves no extra Back", () => {
