@@ -17,7 +17,9 @@ pnpm exec playwright test
 pnpm test                # unit + Playwright
 ```
 
-Playwright: `tests/`; CI: `.github/workflows/playwright.yml`. Local usually `vite dev`; CI serves `node build`. Set `PLAYWRIGHT_E2E=1` for SSR fixtures (`src/lib/e2e/`). Extend `src/lib/boards/solver.test.ts` when changing ranking/fallback.
+Playwright: `tests/`; CI: `.github/workflows/playwright.yml` (typecheck, unit, Playwright; `deploy.yml` waits for it). Local usually `vite dev`; CI serves `node build`. Set `PLAYWRIGHT_E2E=1` for SSR fixtures (`src/lib/e2e/`). Extend `src/lib/boards/solver.test.ts` when changing ranking/fallback.
+
+Hooks (ADR-0019, Proposed): `agent-hooks/` blocks edits to `database.types.ts`, formats edited files, and typechecks before an agent finishes. `.claude/settings.json` only wires them up; keep logic in the scripts.
 
 Agent shells (Cursor, Claude Code sandboxes) redirect `PLAYWRIGHT_BROWSERS_PATH` to an often-empty temp cache. Browsers are already installed in the user's default location — point at it instead of running `playwright install`:
 

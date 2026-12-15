@@ -16,7 +16,15 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  # Nothing touches a server until the typecheck and tests pass.
+  test:
+    uses: ./.github/workflows/playwright.yml
+    permissions:
+      contents: read
+    secrets: inherit
+
   reconcile-database:
+    needs: test
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -221,6 +229,7 @@ jobs:
   # The database server runs the nightly dump. Each deploy copies the script
   # and reconciles crontab; an unchanged script leaves the existing line.
   install-backup-cron:
+    needs: test
     runs-on: ubuntu-latest
     steps:
       - name: Checkout

@@ -32,3 +32,4 @@ page, and add it to the table.
 | [0016](0016-ranked-list-with-detail-pane.md)            | Ranked lists show one item in a detail pane (`?c=`)    | Proposed |
 | [0017](0017-nav-sections.md)                            | Nav sections are the questions a player brings         | Accepted |
 | [0018](0018-emote-labels-card-characters.md)            | Small labels use headshot/emote; teams use cards       | Proposed |
+| [0019](0019-checks-run-without-being-asked.md)          | Checks run without being asked: CI gate, agent hooks   | Proposed |
