@@ -59,14 +59,16 @@
           <img class="invest-icon" src={row.icon} alt="" loading="lazy" />
         {/if}
         <span class="invest-main">
-          <span class="invest-name">
-            {#if row.rank}<span class="invest-rank">{row.rank}</span>{/if}
-            {#if row.weaponKey}<WeaponName weaponKey={row.weaponKey} />{:else}{row.name}{/if}
+          <span class="invest-name-line">
+            <span class="invest-name">
+              {#if row.rank}<span class="invest-rank">{row.rank}</span>{/if}
+              {#if row.weaponKey}<WeaponName weaponKey={row.weaponKey} />{:else}{row.name}{/if}
+            </span>
+            {#if row.crown}<CrownGain crown={row.crown} />{/if}
           </span>
           {#if row.gain != null}
             <span class="invest-bar"><span style="width: {row.bar}%"></span></span>
           {/if}
-          {#if row.crown?.need}<CrownGain crown={row.crown} />{/if}
         </span>
         <span class="invest-value">
           {#if row.gain != null}
@@ -176,7 +178,15 @@
     min-width: 0;
   }
 
+  .invest-name-line {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-width: 0;
+  }
+
   .invest-name {
+    min-width: 0;
     font-size: var(--text-sm);
     font-weight: 600;
     color: var(--foreground-color);

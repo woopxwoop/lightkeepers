@@ -101,12 +101,18 @@ export function formatGain(pct: number): string {
   return pct > 0 ? `+${v}%` : `${v}%`;
 }
 
-/** Words for the crown line, whose visible part is only an icon and a number. */
+const CROWN_NEED_LABEL = {
+  required: "Crown",
+  optional: "Optional crown",
+  none: "Low-impact crown",
+} as const;
+
+/** Words for the crown marker, whose visible part is an icon and maybe a number. */
 export function crownGainLabel(
   crown: Pick<TalentCrown, "gain" | "need">,
   count = 1,
 ): string {
   const gain = `${formatGain(crown.gain)} DPS`;
   if (count > 1) return `${count} crowns, best ${gain}`;
-  return `${crown.need === "optional" ? "Optional crown" : "Crown"}, ${gain}`;
+  return `${CROWN_NEED_LABEL[crown.need ?? "none"]}, ${gain}`;
 }

@@ -149,6 +149,7 @@
                   />{/if}
                 <span aria-hidden="true">{meter.label}</span>
                 <span class="sr-only">{meter.name}</span>
+                {#if crown}<CrownGain {crown} iconOnly />{/if}
               </span>
               <span class="meter-value">
                 {#if meter.reached}<span aria-hidden="true">✓</span>
@@ -170,7 +171,6 @@
                 ></span>
               {/if}
             </span>
-            {#if crown}<CrownGain {crown} />{/if}
           </li>
         {/each}
       </ul>
@@ -419,6 +419,21 @@
 
     .meters {
       grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    /* Room for "Normal", its crown and "9 → 10" on one line at 360px. */
+    .meter {
+      padding-inline: 0.5rem;
+    }
+
+    .meter-icon {
+      width: 1.1rem;
+      height: 1.1rem;
+    }
+
+    .meter-head,
+    .meter-label {
+      gap: 0.3rem;
     }
   }
 </style>

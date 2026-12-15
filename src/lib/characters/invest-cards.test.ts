@@ -64,6 +64,10 @@ describe("crownGainLabel", () => {
       "Optional crown, +1.3% DPS",
     );
     assert.equal(
+      crownGainLabel({ gain: 0.1, need: null }),
+      "Low-impact crown, +0.1% DPS",
+    );
+    assert.equal(
       crownGainLabel({ gain: 3.4, need: "required" }, 2),
       "2 crowns, best +3.4% DPS",
     );

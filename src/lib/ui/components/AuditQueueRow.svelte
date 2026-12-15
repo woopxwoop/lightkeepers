@@ -67,7 +67,7 @@
           {#each tags as tag ("crown" in tag ? "crown" : tag.text)}
             {#if "crown" in tag}
               <span class="queue-tag tag-plain">
-                <CrownGain crown={tag.crown} count={tag.count} />
+                <CrownGain crown={tag.crown} count={tag.count} iconOnly />
               </span>
             {:else}
               <span class="queue-tag tag-{tag.tone}">{tag.text}</span>

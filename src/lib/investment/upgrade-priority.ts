@@ -150,7 +150,8 @@ export interface TalentCrown extends UpgradeImpact {
   /**
    * The one rule for crowns. `required` (high impact or better): suggested
    * targets go to 10. `optional` (solid): shown, but targets stop at 9 and
-   * skipping it is never a gap. `null`: not worth showing.
+   * skipping it is never a gap. `null`: low impact. Builds still lists the
+   * gain; Build Audit leaves it out.
    */
   need: "required" | "optional" | null;
 }
@@ -184,8 +185,8 @@ export function talentCrown(
 }
 
 /**
- * The crown to show for a talent at `current`: required or optional, and
- * null once the talent is crowned.
+ * The crown a talent at `current` still benefits from: required or optional,
+ * and null once the talent is crowned.
  */
 export function openCrown(
   builds: Parameters<typeof talentCrown>[0],

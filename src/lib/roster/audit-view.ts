@@ -93,12 +93,12 @@ export function auditUsageLabel(usage: number | undefined): string | null {
 
 export type AuditRowTag =
   | { text: string; tone: "strong" | "mild" | "plain" }
-  /** Only crowns are left: the best one, and how many there are. */
+  /** Only required crowns are left: the best one, and how many there are. */
   | { crown: TalentCrown; count: number };
 
 /**
  * At most two tags for a queue row: how many level/talent steps (or, when only
- * required crowns are left, what the best one is worth), and the artifact
+ * required crowns are left, a crown marker), and the artifact
  * problem in a word or two. The detail panel has the numbers.
  */
 export function auditRowTags(
