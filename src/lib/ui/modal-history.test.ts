@@ -257,6 +257,24 @@ describe("modal history", () => {
     }
   });
 
+  it("Forward after closing one nested modal leaves the others open", () => {
+    const farming = modal(1);
+    const goals = modal(2);
+    const configure = modal(3);
+    tab.back();
+    assert.equal(configure.open, false);
+    tab.forward();
+    assert.deepEqual([farming.open, goals.open], [true, true]);
+    assert.equal(tab.at, 3);
+
+    tab.back();
+    tab.back();
+    assert.deepEqual([farming.open, goals.open], [false, false]);
+    // Nothing follows these entries, so Forward has nowhere to go.
+    tab.forward();
+    assert.equal(tab.at, 1);
+  });
+
   it("a link to the current page leaves no extra Back", () => {
     const m = modal();
     tab.settle();

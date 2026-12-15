@@ -166,7 +166,8 @@ export function createModalHistory(port: HistoryPort) {
           port.go(before.ahead!.beyond - entries + 1);
           return;
         }
-        arrived = known ? 0 : entries;
+        // From 0 only: a rise within a run is Forward onto a closed modal.
+        arrived = known || before.entries > 0 ? 0 : entries;
       } else if (entries < before.entries && move !== "forward") {
         // Any other address means the jump went past this page's entry.
         const samePage =
@@ -179,7 +180,9 @@ export function createModalHistory(port: HistoryPort) {
           carryAddress();
         }
       }
-      if (move === null) closeTop(before.entries - entries);
+      if (move === null && entries < before.entries) {
+        closeTop(before.entries - entries);
+      }
       // Also re-adds the entry of a modal that stayed open, and steps off a
       // leftover entry reached with Back or Forward.
       schedule();
