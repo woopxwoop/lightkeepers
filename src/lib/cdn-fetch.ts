@@ -64,29 +64,20 @@ function isIdempotent(init?: RequestInit): boolean {
   return method === "GET" || method === "HEAD";
 }
 
-function sleep(ms: number): Promise<void> {
-  return new Promise((resolve) => setTimeout(resolve, ms));
-}
-
-/**
- * One bounded attempt. The timeout covers headers only (as before); the
- * caller's own signal, if any, is honoured alongside it.
- */
-async function attemptFetch(
-  input: RequestInfo | URL,
-  init: RequestInit | undefined,
-  timeoutMs: number,
-): Promise<Response> {
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), timeoutMs);
-  const signal = init?.signal
-    ? AbortSignal.any([init.signal, controller.signal])
-    : controller.signal;
-  try {
-    return await fetch(input, { ...init, signal });
-  } finally {
-    clearTimeout(timer);
-  }
+/** Wait `ms`, or reject with the signal's reason as soon as it aborts. */
+function sleep(ms: number, signal: AbortSignal): Promise<void> {
+  return new Promise((resolve, reject) => {
+    if (signal.aborted) return reject(signal.reason);
+    const onAbort = () => {
+      clearTimeout(timer);
+      reject(signal.reason);
+    };
+    const timer = setTimeout(() => {
+      signal.removeEventListener("abort", onAbort);
+      resolve();
+    }, ms);
+    signal.addEventListener("abort", onAbort, { once: true });
+  });
 }
 
 /**
@@ -95,9 +86,13 @@ async function attemptFetch(
  * up to `retries` more times with short backoff, so one flaky edge response
  * doesn't become a 503 for a page with nothing cached yet.
  *
+ * `timeoutMs` covers every attempt and the backoff between them (response
+ * headers only, not the body), so retrying never makes a caller wait longer
+ * than one attempt could: browser loaders give up on our API routes after the
+ * same 10 s. The caller's own signal, if any, is honoured throughout.
+ *
  * Never retried: other statuses (404 stays a definitive miss), non-idempotent
- * methods, the per-attempt timeout (a stalled CDN would otherwise triple a
- * 10 s wait), and a caller abort.
+ * methods, the timeout, and a caller abort.
  */
 export async function fetchWithTimeout(
   input: RequestInfo | URL,
@@ -110,28 +105,36 @@ export async function fetchWithTimeout(
 ): Promise<Response> {
   const maxAttempts = isIdempotent(init) ? 1 + Math.max(0, retries) : 1;
 
-  for (let attempt = 1; ; attempt++) {
-    const last = attempt >= maxAttempts;
-    let reason: string;
-    try {
-      const res = await attemptFetch(input, init, timeoutMs);
-      if (last || !RETRYABLE_STATUS.has(res.status)) return res;
-      // Release the discarded error page before trying again.
-      void res.body?.cancel().catch(() => {});
-      reason = `HTTP ${res.status}`;
-    } catch (err) {
-      // Timeouts and caller aborts surface as AbortError; only a plain
-      // network failure (fetch's TypeError) is worth repeating.
-      if (last || !(err instanceof TypeError) || init?.signal?.aborted) {
-        throw err;
-      }
-      reason = err.message;
-    }
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  const signal = init?.signal
+    ? AbortSignal.any([init.signal, controller.signal])
+    : controller.signal;
 
-    console.warn(
-      `[cdn-fetch] ${reason} for ${String(input)}; retry ${attempt}/${maxAttempts - 1}`,
-    );
-    const backoff = retryDelayMs * 2 ** (attempt - 1);
-    await sleep(backoff + Math.random() * backoff * 0.5);
+  try {
+    for (let attempt = 1; ; attempt++) {
+      const last = attempt >= maxAttempts;
+      let reason: string;
+      try {
+        const res = await fetch(input, { ...init, signal });
+        if (last || !RETRYABLE_STATUS.has(res.status)) return res;
+        // Release the discarded error page before trying again.
+        void res.body?.cancel().catch(() => {});
+        reason = `HTTP ${res.status}`;
+      } catch (err) {
+        // Timeouts and caller aborts are final; only a plain network failure
+        // (fetch's TypeError) is worth repeating.
+        if (last || !(err instanceof TypeError) || signal.aborted) throw err;
+        reason = err.message;
+      }
+
+      console.warn(
+        `[cdn-fetch] ${reason} for ${String(input)}; retry ${attempt}/${maxAttempts - 1}`,
+      );
+      const backoff = retryDelayMs * 2 ** (attempt - 1);
+      await sleep(backoff + Math.random() * backoff * 0.5, signal);
+    }
+  } finally {
+    clearTimeout(timer);
   }
 }
