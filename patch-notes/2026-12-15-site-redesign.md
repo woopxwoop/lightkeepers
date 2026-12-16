@@ -1,10 +1,14 @@
 ---
 title: Big Redesign
 date: 2026-12-15
-summary: New menu, edit your roster on the Characters page, swap teams on Abyss and Stygian, plus a clearer Build Audit and character emotes.
+summary: New 7.3 characters, new menu, edit your roster on the Characters page, swap teams on Abyss and Stygian, plus a clearer Build Audit and character emotes.
 ---
 
 Most of the site has a new look, and a few things have moved.
+
+## 7.3 characters
+
+Added Anastasya (5★ Cryo bow) and Danica (5★ Electro claymore), with their kits and base stats.
 
 ## Where things are
 
@@ -18,6 +22,7 @@ Teams is no longer in the menu, but you can still open it from the home page.
 
 - Click a character to see their build, teams, usage and kit without leaving the list.
 - Your roster is edited here now instead of in Settings. Press **Edit roster**, then tap the characters you own. Levels, talents and constellations are in each character's **You** tab.
+- Builds now shows how much damage crowning each talent adds, in %, next to its name.
 - Usage now shows which Stygian bosses a character is used on.
 
 ## Abyss and Stygian
@@ -27,7 +32,7 @@ You now get one best set of teams instead of pages of solutions. If a slot has *
 ## Build Audit
 
 - Pick a character to see exactly what's below target.
-- The audit and Planner now suggest crowning a talent only when the extra damage is worth it.
+- A crown icon marks talents that benefit from a crown. Suggested targets, here and in Planner, only go to 10 when the gain is large; smaller gains are optional and never count as below target.
 
 ## Inventory
 
