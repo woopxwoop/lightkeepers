@@ -37,15 +37,18 @@
     gated?: boolean;
   };
 
-  const rosterCard: FeatureCard = {
-    href: rosterPath,
-    label: "Configure your roster",
-    description: "Mark the characters you own.",
-    banner: siteAssetUrl("team"),
+  const charactersCard: FeatureCard = {
+    href: charactersPath,
+    label: "Characters",
+    description: "Mark who you own and see their builds.",
+    banner: siteAssetUrl("xiao"),
   };
 
   let features = $derived.by((): FeatureCard[] => [
-    ...(showNudge ? [{ ...rosterCard, spotlight: true }] : []),
+    // Newcomers start here, in roster edit mode.
+    ...(showNudge
+      ? [{ ...charactersCard, href: rosterPath, spotlight: true }]
+      : []),
     {
       href: abyssPath,
       label: "Spiral Abyss",
@@ -82,13 +85,7 @@
       description: "Compare teams across different investment levels.",
       banner: siteAssetUrl("kazuha"),
     },
-    {
-      href: charactersPath,
-      label: "Characters",
-      description: "Browse character stats and build recommendations",
-      banner: siteAssetUrl("xiao"),
-    },
-    ...(showNudge ? [] : [rosterCard]),
+    ...(showNudge ? [] : [charactersCard]),
   ]);
 
   /** First card banner — preload for LCP when the grid is above the fold. */

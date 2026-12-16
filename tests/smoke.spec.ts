@@ -56,3 +56,17 @@ for (const route of routes) {
     }
   });
 }
+
+test("the home page starts a new visitor on Characters, in edit mode", async ({
+  page,
+}) => {
+  await page.route("**/api/auth/get-session*", (route) =>
+    route.fulfill({ json: null }),
+  );
+  await page.goto("/", { waitUntil: "domcontentloaded" });
+  const card = page.getByRole("link", { name: /New\? Start here/ });
+  await expect(card).toContainText("Characters");
+  await expect(page.locator(".feature-card")).toHaveCount(6);
+  await card.click();
+  await expect(page).toHaveURL(/\/characters\?edit=1/);
+});
