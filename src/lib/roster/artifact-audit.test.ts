@@ -2,7 +2,6 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { ensureBaseStatData } from "../equipment/equipment-data.ts";
 import {
-  artifactCheckLines,
   artifactChips,
   auditArtifacts,
   gradeForRolls,
@@ -351,13 +350,5 @@ describe("artifactChips", () => {
     const rich = [sub("critRate_", 13.2), sub("critDMG_", 26.4)];
     const fine = artifactChips(auditArtifacts({ view: view(artifacts(rich)), builds }));
     assert.deepEqual(fine.map((c) => [c.text, c.tone]), [["Artifacts · Great", "ok"]]);
-  });
-});
-
-describe("artifactCheckLines", () => {
-  it("lists passing checks too", () => {
-    const rich = [sub("critRate_", 13.2), sub("critDMG_", 26.4)];
-    const lines = artifactCheckLines(auditArtifacts({ view: view(artifacts(rich)), builds })!);
-    assert.deepEqual(lines.map((l) => [l.label, l.ok]), [["Set", true], ["Main stats", true]]);
   });
 });

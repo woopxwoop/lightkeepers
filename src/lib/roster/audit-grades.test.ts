@@ -11,7 +11,12 @@ import {
   onTrackRows,
   type AuditRow,
 } from "./audit-grades.ts";
-import type { CharacterOwned, RosterProgress } from "../definitions.ts";
+import type {
+  CharacterOwned,
+  InventoryArtifact,
+  RosterProgress,
+} from "../definitions.ts";
+import type { CharacterIndex } from "../types/investment.ts";
 
 const progress: RosterProgress = {
   level: 90,
@@ -34,7 +39,6 @@ function grade(
     adviceSteps: [],
     goals: [],
     advice: [],
-    aside: [],
     priority,
     ungradedReason,
   };
@@ -227,5 +231,48 @@ describe("audit-grades", () => {
     assert.equal(rows[0]?.grade.bucket, "ungraded");
     assert.equal(rows[0]?.grade.ungradedReason, "error");
     assert.equal(rows[0]?.progress.level, 90);
+  });
+
+  it("puts artifact-only problems in Build next only when the checks are on", () => {
+    const builds = {
+      key: "Mavuika",
+      upToDate: true,
+      weapons: [],
+      sets: [{ key: "ObsidianCodex", count: 4, teams: 10 }],
+      main_stats: { sands: [], goblet: [], circlet: [] },
+      stat_recommendations: { mode: "checklist" },
+    } as unknown as CharacterIndex;
+    const offSet: InventoryArtifact = {
+      setKey: "GildedDreams",
+      slotKey: "flower",
+      level: 20,
+      rarity: 5,
+      mainStatKey: "hp",
+      location: "Mavuika",
+      lock: false,
+      substats: [],
+    };
+    const graded = (artifacts: InventoryArtifact[] | null) =>
+      gradeAuditRoster({
+        roster: [
+          { name_id: "Mavuika", name: "Mavuika", isOwned: true, progress } as CharacterOwned,
+        ],
+        weapons: [],
+        artifacts,
+        summaryFor: () => builds,
+        summaryError: false,
+        resolvers: {},
+      });
+    const noUsage = new Map<string, number>();
+
+    const on = graded([offSet]);
+    assert.equal(on[0]?.artifacts?.set.ok, false);
+    assert.equal(buildNextRows(on, noUsage).length, 1);
+    assert.equal(onTrackRows(on).length, 0);
+
+    const off = graded(null);
+    assert.equal(off[0]?.artifacts, null);
+    assert.equal(buildNextRows(off, noUsage).length, 0);
+    assert.equal(onTrackRows(off).length, 1);
   });
 });

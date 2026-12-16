@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { browser } from "$app/env";
+  import { browser, dev } from "$app/env";
   import { resolve } from "$app/paths";
   import { goto } from "$app/navigation";
   import { page } from "$app/state";
@@ -39,10 +39,10 @@
   } from "#lib/stores/tierlist.js";
   import { stygianUsageByNameId } from "#lib/boards/tierlist.js";
   import {
-    AUDIT_FILTERS,
     AUDIT_FILTER_LABEL,
     auditFilterCounts,
     auditFilterRows,
+    auditFilters,
     auditSelectedRow,
     auditUsageLabel,
     type AuditFilter,
@@ -60,6 +60,13 @@
   import LoadingState from "#lib/ui/components/LoadingState.svelte";
   import PageShell from "#lib/ui/components/PageShell.svelte";
   import SectionTabs from "#lib/ui/components/SectionTabs.svelte";
+
+  /**
+   * The one switch for everything about artifacts here: loading, grading,
+   * ranking, filter, tags, detail and copy. Dev only while the owner tunes the
+   * rating; set it to `true` to ship.
+   */
+  const artifactChecks: boolean = dev;
 
   let grades = $state<AuditRow[] | null>(null);
   let loading = $state(true);
@@ -94,7 +101,7 @@
 
   let usageByNameId = $derived(stygianUsageByNameId($tierList));
   let buildNext = $derived(grades ? buildNextRows(grades, usageByNameId) : []);
-  /** Passed the audit: at target with artifacts fine, most-used first. */
+  /** Passed the audit, most-used first. */
   let onTrack = $derived(
     grades
       ? onTrackRows(grades).sort(
@@ -133,7 +140,7 @@
 
   /** Shallow navigations keep the address in `page.shallow`, not `page.url`. */
   let address = $derived(addressUrl(page));
-  let filter = $derived(readEnum(address, "show", AUDIT_FILTERS, "next"));
+  let filter = $derived(readEnum(address, "show", auditFilters(artifactChecks), "next"));
   let requested = $derived(address.searchParams.get("c"));
   let counts = $derived(auditFilterCounts(buildNext, onTrack));
   let listRows = $derived(auditFilterRows(filter, buildNext, onTrack));
@@ -263,7 +270,7 @@
     let cancelled = false;
     loading = true;
     loadError = false;
-    loadAuditGrades(roster)
+    loadAuditGrades(roster, { artifactChecks })
       .then((result) => {
         if (!cancelled) grades = result;
       })
@@ -289,7 +296,9 @@
           {owned.length} characters checked against Builds targets · ranked by
           Stygian usage
         {:else}
-          See which characters need levels, talents or artifacts next
+          {artifactChecks
+            ? "See which characters need levels, talents or artifacts next"
+            : "See which characters need levels or talents next"}
         {/if}
       </p>
     </div>
@@ -333,7 +342,7 @@
       <p class="planner-error" role="status">{plannerSyncError}</p>
     {/if}
 
-    <AuditFilterTiles {filter} {counts} onpick={pickFilter} />
+    <AuditFilterTiles {filter} {counts} {artifactChecks} onpick={pickFilter} />
 
     <div class="workspace">
       <section class="queue" aria-labelledby="audit-list-title">
@@ -382,6 +391,7 @@
             plannerState={rankOf(selectedRow) != null
               ? plannerStateFor(selectedRow)
               : "none"}
+            {artifactChecks}
             busy={plannerBusy}
             onAdd={() => selectedRow && addToPlanner([selectedRow])}
           />
@@ -392,8 +402,10 @@
     <p class="audit-note">
       Targets are the level and talents top teams run on each character’s Builds
       page. Weapon level only counts when it measurably changes damage.
-      Artifacts are graded on relevant substat rolls, and only listed when the
-      set, main stats or ER are off, or better rolls would add real damage.
+      {#if artifactChecks}
+        Artifacts are graded on relevant substat rolls, and only listed when the
+        set, main stats or ER are off, or better rolls would add real damage.
+      {/if}
     </p>
   {/if}
 </PageShell>
@@ -418,6 +430,7 @@
         usage={usageOf(sheetRow)}
         href={characterHref(sheetRow.nameId)}
         plannerState={rankOf(sheetRow) != null ? plannerStateFor(sheetRow) : "none"}
+        {artifactChecks}
         busy={plannerBusy}
         onAdd={() => sheetRow && addToPlanner([sheetRow])}
         titled={false}

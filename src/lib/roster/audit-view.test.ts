@@ -6,11 +6,14 @@ import type { AuditRow } from "./audit-grades.ts";
 import {
   auditFilterCounts,
   auditFilterRows,
+  auditFilters,
   auditRowTags,
+  auditStepCrown,
   auditSelectedRow,
   auditStepMeter,
   auditUsageLabel,
 } from "./audit-view.ts";
+import { readEnum } from "../query-state.ts";
 import type { CharacterOwned } from "../definitions.ts";
 import type { CharacterIndex } from "../types/investment.ts";
 
@@ -26,7 +29,6 @@ function grade(
     adviceSteps,
     goals: adviceSteps,
     advice: [],
-    aside: [],
     priority: 0,
     ungradedReason: null,
   };
@@ -70,7 +72,7 @@ const both = row("B", "needs_work", {
   artifacts: artifacts({ set: { ok: false, detail: "2pc" } }),
 });
 const artifactsOnly = row("C", "built_well", {
-  artifacts: artifacts({ er: { ok: false, detail: "140%" } }),
+  artifacts: artifacts({ er: { ok: false, detail: "140%", have: 0, target: 50 } }),
 });
 const buildNext = [levelsOnly, both, artifactsOnly];
 const onTrack = [row("D", "built_well")];
@@ -82,6 +84,15 @@ describe("audit-view filters", () => {
     assert.deepEqual(ids(auditFilterRows("levels", buildNext, onTrack)), ["A", "B"]);
     assert.deepEqual(ids(auditFilterRows("artifacts", buildNext, onTrack)), ["B", "C"]);
     assert.deepEqual(ids(auditFilterRows("done", buildNext, onTrack)), ["D"]);
+  });
+
+  it("offers only Build next and On track without artifact checks", () => {
+    assert.deepEqual(auditFilters(true), ["next", "levels", "artifacts", "done"]);
+    assert.deepEqual(auditFilters(false), ["next", "done"]);
+    for (const show of ["artifacts", "levels"]) {
+      const address = new URL(`https://x.test/tools/audit?show=${show}`);
+      assert.equal(readEnum(address, "show", auditFilters(false), "next"), "next");
+    }
   });
 
   it("counts each filter", () => {
@@ -125,7 +136,7 @@ describe("auditRowTags", () => {
     const builds = {
       talent_crown_importance: {
         teams: 2,
-        auto: gain(1.5),
+        auto: gain(2.5),
         skill: gain(3),
         burst: gain(0),
         priority: ["skill", "auto", "burst"],
@@ -136,14 +147,17 @@ describe("auditRowTags", () => {
     const auto = { kind: "normal", current: 9, target: 10 } as const;
     const skill = { kind: "skill", current: 9, target: 10 } as const;
 
-    it("names the crown's tier", () => {
-      assert.deepEqual(tags([auto]), [{ text: "Crown · Solid", tone: "plain" }]);
+    const summary = (steps: AccountBuildGrade["adviceSteps"]) =>
+      tags(steps).map((tag) =>
+        "crown" in tag ? [tag.crown.gain, tag.count] : tag.text,
+      );
+
+    it("shows the crown and its gain", () => {
+      assert.deepEqual(summary([auto]), [[2.5, 1]]);
     });
 
     it("uses the best of several", () => {
-      assert.deepEqual(tags([auto, skill]), [
-        { text: "2 crowns · Major", tone: "plain" },
-      ]);
+      assert.deepEqual(summary([auto, skill]), [[3, 2]]);
     });
 
     it("counts steps while anything else is unfinished", () => {
@@ -161,7 +175,7 @@ describe("auditRowTags", () => {
     const many = row("E", "built_well", {
       artifacts: artifacts({
         set: { ok: false, detail: "" },
-        er: { ok: false, detail: "" },
+        er: { ok: false, detail: "", have: 0, target: 50 },
       }),
     });
     assert.deepEqual(auditRowTags(many), [
@@ -177,7 +191,35 @@ describe("auditRowTags", () => {
   });
 });
 
+describe("auditStepCrown", () => {
+  const builds = {
+    talent_crown_importance: {
+      teams: 2,
+      burst: { teams: 2, mean_pct_gain: 1.4, median_pct_gain: 1.4 },
+      skill: { teams: 2, mean_pct_gain: 0.5, median_pct_gain: 0.5 },
+    },
+  } as unknown as CharacterIndex;
+
+  it("keeps an optional crown on a met talent until it is crowned", () => {
+    const at = (current: number) =>
+      auditStepCrown({ kind: "burst", current }, builds)?.need;
+    assert.equal(at(9), "optional");
+    assert.equal(at(10), undefined);
+  });
+
+  it("is null for small gains and for steps that aren't talents", () => {
+    assert.equal(auditStepCrown({ kind: "skill", current: 9 }, builds), null);
+    assert.equal(auditStepCrown({ kind: "level", current: 9 }, builds), null);
+  });
+});
+
 describe("auditStepMeter", () => {
+  it("has a short label and keeps the full name", () => {
+    const meter = auditStepMeter({ kind: "burst", current: 9, target: 10 });
+    assert.equal(meter.label, "Burst");
+    assert.equal(meter.name, "Elemental Burst");
+  });
+
   it("places current and target on the kind's scale", () => {
     const meter = auditStepMeter({ kind: "level", current: 80, target: 90 });
     assert.equal(meter.label, "Level");

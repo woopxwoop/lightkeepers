@@ -3,7 +3,7 @@
  */
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { formatGain, INVEST_TIER_SHORT, investRows, investTone } from "./invest-cards.ts";
+import { crownGainLabel, formatGain, INVEST_TIER_SHORT, investRows, investTone } from "./invest-cards.ts";
 
 describe("investRows", () => {
   it("scales bars to the card's own largest gain", () => {
@@ -53,5 +53,23 @@ describe("INVEST_TIER_SHORT", () => {
     for (const name of Object.values(INVEST_TIER_SHORT)) {
       assert.ok(!name.includes(" "), name);
     }
+  });
+});
+
+describe("crownGainLabel", () => {
+  it("says what the icon and colour show", () => {
+    assert.equal(crownGainLabel({ gain: 2.8, need: "required" }), "Crown, +2.8% DPS");
+    assert.equal(
+      crownGainLabel({ gain: 1.3, need: "optional" }),
+      "Optional crown, +1.3% DPS",
+    );
+    assert.equal(
+      crownGainLabel({ gain: 0.1, need: null }),
+      "Low-impact crown, +0.1% DPS",
+    );
+    assert.equal(
+      crownGainLabel({ gain: 3.4, need: "required" }, 2),
+      "2 crowns, best +3.4% DPS",
+    );
   });
 });
