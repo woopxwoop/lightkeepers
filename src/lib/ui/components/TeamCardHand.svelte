@@ -229,8 +229,11 @@
       --card-width: clamp(5.1rem, 26vw, 7.8rem);
     }
 
+    /* Outer cards reach card-width + 0.41 × radius from the middle, so the
+       two together must stay under half the screen. */
     .hand-hand {
-      --radius: clamp(13.2rem, 70vw, 19.2rem);
+      --card-width: clamp(4.4rem, 22.5vw, 7.8rem);
+      --radius: clamp(11.8rem, 60vw, 19.2rem);
     }
 
     .hand-flat {

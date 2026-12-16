@@ -83,23 +83,25 @@
       Filters
     </button>
     {#if showSort}
-      <Select
-        options={[...SORT_OPTIONS]}
-        bind:value={sortBy}
-        trigger="Sort"
-        aria-label="Sort by"
-      />
-      <button
-        type="button"
-        class="tool-btn"
-        onclick={() => (sortAsc = !sortAsc)}
-        aria-label={sortAsc ? "Ascending" : "Descending"}
-        title={sortAsc ? "Ascending" : "Descending"}
-      >
-        <span class="sort-chevron" class:chevron-flip={sortAsc}>
-          <IconChevronDown size={12} strokeWidth={2.5} />
-        </span>
-      </button>
+      <div class="sort-group">
+        <Select
+          options={[...SORT_OPTIONS]}
+          bind:value={sortBy}
+          trigger="Sort"
+          aria-label="Sort by"
+        />
+        <button
+          type="button"
+          class="tool-btn"
+          onclick={() => (sortAsc = !sortAsc)}
+          aria-label={sortAsc ? "Ascending" : "Descending"}
+          title={sortAsc ? "Ascending" : "Descending"}
+        >
+          <span class="sort-chevron" class:chevron-flip={sortAsc}>
+            <IconChevronDown size={12} strokeWidth={2.5} />
+          </span>
+        </button>
+      </div>
     {/if}
   </div>
 
@@ -176,6 +178,12 @@
     gap: 0.5rem;
   }
 
+  /* Wraps as one: the direction button means nothing away from Sort. */
+  .sort-group {
+    display: flex;
+    gap: 0.5rem;
+  }
+
   .search-input {
     flex: 1;
     min-width: 10rem;
@@ -186,6 +194,13 @@
     background: transparent;
     border: var(--border-width) solid rgba(255, 255, 255, 0.14);
     outline: none;
+  }
+
+  /* Phone: search on its own row, the buttons together below it. */
+  @media (max-width: 30rem) {
+    .search-input {
+      flex-basis: 100%;
+    }
   }
 
   .search-input::placeholder {

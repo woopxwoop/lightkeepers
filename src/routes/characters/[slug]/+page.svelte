@@ -133,7 +133,7 @@
       ></div>
       <div class="hero-shade absolute inset-0"></div>
       <div
-        class="hero-body relative z-10 flex flex-row items-center gap-3 sm:gap-4 md:gap-5"
+        class="hero-body relative z-10 flex flex-row items-center gap-3 sm:gap-4 md:gap-5 {dev ? 'max-sm:pt-13!' : ''}"
       >
         {#if character}
           <div class="hero-portrait"><CharacterIcon {character} /></div>

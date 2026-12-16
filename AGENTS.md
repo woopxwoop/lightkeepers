@@ -179,7 +179,7 @@ A change that adds a *second* path for boards, equipment, inventory slices, or a
 
 When a feature feels novel, first ask whether it's another board mode, another investment list, another equipment leaf, or another roster-keyed RPC — if so, extend that module. If it genuinely needs a new boundary, extract the named helper *in the same change*; don't leave the one-off in the page and don't record it here as an exception.
 
-Modals and sheets use `ModalSheet.svelte` (backdrop, focus trap, Escape, scroll lock, close-on-navigate); one fixed look on the page base; pick `size="dialog"` (32rem), `size="sheet"` (72rem × 88vh) or `size="bottom"` (phone sheet docked to the bottom edge), `size="side"` (the nav drawer) and `nested` for stacking — no per-modal chrome, never a copied shell.
+Modals and sheets use `ModalSheet.svelte` (backdrop, focus trap, Escape, scroll lock, close-on-navigate); one fixed look on the page base; pick `size="dialog"` (32rem), `size="sheet"` (72rem × 88vh) or `size="bottom"` (phone sheet docked to the bottom edge), `size="side"` (the nav drawer) and `nested` for stacking — no per-modal chrome, never a copied shell. Back closes the top modal (ADR-0020, Proposed); pass `openInUrl` when opening it already pushes a URL (`?item=`), or Back takes two presses.
 
 New UI fills existing chrome (global text utilities + page chrome; only `.page-head` layout is per-page). Don't redeclare or locally restyle shared classes to make one page work.
 

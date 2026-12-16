@@ -30,7 +30,8 @@
 <script lang="ts">
   /**
    * Modal shell — backdrop, centered dialog panel, head row with close button.
-   * Owns scroll lock, initial focus, Escape, tab trap, and focus restore.
+   * Owns scroll lock, initial focus, Escape, the Back button (ADR-0020), tab
+   * trap, and focus restore.
    * Size comes from `size` ("dialog" | "sheet" | "bottom": a phone sheet
    * docked to the bottom edge, ADR-0014 | "side": the nav drawer docked to
    * the right edge); chrome is fixed and
@@ -44,6 +45,7 @@
   import { prefersReducedMotion } from "svelte/motion";
   import { trapTabKey } from "#lib/ui/focus-trap.js";
   import { acquireBodyScrollLock } from "#lib/ui/body-scroll-lock.js";
+  import { modalHistory } from "#lib/ui/modal-history-client.js";
   import IconX from "#lib/ui/icons/IconX.svelte";
 
   let {
@@ -57,6 +59,7 @@
     nested = false,
     suspendKeys = false,
     closeDisabled = false,
+    openInUrl = false,
     head,
     children,
   }: {
@@ -74,6 +77,8 @@
     suspendKeys?: boolean;
     /** Disables the close button and backdrop and ignores Escape; the Tab trap keeps working. */
     closeDisabled?: boolean;
+    /** Opening already added a history entry (`?item=`), so Back closes it as is. */
+    openInUrl?: boolean;
     head?: Snippet;
     children: Snippet;
   } = $props();
@@ -103,7 +108,11 @@
   /** z-index from `stackLayer` at open; also decides who owns the keyboard. */
   let layer = $state(BASE_LAYER);
 
-  afterNavigate(({ shallow, type }) => {
+  afterNavigate(({ shallow, type, to }) => {
+    const href = to?.url.href ?? location.href;
+    if (shallow && type === "goto") modalHistory?.onAddressChange(href);
+    else modalHistory?.onNavigate(href, type === "popstate");
+
     if (!closeOnNavigate) return;
     if (type === "enter") return;
     if (shallow && type === "goto") return;
@@ -123,6 +132,13 @@
     const token = Symbol("modal");
     layer = stackLayer(capture);
     openModals.push({ token, layer });
+    const releaseBack = openInUrl
+      ? undefined
+      : modalHistory?.opened({
+          close: () => onclose(),
+          layer,
+          locked: () => closeDisabled,
+        });
     let active = true;
     void tick().then(() => {
       // Opened beneath another dialog: leave focus with the one on top.
@@ -150,6 +166,7 @@
         1,
       );
       releaseScrollLock();
+      releaseBack?.();
       window.removeEventListener("keydown", onKey, capture);
       const skipFocus = closedByNavigate;
       closedByNavigate = false;
