@@ -25,6 +25,30 @@ const kit = (name_id: string, extra = {}) => ({
 afterEach(() => mock.restoreAll());
 
 describe("loadPaneData", () => {
+  it("gives up on a stalled request, then tries again", async () => {
+    mock.timers.enable({ apis: ["setTimeout"] });
+    try {
+      mock.method(
+        globalThis,
+        "fetch",
+        (_input: RequestInfo | URL, init?: RequestInit) =>
+          new Promise((_, reject) => {
+            init?.signal?.addEventListener("abort", () =>
+              reject(init.signal!.reason),
+            );
+          }),
+      );
+      const stalled = loadPaneData("Stalled");
+      mock.timers.tick(10_000);
+      await assert.rejects(stalled, { name: "AbortError" });
+    } finally {
+      mock.timers.reset();
+    }
+    mock.restoreAll();
+    serve((path) => (path.includes("/character-kit/") ? kit("Stalled") : 404));
+    assert.equal((await loadPaneData("Stalled")).kit.name_id, "Stalled");
+  });
+
   it("tries builds again after they failed, then keeps them", async () => {
     let up = false;
     const asked = serve((path) => {

@@ -226,3 +226,64 @@ test("Characters controls stay together", async ({ page }) => {
   // Done fills its own row instead of hanging at the start of one.
   expect(done.width).toBeGreaterThan(barBox.width * 0.85);
 });
+
+test.describe("touch", () => {
+  test.use({ hasTouch: true });
+
+  test("Back closes a tooltip's details, not the drawer under it", async ({
+    page,
+  }) => {
+    await installApiMocks(page);
+    await page.route("**/api/character-kit/**", (route) => {
+      const name_id = new URL(route.request().url()).pathname.split("/").pop()!;
+      return route.fulfill({
+        json: {
+          name_id,
+          name: name_id,
+          element: "Pyro",
+          assets: { namecard: "UI_Test" },
+        },
+      });
+    });
+    await page.route("**/api/character-summary/**", (route) =>
+      route.fulfill({
+        json: {
+          key: "Test",
+          weapons: [{ key: "StaffOfHoma", count: 1 }],
+          sets: [],
+          main_stats: { sands: [], goblet: [], circlet: [] },
+        },
+      }),
+    );
+    await gotoHydrated(page, "/characters");
+    await page.locator('[id^="card-"]').first().click();
+    const weapon = page.locator(".equip-tile").first();
+    await weapon.tap();
+    const details = page.locator(".tip-sheet");
+    await expect(details).toBeVisible();
+
+    await page.goBack();
+    await expect(details).toHaveCount(0);
+    await expect(weapon).toBeVisible();
+
+    await page.goBack();
+    await expect(weapon).toHaveCount(0);
+    await expect(page).toHaveURL(/\/characters$/);
+  });
+});
+
+test("Characters still works when the browser blocks storage", async ({
+  page,
+}) => {
+  await installApiMocks(page);
+  await page.addInitScript(() => {
+    Storage.prototype.getItem = () => {
+      throw new DOMException("Blocked", "SecurityError");
+    };
+  });
+  await gotoHydrated(page, "/characters");
+  await page.getByRole("button", { name: /Edit roster/ }).click();
+  await expect(
+    page.getByRole("region", { name: "Editing roster" }),
+  ).toBeVisible();
+});

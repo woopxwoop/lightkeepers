@@ -8,6 +8,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { betterAuth } from "better-auth";
 import { memoryAdapter } from "better-auth/adapters/memory";
+import { CONFIRMED_ACCOUNT_HEADER } from "../account-header.ts";
 import { accountDeletion, deleteAccountRows } from "./account-deletion.ts";
 
 const ORIGIN = "http://localhost:3000";
@@ -73,7 +74,14 @@ describe("account deletion", () => {
     const mine = await signUp("mine@example.com");
     const other = await signUp("other@example.com");
 
-    const res = await post("/delete-user", {}, { cookie: mine.cookie });
+    const res = await post(
+      "/delete-user",
+      {},
+      {
+        cookie: mine.cookie,
+        [CONFIRMED_ACCOUNT_HEADER]: mine.id,
+      },
+    );
 
     assert.equal(res.status, 200);
     assert.deepEqual(deleted, [mine.id]);
@@ -95,9 +103,16 @@ describe("account deletion", () => {
       db.session = db.session.filter((row) => row.userId !== id);
       db.account = db.account.filter((row) => row.userId !== id);
     });
-    const { cookie } = await signUp("mine@example.com");
+    const { id, cookie } = await signUp("mine@example.com");
 
-    const res = await post("/delete-user", {}, { cookie });
+    const res = await post(
+      "/delete-user",
+      {},
+      {
+        cookie,
+        [CONFIRMED_ACCOUNT_HEADER]: id,
+      },
+    );
 
     assert.equal(res.status, 200);
     assert.equal(db.user.length, 0);
@@ -107,9 +122,16 @@ describe("account deletion", () => {
     const { db, post, signUp } = setup(async () => {
       throw new Error("database is down");
     });
-    const { cookie } = await signUp("mine@example.com");
+    const { id, cookie } = await signUp("mine@example.com");
 
-    const res = await post("/delete-user", {}, { cookie }).catch(() => null);
+    const res = await post(
+      "/delete-user",
+      {},
+      {
+        cookie,
+        [CONFIRMED_ACCOUNT_HEADER]: id,
+      },
+    ).catch(() => null);
 
     assert.notEqual(res?.status, 200);
     assert.equal(db.user.length, 1);
@@ -122,10 +144,17 @@ describe("account deletion", () => {
     const { db, post, signUp } = setup(async () => {
       called = true;
     });
-    const { cookie } = await signUp("mine@example.com");
+    const { id, cookie } = await signUp("mine@example.com");
     db.session[0].createdAt = new Date(Date.now() - 25 * 60 * 60 * 1000);
 
-    const res = await post("/delete-user", {}, { cookie });
+    const res = await post(
+      "/delete-user",
+      {},
+      {
+        cookie,
+        [CONFIRMED_ACCOUNT_HEADER]: id,
+      },
+    );
 
     assert.equal(res.status, 400);
     // The client matches on this code to ask for a new sign-in.
@@ -135,18 +164,44 @@ describe("account deletion", () => {
     assert.equal(db.user.length, 1);
   });
 
+  it("deletes nobody when the session is not the confirmed account", async () => {
+    let called = false;
+    const { db, post, signUp } = setup(async () => {
+      called = true;
+    });
+    const confirmed = await signUp("confirmed@example.com");
+    const other = await signUp("other@example.com");
+
+    const switched = await post(
+      "/delete-user",
+      {},
+      { cookie: other.cookie, [CONFIRMED_ACCOUNT_HEADER]: confirmed.id },
+    );
+    const unnamed = await post("/delete-user", {}, { cookie: other.cookie });
+
+    assert.equal(switched.status, 409);
+    assert.equal(unnamed.status, 409);
+    assert.equal(called, false);
+    assert.equal(db.user.length, 2);
+    assert.equal(db.session.length, 2);
+  });
+
   it("refuses without a session, or from another site", async () => {
     let called = false;
     const { post, signUp } = setup(async () => {
       called = true;
     });
-    const { cookie } = await signUp("mine@example.com");
+    const { id, cookie } = await signUp("mine@example.com");
 
     assert.equal((await post("/delete-user", {})).status, 401);
     const foreign = await post(
       "/delete-user",
       {},
-      { cookie, Origin: "https://evil.example" },
+      {
+        cookie,
+        [CONFIRMED_ACCOUNT_HEADER]: id,
+        Origin: "https://evil.example",
+      },
     );
     assert.equal(foreign.status, 403);
     assert.equal(called, false);

@@ -71,10 +71,16 @@
   }
 
   const TIP_KEY = "lk:roster-tip-dismissed";
-  let tipDismissed = $state(
-    browser ? localStorage.getItem(TIP_KEY) === "1" : true,
-  );
+  let tipDismissed = $state(browser ? readTipDismissed() : true);
   let showTip = $derived(!editing && !tipDismissed && ownedCount === 0);
+
+  function readTipDismissed(): boolean {
+    try {
+      return localStorage.getItem(TIP_KEY) === "1";
+    } catch {
+      return false; // Storage blocked.
+    }
+  }
 
   function dismissTip() {
     tipDismissed = true;

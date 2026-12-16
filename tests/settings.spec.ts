@@ -189,7 +189,12 @@ async function gotoSignedIn(
     localStorage.setItem("lk:roster:guest", "{}");
   });
   await installApiMocks(page);
-  const state = { signedIn: true, deletes: 0, rosterWrites: 0 };
+  const state = {
+    signedIn: true,
+    deletes: 0,
+    rosterWrites: 0,
+    confirmedAccount: "",
+  };
   await page.route("**/api/auth/get-session*", (route) =>
     route.fulfill({
       json: state.signedIn
@@ -205,6 +210,8 @@ async function gotoSignedIn(
   );
   await page.route("**/api/auth/delete-user", (route) => {
     state.deletes += 1;
+    state.confirmedAccount =
+      route.request().headers()["x-confirmed-account"] ?? "";
     if (deleteUser.status === 200) state.signedIn = false;
     return route.fulfill({ status: deleteUser.status, json: deleteUser.body });
   });
@@ -258,6 +265,7 @@ test("deleting the account signs out and keeps this browser's roster", async ({
     page.getByRole("button", { name: "Continue with Google" }),
   ).toBeVisible();
   expect(state.deletes).toBe(1);
+  expect(state.confirmedAccount).toBe("u1");
   expect(state.rosterWrites).toBe(0);
   expect(await storedRoster(page, "guest")).toContain("bennett");
   expect(await storedRoster(page, "u1")).toBeNull();

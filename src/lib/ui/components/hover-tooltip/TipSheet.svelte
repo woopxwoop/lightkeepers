@@ -3,7 +3,11 @@
   import { onMount } from "svelte";
   import type { Snippet } from "svelte";
   import { acquireBodyScrollLock } from "#lib/ui/body-scroll-lock.js";
+  import { modalHistory } from "#lib/ui/modal-history-client.js";
   import IconX from "#lib/ui/icons/IconX.svelte";
+
+  /** Above every ModalSheet, on screen and for the Back button. */
+  const LAYER = 210;
 
   let {
     children,
@@ -71,6 +75,11 @@
     // Out of transformed / overflow:hidden ancestors, like the tip itself.
     if (root) document.body.appendChild(root);
     const releaseScrollLock = acquireBodyScrollLock();
+    const releaseBack = modalHistory?.opened({
+      close: () => onclose(),
+      layer: LAYER,
+      locked: () => false,
+    });
     focusFirst();
 
     const onFocusIn = (event: FocusEvent) => {
@@ -95,12 +104,13 @@
       document.removeEventListener("focusin", onFocusIn, true);
       window.removeEventListener("keydown", onKey, true);
       releaseScrollLock();
+      releaseBack?.();
       root?.remove();
     };
   });
 </script>
 
-<div class="tip-sheet-root" bind:this={rootEl}>
+<div class="tip-sheet-root" style:z-index={LAYER} bind:this={rootEl}>
   <button
     type="button"
     class="tip-sheet-backdrop"
@@ -135,7 +145,6 @@
   .tip-sheet-root {
     position: fixed;
     inset: 0;
-    z-index: 210;
     display: grid;
     place-items: end center;
     padding: 0.75rem;

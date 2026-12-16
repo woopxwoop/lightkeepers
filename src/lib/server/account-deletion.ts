@@ -10,6 +10,9 @@
  * No `$env` imports: `auth.ts` passes the real pool, tests pass a fake.
  */
 
+import { APIError } from "better-auth/api";
+import { CONFIRMED_ACCOUNT_HEADER } from "#lib/account-header.js";
+
 /** The parts of a `pg` pool this needs. */
 export type DeletionPool = {
   connect(): Promise<{
@@ -61,6 +64,14 @@ export function accountDeletion(
 ) {
   return {
     enabled: true,
-    beforeDelete: (user: { id: string }) => deleteAccountData(user.id),
+    beforeDelete: async (user: { id: string }, request?: Request) => {
+      if (request?.headers.get(CONFIRMED_ACCOUNT_HEADER) !== user.id) {
+        throw new APIError("CONFLICT", {
+          code: "ACCOUNT_CHANGED",
+          message: "Signed in to a different account.",
+        });
+      }
+      await deleteAccountData(user.id);
+    },
   };
 }

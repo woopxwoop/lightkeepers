@@ -10,6 +10,7 @@ import {
   mergeTravelerKits,
   travelerElementKitId,
 } from "#lib/characters/traveler-kits.js";
+import { CDN_FETCH_TIMEOUT_MS, withDeadline } from "#lib/cdn-fetch.js";
 import { TRAVELER_GUIDE_ELEMENTS, simCharacterKey } from "#lib/utils.js";
 
 export type PaneData = {
@@ -25,12 +26,18 @@ const cache = new Map<string, Promise<PaneData>>();
 /** Wait before the one retry after a 429 (rate limited). */
 const RATE_LIMIT_RETRY_MS = 3_000;
 
+/** A stalled request or body fails instead of holding the drawer on Loading. */
+const boundedFetch = withDeadline(
+  (input, init) => fetch(input, init),
+  CDN_FETCH_TIMEOUT_MS,
+);
+
 /** Fetch, retrying once after a short wait when the server says 429. */
 async function fetchRetryingOnce(url: string): Promise<Response> {
-  const res = await fetch(url);
+  const res = await boundedFetch(url);
   if (res.status !== 429) return res;
   await new Promise((r) => setTimeout(r, RATE_LIMIT_RETRY_MS));
-  return fetch(url);
+  return boundedFetch(url);
 }
 
 async function fetchKit(nameId: string): Promise<CharacterKit> {

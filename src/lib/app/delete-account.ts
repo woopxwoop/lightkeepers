@@ -6,6 +6,7 @@
 import { get } from "svelte/store";
 import { goalsSync } from "#lib/app/goals-sync.js";
 import { rosterSync } from "#lib/app/roster-sync.js";
+import { CONFIRMED_ACCOUNT_HEADER } from "#lib/account-header.js";
 import { authClient } from "#lib/auth-client.js";
 
 export type DeleteAccountResult =
@@ -30,7 +31,9 @@ export async function deleteAccount(
   }
 
   try {
-    const { error } = await authClient.deleteUser();
+    const { error } = await authClient.deleteUser({
+      fetchOptions: { headers: { [CONFIRMED_ACCOUNT_HEADER]: account } },
+    });
     if (error) {
       if (error.code === "SESSION_EXPIRED") return { status: "sign-in-again" };
       console.error("deleteAccount: refused", error);
