@@ -1,6 +1,6 @@
 ---
 title: Big Redesign
-date: 2026-12-15
+date: 2026-12-16
 summary: New 7.3 characters, new menu, edit your roster on the Characters page, swap teams on Abyss and Stygian, plus a clearer Build Audit and character emotes.
 ---
 
@@ -32,7 +32,7 @@ You now get one best set of teams instead of pages of solutions. If a slot has *
 ## Build Audit
 
 - Pick a character to see exactly what's below target.
-- A crown icon marks talents that benefit from a crown. Suggested targets, here and in Planner, only go to 10 when the gain is large; smaller gains are optional and never count as below target.
+- A crown icon marks talents that benefit from a crown. It's only part of the target when the gain is large.
 
 ## Inventory
 
