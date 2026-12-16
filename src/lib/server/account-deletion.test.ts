@@ -9,7 +9,11 @@ import { describe, it } from "node:test";
 import { betterAuth } from "better-auth";
 import { memoryAdapter } from "better-auth/adapters/memory";
 import { CONFIRMED_ACCOUNT_HEADER } from "../account-header.ts";
-import { accountDeletion, deleteAccountRows } from "./account-deletion.ts";
+import {
+  accountDeletion,
+  deleteAccountRows,
+  isAccountDeleted,
+} from "./account-deletion.ts";
 
 const ORIGIN = "http://localhost:3000";
 
@@ -58,13 +62,13 @@ function setup(deleteData: (userId: string) => Promise<void>) {
       .join("; ");
     return { id: user.id, cookie };
   }
-  return { db, post, signUp };
+  return { auth, db, post, signUp };
 }
 
 describe("account deletion", () => {
   it("removes the app's data, then only that user's account", async () => {
     const deleted: string[] = [];
-    const { db, post, signUp } = setup(async (id) => {
+    const { auth, db, post, signUp } = setup(async (id) => {
       assert.ok(
         db.user.some((user) => user.id === id),
         "data goes before the user",
@@ -85,6 +89,8 @@ describe("account deletion", () => {
 
     assert.equal(res.status, 200);
     assert.deepEqual(deleted, [mine.id]);
+    assert.equal(await isAccountDeleted(auth, mine.id), true);
+    assert.equal(await isAccountDeleted(auth, other.id), false);
     assert.deepEqual(
       db.user.map((user) => user.id),
       [other.id],
@@ -184,6 +190,14 @@ describe("account deletion", () => {
     assert.equal(called, false);
     assert.equal(db.user.length, 2);
     assert.equal(db.session.length, 2);
+  });
+
+  it("doesn't take a sign-out for a deletion", async () => {
+    const { auth, db, post, signUp } = setup(async () => {});
+    const { id, cookie } = await signUp("mine@example.com");
+    assert.equal((await post("/sign-out", {}, { cookie })).status, 200);
+    assert.equal(db.session.length, 0);
+    assert.equal(await isAccountDeleted(auth, id), false);
   });
 
   it("refuses without a session, or from another site", async () => {

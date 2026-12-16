@@ -4,6 +4,7 @@ import {
   MAX_NAME_ID_LENGTH,
   MAX_ROSTER_CHARACTERS,
   assertNoDbError,
+  requireAccountId,
   requireCharacterNameIds,
   requireFiniteInteger,
   requireIntegerInRange,
@@ -57,6 +58,13 @@ describe("core request validation", () => {
       ),
       isBadRequest,
     );
+  });
+
+  it("accepts only something shaped like an account id", () => {
+    assert.equal(requireAccountId("aB3_x-9"), "aB3_x-9");
+    for (const bad of [undefined, 7, "", "a b", "a".repeat(65)]) {
+      assert.throws(() => requireAccountId(bad), isBadRequest);
+    }
   });
 
   it("requires finite integers and bounded finite numbers", () => {

@@ -71,6 +71,7 @@ Supabase
   ├─ GET/POST/DELETE /api/calculator-goals → auth-gated upgrade-goal sync (mirrors /api/roster)
   ├─ GET  /api/asset-proxy?u= → same-origin image proxy (allowlisted host) for html-to-image
   ├─ GET/POST /api/research → dev only (404 in production)
+  ├─ POST /api/account-deleted → does this account still exist (lost deletion reply)
   ├─ GET  /api/health       → readiness
   └─ /api/auth/[...all]     → Better Auth
 

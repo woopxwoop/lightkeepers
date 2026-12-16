@@ -59,6 +59,22 @@ export async function deleteAccountRows(
   }
 }
 
+/** The parts of Better Auth this needs. */
+type UserLookup = {
+  $context: Promise<{
+    internalAdapter: { findUserById(id: string): Promise<unknown> };
+  }>;
+};
+
+/** Whether no such account exists. Throws when the database can't say. */
+export async function isAccountDeleted(
+  auth: UserLookup,
+  userId: string,
+): Promise<boolean> {
+  const { internalAdapter } = await auth.$context;
+  return !(await internalAdapter.findUserById(userId));
+}
+
 export function accountDeletion(
   deleteAccountData: (userId: string) => Promise<void>,
 ) {

@@ -24,21 +24,29 @@ const RECHECK_MS = [0, 1500, 4000];
 /** Account whose last deletion ended `unknown`: a retry checks it first. */
 let unconfirmed: string | null = null;
 
-/** Whether the server still knows this session; null when it can't be asked. */
-async function signedOut(): Promise<boolean | null> {
+/**
+ * Whether the server says the account no longer exists. A missing session
+ * isn't proof: another tab may just have signed out.
+ */
+async function confirmedDeleted(account: string): Promise<boolean> {
   try {
-    const { data, error } = await authClient.getSession();
-    return error ? null : data === null;
+    const res = await fetch("/api/account-deleted", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ account }),
+      signal: AbortSignal.timeout(10_000),
+    });
+    return res.ok && (await res.json()).deleted === true;
   } catch {
-    return null;
+    return false;
   }
 }
 
 /** The deletion's reply was lost, so look for what it would have done. */
-async function wasDeleted(): Promise<boolean> {
+async function wasDeleted(account: string): Promise<boolean> {
   for (const wait of RECHECK_MS) {
     if (wait > 0) await new Promise((done) => setTimeout(done, wait));
-    if (await signedOut()) return true;
+    if (await confirmedDeleted(account)) return true;
   }
   return false;
 }
@@ -56,15 +64,20 @@ async function finish(account: string): Promise<DeleteAccountResult> {
     ...(rosterKept ? [] : ["characters"]),
     ...(goalsKept ? [] : ["planner goals"]),
   ];
-  // The session is already gone. This tells this browser's other tabs.
-  await authClient.signOut().catch(() => {});
+  // The session is already gone. This tells this browser's other tabs. One of
+  // them may have signed in as someone else since: leave that session alone.
+  const now = await authClient.getSession().catch(() => null);
+  const other = now?.data?.user.id;
+  if (!other || other === account) await authClient.signOut().catch(() => {});
   return { status: "deleted", notKept };
 }
 
 export async function deleteAccount(
   account: string,
 ): Promise<DeleteAccountResult> {
-  if (unconfirmed === account && (await signedOut())) return finish(account);
+  if (unconfirmed === account && (await confirmedDeleted(account))) {
+    return finish(account);
+  }
 
   const roster = rosterSync();
   const goals = goalsSync();
@@ -96,7 +109,7 @@ export async function deleteAccount(
 }
 
 async function settleLostReply(account: string): Promise<DeleteAccountResult> {
-  if (await wasDeleted()) return finish(account);
+  if (await wasDeleted(account)) return finish(account);
   unconfirmed = account;
   return { status: "unknown" };
 }

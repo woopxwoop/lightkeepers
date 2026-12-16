@@ -192,6 +192,8 @@ async function gotoSignedIn(
   await installApiMocks(page);
   const state = {
     signedIn: true,
+    /** The account's rows are gone from the server. */
+    gone: false,
     deletes: 0,
     rosterWrites: 0,
     confirmedAccount: "",
@@ -206,6 +208,10 @@ async function gotoSignedIn(
         : null,
     }),
   );
+  await page.route("**/api/account-deleted", (route) => {
+    expect(route.request().postDataJSON()).toEqual({ account: "u1" });
+    return route.fulfill({ json: { deleted: state.gone } });
+  });
   await page.route("**/api/auth/sign-out", (route) =>
     route.fulfill({ json: { success: true } }),
   );
@@ -213,7 +219,10 @@ async function gotoSignedIn(
     state.deletes += 1;
     state.confirmedAccount =
       route.request().headers()["x-confirmed-account"] ?? "";
-    if (deleteUser === "lost") state.signedIn = false;
+    if (deleteUser === "lost") {
+      state.signedIn = false;
+      state.gone = true;
+    }
     if (typeof deleteUser === "string") return route.abort();
     if (deleteUser.status === 200) state.signedIn = false;
     return route.fulfill({ status: deleteUser.status, json: deleteUser.body });
@@ -295,6 +304,7 @@ test("a request with no answer doesn't claim either result", async ({
 
   // It had gone through after all: trying again finds that out.
   state.signedIn = false;
+  state.gone = true;
   await page
     .locator("#delete")
     .getByRole("button", { name: "Delete account", exact: true })
@@ -302,6 +312,22 @@ test("a request with no answer doesn't claim either result", async ({
   await expect(page.getByText("Your account was deleted.")).toBeVisible();
   expect(state.deletes).toBe(1);
   expect(await storedRoster(page, "guest")).toContain("bennett");
+});
+
+test("a sign-out in another tab isn't taken for a deletion", async ({
+  page,
+}) => {
+  const state = await gotoSignedIn(page, "unreachable");
+  const asked = page.waitForRequest("**/api/account-deleted");
+  await confirmDelete(page);
+  await asked;
+  state.signedIn = false;
+
+  const alert = page.locator("#delete").getByRole("alert");
+  await expect(alert).toContainText("may or may not", { timeout: 15_000 });
+  await expect(page.getByText("Your account was deleted.")).toHaveCount(0);
+  expect(await storedRoster(page, "u1")).toContain("bennett");
+  expect(await storedRoster(page, "guest")).not.toContain("bennett");
 });
 
 test("an old sign-in deletes nothing and says to sign in again", async ({

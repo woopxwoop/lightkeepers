@@ -12,7 +12,12 @@
   const account = $derived($session.data?.user?.id ?? null);
   /** Keeps the section up to say so after the session is gone. */
   let deleted = $state(false);
-  const showDelete = $derived(account !== null || deleted);
+  /**
+   * Account whose deletion is running or unconfirmed. Its session may go at
+   * any point, and the section has to stay up to say how it ended.
+   */
+  let deleting = $state<string | null>(null);
+  const showDelete = $derived(account !== null || deleting !== null || deleted);
   const links = $derived(
     showDelete
       ? [...settingsLinks, { id: "delete", label: "Delete account" }]
@@ -38,7 +43,8 @@
         <DisplaySection />
         {#if showDelete}
           <DeleteSection
-            account={deleted ? null : account}
+            account={deleted ? null : (deleting ?? account)}
+            bind:deleting
             ondeleted={() => (deleted = true)}
           />
         {/if}

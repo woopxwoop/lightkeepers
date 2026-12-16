@@ -7,8 +7,14 @@
   /** `account` is null once it has been deleted. */
   let {
     account,
+    deleting: pending = $bindable(null),
     ondeleted,
-  }: { account: string | null; ondeleted: () => void } = $props();
+  }: {
+    account: string | null;
+    /** Set while a deletion of that account runs or is unconfirmed. */
+    deleting?: string | null;
+    ondeleted: () => void;
+  } = $props();
 
   const CONFIRM_WORD = "delete";
 
@@ -30,6 +36,7 @@
     event.preventDefault();
     if (!account || !confirmed || deleting) return;
     deleting = true;
+    pending = account;
     error = "";
     const result = await deleteAccount(account);
     deleting = false;
@@ -46,6 +53,7 @@
       error =
         "Something went wrong and your account was not deleted. Try again.";
     }
+    if (result.status !== "unknown") pending = null;
   }
 </script>
 
