@@ -226,6 +226,28 @@ jobs:
             echo "api health ok"
             docker image prune -af
 
+  # Last, so a note never links to a page that is not live yet. It checks every
+  # note, so a failed deploy's notes go out with the next good one.
+  publish-patch-notes:
+    needs: build-and-deploy
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+
+      - name: Publish to GitHub Releases and Discord
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          DISCORD_PATCH_WEBHOOK_URL: ${{ secrets.DISCORD_PATCH_WEBHOOK_URL }}
+        run: node publish-patch-notes.mjs
+
   # The database server runs the nightly dump. Each deploy copies the script
   # and reconciles crontab; an unchanged script leaves the existing line.
   install-backup-cron:
