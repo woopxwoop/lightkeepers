@@ -400,6 +400,20 @@ describe("rule 11: short UI text", () => {
     );
   });
 
+  it("adds the text around a condition to its longest branch", () => {
+    const ten = Array.from({ length: 10 }, () => "word").join(" ");
+    const around = (inner: string) =>
+      shortUiText([
+        file("src/routes/a.svelte", `<p>${ten} ${inner} ${ten}</p>`),
+      ]);
+    assert.equal(around("{#if x}yes{:else}no{/if}").length, 1);
+    assert.equal(
+      around("{#if f({ a: 1 })}{#if y}a{:else}b c{/if}{:else}d{/if}").length,
+      1,
+    );
+    assert.deepEqual(around("{#if x}{a}{:else}{b}{/if}"), []);
+  });
+
   it("counts only what shows at once, and skips dev pages and exceptions", () => {
     const violations = shortUiText(
       [

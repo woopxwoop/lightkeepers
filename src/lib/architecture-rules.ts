@@ -594,18 +594,27 @@ const isPlayerUi = (filePath: string) =>
 const wordCount = (text: string) =>
   (text.match(/[\p{L}\p{N}][\p{L}\p{N}'’.%-]*/gu) ?? []).length;
 
-/** Words shown at once: markup and expressions dropped, longest {:else} branch. */
+/** Words shown at once: markup and expressions dropped, longest branch kept. */
 function shownWords(markup: string): number {
-  const branches = markup.split(/\{:else[^}]*\}/).map((branch) => {
-    let text = branch.replace(/<[^<>]*>/g, " ");
-    // Innermost braces first, so nested expressions go too.
-    for (let before = ""; before !== text;) {
-      before = text;
-      text = text.replace(/\{[^{}]*\}/g, " ");
-    }
-    return wordCount(text);
-  });
-  return Math.max(...branches);
+  const untilStable = (text: string, step: (t: string) => string): string => {
+    const next = step(text);
+    return next === text ? text : untilStable(next, step);
+  };
+  // Innermost braces first, so nested expressions go too.
+  const noExpressions = untilStable(markup.replace(/<[^<>]*>/g, " "), (t) =>
+    t.replace(/\{(?![#:/])[^{}]*\}/g, " "),
+  );
+  // Innermost block first: text around a block adds to its longest branch.
+  const flat = untilStable(noExpressions, (t) =>
+    t.replace(
+      /\{#[^{}]*\}((?:(?!\{#)[\s\S])*?)\{\/\w+\}/g,
+      (_, body: string) =>
+        ` ${body
+          .split(/\{:[^{}]*\}/)
+          .reduce((a, b) => (wordCount(b) > wordCount(a) ? b : a))} `,
+    ),
+  );
+  return wordCount(flat);
 }
 
 /**
