@@ -22,6 +22,10 @@ summary: One-line blurb for the index, Discord embed, and GitHub Release.
 ```
 
 3. Body is GitHub-flavored markdown (headings, lists, links, bold/italic).
-4. Merge to `main`. The **Patch notes** workflow creates a GitHub Release and posts to Discord when files here change (requires `DISCORD_PATCH_WEBHOOK_URL` secret).
+4. Merge to `main`. Once the deploy is live, its last job (`publish-patch-notes.mjs`) creates a GitHub Release and posts to Discord (requires the `DISCORD_PATCH_WEBHOOK_URL` secret).
+
+Each note is posted once. Editing it later edits the same Discord message. Notes from before this setup only update their release. Don't rename a published file or delete its release: either one posts it again.
+
+If the job fails because it can't tell whether Discord got the message, check the channel and re-run the job for the exact steps. `GITHUB_REPOSITORY=woopxwoop/lightkeepers node publish-patch-notes.mjs --dry-run` shows what would happen without posting.
 
 The website reads these files at `/patch-notes`.
