@@ -18,32 +18,45 @@
 
   const CONFIRM_WORD = "delete";
 
-  let confirming = $state(false);
+  /** Account the open confirmation is for, so it never carries to another. */
+  let confirmFor = $state<string | null>(null);
   let typed = $state("");
   let deleting = $state(false);
   let error = $state("");
   let notKept = $state<string[]>([]);
 
+  const confirming = $derived(confirmFor !== null && confirmFor === account);
   const confirmed = $derived(typed.trim().toLowerCase() === CONFIRM_WORD);
 
-  function cancel() {
-    confirming = false;
+  function startConfirm(target: string | null) {
+    confirmFor = target;
     typed = "";
     error = "";
   }
 
+  function cancel() {
+    startConfirm(null);
+    pending = null;
+  }
+
   async function submit(event: SubmitEvent) {
     event.preventDefault();
-    if (!account || !confirmed || deleting) return;
+    if (!account || !confirming || !confirmed || deleting) return;
     deleting = true;
-    pending = account;
+    const target = account;
+    pending = target;
     error = "";
-    const result = await deleteAccount(account);
+    const result = await deleteAccount(target);
     deleting = false;
     if (result.status === "deleted") {
       notKept = result.notKept;
       ondeleted();
-    } else if (result.status === "sign-in-again") {
+      return;
+    }
+    if (result.status !== "unknown") pending = null;
+    // Another account's confirmation is open by now: this isn't about it.
+    if (confirmFor !== target) return;
+    if (result.status === "sign-in-again") {
       error =
         "Nothing was deleted. You need to have signed in within the last day: sign out, sign back in, then try again.";
     } else if (result.status === "unknown") {
@@ -53,7 +66,6 @@
       error =
         "Something went wrong and your account was not deleted. Try again.";
     }
-    if (result.status !== "unknown") pending = null;
   }
 </script>
 
@@ -81,7 +93,7 @@
         <button
           type="button"
           class="delete-button"
-          onclick={() => (confirming = true)}>Delete account…</button
+          onclick={() => startConfirm(account)}>Delete account…</button
         >
       {/if}
     </SettingsRow>
@@ -113,7 +125,7 @@
         </div>
       </form>
     {/if}
-    {#if error}
+    {#if confirming && error}
       <p class="delete-note" role="alert">{error}</p>
     {/if}
   {/if}

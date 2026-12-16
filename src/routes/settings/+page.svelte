@@ -43,7 +43,7 @@
         <DisplaySection />
         {#if showDelete}
           <DeleteSection
-            account={deleted ? null : (deleting ?? account)}
+            account={deleted ? null : (account ?? deleting)}
             bind:deleting
             ondeleted={() => (deleted = true)}
           />

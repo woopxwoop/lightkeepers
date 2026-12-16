@@ -192,6 +192,7 @@ async function gotoSignedIn(
   await installApiMocks(page);
   const state = {
     signedIn: true,
+    user: { id: "u1", email: "test@example.com" },
     /** The account's rows are gone from the server. */
     gone: false,
     deletes: 0,
@@ -202,14 +203,16 @@ async function gotoSignedIn(
     route.fulfill({
       json: state.signedIn
         ? {
-            user: { id: "u1", name: "Test User", email: "test@example.com" },
-            session: { id: "s1", userId: "u1" },
+            user: { name: "Test User", ...state.user },
+            session: { id: `s-${state.user.id}`, userId: state.user.id },
           }
         : null,
     }),
   );
   await page.route("**/api/account-deleted", (route) => {
-    expect(route.request().postDataJSON()).toEqual({ account: "u1" });
+    expect(route.request().postDataJSON()).toEqual({
+      account: state.confirmedAccount,
+    });
     return route.fulfill({ json: { deleted: state.gone } });
   });
   await page.route("**/api/auth/sign-out", (route) =>
@@ -232,7 +235,7 @@ async function gotoSignedIn(
     if (route.request().method() !== "GET") state.rosterWrites += 1;
     return route.fulfill({
       json: {
-        account: "u1",
+        account: state.user.id,
         rev: "2026-01-01T00:00:00.000Z",
         roster: [{ name_id: "bennett", isOwned: true, progress: null }],
       },
@@ -240,7 +243,9 @@ async function gotoSignedIn(
   });
   await page.route("**/api/calculator-goals", (route) =>
     state.signedIn
-      ? route.fulfill({ json: { account: "u1", rev: null, goals: null } })
+      ? route.fulfill({
+          json: { account: state.user.id, rev: null, goals: null },
+        })
       : route.fulfill({ status: 401, json: {} }),
   );
   await page.goto("/settings", { waitUntil: "domcontentloaded" });
@@ -329,6 +334,40 @@ test("a sign-out in another tab isn't taken for a deletion", async ({
   expect(await storedRoster(page, "u1")).toContain("bennett");
   expect(await storedRoster(page, "guest")).not.toContain("bennett");
 });
+
+for (const keepFirst of [true, false]) {
+  test(`an unconfirmed deletion doesn't carry to the next account (${keepFirst ? "cancelled" : "left open"})`, async ({
+    page,
+  }) => {
+    const state = await gotoSignedIn(page, "unreachable");
+    await confirmDelete(page);
+    const section = page.locator("#delete");
+    await expect(section.getByRole("alert")).toContainText("may or may not", {
+      timeout: 15_000,
+    });
+    if (keepFirst) {
+      await section.getByRole("button", { name: "Keep account" }).click();
+    }
+
+    // Another tab signs in as someone else, and Better Auth tells this one.
+    state.user = { id: "u2", email: "second@example.com" };
+    await page.evaluate(() =>
+      window.dispatchEvent(
+        new StorageEvent("storage", {
+          key: "better-auth.message",
+          newValue: JSON.stringify({ event: "session", data: {} }),
+        }),
+      ),
+    );
+    await expect(page.getByText("second@example.com")).toBeVisible();
+    await expect(page.getByLabel(/Type delete to confirm/)).toHaveCount(0);
+    await expect(section.getByRole("alert")).toHaveCount(0);
+
+    await confirmDelete(page);
+    await expect.poll(() => state.deletes).toBe(2);
+    expect(state.confirmedAccount).toBe("u2");
+  });
+}
 
 test("an old sign-in deletes nothing and says to sign in again", async ({
   page,
