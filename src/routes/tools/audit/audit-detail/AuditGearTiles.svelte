@@ -24,6 +24,12 @@
     return artifactSetIconSrc(key);
   }
 
+  /** The equipped approved sets, or a plain flower while none is. */
+  function setIcons(keys: string[]): string[] {
+    const icons = keys.flatMap((key) => setIcon(key) ?? []);
+    return icons.length > 0 ? icons : [artifactSlotIconUrl("flower")];
+  }
+
   function setName(key: string): string {
     void equipment.version;
     return artifactSetName(key) ?? key;
@@ -53,8 +59,7 @@
 {#each goals as goal (goal.label)}
   {#if goal.kind === "set"}
     <AuditMeter
-      icon={(goal.setKey && setIcon(goal.setKey)) ||
-        artifactSlotIconUrl("flower")}
+      icon={setIcons(goal.equipped)}
       label={goal.label}
       name="Artifact set"
       reached={goal.reached}

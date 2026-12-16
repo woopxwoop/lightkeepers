@@ -30,8 +30,8 @@ export type GearGoal = GearGoalBase &
   (
     | {
         kind: "set";
-        /** The approved set that is equipped; null when none is. */
-        setKey: string | null;
+        /** Equipped sets that pass: one, two for 2pc + 2pc, or none. */
+        equipped: string[];
         /** What passes, best first: one `single` set or any two of `pair`. */
         approved: ReturnType<typeof approvedSets>;
       }
@@ -60,7 +60,7 @@ function setGoal(
   return {
     kind: "set",
     label: "Set",
-    setKey: equippedApprovedSets(owned, builds)[0] ?? null,
+    equipped: equippedApprovedSets(owned, builds),
     approved,
     reached: audit ? audit.set.ok : null,
   };

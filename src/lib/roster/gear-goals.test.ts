@@ -58,7 +58,7 @@ describe("gearGoals", () => {
       {
         kind: "set",
         label: "Set",
-        setKey: null,
+        equipped: [],
         approved: {
           single: [
             { key: "ObsidianCodex", count: 4 },
@@ -98,7 +98,7 @@ describe("gearGoals", () => {
       "Set",
     );
     assert.ok(set?.kind === "set");
-    assert.equal(set.setKey, "Scroll");
+    assert.deepEqual(set.equipped, ["Scroll"]);
     assert.equal(set.reached, true);
   });
 

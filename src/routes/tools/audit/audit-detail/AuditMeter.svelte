@@ -17,7 +17,8 @@
     value,
     detail,
   }: {
-    icon?: string | null;
+    /** Two for a 2pc + 2pc set. */
+    icon?: string | string[] | null;
     /** e.g. `stat-icon`, which tints the black stat glyphs. */
     iconClass?: string;
     /** Visible label, kept to one line on a phone. */
@@ -35,17 +36,16 @@
     /** A line under the bar, for what the bar can't say. */
     detail?: Snippet;
   } = $props();
+
+  let icons = $derived([icon ?? []].flat());
 </script>
 
 <li class="meter" class:reached>
   <span class="meter-head">
     <span class="meter-label">
-      {#if icon}<img
-          class={["meter-icon", iconClass]}
-          src={icon}
-          alt=""
-          loading="lazy"
-        />{/if}
+      {#each icons as src (src)}
+        <img class={["meter-icon", iconClass]} {src} alt="" loading="lazy" />
+      {/each}
       <span aria-hidden="true">{label}</span>
       <span class="sr-only">{name}</span>
       {@render mark?.()}
