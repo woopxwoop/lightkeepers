@@ -1,7 +1,7 @@
 <script lang="ts">
   /**
    * The gallery's roster controls. Resting: the "N shown" line plus an
-   * "Edit roster" button (and, for a newcomer with an empty roster, a
+   * "Edit roster" button (and, for a newcomer who never saved one, a
    * one-time tip pointing at it). Editing: a tinted bar that says what a tap
    * does, with bulk add / remove for what's shown. Its end is the mode's
    * one exit: Done while nothing changed, Cancel / Save once something has
@@ -16,6 +16,7 @@
     shownCount,
     ownedCount,
     totalCount,
+    newcomer,
     onAddShown,
     onRemoveShown,
     changedCount,
@@ -29,6 +30,8 @@
     shownCount: number;
     ownedCount: number;
     totalCount: number;
+    /** No roster saved yet, signed in or here. */
+    newcomer: boolean;
     onAddShown: () => void;
     onRemoveShown: () => void;
     changedCount: number;
@@ -72,7 +75,7 @@
 
   const TIP_KEY = "lk:roster-tip-dismissed";
   let tipDismissed = $state(browser ? readTipDismissed() : true);
-  let showTip = $derived(!editing && !tipDismissed && ownedCount === 0);
+  let showTip = $derived(!editing && !tipDismissed && newcomer);
 
   function readTipDismissed(): boolean {
     try {
@@ -161,7 +164,7 @@
       {#if showTip}
         <div class="tip" id="roster-tip" role="note">
           <span class="tip-arrow" aria-hidden="true"></span>
-          <p class="tip-title">Add the characters you own</p>
+          <p class="tip-title">Choose the characters you own</p>
           <p class="tip-text">
             Your teams, pulls and builds are based on them.
           </p>

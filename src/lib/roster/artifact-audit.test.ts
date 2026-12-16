@@ -262,6 +262,16 @@ describe("auditArtifacts", () => {
     assert.equal(artifactChips(audit)[0]!.tone, "ok");
   });
 
+  it("still checks characters the sims never measured", () => {
+    const unmeasured = {
+      ...builds,
+      stat_recommendations: { ...builds.stat_recommendations!, mode: "checklist", teams: 0 },
+    } as CharacterIndex;
+    const audit = auditArtifacts({ view: view(artifacts(crit2, "hp_")), builds: unmeasured })!;
+    assert.ok(audit.rolls, "rolls are graded");
+    assert.ok(audit.mains.length > 0, "wrong main stats are reported");
+  });
+
   it("skips the roll grade in checklist mode", () => {
     const support = {
       ...builds,

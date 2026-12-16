@@ -6,7 +6,7 @@ import { describe, it } from "node:test";
 import type { AbyssTeam } from "../definitions.ts";
 import { abyssEndgameSolver } from "./abyss-board.ts";
 import { buildEndgameBoard, firstCompleteBoard } from "./endgame-board.ts";
-import { pinTeam, slotMarks } from "./board-pins.ts";
+import { pinTeam, slotAlternatives, slotMarks } from "./board-pins.ts";
 
 function team(
   team_key: string,
@@ -88,6 +88,34 @@ describe("buildEndgameBoard", () => {
     const view = buildEndgameBoard(solver, { top: "T5" });
     assert.deepEqual(view.pins, {});
     assert.equal(view.current, view.best);
+  });
+});
+
+describe("slotAlternatives", () => {
+  const view = buildEndgameBoard(solver, {});
+  const offers = (candidates: AbyssTeam[]) =>
+    slotAlternatives({
+      slot: "top",
+      slots: ["top", "bottom"],
+      pins: {},
+      current: view.current!,
+      candidates,
+      solve: solver.solve,
+      maxMissing: 0,
+    }).map((alt) => [alt.team.team_key, alt.inUse, alt.best]);
+
+  it("marks the top-ranked offer as best", () => {
+    assert.deepEqual(offers([T1, T3]), [
+      ["T1", true, true],
+      ["T3", false, false],
+    ]);
+  });
+
+  it("never marks an in-use team the ranking missed", () => {
+    assert.deepEqual(offers([T3]), [
+      ["T1", true, false],
+      ["T3", false, true],
+    ]);
   });
 });
 

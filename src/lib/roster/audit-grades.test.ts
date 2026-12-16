@@ -246,7 +246,7 @@ describe("audit-grades", () => {
       weapons: [],
       sets: [{ key: "ObsidianCodex", count: 4, teams: 10 }],
       main_stats: { sands: [], goblet: [], circlet: [] },
-      stat_recommendations: { mode: "checklist" },
+      stat_recommendations: { mode: "checklist", teams: 4, delta_stats: [] },
     } as unknown as CharacterIndex;
     const offSet: InventoryArtifact = {
       setKey: "GildedDreams",

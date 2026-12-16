@@ -30,6 +30,8 @@ export type SlotAlternative<TSeat extends PinSeat = PinSeat> = {
   /** Other slots whose team differs from the current board. */
   changes: string[];
   inUse: boolean;
+  /** Ranked first of everything offered here. */
+  best: boolean;
 };
 
 /** How a slot of the current board relates to the best board. */
@@ -92,15 +94,17 @@ export function slotAlternatives<TSeat extends PinSeat>(input: {
   const seen = new Set<string>();
   let others = 0;
 
-  const inUseEntry = (): SlotAlternative<TSeat> | null =>
-    inUse ? { team: inUse.team, board: current, changes: [], inUse: true } : null;
+  const inUseEntry = (best: boolean): SlotAlternative<TSeat> | null =>
+    inUse
+      ? { team: inUse.team, board: current, changes: [], inUse: true, best }
+      : null;
 
   for (const candidate of input.candidates) {
     const key = candidate.team_key;
     if (!key || seen.has(key)) continue;
     seen.add(key);
     if (key === inUseKey) {
-      const entry = inUseEntry();
+      const entry = inUseEntry(list.length === 0);
       if (entry) list.push(entry);
       continue;
     }
@@ -117,12 +121,13 @@ export function slotAlternatives<TSeat extends PinSeat>(input: {
           other !== slot && seatKey(board, other) !== seatKey(current, other),
       ),
       inUse: false,
+      best: list.length === 0,
     });
     others += 1;
   }
 
   if (inUseKey && !seen.has(inUseKey)) {
-    const entry = inUseEntry();
+    const entry = inUseEntry(false);
     if (entry) list.unshift(entry);
   }
   return list;

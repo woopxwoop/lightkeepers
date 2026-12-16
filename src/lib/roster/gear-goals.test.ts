@@ -152,11 +152,19 @@ describe("gearGoals", () => {
   it("leaves main stats out when artifacts barely matter", () => {
     const checklist = {
       ...builds,
-      stat_recommendations: { mode: "checklist" },
+      stat_recommendations: { mode: "checklist", teams: 4 },
     } as CharacterIndex;
     assert.deepEqual(
       gearGoals(checklist, null).map((goal) => goal.label),
       ["Set"],
+    );
+    const unmeasured = {
+      ...builds,
+      stat_recommendations: { mode: "checklist", teams: 0 },
+    } as CharacterIndex;
+    assert.deepEqual(
+      gearGoals(unmeasured, null).map((goal) => goal.label),
+      ["Set", "Sands", "Goblet"],
     );
   });
 });

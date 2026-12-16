@@ -126,4 +126,17 @@ test("on a phone the pick opens a sheet that Back closes", async ({ page }) => {
   await page.goBack();
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await expect(tiles(page).first()).toBeVisible();
+
+  // Closing with X steps off the sheet's entry too, so one Back leaves.
+  for (let i = 0; i < 2; i++) {
+    await tiles(page).nth(i).click();
+    await page
+      .getByRole("dialog")
+      .getByRole("button", { name: "Close" })
+      .click();
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    await expect(page).toHaveURL(/\/inventory$/);
+  }
+  await page.goBack();
+  await expect(page).toHaveURL(/\/settings/);
 });

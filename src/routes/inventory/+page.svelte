@@ -4,10 +4,10 @@
    * grid with the picked item beside it (a bottom sheet on narrow screens).
    * Adding or editing pieces is out of scope — Roster gear equips from this bag.
    */
-  import { goto } from "$app/navigation";
   import { page } from "$app/state";
   import { MediaQuery } from "svelte/reactivity";
   import { importPath } from "#lib/ui/nav-links.js";
+  import { closePick, openPick, replaceQuery } from "#lib/ui/url-pick.js";
   import { authClient } from "#lib/auth-client.js";
   import {
     getRosterArtifactsCached,
@@ -22,7 +22,7 @@
     WEAPON_FILTER_TYPES,
     weaponFilterTypeLabel,
   } from "#lib/equipment/weapon-filter.js";
-  import { addressUrl, nextSearchPath, readEnum } from "#lib/query-state.js";
+  import { addressUrl, readEnum } from "#lib/query-state.js";
   import { artifactSlotLabel } from "#lib/roster/artifact-audit.js";
   import {
     INVENTORY_PAGE_SIZE,
@@ -162,22 +162,8 @@
     return row.item.location ? goodKeyMap.get(row.item.location) : undefined;
   }
 
-  function setQuery(
-    patch: Record<string, string | null>,
-    mode: "push" | "replace" = "replace",
-  ) {
-    const next = nextSearchPath(addressUrl(page), patch);
-    if (!next) return;
-    // Shallow: no load rerun, scroll and focus stay where they are.
-    void goto(next, {
-      shallow: true,
-      replace: mode === "replace",
-      state: page.state,
-    });
-  }
-
   function pickTab(next: InventoryTab) {
-    setQuery({
+    replaceQuery({
       tab: next === "artifacts" ? null : next,
       show: null,
       item: null,
@@ -186,7 +172,9 @@
 
   /** On a phone the pick is pushed, so Back closes the sheet. */
   function select(row: InventoryRow) {
-    setQuery({ item: String(row.id) }, narrow.current ? "push" : "replace");
+    const pick = { item: String(row.id) };
+    if (narrow.current) openPick(pick);
+    else replaceQuery(pick);
   }
 
   function showMore() {
@@ -259,8 +247,9 @@
       options={filterOptions}
       value={group}
       {spareOnly}
-      onpick={(value) => setQuery({ show: value, item: null })}
-      onspare={() => setQuery({ spare: spareOnly ? null : "1", item: null })}
+      onpick={(value) => replaceQuery({ show: value, item: null })}
+      onspare={() =>
+        replaceQuery({ spare: spareOnly ? null : "1", item: null })}
     />
 
     {#if shownRows.length === 0}
@@ -308,7 +297,7 @@
 {#if narrow.current}
   <ModalSheet
     open={pickedRow != null}
-    onclose={() => setQuery({ item: null })}
+    onclose={() => closePick({ item: null })}
     size="bottom"
     openInUrl
     label="Selected item"

@@ -39,6 +39,9 @@
     } else if (result.status === "sign-in-again") {
       error =
         "Nothing was deleted. You need to have signed in within the last day: sign out, sign back in, then try again.";
+    } else if (result.status === "unknown") {
+      error =
+        "Connection lost, so your account may or may not be deleted. Try again when you’re online.";
     } else {
       error =
         "Something went wrong and your account was not deleted. Try again.";

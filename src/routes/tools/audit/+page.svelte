@@ -1,7 +1,6 @@
 <script lang="ts">
   import { browser, dev } from "$app/env";
   import { resolve } from "$app/paths";
-  import { goto } from "$app/navigation";
   import { page } from "$app/state";
   import { untrack } from "svelte";
   import { MediaQuery } from "svelte/reactivity";
@@ -47,9 +46,10 @@
     auditUsageLabel,
     type AuditFilter,
   } from "#lib/roster/audit-view.js";
-  import { addressUrl, nextSearchPath, readEnum } from "#lib/query-state.js";
+  import { addressUrl, readEnum } from "#lib/query-state.js";
   import type { UpgradeCostsCatalog } from "#lib/types/upgrade-costs.js";
   import { rosterPath } from "#lib/ui/nav-links.js";
+  import { closePick, openPick, replaceQuery } from "#lib/ui/url-pick.js";
   import AuditQueueRow from "#lib/ui/components/AuditQueueRow.svelte";
   import ModalSheet from "#lib/ui/components/ModalSheet.svelte";
   import AuditDetail from "./audit-detail/AuditDetail.svelte";
@@ -177,27 +177,14 @@
     return auditUsageLabel(usageByNameId.get(row.nameId));
   }
 
-  function setQuery(
-    patch: Record<string, string | null>,
-    mode: "push" | "replace" = "replace",
-  ) {
-    const next = nextSearchPath(addressUrl(page), patch);
-    if (!next) return;
-    // Shallow: no load rerun, scroll and focus stay where they are.
-    void goto(next, {
-      shallow: true,
-      replace: mode === "replace",
-      state: page.state,
-    });
-  }
-
   /** On a phone the pick is pushed, so Back closes the sheet. */
   function select(nameId: string) {
-    setQuery({ c: nameId }, narrow.current ? "push" : "replace");
+    if (narrow.current) openPick({ c: nameId });
+    else replaceQuery({ c: nameId });
   }
 
   function pickFilter(next: AuditFilter) {
-    setQuery({ show: next === "next" ? null : next, c: null });
+    replaceQuery({ show: next === "next" ? null : next, c: null });
   }
 
   /** ↑/↓ inside the list move the selection and focus with it. */
@@ -419,7 +406,7 @@
 {#if narrow.current && view === "ready"}
   <ModalSheet
     open={sheetRow != null}
-    onclose={() => setQuery({ c: null })}
+    onclose={() => closePick({ c: null })}
     size="bottom"
     openInUrl
     label={sheetRow?.character.name ?? sheetRow?.nameId ?? "Character"}

@@ -9,7 +9,7 @@
   import { untrack } from "svelte";
   import { fade, fly } from "svelte/transition";
   import { cubicOut } from "svelte/easing";
-  import { goto } from "$app/navigation";
+  import { beforeNavigate, goto } from "$app/navigation";
   import { page } from "$app/state";
   import { useRosterDraft } from "#lib/app/roster-draft.svelte.js";
   import RosterSaveBar from "#lib/ui/components/RosterSaveBar.svelte";
@@ -26,7 +26,15 @@
   import { elementColor } from "#lib/characters/element-colors.js";
   import { addressUrl, nextSearchPath } from "#lib/query-state.js";
   import { getElementIcon, ownedNameIds } from "#lib/utils.js";
-  import { charactersOwned } from "#lib/stores/roster.js";
+  import { charactersOwned, hasSavedRoster } from "#lib/stores/roster.js";
+  import { authClient } from "#lib/auth-client.js";
+  import { needsRosterSetup } from "#lib/roster/roster-setup.js";
+  import {
+    closePick,
+    openPick,
+    replaceQuery,
+    useArrivals,
+  } from "#lib/ui/url-pick.js";
   import type { Character } from "#lib/definitions.js";
   import CharacterPane from "./CharacterPane.svelte";
   import { prefetchPaneData } from "./pane-data.js";
@@ -75,11 +83,13 @@
   /** Ownership as last saved, so edit mode can tag what this session changed. */
   let savedOwned = $derived(ownedNameIds($charactersOwned));
 
+  const arrived = useArrivals();
   // `?edit=1` (the nav's Roster link) opens edit mode, including when the
   // link is followed from this page; the mode is mirrored back so a reload
   // keeps it.
   $effect(() => {
     const wanted = page.url.searchParams.get("edit") === "1";
+    if (!arrived()) return;
     untrack(() => {
       if (wanted && !editing) editing = true;
     });
@@ -92,19 +102,39 @@
 
   // Entering the mode closes the drawer: a tap now edits, it doesn't open.
   $effect(() => {
-    if (editing && selected) select(null, "replace");
+    if (editing && selected) close();
   });
 
-  function select(nameId: string | null, mode: "push" | "replace" = "push") {
-    const next = nextSearchPath(addressUrl(page), { c: nameId });
-    if (!next) return;
-    // Shallow: no load rerun, scroll and focus stay where they are.
-    void goto(next, {
-      shallow: true,
-      replace: mode === "replace",
-      state: page.state,
-    });
+  /** With the drawer already open the pick swaps, so one Back still closes it. */
+  function open(nameId: string) {
+    if (selected) replaceQuery({ c: nameId });
+    else openPick({ c: nameId });
   }
+
+  function close() {
+    closePick({ c: null });
+  }
+
+  const session = authClient.useSession();
+  /** A first visit: the default roster already counts nearly everyone as owned. */
+  let newcomer = $derived(
+    needsRosterSetup({
+      sessionPending: $session.isPending,
+      hasSavedRoster: $hasSavedRoster,
+      sessionData: $session.data,
+    }),
+  );
+
+  // The draft lives only on this page. The browser's own dialog, because it
+  // answers before a Back press goes through.
+  beforeNavigate((nav) => {
+    if (!roster.hasUnsavedChanges || roster.saving) return;
+    if (nav.shallow || nav.to?.route.id === page.route.id) return;
+    if (nav.type === "leave") nav.cancel();
+    else if (!confirm("Leave without saving your roster changes?")) {
+      nav.cancel();
+    }
+  });
 
   /** Cards per row as laid out right now, so ↑/↓ move by a whole row. */
   function columns(): number {
@@ -120,12 +150,15 @@
         ? 0
         : Math.min(visible.length - 1, Math.max(0, at + delta));
     const id = visible[next].name_id;
-    select(id, "replace");
+    replaceQuery({ c: id });
     prefetchPaneData(visible[next + Math.sign(delta)]?.name_id ?? id);
     requestAnimationFrame(() =>
       document
         .getElementById(`card-${id}`)
-        ?.scrollIntoView({ block: "nearest", behavior: "smooth" }),
+        ?.scrollIntoView({
+          block: "nearest",
+          behavior: $animationsEnabled ? "smooth" : "auto",
+        }),
     );
   }
 
@@ -147,7 +180,7 @@
     });
     if (!action) return;
     if (action.type === "stop-editing") editing = false;
-    else if (action.type === "close") select(null, "replace");
+    else if (action.type === "close") close();
     else {
       event.preventDefault();
       step(action.by);
@@ -182,6 +215,7 @@
       bind:inView={editBarInView}
       shownCount={visible.length}
       {ownedCount}
+      {newcomer}
       totalCount={roster.draft.length}
       onAddShown={() =>
         roster.setOwnedMany(
@@ -257,7 +291,8 @@
             onclick={(event) => {
               if (event.metaKey || event.ctrlKey || event.shiftKey) return;
               event.preventDefault();
-              select(active ? null : char.name_id);
+              if (active) close();
+              else open(char.name_id);
             }}
             onpointerenter={() => prefetchPaneData(char.name_id)}
             onfocus={() => prefetchPaneData(char.name_id)}
@@ -304,7 +339,7 @@
     class="drawer-backdrop"
     aria-label="Close character"
     tabindex="-1"
-    onclick={() => select(null, "replace")}
+    onclick={close}
     transition:fade={{ duration: 180 * motion }}
   ></button>
   <div
@@ -316,7 +351,7 @@
       {mapping}
       bind:tab={paneTab}
       {roster}
-      onclose={() => select(null, "replace")}
+      onclose={close}
     />
   </div>
 {/if}

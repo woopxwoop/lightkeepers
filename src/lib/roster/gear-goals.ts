@@ -5,6 +5,7 @@
  * with the list that flags the character.
  */
 
+import { artifactsNegligible } from "#lib/characters/character-builds.js";
 import {
   artifactSlotLabel,
   type ArtifactAudit,
@@ -71,7 +72,7 @@ function mainGoals(
   audit: ArtifactAudit | null,
 ): GearGoal[] {
   // Artifacts barely matter in checklist mode, so main stats aren't checked.
-  if (builds.stat_recommendations?.mode === "checklist") return [];
+  if (artifactsNegligible(builds)) return [];
   return MAIN_SLOTS.flatMap((slot): GearGoal[] => {
     const wanted = (builds.main_stats?.[slot] ?? [])
       .slice(0, WANTED_MAINS)

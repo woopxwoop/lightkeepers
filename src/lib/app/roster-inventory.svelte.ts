@@ -3,7 +3,7 @@
  * slices at once, then refreshes once the session resolves (and on
  * login/logout). Signed out, only what this device has cached.
  *
- * Settings → Roster and the character browser's You tab both use this.
+ * The Characters page's You tab uses this.
  * Call during component initialization.
  */
 

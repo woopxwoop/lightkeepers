@@ -14,11 +14,58 @@ export type DeleteAccountResult =
   | { status: "deleted"; notKept: string[] }
   /** Better Auth wants a sign-in from the last day. Nothing was deleted. */
   | { status: "sign-in-again" }
+  /** The reply was lost: it may or may not have been deleted. */
+  | { status: "unknown" }
   | { status: "error" };
+
+/** Waits between asking the server whether the account is still there. */
+const RECHECK_MS = [0, 1500, 4000];
+
+/** Account whose last deletion ended `unknown`: a retry checks it first. */
+let unconfirmed: string | null = null;
+
+/** Whether the server still knows this session; null when it can't be asked. */
+async function signedOut(): Promise<boolean | null> {
+  try {
+    const { data, error } = await authClient.getSession();
+    return error ? null : data === null;
+  } catch {
+    return null;
+  }
+}
+
+/** The deletion's reply was lost, so look for what it would have done. */
+async function wasDeleted(): Promise<boolean> {
+  for (const wait of RECHECK_MS) {
+    if (wait > 0) await new Promise((done) => setTimeout(done, wait));
+    if (await signedOut()) return true;
+  }
+  return false;
+}
+
+/** Move this browser's copy to the guest slot and finish signing out. */
+async function finish(account: string): Promise<DeleteAccountResult> {
+  unconfirmed = null;
+  // False when the guest slot can't be stored or still holds an unanswered
+  // "which copy?" question: the account's copy then stays out of reach.
+  const [rosterKept, goalsKept] = await Promise.all([
+    rosterSync().releaseToGuest(account),
+    goalsSync().releaseToGuest(account),
+  ]);
+  const notKept = [
+    ...(rosterKept ? [] : ["characters"]),
+    ...(goalsKept ? [] : ["planner goals"]),
+  ];
+  // The session is already gone. This tells this browser's other tabs.
+  await authClient.signOut().catch(() => {});
+  return { status: "deleted", notKept };
+}
 
 export async function deleteAccount(
   account: string,
 ): Promise<DeleteAccountResult> {
+  if (unconfirmed === account && (await signedOut())) return finish(account);
+
   const roster = rosterSync();
   const goals = goalsSync();
   // The browser keeps its copy, so make sure it has one first.
@@ -27,7 +74,7 @@ export async function deleteAccount(
     get(roster.view).status === "offline" ||
     get(goals.view).status === "offline"
   ) {
-    return { status: "error" };
+    return { status: unconfirmed === account ? "unknown" : "error" };
   }
 
   try {
@@ -37,24 +84,19 @@ export async function deleteAccount(
     if (error) {
       if (error.code === "SESSION_EXPIRED") return { status: "sign-in-again" };
       console.error("deleteAccount: refused", error);
-      return { status: "error" };
+      // A 5xx can come from the proxy, or after the rows were deleted.
+      if (error.status < 500) return { status: "error" };
+      return await settleLostReply(account);
     }
   } catch (err) {
     console.error("deleteAccount: network error", err);
-    return { status: "error" };
+    return await settleLostReply(account);
   }
+  return finish(account);
+}
 
-  // False when the guest slot can't be stored or still holds an unanswered
-  // "which copy?" question: the account's copy then stays out of reach.
-  const [rosterKept, goalsKept] = await Promise.all([
-    roster.releaseToGuest(account),
-    goals.releaseToGuest(account),
-  ]);
-  const notKept = [
-    ...(rosterKept ? [] : ["characters"]),
-    ...(goalsKept ? [] : ["planner goals"]),
-  ];
-  // The session is already gone. This tells this browser's other tabs.
-  await authClient.signOut().catch(() => {});
-  return { status: "deleted", notKept };
+async function settleLostReply(account: string): Promise<DeleteAccountResult> {
+  if (await wasDeleted()) return finish(account);
+  unconfirmed = account;
+  return { status: "unknown" };
 }

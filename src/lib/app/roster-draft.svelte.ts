@@ -1,8 +1,8 @@
 /**
  * A page's editable copy of the roster (owned flags + per-character progress).
  *
- * Settings → Roster and the character browser both edit through this, so
- * there is one roster save flow. The synced document (`roster-sync.ts`) owns
+ * The Characters page's edit mode and its drawer's You tab share one, so there
+ * is one roster save flow. The synced document (`roster-sync.ts`) owns
  * storage, accounts and the server; the shared draft (`draft.svelte.ts`) owns
  * following it. This adds the editor surface: per-character edits, the
  * changed count, and turning a save result into status text.

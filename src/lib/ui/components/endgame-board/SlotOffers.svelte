@@ -72,13 +72,13 @@
 
 {#snippet list()}
   <ul class="offers-list">
-    {#each alternatives as alt, index (alt.team.team_key)}
+    {#each alternatives as alt (alt.team.team_key)}
       <li class="offer" class:offer-in-use={alt.inUse}>
         <!-- Team and button share one row the portraits' height, so every
              button lines up; the caption sits below the whole row. -->
         <div class="offer-main">
           <div class="offer-team">
-            {#if index === 0}
+            {#if alt.best}
               <span
                 class="offer-best"
                 role="img"

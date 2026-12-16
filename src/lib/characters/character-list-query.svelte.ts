@@ -24,6 +24,7 @@ import {
   sameSet,
   type QueryUrl,
 } from "#lib/query-state.js";
+import { useArrivals } from "#lib/ui/url-pick.js";
 
 const RARITIES = ["4", "5"];
 const OWNERSHIP_KEYS = ["all", "owned", "unowned"] as const;
@@ -85,6 +86,8 @@ export class CharacterListQuery {
     this.sortAsc = initial.asc;
     this.filtersOpen = anyFilterActive(initial);
 
+    const arrived = useArrivals();
+
     /**
      * A link to this same route (e.g. the nav bar while filters are applied)
      * reuses the component, so the URL can change under seeded state. Rebuild
@@ -95,6 +98,7 @@ export class CharacterListQuery {
      */
     $effect(() => {
       const url = page.url;
+      if (!arrived()) return;
       untrack(() => {
         const p = parse(url);
         if (!sameSet(this.rarityFilter, p.rarity))

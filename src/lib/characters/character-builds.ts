@@ -124,6 +124,16 @@ function putRecommended(
 }
 
 /**
+ * Artifacts were measured and barely change this character's damage. The
+ * pipeline also stamps an empty checklist stub (teams 0) on characters with no
+ * high-allocation samples: that is "not measured", not "negligible".
+ */
+export function artifactsNegligible(builds: CharacterIndex): boolean {
+  const rec = builds.stat_recommendations;
+  return rec?.mode === "checklist" && rec.teams > 0;
+}
+
+/**
  * Recommended substats:
  * - Non-negligible: absolute high OptimFull liquids
  *   (``high_substat_rolls_liquid``)
@@ -150,9 +160,7 @@ export function recommendedSubstatsFromBuilds(
   // Guide merges stamp mid ranks with teams=0; only take that path when ranks exist.
   // Empty/missing liquid must not block checklist delta_stats.
   const guideAuthoredSubs = midTeams <= 0 && ranked.length > 0;
-  // The pipeline stamps an empty checklist stub (teams 0) on characters with no
-  // high-allocation samples — that is "not measured", not "negligible".
-  const negligible = rec?.mode === "checklist" && rec.teams > 0;
+  const negligible = artifactsNegligible(builds);
 
   if (guideAuthoredSubs) {
     for (const r of ranked) {

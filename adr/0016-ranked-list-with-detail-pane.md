@@ -29,7 +29,8 @@ in a row uses a list and a detail pane:
 3. **Wide (≥ 900px):** list and a sticky detail pane side by side. The pane
    always shows someone: the requested row, else the first. A stale `c` falls
    back to the first row instead of showing a character the list doesn't.
-4. **Narrow:** the list alone; a pick pushes `?c=` (so Back closes it) and
+4. **Narrow:** the list alone; a pick pushes `?c=` (so Back closes it; closing it any other way steps off that
+   entry, `ui/url-pick.ts`) and
    opens the detail in `ModalSheet size="bottom"`. No `c`, no sheet.
 5. **↑/↓** inside the list move the selection with focus.
 6. Summary counts above the list double as its filter, in neutral control

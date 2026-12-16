@@ -180,7 +180,8 @@ test("a GOOD file imports from the page, and a bad one says why", async ({
  */
 async function gotoSignedIn(
   page: Page,
-  deleteUser: { status: number; body: object },
+  /** `lost`: the server deletes the account but its reply never arrives. */
+  deleteUser: { status: number; body: object } | "lost" | "unreachable",
 ) {
   // An empty guest slot, so the shared mocks don't seed a roster that differs
   // from the account's and open the conflict popup.
@@ -212,6 +213,8 @@ async function gotoSignedIn(
     state.deletes += 1;
     state.confirmedAccount =
       route.request().headers()["x-confirmed-account"] ?? "";
+    if (deleteUser === "lost") state.signedIn = false;
+    if (typeof deleteUser === "string") return route.abort();
     if (deleteUser.status === 200) state.signedIn = false;
     return route.fulfill({ status: deleteUser.status, json: deleteUser.body });
   });
@@ -269,6 +272,36 @@ test("deleting the account signs out and keeps this browser's roster", async ({
   expect(state.rosterWrites).toBe(0);
   expect(await storedRoster(page, "guest")).toContain("bennett");
   expect(await storedRoster(page, "u1")).toBeNull();
+});
+
+test("a lost reply still finishes the deletion", async ({ page }) => {
+  await gotoSignedIn(page, "lost");
+  await confirmDelete(page);
+
+  await expect(page.getByText("Your account was deleted.")).toBeVisible();
+  expect(await storedRoster(page, "guest")).toContain("bennett");
+  expect(await storedRoster(page, "u1")).toBeNull();
+});
+
+test("a request with no answer doesn't claim either result", async ({
+  page,
+}) => {
+  const state = await gotoSignedIn(page, "unreachable");
+  await confirmDelete(page);
+
+  const alert = page.locator("#delete").getByRole("alert");
+  await expect(alert).toContainText("may or may not", { timeout: 15_000 });
+  expect(await storedRoster(page, "u1")).toContain("bennett");
+
+  // It had gone through after all: trying again finds that out.
+  state.signedIn = false;
+  await page
+    .locator("#delete")
+    .getByRole("button", { name: "Delete account", exact: true })
+    .click();
+  await expect(page.getByText("Your account was deleted.")).toBeVisible();
+  expect(state.deletes).toBe(1);
+  expect(await storedRoster(page, "guest")).toContain("bennett");
 });
 
 test("an old sign-in deletes nothing and says to sign in again", async ({

@@ -11,7 +11,10 @@
  */
 
 import { artifactMainValue } from "#lib/equipment/build-stats.js";
-import { recommendedSubstatsFromBuilds } from "#lib/characters/character-builds.js";
+import {
+  artifactsNegligible,
+  recommendedSubstatsFromBuilds,
+} from "#lib/characters/character-builds.js";
 import {
   INVENTORY_ARTIFACT_SLOTS,
   type RosterBuildView,
@@ -289,7 +292,7 @@ const FLAG_TIERS = new Set(["solid", "high", "exceptional"]);
 
 /** Roll quality is graded for everyone except checklist (negligible) characters. */
 export function rollsGraded(builds: CharacterIndex): boolean {
-  return builds.stat_recommendations?.mode !== "checklist";
+  return !artifactsNegligible(builds);
 }
 
 /**
@@ -345,7 +348,7 @@ export function auditArtifacts(input: {
 
   // Artifacts barely matter in checklist mode: only the set, ER and Favonius
   // CRIT checks apply, not main stats.
-  const checklist = builds.stat_recommendations?.mode === "checklist";
+  const checklist = artifactsNegligible(builds);
   const mains = (checklist ? [] : MAIN_SLOTS.filter((slot) => !mainStatSlotOk(view, builds, slot))).map(
     (slot) => {
       const piece = view.piecesBySlot[slot];

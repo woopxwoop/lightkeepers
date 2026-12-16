@@ -8,7 +8,10 @@ declare global {
       session: import("better-auth").Session | null;
     }
     // interface PageData {}
-    // interface PageState {}
+    interface PageState {
+      /** This entry was added by opening a pick (`ui/url-pick.ts`). */
+      pickPushed?: boolean;
+    }
     // interface Platform {}
   }
 }

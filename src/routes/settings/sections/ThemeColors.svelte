@@ -2,6 +2,7 @@
   /** Edit the theme's colors with a picker or a hex code. */
   import { slide } from "svelte/transition";
   import {
+    animationsEnabled,
     DEFAULT_DARK_COLORS,
     displayPreferences,
     normalizeHexColor,
@@ -44,7 +45,10 @@
   }
 </script>
 
-<div class="theme-colors" transition:slide={{ duration: 200 }}>
+<div
+  class="theme-colors"
+  transition:slide={{ duration: $animationsEnabled ? 200 : 0 }}
+>
   {#each THEME_COLOR_KEYS as key (key)}
     <div class="theme-color">
       <input
