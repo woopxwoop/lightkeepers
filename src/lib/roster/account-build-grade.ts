@@ -178,20 +178,49 @@ export function weaponAxisOk(
   return idx >= 0 && idx < WEAPON_OK_MAX_RANK;
 }
 
+type SetCount = { key: string; count: number };
+
 /**
- * OK when any recommended set entry is met (equipped count ≥ recommended count
- * for that key). Empty recommendations → OK.
+ * Recommended sets split by how they pass: one full set, or a pair of 2pc
+ * sets. The summary ranks each half of a 2pc + 2pc build on its own and drops
+ * which two went together, so any two of the listed halves make a pair. A
+ * 2pc set listed alone has no partner to ask for and passes by itself.
  */
+export function approvedSets(builds: CharacterIndex): {
+  single: SetCount[];
+  pair: SetCount[];
+} {
+  const sets = (builds.sets ?? []).map(({ key, count }) => ({ key, count }));
+  const halves = sets.filter((set) => set.count === 2);
+  if (halves.length < 2) return { single: sets, pair: [] };
+  return { single: sets.filter((set) => set.count !== 2), pair: halves };
+}
+
+/** Keys of the equipped sets that pass: one, two for a pair, or none. */
+export function equippedApprovedSets(
+  ownedPieces: (setKey: string) => number,
+  builds: CharacterIndex,
+): string[] {
+  const { single, pair } = approvedSets(builds);
+  const met = (set: SetCount) => ownedPieces(set.key) >= set.count;
+  const full = single.find(met);
+  if (full) return [full.key];
+  const halves = pair.filter(met);
+  return halves.length >= 2 ? halves.slice(0, 2).map((set) => set.key) : [];
+}
+
+/** Set OK when none is recommended, or an approved set or pair is equipped. */
 export function setAxisOk(
   view: RosterBuildView,
   builds: CharacterIndex,
 ): boolean {
-  const recommended = builds.sets ?? [];
-  if (recommended.length === 0) return true;
+  if ((builds.sets ?? []).length === 0) return true;
   const byKey = new Map(
     view.setCounts.map((row) => [row.setKey, row.count] as const),
   );
-  return recommended.some((rec) => (byKey.get(rec.key) ?? 0) >= rec.count);
+  return (
+    equippedApprovedSets((key) => byKey.get(key) ?? 0, builds).length > 0
+  );
 }
 
 export const MAIN_SLOTS = ["sands", "goblet", "circlet"] as const;

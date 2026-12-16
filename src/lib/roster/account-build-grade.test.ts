@@ -3,6 +3,7 @@ import { describe, it } from "node:test";
 import {
   adviceStepIconSrc,
   compareGradeRows,
+  equippedApprovedSets,
   formatAdviceStep,
   gradeOwnedBuild,
   isBuildComplete,
@@ -542,5 +543,39 @@ describe("compareGradeRows", () => {
         null,
       ) < 0,
     );
+  });
+});
+
+describe("equippedApprovedSets", () => {
+  /** Live Lauma: 2pc + 2pc teams next to a 4pc one. */
+  const paired = {
+    sets: [
+      { key: "Gilded", count: 2, teams: 2 },
+      { key: "Deepwood", count: 4, teams: 1 },
+      { key: "Flower", count: 2, teams: 1 },
+    ],
+  } as unknown as CharacterIndex;
+  const equipped = (
+    pieces: Record<string, number>,
+    from: CharacterIndex = paired,
+  ) => equippedApprovedSets((key) => pieces[key] ?? 0, from);
+
+  it("needs both halves of a 2pc + 2pc build", () => {
+    assert.deepEqual(equipped({ Gilded: 2 }), []);
+    assert.deepEqual(equipped({ Gilded: 4 }), []);
+    assert.deepEqual(equipped({ Gilded: 2, Other: 2 }), []);
+    assert.deepEqual(equipped({ Gilded: 2, Flower: 3 }), ["Gilded", "Flower"]);
+  });
+
+  it("passes a full set on its own", () => {
+    assert.deepEqual(equipped({ Deepwood: 4 }), ["Deepwood"]);
+    assert.deepEqual(equipped({ Deepwood: 2, Gilded: 2 }), []);
+  });
+
+  it("passes a lone recommended 2pc, which has no listed partner", () => {
+    const lone = {
+      sets: [{ key: "Gilded", count: 2, teams: 1 }],
+    } as unknown as CharacterIndex;
+    assert.deepEqual(equipped({ Gilded: 2 }, lone), ["Gilded"]);
   });
 });

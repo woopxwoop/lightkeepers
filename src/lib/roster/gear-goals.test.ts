@@ -59,10 +59,13 @@ describe("gearGoals", () => {
         kind: "set",
         label: "Set",
         setKey: null,
-        approved: [
-          { key: "ObsidianCodex", count: 4 },
-          { key: "Scroll", count: 2 },
-        ],
+        approved: {
+          single: [
+            { key: "ObsidianCodex", count: 4 },
+            { key: "Scroll", count: 2 },
+          ],
+          pair: [],
+        },
         reached: false,
       },
       {
@@ -97,6 +100,25 @@ describe("gearGoals", () => {
     assert.ok(set?.kind === "set");
     assert.equal(set.setKey, "Scroll");
     assert.equal(set.reached, true);
+  });
+
+  it("splits 2pc + 2pc halves from full sets", () => {
+    const paired = {
+      sets: [
+        { key: "Gilded", count: 2 },
+        { key: "Deepwood", count: 4 },
+        { key: "Flower", count: 2 },
+      ],
+    } as unknown as CharacterIndex;
+    const set = find(gearGoals(paired, null), "Set");
+    assert.ok(set?.kind === "set");
+    assert.deepEqual(set.approved, {
+      single: [{ key: "Deepwood", count: 4 }],
+      pair: [
+        { key: "Gilded", count: 2 },
+        { key: "Flower", count: 2 },
+      ],
+    });
   });
 
   it("adds ER and CRIT only when the audit checks them", () => {

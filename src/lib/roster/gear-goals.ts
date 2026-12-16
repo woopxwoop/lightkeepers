@@ -10,7 +10,11 @@ import {
   type ArtifactAudit,
   type ArtifactStatCheck,
 } from "#lib/roster/artifact-audit.js";
-import { MAIN_SLOTS } from "#lib/roster/account-build-grade.js";
+import {
+  approvedSets,
+  equippedApprovedSets,
+  MAIN_SLOTS,
+} from "#lib/roster/account-build-grade.js";
 import type { CharacterIndex } from "#lib/types/investment.js";
 import { translateStatKey } from "#lib/utils.js";
 
@@ -28,8 +32,8 @@ export type GearGoal = GearGoalBase &
         kind: "set";
         /** The approved set that is equipped; null when none is. */
         setKey: string | null;
-        /** Every set that passes, best first. */
-        approved: { key: string; count: number }[];
+        /** What passes, best first: one `single` set or any two of `pair`. */
+        approved: ReturnType<typeof approvedSets>;
       }
     | {
         kind: "main";
@@ -49,17 +53,14 @@ function setGoal(
   builds: CharacterIndex,
   audit: ArtifactAudit | null,
 ): GearGoal | null {
-  const approved = (builds.sets ?? []).map(({ key, count }) => ({
-    key,
-    count,
-  }));
-  if (approved.length === 0) return null;
+  const approved = approvedSets(builds);
+  if (approved.single.length + approved.pair.length === 0) return null;
   const owned = (key: string) =>
     audit?.pieces.filter((p) => p.piece?.setKey === key).length ?? 0;
   return {
     kind: "set",
     label: "Set",
-    setKey: approved.find((set) => owned(set.key) >= set.count)?.key ?? null,
+    setKey: equippedApprovedSets(owned, builds)[0] ?? null,
     approved,
     reached: audit ? audit.set.ok : null,
   };

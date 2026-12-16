@@ -41,6 +41,15 @@
   </span>
 {/snippet}
 
+{#snippet approvedSet(set: { key: string; count: number })}
+  {@const src = setIcon(set.key)}
+  <span class="set">
+    {#if src}<img {src} alt="" />{/if}
+    <span>{setName(set.key)}</span>
+    <span class="set-count">{set.count}pc</span>
+  </span>
+{/snippet}
+
 {#each goals as goal (goal.label)}
   {#if goal.kind === "set"}
     <AuditMeter
@@ -60,14 +69,17 @@
           <span class="detail">
             <InfoPopover label="Approved sets" align="start">
               <span class="sets">
-                {#each goal.approved as set (`${set.key}:${set.count}`)}
-                  {@const src = setIcon(set.key)}
-                  <span class="set">
-                    {#if src}<img {src} alt="" />{/if}
-                    <span>{setName(set.key)}</span>
-                    <span class="set-count">{set.count}pc</span>
-                  </span>
+                {#each goal.approved.single as set (set.key)}
+                  {@render approvedSet(set)}
                 {/each}
+                {#if goal.approved.pair.length > 0}
+                  <span class="pair-head">
+                    {goal.approved.single.length > 0 ? "Or two of:" : "Two of:"}
+                  </span>
+                  {#each goal.approved.pair as set (set.key)}
+                    {@render approvedSet(set)}
+                  {/each}
+                {/if}
               </span>
             </InfoPopover>
           </span>
@@ -159,6 +171,10 @@
     width: 1.5rem;
     height: 1.5rem;
     object-fit: contain;
+  }
+
+  .pair-head {
+    font-weight: 600;
   }
 
   .set-count {
