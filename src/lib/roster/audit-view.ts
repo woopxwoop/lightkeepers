@@ -22,6 +22,14 @@ import type { AuditRow } from "#lib/roster/audit-grades.js";
 export const AUDIT_FILTERS = ["next", "levels", "artifacts", "done"] as const;
 export type AuditFilter = (typeof AUDIT_FILTERS)[number];
 
+/**
+ * Filters on offer. Without artifact checks Build next holds only level,
+ * talent and weapon gaps, so "levels" would list the same rows twice.
+ */
+export function auditFilters(artifactChecks: boolean): readonly AuditFilter[] {
+  return artifactChecks ? AUDIT_FILTERS : ["next", "done"];
+}
+
 export const AUDIT_FILTER_LABEL: Record<AuditFilter, string> = {
   next: "Build next",
   levels: "Levels & talents",

@@ -31,6 +31,7 @@
     usage = null,
     href,
     plannerState,
+    artifactChecks,
     busy = false,
     onAdd,
     titled = true,
@@ -42,6 +43,8 @@
     usage?: string | null;
     href: string;
     plannerState: AuditPlannerState;
+    /** Shows the Artifacts section. */
+    artifactChecks: boolean;
     busy?: boolean;
     onAdd: () => void;
     /** False in the phone sheet, whose head already shows the name. */
@@ -171,27 +174,29 @@
     {/if}
   </section>
 
-  <section class="block" aria-labelledby="artifacts-{row.nameId}">
-    <div class="block-head">
-      <h3 class="block-title" id="artifacts-{row.nameId}">Artifacts</h3>
-    </div>
-    {#if !row.artifacts}
-      <p class="block-empty">
-        No equipped artifacts to grade. <a class="text-link" href={importPath}
-          >Import them in Settings</a
-        >.{#if gear.length > 0}{" "}Aim for:{/if}
-      </p>
-    {/if}
-    {#if gear.length > 0}
-      <ul class="meters"><AuditGearTiles goals={gear} /></ul>
-    {/if}
-    {#if row.artifacts}
-      <AuditArtifactDetail
-        audit={row.artifacts}
-        gain={row.builds?.artifact_importance?.mean_pct_gain ?? null}
-      />
-    {/if}
-  </section>
+  {#if artifactChecks}
+    <section class="block" aria-labelledby="artifacts-{row.nameId}">
+      <div class="block-head">
+        <h3 class="block-title" id="artifacts-{row.nameId}">Artifacts</h3>
+      </div>
+      {#if !row.artifacts}
+        <p class="block-empty">
+          No equipped artifacts to grade. <a class="text-link" href={importPath}
+            >Import them in Settings</a
+          >.{#if gear.length > 0}{" "}Aim for:{/if}
+        </p>
+      {/if}
+      {#if gear.length > 0}
+        <ul class="meters"><AuditGearTiles goals={gear} /></ul>
+      {/if}
+      {#if row.artifacts}
+        <AuditArtifactDetail
+          audit={row.artifacts}
+          gain={row.builds?.artifact_importance?.mean_pct_gain ?? null}
+        />
+      {/if}
+    </section>
+  {/if}
 </article>
 
 <style>

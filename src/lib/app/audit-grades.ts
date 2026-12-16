@@ -30,15 +30,19 @@ import { translateStatKey } from "#lib/utils.js";
 
 export async function loadAuditGrades(
   roster: readonly CharacterOwned[],
+  /** Off: artifacts are neither loaded nor graded. */
+  { artifactChecks }: { artifactChecks: boolean },
 ): Promise<AuditRow[]> {
   const [weapons, artifacts] = await Promise.all([
     loadRosterWeapons().catch(() => getRosterWeaponsCached() ?? []),
-    loadRosterArtifacts().catch(() => getRosterArtifactsCached() ?? []),
+    artifactChecks
+      ? loadRosterArtifacts().catch(() => getRosterArtifactsCached() ?? [])
+      : null,
   ]);
   // Base stats hold main-stat values by level; without them pieces count as +20.
   await Promise.all([
     ensureEquipmentData().catch(() => {}),
-    ensureBaseStatData().catch(() => {}),
+    artifactChecks ? ensureBaseStatData().catch(() => {}) : null,
   ]);
   const index = await loadCharacterIndex();
 

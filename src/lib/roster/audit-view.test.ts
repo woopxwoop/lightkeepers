@@ -6,12 +6,14 @@ import type { AuditRow } from "./audit-grades.ts";
 import {
   auditFilterCounts,
   auditFilterRows,
+  auditFilters,
   auditRowTags,
   auditStepCrown,
   auditSelectedRow,
   auditStepMeter,
   auditUsageLabel,
 } from "./audit-view.ts";
+import { readEnum } from "../query-state.ts";
 import type { CharacterOwned } from "../definitions.ts";
 import type { CharacterIndex } from "../types/investment.ts";
 
@@ -82,6 +84,15 @@ describe("audit-view filters", () => {
     assert.deepEqual(ids(auditFilterRows("levels", buildNext, onTrack)), ["A", "B"]);
     assert.deepEqual(ids(auditFilterRows("artifacts", buildNext, onTrack)), ["B", "C"]);
     assert.deepEqual(ids(auditFilterRows("done", buildNext, onTrack)), ["D"]);
+  });
+
+  it("offers only Build next and On track without artifact checks", () => {
+    assert.deepEqual(auditFilters(true), ["next", "levels", "artifacts", "done"]);
+    assert.deepEqual(auditFilters(false), ["next", "done"]);
+    for (const show of ["artifacts", "levels"]) {
+      const address = new URL(`https://x.test/tools/audit?show=${show}`);
+      assert.equal(readEnum(address, "show", auditFilters(false), "next"), "next");
+    }
   });
 
   it("counts each filter", () => {

@@ -46,7 +46,7 @@ describe("loadAuditGrades", () => {
           isOwned: true,
           progress: null,
         } as CharacterOwned,
-      ]);
+      ], { artifactChecks: true });
       assert.equal(rows.length, 1);
       assert.equal(rows[0]?.weaponKey, "StaffOfHoma");
       assert.equal(rows[0]?.progress.weapon?.level, 80);
@@ -55,4 +55,28 @@ describe("loadAuditGrades", () => {
       clearRosterInventory();
     }
   });
+
+  for (const artifactChecks of [true, false]) {
+    it(`${artifactChecks ? "requests" : "never requests"} artifacts with the checks ${artifactChecks ? "on" : "off"}`, async () => {
+      clearRosterInventory();
+      const requested: string[] = [];
+      mock.method(globalThis, "fetch", async (input: RequestInfo | URL) => {
+        requested.push(String(input));
+        return new Response(
+          JSON.stringify({ weapons: [], artifacts: [], characters: {} }),
+          { status: 200 },
+        );
+      });
+      try {
+        await loadAuditGrades([], { artifactChecks });
+        assert.equal(
+          requested.some((url) => url.includes("/api/roster/artifacts")),
+          artifactChecks,
+        );
+      } finally {
+        mock.restoreAll();
+        clearRosterInventory();
+      }
+    });
+  }
 });

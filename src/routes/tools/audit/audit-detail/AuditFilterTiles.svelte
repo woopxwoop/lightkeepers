@@ -4,31 +4,35 @@
    * selected tile takes the cream fill (ADR-0012); none of them is gold.
    */
   import {
-    AUDIT_FILTERS,
     AUDIT_FILTER_LABEL,
+    auditFilters,
     type AuditFilter,
   } from "#lib/roster/audit-view.js";
 
   let {
     filter,
     counts,
+    artifactChecks,
     onpick,
   }: {
     filter: AuditFilter;
     counts: Record<AuditFilter, number>;
+    artifactChecks: boolean;
     onpick: (filter: AuditFilter) => void;
   } = $props();
 
-  const HINT: Record<AuditFilter, string> = {
-    next: "Below targets or artifacts off",
+  const HINT: Record<AuditFilter, string> = $derived({
+    next: artifactChecks
+      ? "Below targets or artifacts off"
+      : "Below level, talent or weapon targets",
     levels: "Level, talent or weapon targets",
     artifacts: "Set, main stats, ER or rolls",
     done: "Nothing to do",
-  };
+  });
 </script>
 
 <div class="tiles" role="group" aria-label="Show">
-  {#each AUDIT_FILTERS as id (id)}
+  {#each auditFilters(artifactChecks) as id (id)}
     <button
       type="button"
       class="tile"
@@ -46,7 +50,8 @@
 <style>
   .tiles {
     display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
     gap: var(--space-3);
   }
 
