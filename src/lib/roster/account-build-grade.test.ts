@@ -3,6 +3,7 @@ import { describe, it } from "node:test";
 import {
   adviceStepIconSrc,
   compareGradeRows,
+  equippedApprovedSets,
   formatAdviceStep,
   gradeOwnedBuild,
   isBuildComplete,
@@ -237,12 +238,10 @@ describe("gradeOwnedBuild", () => {
       view: fullView([{ ...homa, key: "DragonBane" }]),
       builds: builds(),
       nameId: "Hutao",
-      getWeaponName: (key) => (key === "StaffOfHoma" ? "Staff of Homa" : key),
     });
     assert.equal(grade.bucket, "built_well");
     assert.deepEqual(grade.gaps, []);
     assert.deepEqual(grade.advice, []);
-    assert.deepEqual(grade.aside, []);
     assert.equal(grade.priority, 0);
     // Goals stay listed once reached; ascension only shows when it lags.
     assert.deepEqual(
@@ -289,6 +288,27 @@ describe("gradeOwnedBuild", () => {
     assert.equal(formatAdviceStep(lowImpact.adviceSteps[0]!), "Skill 9 → 10");
   });
 
+  it("keeps 9/9/9 on track when the only crown left is optional", () => {
+    const data = builds();
+    const crowns = data.talent_crown_importance!;
+    crowns.skill = { ...crowns.skill, mean_pct_gain: 1.4, median_pct_gain: 1.4 };
+    crowns.burst = { ...crowns.burst, mean_pct_gain: 2, median_pct_gain: 2 };
+    const grade = gradeOwnedBuild({
+      view: fullView([homa], fullArtifacts, {
+        ...baseChar,
+        progress: {
+          ...baseChar.progress!,
+          talents: { normal: 9, skill: 9, burst: 9 },
+        },
+      }),
+      builds: data,
+      nameId: "Hutao",
+    });
+    assert.equal(grade.bucket, "built_well");
+    assert.deepEqual(grade.adviceSteps, []);
+    assert.equal(grade.priority, 0);
+  });
+
   it("advice shows current → target for level and talents", () => {
     const grade = gradeOwnedBuild({
       view: fullView([homa], fullArtifacts, {
@@ -330,7 +350,6 @@ describe("gradeOwnedBuild", () => {
       { kind: "weapon_ascension", current: 4, target: 6 },
     ]);
     assert.deepEqual(likedLow.advice, ["Lv 70 → Lv 90", "A4 → A6"]);
-    assert.ok(!likedLow.aside.some((line) => /Weapon:/.test(line)));
 
     const negligible = gradeOwnedBuild({
       view: fullView([{ ...homa, level: 70, ascension: 4 }]),
@@ -369,12 +388,10 @@ describe("gradeOwnedBuild", () => {
       builds: builds(),
       nameId: "Hutao",
       getWeaponStars: (key) => (key === "StaffOfHoma" ? 5 : 4),
-      getWeaponName: (key) => (key === "StaffOfHoma" ? "Staff of Homa" : key),
     });
     assert.equal(wrong.bucket, "built_well");
     assert.deepEqual(wrong.gaps, []);
     assert.deepEqual(wrong.adviceSteps, []);
-    assert.ok(!wrong.aside.some((line) => /Weapon:/.test(line)));
 
     const likedMaxed = gradeOwnedBuild({
       view: fullView([homa]),
@@ -386,17 +403,14 @@ describe("gradeOwnedBuild", () => {
     assert.deepEqual(likedMaxed.adviceSteps, []);
   });
 
-  it("Missing gear still grades on progress; gear aside only when Needs work", () => {
+  it("Missing gear still grades on progress", () => {
     const ok = gradeOwnedBuild({
       view: fullView([homa], fullArtifacts.slice(0, 2)),
       builds: builds(),
       nameId: "Hutao",
-      getSetName: (key) =>
-        key === "CrimsonWitchOfFlames" ? "Crimson Witch of Flames" : key,
     });
     assert.equal(ok.bucket, "built_well");
     assert.equal(ok.complete, false);
-    assert.deepEqual(ok.aside, []);
 
     const needs = gradeOwnedBuild({
       view: fullView([homa], fullArtifacts.slice(0, 2), {
@@ -408,11 +422,8 @@ describe("gradeOwnedBuild", () => {
       }),
       builds: builds(),
       nameId: "Hutao",
-      getSetName: (key) =>
-        key === "CrimsonWitchOfFlames" ? "Crimson Witch of Flames" : key,
     });
     assert.equal(needs.bucket, "needs_work");
-    assert.ok(needs.aside.some((line) => /Set:/.test(line)));
   });
 
   it("Ungraded when summary missing", () => {
@@ -532,5 +543,39 @@ describe("compareGradeRows", () => {
         null,
       ) < 0,
     );
+  });
+});
+
+describe("equippedApprovedSets", () => {
+  /** Live Lauma: 2pc + 2pc teams next to a 4pc one. */
+  const paired = {
+    sets: [
+      { key: "Gilded", count: 2, teams: 2 },
+      { key: "Deepwood", count: 4, teams: 1 },
+      { key: "Flower", count: 2, teams: 1 },
+    ],
+  } as unknown as CharacterIndex;
+  const equipped = (
+    pieces: Record<string, number>,
+    from: CharacterIndex = paired,
+  ) => equippedApprovedSets((key) => pieces[key] ?? 0, from);
+
+  it("needs both halves of a 2pc + 2pc build", () => {
+    assert.deepEqual(equipped({ Gilded: 2 }), []);
+    assert.deepEqual(equipped({ Gilded: 4 }), []);
+    assert.deepEqual(equipped({ Gilded: 2, Other: 2 }), []);
+    assert.deepEqual(equipped({ Gilded: 2, Flower: 3 }), ["Gilded", "Flower"]);
+  });
+
+  it("passes a full set on its own", () => {
+    assert.deepEqual(equipped({ Deepwood: 4 }), ["Deepwood"]);
+    assert.deepEqual(equipped({ Deepwood: 2, Gilded: 2 }), []);
+  });
+
+  it("passes a lone recommended 2pc, which has no listed partner", () => {
+    const lone = {
+      sets: [{ key: "Gilded", count: 2, teams: 1 }],
+    } as unknown as CharacterIndex;
+    assert.deepEqual(equipped({ Gilded: 2 }, lone), ["Gilded"]);
   });
 });

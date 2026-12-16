@@ -94,7 +94,6 @@ function needsWorkGrade(
     adviceSteps: steps,
     goals: steps,
     advice: [],
-    aside: [],
     priority: 1,
     ungradedReason: null,
   };

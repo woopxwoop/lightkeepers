@@ -141,18 +141,28 @@ export function resolveUpgradeImpact(
   return classifyUpgradeImpact(pct, ladder);
 }
 
+/** Talent level a Crown of Insight unlocks. */
+const CROWNED_TALENT_LEVEL = 10;
+
 export interface TalentCrown extends UpgradeImpact {
   /** Measured % DPS gain from talent 9 → 10. */
   gain: number;
-  /** Solid impact or better: worth a Crown of Insight. */
-  recommended: boolean;
+  /**
+   * The one rule for crowns. `required` (high impact or better): suggested
+   * targets go to 10. `optional` (solid): shown, but targets stop at 9 and
+   * skipping it is never a gap. `null`: low impact. Builds still lists the
+   * gain; Build Audit leaves it out.
+   */
+  need: "required" | "optional" | null;
 }
 
-const CROWN_TIERS: ReadonlySet<UpgradeTier> = new Set([
-  "exceptional",
-  "high",
-  "solid",
-]);
+const CROWN_NEED: Record<UpgradeTier, TalentCrown["need"]> = {
+  exceptional: "required",
+  high: "required",
+  solid: "optional",
+  modest: null,
+  negligible: null,
+};
 
 /** What crowning one talent is worth, or null when no team has a sample. */
 export function talentCrown(
@@ -171,5 +181,19 @@ export function talentCrown(
     CROWN_UPGRADE,
     builds?.impact_tiers?.talent_crowns,
   );
-  return { ...impact, gain, recommended: CROWN_TIERS.has(impact.tier) };
+  return { ...impact, gain, need: CROWN_NEED[impact.tier] };
+}
+
+/**
+ * The crown a talent at `current` still benefits from: required or optional,
+ * and null once the talent is crowned.
+ */
+export function openCrown(
+  builds: Parameters<typeof talentCrown>[0],
+  slot: TalentSlot,
+  current: number,
+): TalentCrown | null {
+  if (current >= CROWNED_TALENT_LEVEL) return null;
+  const crown = talentCrown(builds, slot);
+  return crown?.need ? crown : null;
 }

@@ -74,6 +74,9 @@ export type ArtifactCheck = {
   detail: string;
 };
 
+/** A check against an artifact-only % total. */
+export type ArtifactStatCheck = ArtifactCheck & { have: number; target: number };
+
 export type ArtifactPieceAudit = {
   slot: InventoryArtifactSlot;
   piece: InventoryArtifact | null;
@@ -105,8 +108,8 @@ export type ArtifactAudit = {
   set: ArtifactCheck;
   /** Main-stat problems by slot (only failing slots). */
   mains: Array<{ slot: (typeof MAIN_SLOTS)[number]; detail: string }>;
-  er: ArtifactCheck | null;
-  crit: ArtifactCheck | null;
+  er: ArtifactStatCheck | null;
+  crit: ArtifactStatCheck | null;
   /** Null in checklist mode (artifacts barely matter for this character). */
   rolls: ArtifactRollAudit | null;
   pieces: ArtifactPieceAudit[];
@@ -241,7 +244,7 @@ export const MIN_CHECK_TEAMS = 3;
 function erCheck(
   view: RosterBuildView,
   builds: CharacterIndex,
-): ArtifactCheck | null {
+): ArtifactStatCheck | null {
   const rec = builds.stat_recommendations;
   if (!rec?.enerRech_if_burst || rec.burst_teams < MIN_CHECK_TEAMS) return null;
   const examples = builds.build_examples ?? [];
@@ -253,6 +256,8 @@ function erCheck(
   const ok = have >= target - AVG_ROLL.enerRech_!;
   return {
     ok,
+    have,
+    target,
     detail: `ER from artifacts ${have.toFixed(0)}% · teams run ~${target.toFixed(0)}%`,
   };
 }
@@ -260,7 +265,7 @@ function erCheck(
 function critCheck(
   view: RosterBuildView,
   builds: CharacterIndex,
-): ArtifactCheck | null {
+): ArtifactStatCheck | null {
   const rec = builds.stat_recommendations;
   if (!rec?.critRate_if_fav || rec.fav_teams < MIN_CHECK_TEAMS) return null;
   if (!view.weapon?.key?.startsWith("Favonius")) return null;
@@ -273,6 +278,8 @@ function critCheck(
   const ok = have >= target - AVG_ROLL.critRate_!;
   return {
     ok,
+    have,
+    target,
     detail: `CRIT Rate from artifacts ${have.toFixed(0)}% · Favonius teams run ~${target.toFixed(0)}%`,
   };
 }
@@ -444,21 +451,4 @@ export function artifactChips(audit: ArtifactAudit | null): ArtifactChip[] {
     });
   }
   return chips;
-}
-
-export type ArtifactCheckLine = { ok: boolean; label: string; detail: string };
-
-/** Every check with its numbers, passing ones included, for the open row. */
-export function artifactCheckLines(audit: ArtifactAudit): ArtifactCheckLine[] {
-  const lines: ArtifactCheckLine[] = [
-    { ok: audit.set.ok, label: "Set", detail: audit.set.detail },
-  ];
-  if (audit.mains.length === 0) {
-    lines.push({ ok: true, label: "Main stats", detail: "match the recommendations" });
-  } else {
-    for (const m of audit.mains) lines.push({ ok: false, label: "Main stat", detail: m.detail });
-  }
-  if (audit.er) lines.push({ ok: audit.er.ok, label: "ER", detail: audit.er.detail });
-  if (audit.crit) lines.push({ ok: audit.crit.ok, label: "CRIT", detail: audit.crit.detail });
-  return lines;
 }

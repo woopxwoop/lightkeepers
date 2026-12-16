@@ -40,7 +40,7 @@ export const MAIN_STAT_SLOTS = [
   { key: "circlet" as const, label: "Circlet" },
 ];
 
-const TALENT_SLOT_LABELS: Record<TalentSlot, string> = {
+export const TALENT_SLOT_LABELS: Record<TalentSlot, string> = {
   auto: "Normal",
   skill: "Skill",
   burst: "Burst",

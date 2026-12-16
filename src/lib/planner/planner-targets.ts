@@ -2,7 +2,8 @@
  * Planner target autofill from character Builds impact tiers.
  *
  * Talent: exceptional/high/solid→9, modest→8, negligible→1; 10 when
- *         crowning it (9 → 10) has solid impact or better
+ *         crowning it (9 → 10) has high impact or better (a solid crown is
+ *         optional, so it never raises a target)
  * Level:  exceptional/high/solid→90, modest→80, negligible→70
  * Ascension: exceptional/high/solid→min A6; otherwise leave to level/talent floors
  * Level is then floored by talent/ascension gates (A6 needs 80, not 90).
@@ -36,7 +37,7 @@ import type {
   UpgradePromoteStep,
 } from "#lib/types/upgrade-costs.js";
 
-/** Highest talent level the 1 → 9 drop can justify; 10 needs a crown gain. */
+/** Highest talent level the 1 → 9 drop can justify; 10 needs a required crown. */
 export const UNCROWNED_TALENT_MAX = 9;
 
 /** Targets from the drop-to-1 tier alone, before the crown check. */
@@ -113,7 +114,7 @@ function talentLevelFromImportance(
 ): number {
   const tier = resolveTalentTier(importance, slot);
   if (!tier) return UPGRADE_DEFAULTS.characterTarget.talents[key];
-  if (talentCrown(builds, slot)?.recommended) return MAX_TALENT;
+  if (talentCrown(builds, slot)?.need === "required") return MAX_TALENT;
   return talentLevelFromTier(tier);
 }
 
