@@ -12,7 +12,7 @@ test("stygian page shows board", async ({ page }) => {
   await expect(
     page.getByRole("heading", { name: "Stygian Onslaught" }),
   ).toBeVisible({ timeout: 15_000 });
-  await expect(page.getByText("Solution 1")).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByText("Best board")).toBeVisible({ timeout: 15_000 });
   await expect(
     page.getByText("No team available for this field"),
   ).not.toBeVisible();

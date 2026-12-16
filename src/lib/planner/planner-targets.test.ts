@@ -15,6 +15,7 @@ import type {
   CharacterIndex,
   CharacterTalentImportance,
   ImportanceImpactTier,
+  TalentSlot,
 } from "../types/investment.ts";
 import type { UpgradePromoteStep } from "../types/upgrade-costs.ts";
 import { UPGRADE_DEFAULTS } from "./upgrade-costs.ts";
@@ -39,6 +40,23 @@ function slot(tier: ImportanceImpactTier | null, mean = 10) {
   };
 }
 
+function crowns(gains: Partial<Record<TalentSlot, number>>) {
+  const row = (gain: number | undefined) => ({
+    teams: gain == null ? 0 : 3,
+    mean_pct_gain: gain ?? 0,
+    median_pct_gain: gain ?? 0,
+    min_pct_gain: gain ?? 0,
+    max_pct_gain: gain ?? 0,
+  });
+  return {
+    teams: 3,
+    auto: row(gains.auto),
+    skill: row(gains.skill),
+    burst: row(gains.burst),
+    priority: ["auto", "skill", "burst"] as TalentSlot[],
+  };
+}
+
 function importance(
   tier: ImportanceImpactTier,
 ): NonNullable<CharacterIndex["level_importance"]> {
@@ -58,6 +76,7 @@ function builds(partial: {
   ascension?: Partial<
     NonNullable<CharacterIndex["ascension_importance"]>
   > | null;
+  crown?: Partial<Record<TalentSlot, number>>;
 }): CharacterIndex {
   return {
     key: "Test",
@@ -73,6 +92,7 @@ function builds(partial: {
       priority: ["auto", "skill", "burst"],
       ...partial.talent,
     },
+    talent_crown_importance: partial.crown && crowns(partial.crown),
     level_importance:
       partial.level === null
         ? undefined
@@ -92,8 +112,8 @@ function builds(partial: {
 
 describe("planner tier → number maps", () => {
   it("maps talent and level tiers to the agreed stops", () => {
-    assert.equal(talentLevelFromTier("exceptional"), 10);
-    assert.equal(talentLevelFromTier("high"), 10);
+    assert.equal(talentLevelFromTier("exceptional"), 9);
+    assert.equal(talentLevelFromTier("high"), 9);
     assert.equal(talentLevelFromTier("solid"), 9);
     assert.equal(talentLevelFromTier("modest"), 8);
     assert.equal(talentLevelFromTier("negligible"), 1);
@@ -102,7 +122,7 @@ describe("planner tier → number maps", () => {
     assert.equal(characterLevelFromTier("solid"), 90);
     assert.equal(characterLevelFromTier("modest"), 80);
     assert.equal(characterLevelFromTier("negligible"), 70);
-    assert.equal(TALENT_LEVEL_BY_TIER.high, 10);
+    assert.equal(TALENT_LEVEL_BY_TIER.high, 9);
     assert.equal(CHARACTER_LEVEL_BY_TIER.negligible, 70);
   });
 
@@ -129,7 +149,7 @@ describe("plannerTargetFromBuilds", () => {
       }),
       PROMOTES,
     );
-    assert.equal(target.talents.normal, 10);
+    assert.equal(target.talents.normal, 9);
     assert.equal(target.talents.skill, 8);
     assert.equal(target.talents.burst, 1);
     assert.equal(target.level, 90);
@@ -145,12 +165,66 @@ describe("plannerTargetFromBuilds", () => {
           burst: slot("solid"),
         },
         level: { tier: "modest" },
+        crown: { auto: 3 },
       }),
       PROMOTES,
     );
     assert.equal(target.talents.normal, 10);
     assert.equal(target.level, 80);
     assert.equal(target.ascension, 6);
+  });
+
+  it("crowns high-or-better 9 → 10 gains, however big the drop to 1 is", () => {
+    const target = plannerTargetFromBuilds(
+      builds({
+        talent: {
+          // Breakpoint talent: huge drop to 1, nothing from the crown.
+          auto: slot("high"),
+          skill: slot("solid"),
+          burst: slot("modest"),
+        },
+        crown: {
+          auto: 0.4,
+          skill: 2.5,
+          burst: 2.5,
+        },
+      }),
+      PROMOTES,
+    );
+    assert.deepEqual(target.talents, { normal: 9, skill: 10, burst: 10 });
+  });
+
+  it("leaves a solid crown optional: the 1 → 9 drop sets the target", () => {
+    const target = plannerTargetFromBuilds(
+      builds({
+        talent: {
+          auto: slot("high"),
+          skill: slot("modest"),
+          burst: slot("solid"),
+        },
+        crown: { auto: 2.3, skill: 1.5, burst: 2.4 },
+      }),
+      PROMOTES,
+    );
+    assert.deepEqual(target.talents, { normal: 9, skill: 8, burst: 10 });
+  });
+
+  it("prefers the stamped crown tier over the fallback ladder", () => {
+    const data = builds({ crown: { auto: 1, skill: 3 } });
+    data.talent_crown_importance!.auto.tier = "high";
+    data.talent_crown_importance!.skill.tier = "solid";
+    const target = plannerTargetFromBuilds(data, PROMOTES);
+    assert.equal(target.talents.normal, 10);
+    assert.equal(target.talents.skill, 9);
+  });
+
+  it("stops at 9 for a slot with no crown sample", () => {
+    const target = plannerTargetFromBuilds(
+      builds({ talent: { skill: slot("exceptional") }, crown: { auto: 3 } }),
+      PROMOTES,
+    );
+    assert.equal(target.talents.normal, 10);
+    assert.equal(target.talents.skill, 9);
   });
 
   it("keeps negligible level at 70 when talents stay low", () => {
@@ -258,7 +332,7 @@ describe("plannerTargetFromBuilds", () => {
       },
       PROMOTES,
     );
-    assert.equal(target.talents.normal, 10);
+    assert.equal(target.talents.normal, 9);
     assert.equal(target.talents.skill, 9);
     assert.equal(
       target.talents.burst,

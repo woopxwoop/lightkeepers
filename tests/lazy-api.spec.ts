@@ -35,7 +35,7 @@ test("abyss fetches /api/teams but not /api/nearmiss", async ({ page }) => {
   );
 
   await page.goto("/tools/abyss");
-  await expect(page.getByText("Solution 1")).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByText("Best board")).toBeVisible({ timeout: 15_000 });
   await teamsReq;
 
   expect(hits.some((p) => p.endsWith("/api/teams"))).toBe(true);

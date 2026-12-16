@@ -29,6 +29,13 @@ export default defineConfig({
       tracing: { server: true },
     }),
   ],
+  server: {
+    watch: {
+      // The data pipeline (own repo) holds ~40k generated files; watching them
+      // stalls dev startup for minutes. The app never imports from it.
+      ignored: ["**/scripts/**"],
+    },
+  },
   build: {
     sourcemap: true,
   },

@@ -19,6 +19,9 @@
  * tab refreshes and saves twice: two saves in a row, since a bug can hide
  * behind a first save that works.
  *
+ * Then the account is deleted and the person signs in again as a new one: what
+ * this browser showed must all reach the new account.
+ *
  * Known gap, not modelled: an old and a current tab on the SAME device share
  * storage, and the old tab can store its cut-down list there.
  *
@@ -100,6 +103,7 @@ const legacySpec = defineSyncedDocSpec<CalculatorGoalsState>({
 function goalsServer() {
   let row: { goals: CalculatorGoal[]; rev: string } | null = null;
   let revN = 0;
+  let account = "a";
   const everStored = new Set<string>();
   const store = (goals: CalculatorGoal[]) => {
     row = { goals, rev: `r${++revN}` };
@@ -111,11 +115,11 @@ function goalsServer() {
         status: "ok",
         wire: row?.goals ?? null,
         rev: row?.rev ?? null,
-        account: "a",
+        account,
       };
     },
-    async write(wire, baseRev, account, attach) {
-      if (account !== "a") return { status: "error", message: "403" };
+    async write(wire, baseRev, forAccount, attach) {
+      if (forAccount !== account) return { status: "error", message: "403" };
       if ((row?.rev ?? null) !== baseRev) {
         return {
           status: "conflict",
@@ -137,16 +141,17 @@ function goalsServer() {
         ? { status: "conflict", wire: goals, rev: row!.rev }
         : { status: "written", rev: row!.rev };
     },
-    async remove() {
-      row = null;
-      return { status: "removed" };
-    },
   };
   return {
     transport,
     everStored,
     ids: () => new Set((row?.goals ?? []).map((g) => g.id)),
     goals: () => row?.goals ?? [],
+    /** The account is deleted; the next sign-in gets a new one. */
+    replaceAccount(next: string) {
+      row = null;
+      account = next;
+    },
     /** Another device writes directly. */
     put: (goals: CalculatorGoal[]) => store(goals),
   };
@@ -287,6 +292,18 @@ async function run(seed: number): Promise<void> {
   for (const id of server.everStored) {
     if (!deleted.has(id) && !onServer.has(id)) {
       fail(`lost ${id}, which no one deleted (server has ${onServer.size})`);
+    }
+  }
+
+  // ── The account is deleted, then the person signs in as a new one ────
+  const shownBefore = view(current).data.goals.map((g) => g.id);
+  server.replaceAccount("b");
+  if (await current.doc.releaseToGuest("a")) {
+    current.doc.setAccount("b");
+    await current.doc.idle();
+    for (const id of shownBefore) {
+      if (!server.ids().has(id))
+        fail(`lost ${id} when the account was deleted`);
     }
   }
   for (const actor of actors) actor.doc.dispose();

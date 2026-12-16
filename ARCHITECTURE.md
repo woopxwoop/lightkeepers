@@ -22,10 +22,10 @@ src/
   routes/            pages + API routes (src/routes/api/*)
   lib/
     equipment/       weapon/artifact tables, build stats (lazy-loaded data)
-    roster/          roster cards, inventory, GOOD import/export, audit grades
+    roster/          roster cards, inventory, GOOD import/export, audit grades + list/detail view
     planner/         upgrade goals, itinerary, upgrade costs
     boards/          team solver, board helpers, tier list, pull suggestions
-    characters/      kits, builds, Traveler kits, rotations, TCG cards
+    characters/      kits, builds, Traveler kits, rotations, TCG cards, emotes
     investment/      investment sims and build cards
     research/        dev-only research assistant helpers
     patch-notes/     patch-note catalog + "seen" state
@@ -66,7 +66,7 @@ Postgres (Supabase)
   └─ /api/auth/*           → Better Auth
 
 CDN (api.lightkeepers.moe) → kits, builds, investment sims, images
-  └─ proxied by /api/investment, /api/character-*, /api/tcg-cards, /api/upgrade-costs
+  └─ proxied by /api/investment, /api/character-*, /api/tcg-cards, /api/emotes, /api/upgrade-costs
 ```
 
 On the client, `bootstrapClient` only seeds the version numbers and starts
@@ -96,6 +96,7 @@ bug even if it works — it's how caches, versions, and stores drift apart.
 | Signed-in DB access (server)       | `requireUser()` + `assertNoDbError()`                                                                        |
 | Characters table (server)          | `loadCharacters()` (`server/characters.ts`)                                                                  |
 | Modals and sheets                  | `ModalSheet.svelte`                                                                                          |
+| Main nav, page tabs, phone drawer  | `navSections` in `ui/nav-links.ts` (ADR-0017)                                                                |
 
 ## Recipes
 
@@ -130,7 +131,8 @@ cache), call it from the route through `loadFromCdn()`, and return
 missing entry stays visible in the handler.
 
 **Add a modal or sheet.** Wrap the content in `ModalSheet` — it owns the
-backdrop, focus trap, Escape, scroll lock, and transitions:
+backdrop, focus trap, Escape, the Back button (ADR-0020), scroll lock, and
+transitions:
 
 ```svelte
 <ModalSheet
@@ -145,7 +147,8 @@ backdrop, focus trap, Escape, scroll lock, and transitions:
 ```
 
 `size` is `"dialog"` (32rem) or `"sheet"` (72rem × 88vh); pass `nested` when it
-opens over another modal. There are no per-modal style overrides. If it's a
+opens over another modal. Pass `openInUrl` when opening it already
+pushes a URL. There are no per-modal style overrides. If it's a
 layout-level sheet, mount it with `<LoadOnFirstOpen>` so its code loads on first
 open.
 
@@ -171,8 +174,9 @@ every `src/**/*.test.ts` automatically. Change the solver? Extend
   with a small declarative public surface.
 - **Styling:** tokens and shared classes are in `src/app.css` (`.section-title`,
   `.page-title`, `.text-link`, `.board-section`, …) — reuse them, don't redeclare
-  them in a component. Cream hairlines on mid surfaces; never gold text on the
-  black page background.
+  them in a component. Cream hairlines on mid surfaces; controls sit on a
+  neutral `--control-fill`, not a gold outline (ADR-0012); never gold text on
+  the black page background.
 - **Generated files** — `src/lib/types/database.types.ts`, `materialKey.ts`, and
   `src/lib/data/weapon-{index,refinements}.json` — are never edited by hand.
   Weapon JSON is regenerated with `pnpm data:split-weapons` after the data

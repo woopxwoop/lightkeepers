@@ -6,6 +6,7 @@
   import { weaponStars } from "#lib/equipment/equipment-data.js";
   import { useEquipmentData } from "#lib/equipment/equipment-data.svelte.js";
   import { rankWeaponsByRarityAndTeams } from "#lib/characters/character-builds.js";
+  import OneRowList from "#lib/ui/components/OneRowList.svelte";
   import type { CharacterIndex } from "#lib/types/investment.js";
 
   let {
@@ -29,45 +30,49 @@
   });
 </script>
 
-<section class="board-section">
-  <h2 class="section-title">Weapons</h2>
-  {#if rankedWeapons.length === 0}
-    <p class="muted-note">No weapon data yet.</p>
-  {:else}
-    <div class="equip-grid">
-      {#each rankedWeapons as w (w.key)}
-        <div class="equip-tile relative group">
-          <div class="equip-icon-wrap">
-            <WeaponIcon weaponKey={w.key} class="equip-icon" />
+<!-- Weapons and sets side by side; each list shows one row and expands on
+     press ("+N · Show all") when it doesn't fit. -->
+<section class="board-section equip-pair">
+  <div class="equip-col">
+    <h2 class="section-title">Weapons</h2>
+    {#if rankedWeapons.length === 0}
+      <p class="muted-note">No weapon data yet.</p>
+    {:else}
+      <OneRowList items={rankedWeapons} label="weapons">
+        {#snippet tile(w)}
+          <div class="equip-tile relative group">
+            <div class="equip-icon-wrap">
+              <WeaponIcon weaponKey={w.key} class="equip-icon" />
+            </div>
+            <WeaponTooltip weaponKey={w.key} />
           </div>
-          <WeaponTooltip weaponKey={w.key} />
-        </div>
-      {/each}
-    </div>
-  {/if}
-</section>
+        {/snippet}
+      </OneRowList>
+    {/if}
+  </div>
 
-<section class="board-section">
-  <h2 class="section-title">Artifact sets</h2>
-  {#if !builds.sets?.length}
-    <p class="muted-note">No set data yet.</p>
-  {:else}
-    <div class="equip-grid">
-      {#each builds.sets as s}
-        <div class="equip-tile relative group">
-          <div class="equip-icon-wrap">
-            <ArtifactIcon setKey={s.key} class="equip-icon" />
-            {#if s.count}
-              <div class="piece-badge">
-                <span style="color: {elColor};">{s.count}pc</span>
-              </div>
-            {/if}
+  <div class="equip-col">
+    <h2 class="section-title">Artifact sets</h2>
+    {#if !builds.sets?.length}
+      <p class="muted-note">No set data yet.</p>
+    {:else}
+      <OneRowList items={builds.sets} label="artifact sets">
+        {#snippet tile(s)}
+          <div class="equip-tile relative group">
+            <div class="equip-icon-wrap">
+              <ArtifactIcon setKey={s.key} class="equip-icon" />
+              {#if s.count}
+                <div class="piece-badge">
+                  <span style="color: {elColor};">{s.count}pc</span>
+                </div>
+              {/if}
+            </div>
+            <ArtifactTooltip setKey={s.key} pieceCount={s.count ?? null} />
           </div>
-          <ArtifactTooltip setKey={s.key} pieceCount={s.count ?? null} />
-        </div>
-      {/each}
-    </div>
-  {/if}
+        {/snippet}
+      </OneRowList>
+    {/if}
+  </div>
 </section>
 
 <style>
@@ -76,10 +81,22 @@
     color: var(--foreground-mid);
   }
 
-  .equip-grid {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.5rem;
+  .equip-pair {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: var(--space-5);
+    align-items: start;
+  }
+
+  .equip-col {
+    min-width: 0;
+  }
+
+  @media (max-width: 640px) {
+    .equip-pair {
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--space-4);
+    }
   }
 
   .equip-tile {

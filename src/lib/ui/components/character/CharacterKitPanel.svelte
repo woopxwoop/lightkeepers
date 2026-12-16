@@ -1,4 +1,5 @@
 <script lang="ts">
+  import HoverTooltip from "#lib/ui/components/HoverTooltip.svelte";
   import { onMount, tick } from "svelte";
   import GameText from "#lib/ui/components/GameText.svelte";
   import Select from "#lib/ui/components/Select.svelte";
@@ -12,6 +13,13 @@
     type EnhanceExtra,
   } from "#lib/characters/character-kit-text.js";
   import { getUiAssetUrl } from "#lib/utils.js";
+  import {
+    SKILL_LABELS,
+    buildKitIndex,
+    groupKitIndex,
+    passiveKindLabel,
+  } from "#lib/characters/kit-index.js";
+  import { watchScrollSpy, type ScrollSpy } from "#lib/ui/scroll-spy.js";
   import { skillIconUrl, talentIconUrl } from "#lib/asset-urls.js";
   import type { CharacterKit } from "#lib/types/character-kit.js";
 
@@ -26,18 +34,6 @@
     onNeedSkillsTab: () => void;
     skillsElement?: string;
   } = $props();
-
-  const SKILL_LABELS: Record<string, string> = {
-    normal: "Normal Attack",
-    skill: "Elemental Skill",
-    burst: "Elemental Burst",
-  };
-
-  type KitIndexEntry = {
-    id: string;
-    label: string;
-    group: "Talents" | "Passives" | "Constellations";
-  };
 
   /** Kit card currently flashing after an in-page talent link click. */
   let flashId = $state<string | null>(null);
@@ -69,69 +65,21 @@
     elementColor(skillsKit.element, "var(--foreground-color)"),
   );
 
-  function passiveUnlockLabel(unlock: number): string {
-    if (unlock <= 0) return "Utility";
-    return `Ascension ${unlock}`;
-  }
-
-  function passiveKindLabel(
-    passive: (typeof skillsKit.passives)[number],
-  ): string {
-    if (passive.kind === "hexerei") return "Hexerei";
-    if (passive.kind === "polestar") return "Polestar Field";
-    return passiveUnlockLabel(passive.unlock);
-  }
-
-  let kitIndex = $derived.by((): KitIndexEntry[] => {
-    const entries: KitIndexEntry[] = [];
-    for (const skill of skillsKit.skills) {
-      entries.push({
-        id: `kit-S${skill.id}`,
-        label: SKILL_LABELS[skill.type] ?? skill.type,
-        group: "Talents",
-      });
-    }
-    for (const passive of skillsKit.passives) {
-      entries.push({
-        id: `kit-P${passive.id}`,
-        label: passiveKindLabel(passive),
-        group: "Passives",
-      });
-    }
-    for (const c of skillsKit.constellations) {
-      entries.push({
-        id: `kit-T${c.id}`,
-        label: `Constellation ${c.index}`,
-        group: "Constellations",
-      });
-    }
-    return entries;
-  });
-
-  let kitIndexGroups = $derived.by(() => {
-    const groups: {
-      group: KitIndexEntry["group"];
-      entries: KitIndexEntry[];
-    }[] = [];
-    for (const entry of kitIndex) {
-      const last = groups.at(-1);
-      if (last?.group === entry.group) last.entries.push(entry);
-      else groups.push({ group: entry.group, entries: [entry] });
-    }
-    return groups;
-  });
+  let kitIndex = $derived(buildKitIndex(skillsKit));
+  let kitIndexGroups = $derived(groupKitIndex(kitIndex));
 
   async function flashKitTarget(hash: string) {
     if (!hash.startsWith("#kit-")) return;
     onNeedSkillsTab();
     const id = hash.slice(1);
     activeIndexId = id;
+    spy?.pause();
     // Clear first so re-clicking the same link restarts the animation.
     flashId = null;
     await tick();
     document.getElementById(id)?.scrollIntoView({
       behavior: "smooth",
-      block: "nearest",
+      block: "start",
     });
     requestAnimationFrame(() => {
       flashId = id;
@@ -173,54 +121,24 @@
     };
   });
 
-  // Highlight the index entry for whichever kit row is nearest the top.
+  /** Section highlight follows scrolling; see `#lib/ui/scroll-spy.ts`. */
+  let spy: ScrollSpy | null = null;
   $effect(() => {
     const root = kitMainEl;
     const ids = kitIndex.map((entry) => entry.id);
     if (!root || ids.length === 0) return;
-
-    let cancelled = false;
-    let observer: IntersectionObserver | null = null;
-
+    let live: ScrollSpy | null = null;
     void tick().then(() => {
-      if (cancelled) return;
-      const nodes = ids
-        .map((id) => document.getElementById(id))
-        .filter((el): el is HTMLElement => el != null);
-      if (nodes.length === 0) return;
-
-      const visible = new Map<string, IntersectionObserverEntry>();
-      observer = new IntersectionObserver(
-        (entries) => {
-          for (const entry of entries) {
-            if (entry.isIntersecting) visible.set(entry.target.id, entry);
-            else visible.delete(entry.target.id);
-          }
-          let bestId: string | null = null;
-          let bestTop = Number.POSITIVE_INFINITY;
-          for (const id of ids) {
-            const hit = visible.get(id);
-            if (!hit) continue;
-            const top = hit.boundingClientRect.top;
-            if (top < bestTop) {
-              bestTop = top;
-              bestId = id;
-            }
-          }
-          if (bestId) activeIndexId = bestId;
-        },
-        {
-          rootMargin: "-20% 0px -55% 0px",
-          threshold: [0, 0.25, 0.5, 1],
-        },
-      );
-
-      for (const node of nodes) observer.observe(node);
+      if (!kitMainEl) return;
+      live = spy = watchScrollSpy({
+        root,
+        ids,
+        onActive: (id) => (activeIndexId = id),
+      });
     });
-
     return () => {
-      cancelled = true;
-      observer?.disconnect();
+      live?.destroy();
+      if (spy === live) spy = null;
     };
   });
 
@@ -392,12 +310,18 @@
           {#each entries as entry (entry.id)}
             <button
               type="button"
-              class="kit-index-link"
+              class="kit-index-link group relative"
               class:active={activeIndexId === entry.id}
               aria-current={activeIndexId === entry.id ? "location" : undefined}
+              aria-label={entry.title}
               onclick={() => jumpToKit(entry.id)}
             >
               {entry.label}
+              {#if entry.title !== entry.label}
+                <HoverTooltip class="max-w-64" label={entry.title} hoverOnly>
+                  <div class="tip-detail-text font-semibold">{entry.title}</div>
+                </HoverTooltip>
+              {/if}
             </button>
           {/each}
         </div>
@@ -415,6 +339,11 @@
 
   .kit-main {
     min-width: 0;
+  }
+
+  /* Jumps land a section under the nav bar and sticky chip strip. */
+  .kit-panel :global([id^="kit-"]) {
+    scroll-margin-top: 7rem;
   }
 
   .kit-index {
@@ -611,7 +540,8 @@
   @media (min-width: 960px) {
     .kit-panel {
       display: grid;
-      grid-template-columns: minmax(0, 1fr) minmax(9.5rem, 11.5rem);
+      /* Short chips (NA, A1, C1) sit three to a row: NA E Q / A1 A4 / C1–C6. */
+      grid-template-columns: minmax(0, 1fr) 7.5rem;
       align-items: start;
     }
 
@@ -632,13 +562,14 @@
     }
 
     .kit-index-group {
-      flex-direction: column;
-      align-items: stretch;
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
       gap: 0.1rem;
     }
 
     .kit-index-heading {
       display: block;
+      grid-column: 1 / -1;
       margin-bottom: 0.2rem;
       padding-inline: 0.55rem;
       color: color-mix(in srgb, var(--foreground-color) 42%, transparent);
@@ -656,9 +587,8 @@
       border: 0;
       border-radius: 0;
       color: var(--foreground-mid);
-      text-align: left;
+      text-align: center;
       letter-spacing: 0.03em;
-      white-space: normal;
     }
 
     .kit-index-link::before {

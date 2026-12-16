@@ -1,10 +1,10 @@
 name: Playwright Tests
 
+# Pushes to main run this through deploy.yml, which waits for it to pass.
 on:
-  push:
-    branches: [main, master]
   pull_request:
-    branches: [main, master]
+    branches: [main, master, develop]
+  workflow_call:
 
 jobs:
   test:
@@ -21,6 +21,12 @@ jobs:
           cache: "pnpm"
 
       - run: pnpm install --frozen-lockfile
+
+      - name: Typecheck
+        run: pnpm check
+        env:
+          PUBLIC_SUPABASE_URL: ${{ secrets.PUBLIC_SUPABASE_URL }}
+          PUBLIC_SUPABASE_KEY: ${{ secrets.PUBLIC_SUPABASE_KEY }}
 
       - name: Run unit tests
         run: pnpm test:unit

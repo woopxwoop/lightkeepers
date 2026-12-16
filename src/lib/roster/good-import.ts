@@ -49,6 +49,20 @@ function utf8ByteLength(text: string): number {
   return new TextEncoder().encode(text).length;
 }
 
+/** Read a picked or dropped GOOD file, refusing huge ones before loading them. */
+export async function readGoodFile(
+  file: Pick<File, "size" | "text">,
+): Promise<{ ok: true; text: string } | { ok: false; message: string }> {
+  if (file.size > MAX_GOOD_FILE_BYTES) {
+    return { ok: false, message: "JSON is too large (max 10 MB)." };
+  }
+  try {
+    return { ok: true, text: await file.text() };
+  } catch {
+    return { ok: false, message: "Couldn't read that file." };
+  }
+}
+
 /** Parse a GOOD document from file contents or pasted JSON. */
 export function parseGoodText(text: string): GoodParseResult {
   if (utf8ByteLength(text) > MAX_GOOD_FILE_BYTES) {

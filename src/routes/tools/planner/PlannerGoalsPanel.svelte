@@ -63,7 +63,7 @@
 
   {#if goals.length === 0}
     <p class="section-lede">
-      Add a character or weapon goal to start planning costs, or
+      Add a goal, or
       <a class="lede-link" href={auditPath}>get suggestions from Build Audit</a
       >.
     </p>

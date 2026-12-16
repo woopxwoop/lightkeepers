@@ -16,7 +16,7 @@ type SearchParamsLike = {
   entries(): Iterable<[string, string]>;
 };
 
-type QueryUrl = {
+export type QueryUrl = {
   pathname: string;
   hash: string;
   searchParams: SearchParamsLike;

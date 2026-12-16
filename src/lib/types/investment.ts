@@ -123,6 +123,8 @@ export interface ImpactTierScale {
  */
 export interface ImpactTiersMeta {
   talents: ImpactTierScale;
+  /** Talent 9 → 10 impact (optional on older CDN payloads). */
+  talent_crowns?: ImpactTierScale;
   constellations: ImpactTierScale;
   sig_weapons: ImpactTierScale;
   artifacts: ImpactTierScale;
@@ -180,6 +182,16 @@ export interface CharacterIndex {
    * aggregated across teams. Character level is tracked separately.
    */
   talent_importance?: CharacterTalentImportance;
+  /**
+   * How much DPS each talent gains going 9 → 10 (the Crown question). Marginal,
+   * so it undervalues energy / breakpoint talents: read with talent_importance.
+   */
+  talent_crown_importance?: CharacterTalentCrownImportance;
+  /**
+   * Alternative artifact builds (pipeline `set_variants`), each as % DPS vs the
+   * team's own baseline build — negative means worse. Most favourable first.
+   */
+  set_importance?: CharacterSetImportance[];
   /**
    * How much DPS drops when the character runs at level 80/90 (talents stay
    * baseline), aggregated across teams.
@@ -336,6 +348,26 @@ export interface CharacterTalentImportance {
   skill: CharacterTalentSlotImportance;
   burst: CharacterTalentSlotImportance;
   /** Talent slots ranked by mean % drop (highest first). */
+  priority: TalentSlot[];
+}
+
+export interface CharacterTalentCrownSlot {
+  teams: number;
+  mean_pct_gain: number;
+  median_pct_gain: number;
+  min_pct_gain: number;
+  max_pct_gain: number;
+  /** Merge-time bucket on the crown scale. Null / absent when not scored. */
+  tier?: ImportanceImpactTier | null;
+}
+
+export interface CharacterTalentCrownImportance {
+  /** Most teams with a 9 → 10 sample for any slot. */
+  teams: number;
+  auto: CharacterTalentCrownSlot;
+  skill: CharacterTalentCrownSlot;
+  burst: CharacterTalentCrownSlot;
+  /** Talent slots ranked by mean % gain (highest first). */
   priority: TalentSlot[];
 }
 
@@ -508,4 +540,19 @@ export interface CharacterLiquidSubstats {
   configs: number;
   mean: Record<string, number>;
   ranked: Array<{ key: string; mean: number }>;
+}
+
+export interface CharacterSetImportance {
+  /** Identity of the alternative, e.g. "GildedDreams4" or "A2+B2.hp_.hydro_dmg_.critDMG_". */
+  variant: string;
+  set: string;
+  set_count: number;
+  set2?: string;
+  set2_count?: number;
+  main_stats?: Partial<Record<"sands" | "goblet" | "circlet", string>>;
+  teams: number;
+  mean_pct_gain: number;
+  median_pct_gain: number;
+  min_pct_gain: number;
+  max_pct_gain: number;
 }

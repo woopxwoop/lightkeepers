@@ -1,6 +1,7 @@
 <script lang="ts">
   import { tick } from "svelte";
   import type { Snippet } from "svelte";
+  import { animationsEnabled } from "#lib/stores/preferences.js";
 
   let {
     label,
@@ -148,13 +149,14 @@
     const reposition = () => placePanel();
 
     window.addEventListener("pointerdown", onPointerDown, true);
-    window.addEventListener("keydown", onKey);
+    // Capture: take Escape before a sheet below does, so only the popover closes.
+    window.addEventListener("keydown", onKey, true);
     document.addEventListener("focusin", onFocusIn);
     window.addEventListener("scroll", reposition, true);
     window.addEventListener("resize", reposition);
     return () => {
       window.removeEventListener("pointerdown", onPointerDown, true);
-      window.removeEventListener("keydown", onKey);
+      window.removeEventListener("keydown", onKey, true);
       document.removeEventListener("focusin", onFocusIn);
       window.removeEventListener("scroll", reposition, true);
       window.removeEventListener("resize", reposition);
@@ -185,6 +187,7 @@
     <span
       id={panelId}
       class="info-panel {panelClass}"
+      class:info-panel-animated={$animationsEnabled}
       role="tooltip"
       tabindex="0"
       data-open="true"
@@ -238,22 +241,33 @@
     position: fixed;
     top: 0;
     left: 0;
-    z-index: 50;
+    /* Above ModalSheet (120+): a popover can open from inside a sheet. */
+    z-index: 200;
     display: block;
     width: max-content;
     max-width: min(16rem, calc(100vw - 2rem));
-    padding: 0.5rem 0.65rem;
-    border-radius: var(--radius-md);
+    padding: 0.6rem 0.75rem;
+    border-radius: var(--tip-radius);
     /* Fixed px so the panel keeps its own scale inside small meta text. */
-    font-size: 11px;
-    line-height: 1.4;
+    font-size: 12px;
+    line-height: 1.45;
     letter-spacing: normal;
     text-transform: none;
     text-align: left;
     overflow: auto;
-    background: var(--foreground-mid);
-    color: var(--background-color);
-    border: 0.5px solid color-mix(in srgb, var(--accent-1) 30%, transparent);
-    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
+    background: var(--tip-bg);
+    color: var(--tip-fg);
+    box-shadow: var(--tip-shadow);
+  }
+
+  .info-panel-animated {
+    animation: info-panel-in 0.12s ease-out;
+  }
+
+  @keyframes info-panel-in {
+    from {
+      opacity: 0;
+      translate: 0 4px;
+    }
   }
 </style>

@@ -97,6 +97,10 @@ export type CharacterTopTeamByVersionAbyss =
 export type CharacterTopTeamByVersionStygian =
   Database["public"]["Functions"]["get_character_top_teams_by_version_stygian"]["Returns"][number];
 
+/** Clears with one character against one Stygian boss in one version. */
+export type CharacterBossClearsStygian =
+  Database["public"]["Functions"]["get_character_boss_clears_stygian"]["Returns"][number];
+
 export type CharacterAnalyticsMode = "abyss" | "stygian";
 
 export type CharacterAnalyticsPayload =
@@ -111,6 +115,8 @@ export type CharacterAnalyticsPayload =
       mode: "stygian";
       usage: CharacterUsageSeriesPoint[];
       teams: CharacterTopTeamByVersionStygian[];
+      /** Three rows per version (one per boss slot), oldest first. */
+      bossClears: CharacterBossClearsStygian[];
     };
 
 /** Per-appearance top team vs a Stygian boss (slot-ranked). */
@@ -293,12 +299,9 @@ export const STYGIAN_SOLVER_MODE_HELP: Record<
   StygianSolverModeRelease,
   string
 > = {
-  hybrid:
-    "Prefer popular teams that also have Fearless clears at low investment.",
-  yshelper:
-    "Rank by how often teams are used and how well they fit each field.",
-  "video-c0r0":
-    "Seat teams from real Fearless clear videos at baseline investment.",
+  hybrid: "Popular teams with low-investment Fearless clears.",
+  yshelper: "Most used teams that fit each field.",
+  "video-c0r0": "Teams from Fearless clear videos at baseline investment.",
 };
 
 /** Default seating mode on `/tools/stygian`. */

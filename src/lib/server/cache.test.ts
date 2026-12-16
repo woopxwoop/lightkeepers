@@ -6,7 +6,7 @@
 import assert from "node:assert/strict";
 import { afterEach, beforeEach, describe, it, mock } from "node:test";
 import { setImmediate as setImm } from "node:timers";
-import { LRUCache } from "./cache.ts";
+import { LRUCache, RATE_BUDGETS, checkRateLimit } from "./cache.ts";
 
 describe("LRUCache stale-while-revalidate", () => {
   let now = 1_000_000;
@@ -292,5 +292,32 @@ describe("LRUCache slow-fill diagnostics", () => {
     await cache.getOrSet("fast", async () => "v");
     await sleep(10);
     assert.deepEqual(warnings, []);
+  });
+});
+
+describe("checkRateLimit budgets", () => {
+  it("counts each budget separately per IP", async () => {
+    const ip = `test-budget-${Date.now()}`;
+    for (let i = 0; i < RATE_BUDGETS.api; i++) {
+      assert.equal(await checkRateLimit(ip, "api"), true);
+    }
+    assert.equal(await checkRateLimit(ip, "api"), false, "shared budget spent");
+    assert.equal(
+      await checkRateLimit(ip, "publicRead"),
+      true,
+      "public reads have their own budget",
+    );
+  });
+
+  it("allows far more public reads than shared API calls", async () => {
+    const ip = `test-public-${Date.now()}`;
+    for (let i = 0; i < RATE_BUDGETS.publicRead; i++) {
+      assert.equal(await checkRateLimit(ip, "publicRead"), true);
+    }
+    assert.equal(await checkRateLimit(ip, "publicRead"), false);
+  });
+
+  it("fails open without a client IP", async () => {
+    assert.equal(await checkRateLimit(null, "api"), true);
   });
 });

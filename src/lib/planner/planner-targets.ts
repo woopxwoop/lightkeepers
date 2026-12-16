@@ -1,7 +1,9 @@
 /**
  * Planner target autofill from character Builds impact tiers.
  *
- * Talent: exceptional/high→10, solid→9, modest→8, negligible→1
+ * Talent: exceptional/high/solid→9, modest→8, negligible→1; 10 when
+ *         crowning it (9 → 10) has high impact or better (a solid crown is
+ *         optional, so it never raises a target)
  * Level:  exceptional/high/solid→90, modest→80, negligible→70
  * Ascension: exceptional/high/solid→min A6; otherwise leave to level/talent floors
  * Level is then floored by talent/ascension gates (A6 needs 80, not 90).
@@ -12,10 +14,12 @@ import {
   LEVEL_UPGRADE,
   primaryUpgradePct,
   TALENT_UPGRADE,
+  talentCrown,
   type UpgradeImpactLadder,
 } from "#lib/investment/upgrade-priority.js";
 import {
   gateCharacterConfig,
+  MAX_TALENT,
   minAscensionForLevel,
   minAscensionForTalent,
   minLevelForAscension,
@@ -33,10 +37,14 @@ import type {
   UpgradePromoteStep,
 } from "#lib/types/upgrade-costs.js";
 
+/** Highest talent level the 1 → 9 drop can justify; 10 needs a required crown. */
+export const UNCROWNED_TALENT_MAX = 9;
+
+/** Targets from the drop-to-1 tier alone, before the crown check. */
 export const TALENT_LEVEL_BY_TIER: Record<ImportanceImpactTier, number> = {
-  exceptional: 10,
-  high: 10,
-  solid: 9,
+  exceptional: UNCROWNED_TALENT_MAX,
+  high: UNCROWNED_TALENT_MAX,
+  solid: UNCROWNED_TALENT_MAX,
   modest: 8,
   negligible: 1,
 };
@@ -99,22 +107,25 @@ function resolveImportanceTier(
 }
 
 function talentLevelFromImportance(
+  builds: CharacterIndex,
   importance: CharacterTalentImportance,
   slot: TalentSlot,
   key: keyof CharacterUpgradeConfig["talents"],
 ): number {
   const tier = resolveTalentTier(importance, slot);
   if (!tier) return UPGRADE_DEFAULTS.characterTarget.talents[key];
+  if (talentCrown(builds, slot)?.need === "required") return MAX_TALENT;
   return talentLevelFromTier(tier);
 }
 
 function talentsFromImportance(
+  builds: CharacterIndex,
   importance: CharacterTalentImportance,
 ): CharacterUpgradeConfig["talents"] {
   return {
-    normal: talentLevelFromImportance(importance, "auto", "normal"),
-    skill: talentLevelFromImportance(importance, "skill", "skill"),
-    burst: talentLevelFromImportance(importance, "burst", "burst"),
+    normal: talentLevelFromImportance(builds, importance, "auto", "normal"),
+    skill: talentLevelFromImportance(builds, importance, "skill", "skill"),
+    burst: talentLevelFromImportance(builds, importance, "burst", "burst"),
   };
 }
 
@@ -130,7 +141,7 @@ export function plannerTargetFromBuilds(
   const talentImp = builds?.talent_importance;
   const hasTalentData = Boolean(talentImp && talentImp.teams > 0);
   const talents = hasTalentData
-    ? talentsFromImportance(talentImp!)
+    ? talentsFromImportance(builds!, talentImp!)
     : { ...UPGRADE_DEFAULTS.characterTarget.talents };
 
   const levelTier = resolveImportanceTier(builds?.level_importance);

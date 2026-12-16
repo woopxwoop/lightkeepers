@@ -95,7 +95,6 @@ describe("migrateLegacyGoals", () => {
       transport: {
         read: async () => ({ status: "error", message: "unavailable" }),
         write: async () => ({ status: "error", message: "unavailable" }),
-        remove: async () => ({ status: "error", message: "unavailable" }),
       },
     });
     doc.setAccount(null);
@@ -201,7 +200,6 @@ describe("migrateLegacyGoals", () => {
       transport: {
         read: async () => ({ status: "error", message: "unavailable" }),
         write: async () => ({ status: "error", message: "unavailable" }),
-        remove: async () => ({ status: "error", message: "unavailable" }),
       },
     });
     doc.setAccount(null);

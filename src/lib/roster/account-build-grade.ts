@@ -3,7 +3,7 @@
  *
  * Character progress (level / ascension / talents) and liked-weapon investment
  * drive Needs work when measured weapon 80→90 impact clears negligible.
- * Set / mains stay soft asides. Never recommend weapon swaps.
+ * Set / mains never drive the bucket. Never recommend weapon swaps.
  */
 
 import { rankWeaponsByRarityAndTeams } from "#lib/characters/character-builds.js";
@@ -11,17 +11,22 @@ import {
   INVENTORY_ARTIFACT_SLOTS,
   type RosterBuildView,
 } from "#lib/roster/roster-build-card.js";
-import { plannerTargetFromBuilds } from "#lib/planner/planner-targets.js";
+import {
+  plannerTargetFromBuilds,
+  UNCROWNED_TALENT_MAX,
+} from "#lib/planner/planner-targets.js";
 import { isStaleBuildSummary } from "#lib/roster/stale-build-summary.js";
 import {
   LEVEL_UPGRADE,
   primaryUpgradePct,
   resolveUpgradeImpact,
+  talentCrown,
 } from "#lib/investment/upgrade-priority.js";
 import type {
   CharacterIndex,
   CharacterWeaponLevelGain,
   ImportanceImpactTier,
+  TalentSlot,
 } from "#lib/types/investment.js";
 import type { UpgradePromoteStep } from "#lib/types/upgrade-costs.js";
 import { UPGRADE_DEFAULTS } from "#lib/planner/upgrade-costs.js";
@@ -53,12 +58,11 @@ const WEAPON_LEVEL_RECOMMEND_TIERS = new Set<ImportanceImpactTier>([
 
 export type AccountBuildBucket = "built_well" | "needs_work" | "ungraded";
 
-/** Soft gear axes (aside only) plus the progress axis that drives the bucket. */
+/** Informational gear axes plus the progress axis that drives the bucket. */
 export type AccountBuildAxis = "weapon" | "set" | "mains" | "progress";
 
 export type AccountBuildNameResolvers = {
   getWeaponStars?: (key: string) => number;
-  getWeaponName?: (key: string) => string | null | undefined;
   getSetName?: (key: string) => string | null | undefined;
   translateStat?: (key: string) => string;
 };
@@ -89,10 +93,13 @@ export type AccountBuildGrade = {
   gaps: AccountBuildAxis[];
   /** Structured progress gaps (current → target). Empty when Built well / ungraded copy. */
   adviceSteps: AccountBuildAdviceStep[];
+  /**
+   * Every level and talent goal, reached or not, plus ascension and weapon
+   * steps when they lag. Empty when ungraded.
+   */
+  goals: AccountBuildAdviceStep[];
   /** Text lines — formatted steps, or ungraded guidance. */
   advice: string[];
-  /** Soft gear tips; do not affect the bucket. */
-  aside: string[];
   /**
    * Higher = upgrade first within Needs work.
    * Sum of Builds % impact for lagging level/ascension/talent slots.
@@ -171,37 +178,84 @@ export function weaponAxisOk(
   return idx >= 0 && idx < WEAPON_OK_MAX_RANK;
 }
 
+type SetCount = { key: string; count: number };
+
 /**
- * OK when any recommended set entry is met (equipped count ≥ recommended count
- * for that key). Empty recommendations → OK.
+ * Recommended sets split by how they pass: one full set, or a pair of 2pc
+ * sets. The summary ranks each half of a 2pc + 2pc build on its own and drops
+ * which two went together, so any two of the listed halves make a pair. A
+ * 2pc set listed alone has no partner to ask for and passes by itself.
  */
+export function approvedSets(builds: CharacterIndex): {
+  single: SetCount[];
+  pair: SetCount[];
+} {
+  const sets = (builds.sets ?? []).map(({ key, count }) => ({ key, count }));
+  const halves = sets.filter((set) => set.count === 2);
+  if (halves.length < 2) return { single: sets, pair: [] };
+  return { single: sets.filter((set) => set.count !== 2), pair: halves };
+}
+
+/** Keys of the equipped sets that pass: one, two for a pair, or none. */
+export function equippedApprovedSets(
+  ownedPieces: (setKey: string) => number,
+  builds: CharacterIndex,
+): string[] {
+  const { single, pair } = approvedSets(builds);
+  const met = (set: SetCount) => ownedPieces(set.key) >= set.count;
+  const full = single.find(met);
+  if (full) return [full.key];
+  const halves = pair.filter(met);
+  return halves.length >= 2 ? halves.slice(0, 2).map((set) => set.key) : [];
+}
+
+/** Set OK when none is recommended, or an approved set or pair is equipped. */
 export function setAxisOk(
   view: RosterBuildView,
   builds: CharacterIndex,
 ): boolean {
-  const recommended = builds.sets ?? [];
-  if (recommended.length === 0) return true;
+  if ((builds.sets ?? []).length === 0) return true;
   const byKey = new Map(
     view.setCounts.map((row) => [row.setKey, row.count] as const),
   );
-  return recommended.some((rec) => (byKey.get(rec.key) ?? 0) >= rec.count);
+  return (
+    equippedApprovedSets((key) => byKey.get(key) ?? 0, builds).length > 0
+  );
 }
 
-const MAIN_SLOTS = ["sands", "goblet", "circlet"] as const;
+export const MAIN_SLOTS = ["sands", "goblet", "circlet"] as const;
+
+const CRIT_MAINS = new Set(["critRate_", "critDMG_"]);
+
+/**
+ * One main-stat slot: OK when unranked, or the equipped main is a top-2 pick.
+ * On the circlet CRIT Rate and CRIT DMG count as the same pick: which one
+ * fits depends on the rest of the build's crit ratio, and sim configs often
+ * list only one of them.
+ */
+export function mainStatSlotOk(
+  view: RosterBuildView,
+  builds: CharacterIndex,
+  slot: (typeof MAIN_SLOTS)[number],
+): boolean {
+  const ranked = builds.main_stats?.[slot] ?? [];
+  if (ranked.length === 0) return true;
+  const piece = view.piecesBySlot[slot];
+  if (!piece) return false;
+  const top = ranked.slice(0, MAIN_OK_MAX_RANK).map((row) => row.key);
+  if (top.includes(piece.mainStatKey)) return true;
+  return (
+    slot === "circlet" &&
+    CRIT_MAINS.has(piece.mainStatKey) &&
+    top.some((key) => CRIT_MAINS.has(key))
+  );
+}
 
 export function mainsAxisOk(
   view: RosterBuildView,
   builds: CharacterIndex,
 ): boolean {
-  for (const slot of MAIN_SLOTS) {
-    const ranked = builds.main_stats?.[slot] ?? [];
-    if (ranked.length === 0) continue;
-    const piece = view.piecesBySlot[slot];
-    if (!piece) return false;
-    const idx = ranked.findIndex((row) => row.key === piece.mainStatKey);
-    if (idx < 0 || idx >= MAIN_OK_MAX_RANK) return false;
-  }
-  return true;
+  return MAIN_SLOTS.every((slot) => mainStatSlotOk(view, builds, slot));
 }
 
 export function progressAxisOk(
@@ -229,98 +283,25 @@ function usableSummary(
   return true;
 }
 
-function setLabel(key: string, resolvers: AccountBuildNameResolvers): string {
-  return resolvers.getSetName?.(key)?.trim() || key;
-}
-
-function statLabel(key: string, resolvers: AccountBuildNameResolvers): string {
-  return resolvers.translateStat?.(key) || key;
-}
-
-function joinNames(names: string[], max = 3): string {
-  const slice = names.slice(0, max);
-  if (slice.length === 0) return "";
-  if (slice.length === 1) return slice[0]!;
-  if (slice.length === 2) return `${slice[0]} or ${slice[1]}`;
-  return `${slice.slice(0, -1).join(", ")}, or ${slice[slice.length - 1]}`;
-}
-
-function topSetAdvice(
-  builds: CharacterIndex,
-  resolvers: AccountBuildNameResolvers,
-): string | null {
-  const recommended = builds.sets ?? [];
-  if (recommended.length === 0) return null;
-  const best = recommended[0]!;
-  const name = setLabel(best.key, resolvers);
-  return `Set: ${name} ${best.count}pc`;
-}
-
-function mainsAdvice(
-  view: RosterBuildView,
-  builds: CharacterIndex,
-  resolvers: AccountBuildNameResolvers,
-): string | null {
-  const parts: string[] = [];
-  for (const slot of MAIN_SLOTS) {
-    const ranked = builds.main_stats?.[slot] ?? [];
-    if (ranked.length === 0) continue;
-    const piece = view.piecesBySlot[slot];
-    const idx = piece
-      ? ranked.findIndex((row) => row.key === piece.mainStatKey)
-      : -1;
-    if (piece && idx >= 0 && idx < MAIN_OK_MAX_RANK) continue;
-    const options = ranked
-      .slice(0, MAIN_OK_MAX_RANK)
-      .map((row) => statLabel(row.key, resolvers));
-    const slotLabel =
-      slot === "sands" ? "Sands" : slot === "goblet" ? "Goblet" : "Circlet";
-    parts.push(`${slotLabel} ${joinNames(options)}`);
-  }
-  if (parts.length === 0) return null;
-  return `Mains: ${parts.join(" · ")}`;
-}
-
-function progressAdviceSteps(
+/** Level, ascension and talents against the Builds target, met or not. */
+function progressGoals(
   view: RosterBuildView,
   builds: CharacterIndex,
   promotes: UpgradePromoteStep[],
 ): AccountBuildAdviceStep[] {
   const target = plannerTargetFromBuilds(builds, promotes);
   const p = view.progress;
-  const steps: AccountBuildAdviceStep[] = [];
-  if (p.level < target.level) {
-    steps.push({ kind: "level", current: p.level, target: target.level });
-  }
-  if (p.ascension < target.ascension) {
-    steps.push({
-      kind: "ascension",
-      current: p.ascension,
-      target: target.ascension,
-    });
-  }
-  if (p.talents.normal < target.talents.normal) {
-    steps.push({
-      kind: "normal",
-      current: p.talents.normal,
-      target: target.talents.normal,
-    });
-  }
-  if (p.talents.skill < target.talents.skill) {
-    steps.push({
-      kind: "skill",
-      current: p.talents.skill,
-      target: target.talents.skill,
-    });
-  }
-  if (p.talents.burst < target.talents.burst) {
-    steps.push({
-      kind: "burst",
-      current: p.talents.burst,
-      target: target.talents.burst,
-    });
-  }
-  return steps;
+  return [
+    { kind: "level", current: p.level, target: target.level },
+    { kind: "ascension", current: p.ascension, target: target.ascension },
+    { kind: "normal", current: p.talents.normal, target: target.talents.normal },
+    { kind: "skill", current: p.talents.skill, target: target.talents.skill },
+    { kind: "burst", current: p.talents.burst, target: target.talents.burst },
+  ];
+}
+
+function isGap(step: AccountBuildAdviceStep): boolean {
+  return step.current < step.target;
 }
 
 /**
@@ -396,6 +377,18 @@ function slotImpactPct(
   return Math.abs(primaryUpgradePct(row.mean_pct_drop, row.median_pct_drop));
 }
 
+/** Impact of raising a talent: just the crown step once it already sits at 9. */
+function talentImpactPct(
+  builds: CharacterIndex,
+  slot: TalentSlot,
+  current: number,
+): number {
+  if (current >= UNCROWNED_TALENT_MAX) {
+    return Math.abs(talentCrown(builds, slot)?.gain ?? 0);
+  }
+  return slotImpactPct(builds.talent_importance?.[slot]);
+}
+
 /**
  * Rank Needs work characters by Builds impact of unfinished level/talent work.
  */
@@ -413,35 +406,16 @@ function progressPriority(
   if (p.ascension < target.ascension) {
     score += slotImpactPct(builds.ascension_importance);
   }
-  const talent = builds.talent_importance;
   if (p.talents.normal < target.talents.normal) {
-    score += slotImpactPct(talent?.auto);
+    score += talentImpactPct(builds, "auto", p.talents.normal);
   }
   if (p.talents.skill < target.talents.skill) {
-    score += slotImpactPct(talent?.skill);
+    score += talentImpactPct(builds, "skill", p.talents.skill);
   }
   if (p.talents.burst < target.talents.burst) {
-    score += slotImpactPct(talent?.burst);
+    score += talentImpactPct(builds, "burst", p.talents.burst);
   }
   return score;
-}
-
-/** Soft set/mains notes only — never weapon swaps, never drives the bucket. */
-function gearAside(
-  view: RosterBuildView,
-  builds: CharacterIndex,
-  resolvers: AccountBuildNameResolvers,
-): string[] {
-  const aside: string[] = [];
-  if (!setAxisOk(view, builds)) {
-    const line = topSetAdvice(builds, resolvers);
-    if (line) aside.push(line);
-  }
-  if (!mainsAxisOk(view, builds)) {
-    const line = mainsAdvice(view, builds, resolvers);
-    if (line) aside.push(line);
-  }
-  return aside;
 }
 
 /**
@@ -455,17 +429,8 @@ export function gradeOwnedBuild(input: {
   nameId?: string | null;
   summaryError?: boolean;
   getWeaponStars?: (key: string) => number;
-  getWeaponName?: (key: string) => string | null | undefined;
-  getSetName?: (key: string) => string | null | undefined;
-  translateStat?: (key: string) => string;
   promotes?: UpgradePromoteStep[];
 }): AccountBuildGrade {
-  const resolvers: AccountBuildNameResolvers = {
-    getWeaponStars: input.getWeaponStars,
-    getWeaponName: input.getWeaponName,
-    getSetName: input.getSetName,
-    translateStat: input.translateStat,
-  };
   const complete = isBuildComplete(input.view);
 
   if (input.summaryError) {
@@ -475,8 +440,8 @@ export function gradeOwnedBuild(input: {
       axes: null,
       gaps: [],
       adviceSteps: [],
+      goals: [],
       advice: ["Retry loading Builds, then open the character page"],
-      aside: [],
       priority: 0,
       ungradedReason: "error",
     };
@@ -493,11 +458,11 @@ export function gradeOwnedBuild(input: {
       axes: null,
       gaps: [],
       adviceSteps: [],
+      goals: [],
       advice:
         reason === "stale"
           ? ["Builds is outdated — check the character page for guides"]
           : ["No Builds data yet — open the character page when available"],
-      aside: [],
       priority: 0,
       ungradedReason: reason,
     };
@@ -513,11 +478,15 @@ export function gradeOwnedBuild(input: {
     progress: progressAxisOk(input.view, builds, promotes),
   };
   const progressOk = axes.progress;
-  const progressSteps = progressOk
-    ? []
-    : progressAdviceSteps(input.view, builds, promotes);
+  const progress = progressGoals(input.view, builds, promotes);
+  const progressSteps = progressOk ? [] : progress.filter(isGap);
   const weaponSteps = weaponProgressAdviceSteps(input.view, builds, getStars);
   const adviceSteps = [...progressSteps, ...weaponSteps];
+  // Ascension follows level, so it only shows when it lags on its own.
+  const goals = [
+    ...progress.filter((step) => step.kind !== "ascension" || isGap(step)),
+    ...weaponSteps,
+  ];
   const gaps: AccountBuildAxis[] = [];
   if (!progressOk) gaps.push("progress");
   if (weaponSteps.length > 0) gaps.push("weapon");
@@ -532,13 +501,12 @@ export function gradeOwnedBuild(input: {
     axes,
     gaps,
     adviceSteps,
+    goals,
     advice: needsWork
       ? adviceSteps.length > 0
         ? adviceSteps.map(formatAdviceStep)
         : ["Raise level, ascension, or talents"]
       : [],
-    // Soft set/mains only on Needs work — never weapon swaps.
-    aside: needsWork ? gearAside(input.view, builds, resolvers) : [],
     priority,
     ungradedReason: null,
   };

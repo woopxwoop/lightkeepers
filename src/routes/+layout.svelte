@@ -44,12 +44,11 @@
   import PatchNotesPopup from "#lib/ui/components/PatchNotesPopup.svelte";
   import LoadOnFirstOpen from "#lib/ui/components/LoadOnFirstOpen.svelte";
   import { plannerItineraryOpen } from "#lib/planner/planner-itinerary-open.js";
-  import { accountSettingsOpen } from "#lib/app/account-settings-open.js";
   import GoalsSyncConflictPopup from "#lib/ui/components/GoalsSyncConflictPopup.svelte";
   import RosterSyncConflictPopup from "#lib/ui/components/RosterSyncConflictPopup.svelte";
   import { resolve } from "$app/paths";
   import { DISCORD_INVITE_URL } from "#lib/site.js";
-  import { getSiteBackgroundUrl } from "#lib/utils.js";
+  import LighthouseBackground from "#lib/ui/components/LighthouseBackground.svelte";
   import { browser, dev } from "$app/env";
   import "../app.css";
 
@@ -170,28 +169,16 @@
         .join(";")
     : ""}
 >
-  {#if $backgroundVisible}
-    <div
-      class="fixed inset-0 -z-10 bg-cover bg-center bg-no-repeat"
-      style="background-image: url('{getSiteBackgroundUrl()}')"
-    ></div>
-    <div
-      class="fixed inset-0 -z-10 backdrop-blur-xs bg-overlay"
-      class:bg-dark={page.url.pathname === `/`}
-      class:bg-darker={page.url.pathname !== `/`}
-    ></div>
-  {/if}
+  <LighthouseBackground
+    visible={$backgroundVisible}
+    home={page.url.pathname === `/`}
+  />
   <NavBar />
   <!-- On-demand sheets: loaded on first open, kept out of every page's upfront JS/CSS. -->
   <LoadOnFirstOpen
     when={$plannerItineraryOpen}
     load={() => import("#lib/ui/components/PlannerItinerarySheet.svelte")}
     onfail={() => plannerItineraryOpen.set(false)}
-  />
-  <LoadOnFirstOpen
-    when={$accountSettingsOpen}
-    load={() => import("#lib/ui/components/AccountSettingsModal.svelte")}
-    onfail={() => accountSettingsOpen.set(false)}
   />
   <!-- Dev-only: dynamic import keeps research out of production chunks. -->
   <LoadOnFirstOpen
@@ -205,7 +192,7 @@
   {/if}
   <PatchNotesPopup note={data.latestPatchNote} />
 
-  <div class="h-12 w-full"></div>
+  <div class="w-full" style="height: calc(var(--nav-height) - 1rem);"></div>
   <div class="w-full flex flex-col items-center pt-6 md:pt-8">
     {#key page.url.pathname}
       <div
@@ -247,17 +234,6 @@
 </div>
 
 <style>
-  .bg-overlay {
-    transition: background-color 0.5s ease-out;
-  }
-  .bg-dark {
-    background-color: color-mix(in oklab, black 75%, transparent);
-  }
-
-  .bg-darker {
-    background-color: color-mix(in oklab, black 80%, transparent);
-  }
-
   .footer-link {
     /* Cream, not gold — the footer sits on the black page base. */
     color: var(--foreground-color);

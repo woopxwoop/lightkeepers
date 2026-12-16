@@ -1,10 +1,15 @@
 /**
- * Display preferences (icon style, theme, background, animations, Stygian
+ * Display preferences (icon style, character emotes, theme, background, animations, Stygian
  * seating mode) persisted to `localStorage`. No server fetch:
  * `initDisplayPreferences()` reads storage, `setDisplayPreferences()` writes it.
  */
 
 import { writable, derived, get, readable } from "svelte/store";
+import {
+  parseEmoteChoices,
+  withEmotePack,
+  type EmoteChoices,
+} from "#lib/characters/emotes.js";
 import type {
   StygianSolverMode,
   StygianClearDifficulty,
@@ -16,7 +21,8 @@ import {
   STYGIAN_SOLVER_MODE_DEFAULT,
 } from "#lib/definitions.js";
 
-export type IconStyle = "coop" | "enka" | "tcg";
+/** Art for large character images. Small ones always use the headshot. */
+export type IconStyle = "coop" | "tcg";
 
 export type ColorTheme = "dark" | "light";
 
@@ -70,6 +76,10 @@ export function normalizeHexColor(hex: string): string {
 export type DisplayPreferences = {
   animationsEnabled: boolean;
   iconStyle: IconStyle;
+  /** Emotes picked for single characters; they replace the headshot only. */
+  characterEmotes: EmoteChoices;
+  /** Fill in the rest from the curated pack (`emote-pack.ts`). */
+  emotePackEnabled: boolean;
   /** Lighthouse background on non-home pages (and home when apply-to-home is on). */
   backgroundEnabled: boolean;
   /**
@@ -89,6 +99,8 @@ export type DisplayPreferences = {
 const defaultDisplayPreferences: DisplayPreferences = {
   animationsEnabled: true,
   iconStyle: "tcg",
+  characterEmotes: {},
+  emotePackEnabled: false,
   backgroundEnabled: false,
   backgroundApplyToHome: false,
   colorTheme: "dark",
@@ -113,11 +125,11 @@ export function initDisplayPreferences(): void {
           ? parsed.animationsEnabled
           : defaultDisplayPreferences.animationsEnabled,
       iconStyle:
-        parsed.iconStyle === "enka" ||
-        parsed.iconStyle === "coop" ||
-        parsed.iconStyle === "tcg"
+        parsed.iconStyle === "coop" || parsed.iconStyle === "tcg"
           ? parsed.iconStyle
           : defaultDisplayPreferences.iconStyle,
+      characterEmotes: parseEmoteChoices(parsed.characterEmotes),
+      emotePackEnabled: parsed.emotePackEnabled === true,
       backgroundEnabled:
         typeof parsed.backgroundEnabled === "boolean"
           ? parsed.backgroundEnabled
@@ -213,9 +225,9 @@ export function setBackgroundApplyToHome(
   syncBackgroundToPath(pathname);
 }
 
-export const isIconCompact = derived(
-  displayPreferences,
-  ($preferences) => $preferences.iconStyle === "enka",
+/** Emotes to show. `characterEmotes` is only what the visitor picked. */
+export const shownEmotes = derived(displayPreferences, ($preferences) =>
+  withEmotePack($preferences.characterEmotes, $preferences.emotePackEnabled),
 );
 
 /** OS reduced-motion preference. Stays false during SSR. */

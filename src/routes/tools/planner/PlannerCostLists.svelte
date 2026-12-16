@@ -141,7 +141,7 @@
     {#if goalCount === 0}
       Add a goal to see costs.
     {:else if costScope === "starred" && starredCount === 0}
-      Star a goal to include it here and on the farming itinerary.
+      Star a goal to include it here.
     {:else}
       Nothing to farm — configs match.
     {/if}

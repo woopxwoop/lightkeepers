@@ -188,7 +188,7 @@ test("pulls shows stygian standouts without a roster", async ({ page }) => {
   ).toBeVisible();
   await expect(page.locator(".wish").first()).toBeVisible();
   await expect(page.getByRole("listitem", { name: /Hu Tao/i })).toBeVisible();
-  await expect(page.getByText(/Set up your roster in Settings/i)).toBeVisible({
+  await expect(page.getByText(/Set up your roster/i)).toBeVisible({
     timeout: CLIENT_API_TIMEOUT,
   });
   await expect(

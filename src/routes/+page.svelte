@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { rosterPath } from "#lib/ui/nav-links.js";
   import { resolve } from "$app/paths";
   import { hasSavedRoster } from "#lib/stores/roster.js";
   import { needsRosterSetup } from "#lib/roster/roster-setup.js";
@@ -16,8 +17,6 @@
   const auditPath = resolve("tools/audit");
   const teamsPath = resolve("teams");
   const charactersPath = resolve("characters");
-
-  const rosterPath = resolve("settings");
 
   /** Show the nudge only when the user has never saved a roster AND isn't logged in. */
   let showNudge = $derived(
@@ -38,19 +37,22 @@
     gated?: boolean;
   };
 
-  const rosterCard: FeatureCard = {
-    href: rosterPath,
-    label: "Configure your roster",
-    description: "Mark the characters you own for tailored recommendations.",
-    banner: siteAssetUrl("team"),
+  const charactersCard: FeatureCard = {
+    href: charactersPath,
+    label: "Characters",
+    description: "Mark who you own and see their builds.",
+    banner: siteAssetUrl("xiao"),
   };
 
   let features = $derived.by((): FeatureCard[] => [
-    ...(showNudge ? [{ ...rosterCard, spotlight: true }] : []),
+    // Newcomers start here, in roster edit mode.
+    ...(showNudge
+      ? [{ ...charactersCard, href: rosterPath, spotlight: true }]
+      : []),
     {
       href: abyssPath,
       label: "Spiral Abyss",
-      description: "Find your best teams for the current abyss cycle.",
+      description: "Your best teams this cycle.",
       banner: siteAssetUrl("abyss_banner"),
       preload: "hover",
       gated: showNudge,
@@ -58,7 +60,7 @@
     {
       href: stygianPath,
       label: "Stygian Onslaught",
-      description: "Find your best teams for the current stygian cycle.",
+      description: "Your best teams this cycle.",
       banner: siteAssetUrl("stygian_banner"),
       preload: "hover",
       gated: showNudge,
@@ -66,14 +68,14 @@
     {
       href: pullsPath,
       label: "Pull Suggestions",
-      description: "See which characters would improve your teams.",
+      description: "Who would improve your teams.",
       banner: siteAssetUrl("heizou"),
       gated: showNudge,
     },
     {
       href: auditPath,
       label: "Build Audit",
-      description: "See which of your characters need levels or talents next.",
+      description: "Who needs levels or talents next.",
       banner: siteAssetUrl("faruzan_banner"),
       gated: showNudge,
     },
@@ -83,13 +85,7 @@
       description: "Compare teams across different investment levels.",
       banner: siteAssetUrl("kazuha"),
     },
-    {
-      href: charactersPath,
-      label: "Characters",
-      description: "Browse character stats and build recommendations",
-      banner: siteAssetUrl("xiao"),
-    },
-    ...(showNudge ? [] : [rosterCard]),
+    ...(showNudge ? [] : [charactersCard]),
   ]);
 
   /** First card banner — preload for LCP when the grid is above the fold. */

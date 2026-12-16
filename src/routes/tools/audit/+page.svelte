@@ -1,7 +1,9 @@
 <script lang="ts">
-  import { browser } from "$app/env";
+  import { browser, dev } from "$app/env";
   import { resolve } from "$app/paths";
+  import { page } from "$app/state";
   import { untrack } from "svelte";
+  import { MediaQuery } from "svelte/reactivity";
   import { get } from "svelte/store";
   import { loadAuditGrades } from "#lib/app/audit-grades.js";
   import { getRosterWeaponsCached } from "#lib/app/roster-inventory.js";
@@ -11,6 +13,7 @@
     auditRosterFingerprint,
     auditUngradedNote,
     buildNextRows,
+    onTrackRows,
     type AuditRow,
   } from "#lib/roster/audit-grades.js";
   import {
@@ -34,14 +37,36 @@
     tierListLoaded,
   } from "#lib/stores/tierlist.js";
   import { stygianUsageByNameId } from "#lib/boards/tierlist.js";
+  import {
+    AUDIT_FILTER_LABEL,
+    auditFilterCounts,
+    auditFilterRows,
+    auditFilters,
+    auditSelectedRow,
+    auditUsageLabel,
+    type AuditFilter,
+  } from "#lib/roster/audit-view.js";
+  import { addressUrl, readEnum } from "#lib/query-state.js";
   import type { UpgradeCostsCatalog } from "#lib/types/upgrade-costs.js";
-  import { settingsPath } from "#lib/ui/nav-links.js";
+  import { rosterPath } from "#lib/ui/nav-links.js";
+  import { closePick, openPick, replaceQuery } from "#lib/ui/url-pick.js";
   import AuditQueueRow from "#lib/ui/components/AuditQueueRow.svelte";
+  import ModalSheet from "#lib/ui/components/ModalSheet.svelte";
+  import AuditDetail from "./audit-detail/AuditDetail.svelte";
+  import AuditFilterTiles from "./audit-detail/AuditFilterTiles.svelte";
   import Button from "#lib/ui/components/Button.svelte";
   import EmptyState from "#lib/ui/components/EmptyState.svelte";
   import InfoPopover from "#lib/ui/components/InfoPopover.svelte";
   import LoadingState from "#lib/ui/components/LoadingState.svelte";
   import PageShell from "#lib/ui/components/PageShell.svelte";
+  import SectionTabs from "#lib/ui/components/SectionTabs.svelte";
+
+  /**
+   * The one switch for everything about artifacts here: loading, grading,
+   * ranking, filter, tags, detail and copy. Dev only while the owner tunes the
+   * rating; set it to `true` to ship.
+   */
+  const artifactChecks: boolean = dev;
 
   let grades = $state<AuditRow[] | null>(null);
   let loading = $state(true);
@@ -76,6 +101,17 @@
 
   let usageByNameId = $derived(stygianUsageByNameId($tierList));
   let buildNext = $derived(grades ? buildNextRows(grades, usageByNameId) : []);
+  /** Passed the audit, most-used first. */
+  let onTrack = $derived(
+    grades
+      ? onTrackRows(grades).sort(
+          (a, b) =>
+            (usageByNameId.get(b.nameId) ?? 0) -
+              (usageByNameId.get(a.nameId) ?? 0) ||
+            a.sortName.localeCompare(b.sortName),
+        )
+      : [],
+  );
   let emptyQueueMessage = $derived(
     grades ? auditEmptyQueueMessage(grades) : "",
   );
@@ -100,6 +136,70 @@
   let addableRows = $derived(
     buildNext.filter((row) => plannerStateFor(row) === "add"),
   );
+  /** Narrow screens get the list alone; a pick opens the bottom sheet. */
+  const narrow = new MediaQuery("max-width: 899px");
+
+  /** Shallow navigations keep the address in `page.shallow`, not `page.url`. */
+  let address = $derived(addressUrl(page));
+  let filter = $derived(
+    readEnum(address, "show", auditFilters(artifactChecks), "next"),
+  );
+  let requested = $derived(address.searchParams.get("c"));
+  let counts = $derived(auditFilterCounts(buildNext, onTrack));
+  let listRows = $derived(auditFilterRows(filter, buildNext, onTrack));
+  /** Wide: the panel always shows someone, the first row by default. */
+  let selectedRow = $derived(auditSelectedRow(listRows, requested));
+  /** Narrow: the sheet opens only for an explicit pick. */
+  let sheetRow = $derived(
+    requested
+      ? (listRows.find((row) => row.nameId === requested) ?? null)
+      : null,
+  );
+  /** Place in Build next, whichever filter is showing. */
+  let rankByNameId = $derived(
+    new Map(buildNext.map((row, i) => [row.nameId, i + 1])),
+  );
+
+  const EMPTY_FILTER_MESSAGE: Record<Exclude<AuditFilter, "next">, string> = {
+    levels: "Everyone meets their Builds targets.",
+    artifacts: "No artifacts flagged.",
+    done: "No one is fully on track yet.",
+  };
+  let emptyListMessage = $derived(
+    filter === "next" ? emptyQueueMessage : EMPTY_FILTER_MESSAGE[filter],
+  );
+
+  function rankOf(row: AuditRow): number | null {
+    return rankByNameId.get(row.nameId) ?? null;
+  }
+
+  function usageOf(row: AuditRow): string | null {
+    return auditUsageLabel(usageByNameId.get(row.nameId));
+  }
+
+  /** On a phone the pick is pushed, so Back closes the sheet. */
+  function select(nameId: string) {
+    if (narrow.current) openPick({ c: nameId });
+    else replaceQuery({ c: nameId });
+  }
+
+  function pickFilter(next: AuditFilter) {
+    replaceQuery({ show: next === "next" ? null : next, c: null });
+  }
+
+  /** ↑/↓ inside the list move the selection and focus with it. */
+  function onListKeydown(event: KeyboardEvent) {
+    if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
+    if (listRows.length === 0) return;
+    event.preventDefault();
+    const at = listRows.findIndex((row) => row.nameId === selectedRow?.nameId);
+    const delta = event.key === "ArrowDown" ? 1 : -1;
+    const next =
+      listRows[Math.min(listRows.length - 1, Math.max(0, at + delta))];
+    if (!narrow.current) select(next.nameId);
+    document.getElementById(`audit-row-${next.nameId}`)?.focus();
+  }
+
   function characterHref(nameId: string): string {
     return resolve(`characters/${nameId}`);
   }
@@ -167,7 +267,7 @@
     let cancelled = false;
     loading = true;
     loadError = false;
-    loadAuditGrades(roster)
+    loadAuditGrades(roster, { artifactChecks })
       .then((result) => {
         if (!cancelled) grades = result;
       })
@@ -183,19 +283,38 @@
   });
 </script>
 
-<PageShell class="gap-8">
+<PageShell class="gap-6">
   <header class="page-head">
     <div class="page-head-text">
+      <SectionTabs section="planner" />
       <h1 class="page-title">Build Audit</h1>
       <p class="page-meta">
         {#if view !== "no_roster"}
-          Based on your {owned.length} characters · level and talent targets from
-          Builds
+          {owned.length} characters checked against Builds targets · ranked by Stygian
+          usage
         {:else}
-          See which characters need levels or talents next
+          {artifactChecks
+            ? "See which characters need levels, talents or artifacts next"
+            : "See which characters need levels or talents next"}
         {/if}
       </p>
     </div>
+    {#if view === "ready" && buildNext.length > 0}
+      <div class="head-actions">
+        {#if plannerError}
+          <p class="planner-error" role="alert">{plannerError}</p>
+        {/if}
+        <Button
+          variant="primary"
+          disabled={plannerBusy || addableRows.length === 0}
+          onclick={() => addToPlanner(addableRows)}
+        >
+          {addableRows.length > 0
+            ? `Add ${addableRows.length} to Planner`
+            : "All in Planner"}
+        </Button>
+      </div>
+    {/if}
   </header>
 
   {#if view === "loading"}
@@ -204,9 +323,9 @@
       message="Checking your characters against Builds targets…"
     />
   {:else if view === "no_roster"}
-    <EmptyState message="Set up your roster in Settings to audit your builds.">
+    <EmptyState message="Set up your roster to audit your builds.">
       {#snippet action()}
-        <a class="audit-cta" href={settingsPath}>Configure roster</a>
+        <a class="audit-cta" href={rosterPath}>Configure roster</a>
       {/snippet}
     </EmptyState>
   {:else if view === "error"}
@@ -216,58 +335,104 @@
       {/snippet}
     </EmptyState>
   {:else}
-    <section class="audit-section">
-      {#if plannerSyncError}
-        <p class="planner-error" role="status">{plannerSyncError}</p>
-      {/if}
-      <div class="section-head">
-        <h2 class="section-title">
-          <InfoPopover label="Build next" align="start">
-            Ranked by how often each character is used in Stygian.
-          </InfoPopover>
-        </h2>
-        {#if buildNext.length > 0}
-          <div class="section-actions">
-            {#if plannerError}
-              <p class="planner-error" role="alert">{plannerError}</p>
+    {#if plannerSyncError}
+      <p class="planner-error" role="status">{plannerSyncError}</p>
+    {/if}
+
+    <AuditFilterTiles {filter} {counts} {artifactChecks} onpick={pickFilter} />
+
+    <div class="workspace">
+      <section class="queue" aria-labelledby="audit-list-title">
+        <div class="queue-head">
+          <h2 class="section-title" id="audit-list-title">
+            {#if filter === "done"}
+              {AUDIT_FILTER_LABEL[filter]}
+            {:else}
+              <InfoPopover label={AUDIT_FILTER_LABEL[filter]} align="start">
+                Ranked by Stygian usage.
+              </InfoPopover>
             {/if}
-            <Button
-              variant="primary"
-              disabled={plannerBusy || addableRows.length === 0}
-              onclick={() => addToPlanner(addableRows)}
-            >
-              {addableRows.length > 0 ? "Add all to Planner" : "All in Planner"}
-            </Button>
-          </div>
+          </h2>
+          <span class="queue-count">{listRows.length}</span>
+        </div>
+        {#if listRows.length === 0}
+          <p class="section-lede">{emptyListMessage}</p>
+        {:else}
+          <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
+          <ol class="queue-list" onkeydown={onListKeydown}>
+            {#each listRows as row (row.nameId)}
+              <AuditQueueRow
+                {row}
+                rank={rankOf(row)}
+                usage={usageOf(row)}
+                selected={narrow.current
+                  ? sheetRow?.nameId === row.nameId
+                  : selectedRow?.nameId === row.nameId}
+                onselect={() => select(row.nameId)}
+              />
+            {/each}
+          </ol>
         {/if}
-      </div>
-      {#if buildNext.length === 0}
-        <p class="section-lede">{emptyQueueMessage}</p>
-      {:else}
-        <ol class="queue-list">
-          {#each buildNext as row, i (row.nameId)}
-            <AuditQueueRow
-              {row}
-              rank={i + 1}
-              href={characterHref(row.nameId)}
-              plannerState={plannerStateFor(row)}
-              busy={plannerBusy}
-              onAdd={() => addToPlanner([row])}
-            />
-          {/each}
-        </ol>
-        {#if ungradedNote}
+        {#if ungradedNote && filter !== "done"}
           <p class="section-lede">{ungradedNote}</p>
         {/if}
+      </section>
+
+      {#if !narrow.current && selectedRow}
+        <div class="pane">
+          <AuditDetail
+            row={selectedRow}
+            rank={rankOf(selectedRow)}
+            usage={usageOf(selectedRow)}
+            href={characterHref(selectedRow.nameId)}
+            plannerState={rankOf(selectedRow) != null
+              ? plannerStateFor(selectedRow)
+              : "none"}
+            {artifactChecks}
+            busy={plannerBusy}
+            onAdd={() => selectedRow && addToPlanner([selectedRow])}
+          />
+        </div>
       {/if}
-    </section>
+    </div>
 
     <p class="audit-note">
-      Targets are the level and talents top teams run on each character’s Builds
-      page. Weapon level only counts when it measurably changes damage.
+      Targets come from top teams in Builds. Weapon levels only count when they
+      change damage.
     </p>
   {/if}
 </PageShell>
+
+{#if narrow.current && view === "ready"}
+  <ModalSheet
+    open={sheetRow != null}
+    onclose={() => closePick({ c: null })}
+    size="bottom"
+    openInUrl
+    label={sheetRow?.character.name ?? sheetRow?.nameId ?? "Character"}
+  >
+    {#snippet head()}
+      <h2 class="sheet-title">
+        {sheetRow?.character.name ?? sheetRow?.nameId ?? ""}
+      </h2>
+    {/snippet}
+    {#if sheetRow}
+      <AuditDetail
+        row={sheetRow}
+        rank={rankOf(sheetRow)}
+        usage={usageOf(sheetRow)}
+        href={characterHref(sheetRow.nameId)}
+        plannerState={rankOf(sheetRow) != null
+          ? plannerStateFor(sheetRow)
+          : "none"}
+        {artifactChecks}
+        busy={plannerBusy}
+        onAdd={() => sheetRow && addToPlanner([sheetRow])}
+        titled={false}
+      />
+    {/if}
+  </ModalSheet>
+{/if}
 
 <style>
   .page-head {
@@ -276,8 +441,16 @@
     align-items: flex-end;
     justify-content: space-between;
     gap: var(--space-3);
-    padding-bottom: var(--space-2);
+    padding-bottom: var(--space-3);
     border-bottom: var(--border-width) solid rgba(255, 255, 255, 0.14);
+  }
+
+  .head-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: var(--space-2) var(--space-3);
   }
 
   .audit-cta {
@@ -299,31 +472,36 @@
     border-color: color-mix(in srgb, var(--accent-1) 88%, white);
   }
 
-  .audit-section {
+  .planner-error {
+    font-size: var(--text-xs);
+    color: var(--foreground-mid);
+  }
+
+  .workspace {
+    display: grid;
+    grid-template-columns: minmax(20rem, 26rem) minmax(0, 1fr);
+    align-items: start;
+    gap: var(--space-5);
+  }
+
+  .queue {
     display: flex;
     flex-direction: column;
     gap: var(--space-3);
     min-width: 0;
   }
 
-  .section-head {
+  .queue-head {
     display: flex;
-    flex-wrap: wrap;
-    align-items: center;
+    align-items: baseline;
     justify-content: space-between;
-    gap: var(--space-2) var(--space-3);
+    gap: var(--space-3);
+    padding: 0 0.25rem;
   }
 
-  .section-actions {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: flex-end;
-    gap: var(--space-2) var(--space-3);
-  }
-
-  .planner-error {
-    font-size: var(--text-xs);
+  .queue-count {
+    font-size: var(--text-sm);
+    font-variant-numeric: tabular-nums;
     color: var(--foreground-mid);
   }
 
@@ -333,7 +511,29 @@
     padding: 0;
     display: flex;
     flex-direction: column;
-    gap: 0.25rem;
+    gap: 0.4rem;
+  }
+
+  /* The list scrolls past it; the panel stays in view beside it, below the
+     fixed nav, and scrolls on its own when taller than what's left. */
+  .pane {
+    position: sticky;
+    top: calc(var(--nav-height) + var(--space-4));
+    max-height: calc(100dvh - var(--nav-height) - 2 * var(--space-4));
+    overscroll-behavior: contain;
+    overflow-y: auto;
+    min-width: 0;
+    padding: var(--space-5);
+    border: var(--border-width) solid rgba(255, 255, 255, 0.08);
+    border-radius: var(--radius-lg);
+    background: var(--background-mid);
+  }
+
+  .sheet-title {
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: var(--text-lg);
+    font-weight: 600;
   }
 
   .audit-note {
@@ -344,5 +544,11 @@
     font-size: var(--text-xs);
     line-height: 1.55;
     color: var(--foreground-mid);
+  }
+
+  @media (max-width: 899px) {
+    .workspace {
+      grid-template-columns: minmax(0, 1fr);
+    }
   }
 </style>

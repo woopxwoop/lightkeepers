@@ -36,8 +36,10 @@ DOCKER.md
 /docs
 # worktree:end
 
-# Claude Code: local settings stay untracked; project skills are shared.
+# Claude Code: local settings stay untracked; project settings and skills are
+# shared.
 .claude/*
+!.claude/settings.json
 !.claude/skills/
 
 # Sentry Config File

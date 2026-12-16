@@ -17,9 +17,9 @@ import {
   clearVideosResetKey,
   slotClearTime,
   slotClearVideos,
-  solveStygianBoard,
   stygianBoardStatus,
   stygianBossIds,
+  stygianEndgameSolver,
   stygianSlotEnemies,
   stygianSolutionsKey,
   type StygianBoardSolution,
@@ -105,7 +105,7 @@ describe("cheapClearsRequestKey", () => {
   });
 });
 
-describe("stygianSolutionsKey / solveStygianBoard", () => {
+describe("stygianSolutionsKey / stygianEndgameSolver", () => {
   const base = {
     maxCost: 2,
     owned: [] as CharacterOwned[],
@@ -132,35 +132,37 @@ describe("stygianSolutionsKey / solveStygianBoard", () => {
     assert.ok(noBoard.endsWith("|none|idle"));
   });
 
-  it("returns no solutions while hybrid clears are pending", () => {
-    assert.deepEqual(
-      solveStygianBoard({
+  it("has no solver while hybrid clears are pending", () => {
+    assert.equal(
+      stygianEndgameSolver({
         ...base,
         solverMode: "hybrid",
         cheapStatus: "error",
       }),
-      { solutions: [], mode: "hybrid" },
+      null,
     );
   });
 
-  it("returns no solutions in video mode without ready rows", () => {
-    assert.deepEqual(
-      solveStygianBoard({
+  it("has no solver in video mode without ready rows", () => {
+    assert.equal(
+      stygianEndgameSolver({
         ...base,
         solverMode: "video-c0r0",
         cheapStatus: "loading",
       }),
-      { solutions: [], mode: "video-c0r0" },
+      null,
     );
   });
 
-  it("falls back to the usage solver in yshelper mode", () => {
-    const result = solveStygianBoard({
+  it("uses the usage solver in yshelper mode", () => {
+    const solver = stygianEndgameSolver({
       ...base,
       solverMode: "yshelper",
       cheapStatus: "idle",
     });
-    assert.equal(result.mode, "yshelper");
+    assert.ok(solver);
+    assert.deepEqual(solver.slots, ["top", "middle", "bottom"]);
+    assert.equal(solver.solve({}), undefined);
   });
 });
 

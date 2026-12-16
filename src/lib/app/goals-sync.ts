@@ -160,7 +160,6 @@ function legacyRecoveryBase(baseJson: unknown): CalculatorGoalsState | null {
 const offlineTransport: SyncTransport = {
   read: async () => ({ status: "error", message: "unavailable" }),
   write: async () => ({ status: "error", message: "unavailable" }),
-  remove: async () => ({ status: "error", message: "unavailable" }),
 };
 
 let instance: SyncedDoc<CalculatorGoalsState> | null = null;

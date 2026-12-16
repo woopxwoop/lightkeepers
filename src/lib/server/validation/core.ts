@@ -45,6 +45,14 @@ export async function requireJsonObject(
   return body as Record<string, unknown>;
 }
 
+/** Require something shaped like a Better Auth user id. */
+export function requireAccountId(value: unknown): string {
+  if (typeof value !== "string" || !/^[\w-]{1,64}$/.test(value)) {
+    throw error(400, "Invalid account.");
+  }
+  return value;
+}
+
 /** Require a finite integer, using the caller's existing 400 response text. */
 export function requireFiniteInteger(value: unknown, message: string): number {
   if (

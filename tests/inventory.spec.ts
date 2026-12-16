@@ -1,0 +1,142 @@
+import { test, expect, type Page } from "@playwright/test";
+import { installApiMocks } from "./helpers";
+
+const SLOTS = ["flower", "plume", "sands", "goblet", "circlet"];
+
+/** 150 artifacts (more than one step of tiles) and three weapons. */
+const GOOD = {
+  format: "GOOD",
+  version: 2,
+  source: "test",
+  characters: [
+    {
+      key: "Bennett",
+      level: 80,
+      constellation: 6,
+      ascension: 6,
+      talent: { auto: 1, skill: 8, burst: 10 },
+    },
+  ],
+  weapons: [
+    {
+      key: "SapwoodBlade",
+      level: 90,
+      ascension: 6,
+      refinement: 5,
+      location: "Bennett",
+      lock: true,
+    },
+    {
+      key: "SkywardHarp",
+      level: 40,
+      ascension: 2,
+      refinement: 1,
+      location: "",
+      lock: false,
+    },
+    {
+      key: "CoolSteel",
+      level: 1,
+      ascension: 0,
+      refinement: 1,
+      location: "",
+      lock: false,
+    },
+  ],
+  artifacts: Array.from({ length: 150 }, (_, i) => ({
+    setKey: i < 5 ? "NoblesseOblige" : "EmblemOfSeveredFate",
+    slotKey: SLOTS[i % 5],
+    level: i < 5 ? 20 : i % 20,
+    rarity: 5,
+    mainStatKey: ["hp", "atk", "enerRech_", "pyro_dmg_", "critRate_"][i % 5],
+    location: i < 5 ? "Bennett" : "",
+    lock: false,
+    substats: [
+      { key: "critDMG_", value: 21.8 },
+      { key: "eleMas", value: 40 },
+    ],
+  })),
+};
+
+/** Signed out, the bag lives in memory, so import and then follow the nav. */
+async function openInventory(page: Page): Promise<void> {
+  await installApiMocks(page);
+  await page.goto("/settings", { waitUntil: "domcontentloaded" });
+  await page.waitForLoadState("networkidle");
+  await page.locator('#import input[type="file"]').setInputFiles({
+    name: "good.json",
+    mimeType: "application/json",
+    buffer: Buffer.from(JSON.stringify(GOOD)),
+  });
+  await expect(page.getByText(/^Imported \d+ owned character/)).toBeVisible();
+  await page.evaluate(() => {
+    const link = document.createElement("a");
+    link.href = "/inventory";
+    document.body.append(link);
+    link.click();
+    link.remove();
+  });
+  await expect(page.getByRole("heading", { name: "Inventory" })).toBeVisible();
+}
+
+const tiles = (page: Page) =>
+  page.getByRole("list", { name: /^(Artifacts|Weapons)$/ }).getByRole("button");
+const pane = (page: Page) =>
+  page.getByRole("region", { name: "Selected item" });
+
+test("filters narrow the grid and a pick shows beside it", async ({ page }) => {
+  await openInventory(page);
+  await expect(pane(page)).toContainText("Noblesse Oblige");
+  await expect(pane(page)).toContainText("Equipped on Bennett");
+  await expect(pane(page)).toContainText("4780");
+
+  await page.getByRole("button", { name: "Circlet, 30" }).click();
+  await expect(tiles(page)).toHaveCount(30);
+  await page.getByRole("button", { name: "Not equipped" }).click();
+  await expect(tiles(page)).toHaveCount(29);
+  await expect(page).toHaveURL(/show=circlet/);
+
+  await tiles(page).nth(3).click();
+  await expect(tiles(page).nth(3)).toHaveAttribute("aria-pressed", "true");
+  await expect(pane(page)).toContainText("Not equipped");
+});
+
+test("weapons sort best first and show their passive", async ({ page }) => {
+  await openInventory(page);
+  await page.getByRole("button", { name: /^Weapons/ }).click();
+  await expect(tiles(page)).toHaveCount(3);
+  await expect(tiles(page).first()).toHaveAccessibleName(/^Skyward Harp/);
+  await page.getByRole("button", { name: /^Sapwood Blade/ }).click();
+  await expect(pane(page)).toContainText("Passive at R5");
+});
+
+test("a long bag loads the rest on scroll", async ({ page }) => {
+  await openInventory(page);
+  await expect(tiles(page)).toHaveCount(120);
+  await tiles(page).last().scrollIntoViewIfNeeded();
+  await expect(tiles(page)).toHaveCount(150);
+});
+
+test("on a phone the pick opens a sheet that Back closes", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await openInventory(page);
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await tiles(page).first().click();
+  await expect(page.getByRole("dialog")).toContainText("Noblesse Oblige");
+  await page.goBack();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(tiles(page).first()).toBeVisible();
+
+  // Closing with X steps off the sheet's entry too, so one Back leaves.
+  for (let i = 0; i < 2; i++) {
+    await tiles(page).nth(i).click();
+    await page
+      .getByRole("dialog")
+      .getByRole("button", { name: "Close" })
+      .click();
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    await expect(page).toHaveURL(/\/inventory$/);
+  }
+  await page.goBack();
+  await expect(page).toHaveURL(/\/settings/);
+});

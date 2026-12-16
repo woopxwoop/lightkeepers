@@ -112,17 +112,6 @@ export function fakeServer() {
       server.put(account, strings(wire));
       return { status: "written", rev: rows.get(account)!.rev };
     },
-    async remove(account) {
-      calls.push(`remove:${account}`);
-      await gate;
-      if (server.session === null) return { status: "error", message: "401" };
-      // The cookie changed after this client chose the row. Leave both rows.
-      if (account !== server.session) {
-        return { status: "error", message: "Sync failed (403)" };
-      }
-      rows.delete(account);
-      return { status: "removed" };
-    },
   };
   return { server, transport };
 }
