@@ -32,9 +32,6 @@
 
 <InfoPopover {label} {align} panelClass="cost-popover-panel">
   <div class="cost-body">
-    <p class="cost-lede">
-      Cost is a standardized way of measuring team investment level.
-    </p>
     <div class="cost-table-wrap">
       <table class="cost-table">
         <thead>
@@ -77,12 +74,8 @@
     gap: 0.55rem;
   }
 
-  .cost-lede,
   .cost-note {
     margin: 0;
-  }
-
-  .cost-note {
     opacity: 0.82;
   }
 

@@ -51,8 +51,8 @@
   <section class="board-section">
     <h2 class="section-title">In a team</h2>
     <p class="section-lede">
-      DPS stat goals assume very high artifact investment. A lot of supports
-      only care about ER (and Crit Rate if running a Favonius weapon)
+      DPS goals assume very strong artifacts. Many supports only need ER, plus
+      Crit Rate with Favonius.
     </p>
     <div class="example-build pt-4">
       <TeamChipPicker
@@ -73,7 +73,11 @@
         />
       {/if}
 
-      <TeamUpgrades members={exampleTeamKeys(activeExample)} {goodKey} {goodKeyMap} />
+      <TeamUpgrades
+        members={exampleTeamKeys(activeExample)}
+        {goodKey}
+        {goodKeyMap}
+      />
     </div>
   </section>
 {/if}

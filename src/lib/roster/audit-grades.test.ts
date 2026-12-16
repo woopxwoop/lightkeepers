@@ -90,8 +90,14 @@ describe("audit-grades", () => {
       { ...row("B", "built_well"), artifacts: fine },
       row("C", "built_well"),
     ];
-    assert.deepEqual(buildNextRows(rows, new Map()).map((r) => r.nameId), ["A"]);
-    assert.deepEqual(onTrackRows(rows).map((r) => r.nameId), ["B", "C"]);
+    assert.deepEqual(
+      buildNextRows(rows, new Map()).map((r) => r.nameId),
+      ["A"],
+    );
+    assert.deepEqual(
+      onTrackRows(rows).map((r) => r.nameId),
+      ["B", "C"],
+    );
   });
 
   it("orders build next by usage, then Builds priority, then name", () => {
@@ -181,7 +187,7 @@ describe("audit-grades", () => {
     );
     assert.equal(
       auditEmptyQueueMessage([row("A", "built_well"), row("B", "built_well")]),
-      "Nothing to build here — everyone meets their Builds targets.",
+      "Everyone meets their Builds targets.",
     );
     assert.equal(
       auditUngradedNote([
@@ -255,7 +261,12 @@ describe("audit-grades", () => {
     const graded = (artifacts: InventoryArtifact[] | null) =>
       gradeAuditRoster({
         roster: [
-          { name_id: "Mavuika", name: "Mavuika", isOwned: true, progress } as CharacterOwned,
+          {
+            name_id: "Mavuika",
+            name: "Mavuika",
+            isOwned: true,
+            progress,
+          } as CharacterOwned,
         ],
         weapons: [],
         artifacts,

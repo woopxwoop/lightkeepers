@@ -17,6 +17,7 @@ import {
   resolveSpec,
   rosterStoreOneWriter,
   serverBoundary,
+  shortUiText,
   staleLargeComponentBudgets,
   staleLegacyModalShells,
   staticDataLane,
@@ -368,5 +369,52 @@ describe("rule 10: one Valkey client", () => {
       violations.map((v) => v.file),
       ["src/lib/server/x.ts", "src/lib/server/y.ts"],
     );
+  });
+});
+
+describe("rule 11: short UI text", () => {
+  const long = Array.from({ length: 21 }, () => "word").join(" ");
+  const short = Array.from({ length: 20 }, () => "word").join(" ");
+
+  it("repo has no violations", () => {
+    assert.deepEqual(shortUiText(repo), []);
+  });
+
+  it("flags long paragraphs, tooltips and lede / hint props", () => {
+    const violations = shortUiText([
+      file("src/routes/a.svelte", `<h1>Hi</h1>\n<p class="x">${long}</p>`),
+      file("src/routes/b.svelte", `<HoverTooltip>${long}</HoverTooltip>`),
+      file("src/routes/c.svelte", `<InfoPopover>${long}</InfoPopover>`),
+      file("src/routes/d.svelte", `<Section lede="${long}" />`),
+      file("src/routes/e.svelte", `<Row hint="${long}" />`),
+    ]);
+    assert.deepEqual(
+      violations.map((v) => [v.file, v.line]),
+      [
+        ["src/routes/a.svelte", 2],
+        ["src/routes/b.svelte", 1],
+        ["src/routes/c.svelte", 1],
+        ["src/routes/d.svelte", 1],
+        ["src/routes/e.svelte", 1],
+      ],
+    );
+  });
+
+  it("counts only what shows at once, and skips dev pages and exceptions", () => {
+    const violations = shortUiText(
+      [
+        file("src/routes/a.svelte", `<p>${short}</p>`),
+        file(
+          "src/routes/b.svelte",
+          `<p>{#if x}${short}{:else}${short}{/if}</p>`,
+        ),
+        file("src/routes/c.svelte", `<p>{fn({ a: "${long}" })}</p>`),
+        file("src/routes/d.svelte", `<!-- <p>${long}</p> -->`),
+        file("src/routes/dev/e.svelte", `<p>${long}</p>`),
+        file("src/routes/f.svelte", `<p>${long}</p>`),
+      ],
+      { "src/routes/f.svelte": "warning" },
+    );
+    assert.deepEqual(violations, []);
   });
 });

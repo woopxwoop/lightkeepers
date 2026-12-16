@@ -166,11 +166,7 @@
   }
 </script>
 
-<SettingsSection
-  id="import"
-  title="Import & export"
-  lede="Bring in a GOOD file from a scanner. Characters, weapons and artifacts show up under Account."
->
+<SettingsSection id="import" title="Import & export">
   <div
     class="drop"
     class:dragging
@@ -216,10 +212,7 @@
     <p class="import-result" role="alert">{importError}</p>
   {/if}
 
-  <SettingsRow
-    label="Export GOOD"
-    hint="Roster, weapons and artifacts in one file"
-  >
+  <SettingsRow label="Export GOOD" hint="Roster, weapons and artifacts">
     <Button disabled={!$charactersHydrated} onclick={() => void downloadGood()}
       >Download</Button
     >

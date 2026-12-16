@@ -46,10 +46,7 @@
       ]}
     />
     <h1 class="page-title">Stygian enemies</h1>
-    <p class="page-lede">
-      Bosses that have appeared in Stygian Onslaught. Open one for top teams by
-      cycle.
-    </p>
+    <p class="page-lede">Open a boss for its top teams by cycle.</p>
   </header>
 
   {#if enemies.length === 0}

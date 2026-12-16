@@ -38,7 +38,6 @@
   function applyProgress(next: RosterProgress) {
     if (character) roster.setProgress(character.name_id, next);
   }
-
 </script>
 
 <div class="you">
@@ -54,7 +53,9 @@
           aria-label="{name} is in your roster. Remove"
           onclick={() => roster.setOwned(character.name_id, false)}
         >
-          <span class="you-own-rest"><span aria-hidden="true">✓</span> In your roster</span>
+          <span class="you-own-rest"
+            ><span aria-hidden="true">✓</span> In your roster</span
+          >
           <span class="you-own-act" aria-hidden="true">Remove from roster</span>
         </button>
       {:else}
@@ -96,7 +97,7 @@
             onChange={applyProgress}
           />
           <p class="section-lede">
-            Weapons and artifacts come from a GOOD import for now.
+            Weapons and artifacts come from a GOOD import.
             <a class="text-link" href="/settings#import">Import</a>
           </p>
         </section>

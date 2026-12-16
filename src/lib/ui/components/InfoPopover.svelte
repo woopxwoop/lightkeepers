@@ -256,5 +256,13 @@
     background: var(--tip-bg);
     color: var(--tip-fg);
     box-shadow: var(--tip-shadow);
+    animation: info-panel-in 0.12s ease-out;
+  }
+
+  @keyframes info-panel-in {
+    from {
+      opacity: 0;
+      translate: 0 4px;
+    }
   }
 </style>

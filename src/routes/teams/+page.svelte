@@ -189,13 +189,7 @@
     <div class="page-head-text">
       <h1 class="page-title">Team Simulations</h1>
       <p class="page-meta">
-        {#if data}
-          Database of the {data.teams.length} teams used for character build and investment
-          recommendations
-        {:else}
-          Database of teams used for character build and investment
-          recommendations
-        {/if}
+        {data ? `${data.teams.length} teams` : "Teams"} behind our build recommendations
       </p>
     </div>
   </header>

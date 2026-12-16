@@ -128,10 +128,10 @@
   const NEG_PCT_CLAMP = 2.5;
 
   const NEG_PCT_TIP_VARIANCE =
-    "Probably just Monte Carlo variance in the simulation — these upgrades likely yield no theoretical DPS increase in this instance.";
+    "Likely simulation noise. Treat it as no DPS gain.";
 
   const NEG_PCT_TIP_UNEXPECTED =
-    "Something unexpected occurred in this simulation — best to ignore these results.";
+    "This simulation went wrong. Ignore this result.";
 
   type NegPctInfo = { label: string; tip: string; tipLabel: string };
 
@@ -301,7 +301,7 @@
       {@render variantBoard(
         baselineVariantsList,
         "Baseline variants",
-        "Floor-cost options, ranked by DPS vs baseline. Highlighted rows are within 2.5% DPS of the best variant in this list.",
+        "Highlighted: within 2.5% of the best.",
       )}
     {/if}
 
@@ -309,7 +309,7 @@
       {@render variantBoard(
         ownedVariantsList,
         "Owned weapon options",
-        "Already-owned 5★ weapon alternatives compared to this team baseline. Highlighted rows are within 2.5% DPS of the best option in this list.",
+        "Other 5★ weapons you may own. Highlighted: within 2.5% of the best.",
       )}
     {/if}
 
@@ -317,9 +317,7 @@
       <section class="section">
         <h2 class="section-title">Investment by cost</h2>
         <p class="section-lede">
-          Best upgrades at each pull cost. Expand a row for alternatives.
-          Highlighted configs are within 2.5% DPS of the best config at that
-          cost.
+          Best upgrade at each pull cost. Highlighted: within 2.5% of the best.
         </p>
         <Surface flush class="board ladder">
           <div class="ladder-head" aria-hidden="true">

@@ -1,8 +1,8 @@
 <script lang="ts">
   /**
    * One "What to invest in" card: rows ranked and scaled within this card
-   * only. Each row shows its gain and tier; the step being measured and how
-   * to read it live in the hover tip.
+   * only. Each row shows its gain and tier; the step being measured and
+   * its range across teams live in the hover tip.
    */
   import CrownGain from "#lib/ui/components/CrownGain.svelte";
   import HoverTooltip from "#lib/ui/components/HoverTooltip.svelte";
@@ -10,7 +10,6 @@
   import WeaponName from "#lib/ui/components/WeaponName.svelte";
   import {
     formatGain,
-    INVEST_READING,
     INVEST_STEP,
     INVEST_TIER_SHORT,
     type InvestKind,
@@ -37,10 +36,6 @@
     rows: CardRow[];
     simMissing?: boolean;
   } = $props();
-
-  function range(min: number, max: number) {
-    return `${formatGain(min).replace("%", "")}–${formatGain(max)}`;
-  }
 </script>
 
 <section class="invest-card">
@@ -53,7 +48,11 @@
       <li class="invest-row group relative" data-tone={row.tone}>
         {#if row.weaponKey}
           <span class="invest-icon">
-            <WeaponIcon weaponKey={row.weaponKey} alt="" class="h-full w-full object-contain" />
+            <WeaponIcon
+              weaponKey={row.weaponKey}
+              alt=""
+              class="h-full w-full object-contain"
+            />
           </span>
         {:else if row.icon}
           <img class="invest-icon" src={row.icon} alt="" loading="lazy" />
@@ -62,12 +61,16 @@
           <span class="invest-name-line">
             <span class="invest-name">
               {#if row.rank}<span class="invest-rank">{row.rank}</span>{/if}
-              {#if row.weaponKey}<WeaponName weaponKey={row.weaponKey} />{:else}{row.name}{/if}
+              {#if row.weaponKey}<WeaponName
+                  weaponKey={row.weaponKey}
+                />{:else}{row.name}{/if}
             </span>
             {#if row.crown}<CrownGain crown={row.crown} />{/if}
           </span>
           {#if row.gain != null}
-            <span class="invest-bar"><span style="width: {row.bar}%"></span></span>
+            <span class="invest-bar"
+              ><span style="width: {row.bar}%"></span></span
+            >
           {/if}
         </span>
         <span class="invest-value">
@@ -79,28 +82,16 @@
           {/if}
         </span>
         <HoverTooltip label={row.name}>
-          <div class="tip-detail-text font-semibold">
-            {INVEST_STEP[kind]}{#if row.priorityLabel} · {row.priorityLabel}{/if}
-          </div>
-          {#if row.gain != null && row.mean != null && row.median != null && row.min != null && row.max != null}
-            <div class="tip-detail-text tip-detail-text--small mt-1">
-              {INVEST_READING[kind]}
-            </div>
-            <div class="tip-detail-text tip-detail-text--small mt-1 opacity-85">
-              Mean {formatGain(row.mean)} · median {formatGain(row.median)} ·
-              range {range(row.min, row.max)} · {row.teams ?? 0} teams
-            </div>
-            {#if row.crown}
-              <div class="tip-detail-text tip-detail-text--small mt-1">
-                Crowning it (9 → 10): {formatGain(row.crown.gain)} DPS ·
-                {row.crown.label}
-              </div>
+          <div class="tip-detail-text font-semibold">{INVEST_STEP[kind]}</div>
+          <div class="tip-detail-text tip-detail-text--small mt-1">
+            {#if row.gain != null && row.min != null && row.max != null}
+              {formatGain(row.min)} to {formatGain(row.max)} DPS
+              {#if row.teams}across {row.teams}
+                {row.teams === 1 ? "team" : "teams"}{/if}
+            {:else}
+              From the build guide, not simulated.
             {/if}
-          {:else}
-            <div class="tip-detail-text tip-detail-text--small mt-1">
-              Recommended by the build guide; no simulation behind it yet.
-            </div>
-          {/if}
+          </div>
         </HoverTooltip>
       </li>
     {/each}

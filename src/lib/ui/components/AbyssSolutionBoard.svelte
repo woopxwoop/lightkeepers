@@ -261,8 +261,8 @@
             {#snippet lead()}
               {#if assignment}
                 <span
-                  >{boardSlotRate(assignment.team, slot).toFixed(0)}% usage in this
-                  half</span
+                  >{boardSlotRate(assignment.team, slot).toFixed(0)}% usage in
+                  this half</span
                 >
               {/if}
             {/snippet}
@@ -274,8 +274,7 @@
 
   {#if solution.isFallback && solution.neededCharacters.length > 0}
     <p class="fallback-note">
-      Unable to find floor 12 clears with your roster — try teams similar to
-      those suggested, or check Pull suggestions.
+      No floor 12 clears for your roster. These teams are the closest.
     </p>
   {/if}
 {/if}

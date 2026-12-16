@@ -123,11 +123,12 @@ Better Auth, Google + Discord only. Lazy `getAuth()`; `authHandle` sets `locals.
 
 ### UI conventions
 
+- **Show, don't tell** (ADR-0021): default to no explanatory text. Use an icon, number or clearer label first; add a line only if a player would get something wrong without it. One short sentence, under 10 words if possible; a test caps static UI text at 20. Never repeat the heading, describe what's on screen or explain our method. A tooltip adds one fact the screen can't show.
 - Tokens: `src/app.css`. Cream/neutral hairlines on `--background-mid`; gold (`--accent-1`) on page base or intentional accents.
 - **Never yellow/gold text on black** (`--accent-1` on `--background-color`) — reads murky; use cream foreground. Patch-notes popup uses black page base (`--background-color`), not `--background-mid`.
 - **Controls** (ADR-0012, Proposed): enabled = neutral `--control-fill` (hover `--control-fill-hover`), no gold outline; selected = cream fill with dark text or an accent underline; disabled = silver/cream. Gold (`--accent-1`) only for a view's one primary action or an intentional accent. Never low-opacity `--accent-3` or washed gold borders — murky on dark. Older gold-bordered controls move over when touched.
 - Shared text utilities in `app.css`: `.section-title`, `.section-lede`, `.meta-name`, `.meta-build`, `.meta-sub` — do not redeclare these in component `<style>` blocks.
-- Page chrome also global: `.page-title`, `.page-meta`, `.page-meta-sep`, `.page-head-text`, `.back-link`. Only `.page-head` layout is per-page (column vs. space-between row, `pulls` adds a rule). Pages needing a meta *row* add just `display: flex` + gap on top of `.page-meta`. The mixed-case character hero uses `.hero-title`, not `.page-title`.
+- Page chrome also global: `.page-title`, `.page-meta`, `.page-meta-sep`, `.page-head-text`, `.back-link`. Only `.page-head` layout is per-page (column vs. space-between row, `pulls` adds a rule). Pages needing a meta _row_ add just `display: flex` + gap on top of `.page-meta`. The mixed-case character hero uses `.hero-title`, not `.page-title`.
 - Cream text links on dark surfaces use the shared `.text-link` class (resting underline) instead of gold. `.board-section` (padded panel section, with `.board-section .section-title` spacing) is shared chrome in `app.css` — don't redeclare it.
 - Abyss: both halves in the DOM (stack mobile, side-by-side desktop).
 - Stygian: all three fields in the DOM; CSS grid stacks on small viewports. Primary actions on `pointerdown`; keyboard `click` only when `event.detail === 0`.
@@ -140,14 +141,19 @@ Better Auth, Google + Discord only. Lazy `getAuth()`; `authHandle` sets `locals.
 
 Surfaces read top-down as named intentions; mechanism lives in the module that owns it. Extract to encode an invariant, not to shorten two lines.
 
-**Route handlers** are a sequence of requirements, then a response. Errors become responses through the shared helpers, not ad hoc in the handler: bad input → a `require*` validator (400), a DB error → `assertNoDbError` (logged server-side, generic 500), a CDN failure → `loadFromCdn` (502). That keeps one policy per failure type and stops error details leaking to clients. So no hand-rolled error mapping (a `catch` that returns `err.message` or picks its own status), `typeof` checks, or cache plumbing in the handler. A `try` is fine when it isn't error *policy* — e.g. the health probe reporting "degraded", or best-effort cleanup like cancelling a response body:
+**Route handlers** are a sequence of requirements, then a response. Errors become responses through the shared helpers, not ad hoc in the handler: bad input → a `require*` validator (400), a DB error → `assertNoDbError` (logged server-side, generic 500), a CDN failure → `loadFromCdn` (502). That keeps one policy per failure type and stops error details leaking to clients. So no hand-rolled error mapping (a `catch` that returns `err.message` or picks its own status), `typeof` checks, or cache plumbing in the handler. A `try` is fine when it isn't error _policy_ — e.g. the health probe reporting "degraded", or best-effort cleanup like cancelling a response body:
 
 ```ts
 await enforceApiRateLimit({ request, getClientAddress });
 const body = await requireJsonObject(request);
 const characters = requireCharacterNameIds(body.characters);
 await requireSupportedAbyssAndStygianVersions(abyssVersion, stygianVersion);
-const rows = await cachedRosterRpc({ cacheName, versionNumber, characters, run });
+const rows = await cachedRosterRpc({
+  cacheName,
+  versionNumber,
+  characters,
+  run,
+});
 return Response.json({ rows });
 ```
 
@@ -155,7 +161,7 @@ Server helpers: `server/rate-limit.ts` (`enforceApiRateLimit`), `server/validati
 
 - **Components:** props → `$derived` → markup. Lazy-equipment reactivity belongs in leaf components (`WeaponBadge`, `WeaponIcon`, `WeaponName`, `InvestmentCR`), each via `useWeapon` / `useEquipmentData` from `equipment-data.svelte.ts` — callers should not need `{#key $equipmentVersion}`.
 - **Client save flows:** roster data has one entry point, the synced document `rosterSync()` in `src/lib/app/roster-sync.ts` (design: `docs/design/account-sync.md`). The root layout calls `setAccount`, `refresh`, `feedRosterStores`, `watchRosterConflicts`; roster edits (the Characters page's edit mode and drawer) save through `useRosterDraft` (`roster-draft.svelte.ts`), which wraps `rosterSync()`; pages read `charactersOwned`, which only this module feeds. Calculator goals use the same pattern via `goalsSync()` (`src/lib/app/goals-sync.ts`).
-- **Algorithm cores stay imperative:** `greedyPass` in `solver.ts`, `LRUCache` internals. Loops/mutation are clearest and cheapest there; keep only the *public* surface declarative (`solveStygian`, `cache.getOrSet`, `placement.commit(team, slot)`).
+- **Algorithm cores stay imperative:** `greedyPass` in `solver.ts`, `LRUCache` internals. Loops/mutation are clearest and cheapest there; keep only the _public_ surface declarative (`solveStygian`, `cache.getOrSet`, `placement.commit(team, slot)`).
 
 ### Adding a feature
 
@@ -175,9 +181,9 @@ Incremental work inside an existing lane is cheap; a second way to do something 
 - **GOOD key/name comparison** → `foldGoodKey()` in `src/lib/utils.ts` (loose form, next to `toGoodKey`).
 - **Research rendering** → citation numbering + entity lookup helpers in `src/lib/research/research-answer.ts`. Research UI is dev-only; its sheets load via dynamic `import()` inside `{#if dev}` so production bundles never include them.
 
-A change that adds a *second* path for boards, equipment, inventory slices, or auth-scoped data is a regression even when the feature works.
+A change that adds a _second_ path for boards, equipment, inventory slices, or auth-scoped data is a regression even when the feature works.
 
-When a feature feels novel, first ask whether it's another board mode, another investment list, another equipment leaf, or another roster-keyed RPC — if so, extend that module. If it genuinely needs a new boundary, extract the named helper *in the same change*; don't leave the one-off in the page and don't record it here as an exception.
+When a feature feels novel, first ask whether it's another board mode, another investment list, another equipment leaf, or another roster-keyed RPC — if so, extend that module. If it genuinely needs a new boundary, extract the named helper _in the same change_; don't leave the one-off in the page and don't record it here as an exception.
 
 Modals and sheets use `ModalSheet.svelte` (backdrop, focus trap, Escape, scroll lock, close-on-navigate); one fixed look on the page base; pick `size="dialog"` (32rem), `size="sheet"` (72rem × 88vh) or `size="bottom"` (phone sheet docked to the bottom edge), `size="side"` (the nav drawer) and `nested` for stacking — no per-modal chrome, never a copied shell. Back closes the top modal (ADR-0020, Proposed); pass `openInUrl` when opening it already pushes a URL (`?item=`), or Back takes two presses.
 

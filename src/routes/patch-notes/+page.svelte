@@ -20,9 +20,6 @@
   <header class="page-head">
     <div class="page-head-text">
       <h1 class="page-title">Patch notes</h1>
-      <p class="page-meta">
-        Product updates — same source as GitHub Releases and Discord.
-      </p>
     </div>
   </header>
 

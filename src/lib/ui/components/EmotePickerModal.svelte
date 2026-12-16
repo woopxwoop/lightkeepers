@@ -150,11 +150,7 @@
       <Button onclick={() => showStep(null)}>All characters</Button>
     {/if}
   {/snippet}
-  {#snippet filters()}
-    <p class="section-lede">
-      Emotes replace the headshot in lists and other small spots.
-    </p>
-  {/snippet}
+
   {#snippet tile(opt)}
     <img
       class="face"
