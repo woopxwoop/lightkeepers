@@ -9921,6 +9921,88 @@
       }
     ]
   },
+  "Danica": {
+    "name_id": "Danica",
+    "name": "Danica",
+    "level": 90,
+    "hp": 13041.9,
+    "atk": 337.2,
+    "def": 776.2,
+    "ascension": {
+      "atk_": 0.288
+    },
+    "baseCritRate": 0.05,
+    "baseCritDMG": 0.5,
+    "hpBase": 1015.2858,
+    "atkBase": 26.2542,
+    "defBase": 60.4283,
+    "growCurves": {
+      "hp": "GROW_CURVE_HP_S5",
+      "atk": "GROW_CURVE_ATTACK_S5",
+      "def": "GROW_CURVE_HP_S5"
+    },
+    "promotes": [
+      {
+        "asc": 0,
+        "hp": 0,
+        "atk": 0,
+        "def": 0,
+        "stats": {}
+      },
+      {
+        "asc": 1,
+        "hp": 870.51575,
+        "atk": 22.508959,
+        "def": 51.813,
+        "stats": {}
+      },
+      {
+        "asc": 2,
+        "hp": 1489.0402,
+        "atk": 38.502167,
+        "def": 88.6275,
+        "stats": {
+          "atk_": 0.072
+        }
+      },
+      {
+        "asc": 3,
+        "hp": 2313.7393,
+        "atk": 59.826443,
+        "def": 137.7135,
+        "stats": {
+          "atk_": 0.144
+        }
+      },
+      {
+        "asc": 4,
+        "hp": 2932.2637,
+        "atk": 75.81965,
+        "def": 174.528,
+        "stats": {
+          "atk_": 0.144
+        }
+      },
+      {
+        "asc": 5,
+        "hp": 3550.788,
+        "atk": 91.81286,
+        "def": 211.3425,
+        "stats": {
+          "atk_": 0.216
+        }
+      },
+      {
+        "asc": 6,
+        "hp": 4169.3125,
+        "atk": 107.80606,
+        "def": 248.157,
+        "stats": {
+          "atk_": 0.288
+        }
+      }
+    ]
+  },
   "Alyosha": {
     "name_id": "Alyosha",
     "name": "Alyosha",
@@ -9999,6 +10081,88 @@
         "def": 210.8925,
         "stats": {
           "enerRech_": 0.2667
+        }
+      }
+    ]
+  },
+  "Anastasya": {
+    "name_id": "Anastasya",
+    "name": "Anastasya",
+    "level": 90,
+    "hp": 12735.7,
+    "atk": 356.4,
+    "def": 778.5,
+    "ascension": {
+      "critDMG_": 0.384
+    },
+    "baseCritRate": 0.05,
+    "baseCritDMG": 0.5,
+    "hpBase": 991.4528,
+    "atkBase": 27.7438,
+    "defBase": 60.60779,
+    "growCurves": {
+      "hp": "GROW_CURVE_HP_S5",
+      "atk": "GROW_CURVE_ATTACK_S5",
+      "def": "GROW_CURVE_HP_S5"
+    },
+    "promotes": [
+      {
+        "asc": 0,
+        "hp": 0,
+        "atk": 0,
+        "def": 0,
+        "stats": {}
+      },
+      {
+        "asc": 1,
+        "hp": 850.0811,
+        "atk": 23.786062,
+        "def": 51.9669,
+        "stats": {}
+      },
+      {
+        "asc": 2,
+        "hp": 1454.0862,
+        "atk": 40.686684,
+        "def": 88.89075,
+        "stats": {
+          "critDMG_": 0.096
+        }
+      },
+      {
+        "asc": 3,
+        "hp": 2259.4263,
+        "atk": 63.220848,
+        "def": 138.12254,
+        "stats": {
+          "critDMG_": 0.192
+        }
+      },
+      {
+        "asc": 4,
+        "hp": 2863.4312,
+        "atk": 80.121475,
+        "def": 175.0464,
+        "stats": {
+          "critDMG_": 0.192
+        }
+      },
+      {
+        "asc": 5,
+        "hp": 3467.4363,
+        "atk": 97.022095,
+        "def": 211.97025,
+        "stats": {
+          "critDMG_": 0.288
+        }
+      },
+      {
+        "asc": 6,
+        "hp": 4071.4412,
+        "atk": 113.922714,
+        "def": 248.8941,
+        "stats": {
+          "critDMG_": 0.384
         }
       }
     ]
