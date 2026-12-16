@@ -17,7 +17,10 @@ import type {
   InventoryWeapon,
   RosterProgress,
 } from "#lib/definitions.js";
-import { auditArtifacts, type ArtifactAudit } from "#lib/roster/artifact-audit.js";
+import {
+  auditArtifacts,
+  type ArtifactAudit,
+} from "#lib/roster/artifact-audit.js";
 import { rosterBuildViewFromOwned } from "#lib/roster/roster-build-card.js";
 import type { CharacterIndex } from "#lib/types/investment.js";
 import { toGoodKey } from "#lib/utils.js";
@@ -112,8 +115,12 @@ export function auditRosterFingerprint(
 }
 
 /** Below level/talent targets, or artifacts that need attention. */
-export function needsBuildWork(row: Pick<AuditRow, "grade" | "artifacts">): boolean {
-  return row.grade.bucket === "needs_work" || row.artifacts?.needsAttention === true;
+export function needsBuildWork(
+  row: Pick<AuditRow, "grade" | "artifacts">,
+): boolean {
+  return (
+    row.grade.bucket === "needs_work" || row.artifacts?.needsAttention === true
+  );
 }
 
 /**
@@ -133,7 +140,9 @@ export function buildNextRows(
 
 /** Graded characters with nothing to do, for the "on track" line. */
 export function onTrackRows(rows: readonly AuditRow[]): AuditRow[] {
-  return rows.filter((r) => r.grade.bucket === "built_well" && !needsBuildWork(r));
+  return rows.filter(
+    (r) => r.grade.bucket === "built_well" && !needsBuildWork(r),
+  );
 }
 
 function characterCount(count: number): string {
@@ -174,7 +183,7 @@ export function auditEmptyQueueMessage(
 ): string {
   const note = auditUngradedNote(rows);
   if (!note) {
-    return "Nothing to build here — everyone meets their Builds targets.";
+    return "Everyone meets their Builds targets.";
   }
   const built = rows.filter((row) => row.grade.bucket === "built_well").length;
   if (built === 0) return note;

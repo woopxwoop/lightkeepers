@@ -1,6 +1,7 @@
 <script lang="ts">
   import { tick } from "svelte";
   import type { Snippet } from "svelte";
+  import { animationsEnabled } from "#lib/stores/preferences.js";
 
   let {
     label,
@@ -186,6 +187,7 @@
     <span
       id={panelId}
       class="info-panel {panelClass}"
+      class:info-panel-animated={$animationsEnabled}
       role="tooltip"
       tabindex="0"
       data-open="true"
@@ -256,5 +258,16 @@
     background: var(--tip-bg);
     color: var(--tip-fg);
     box-shadow: var(--tip-shadow);
+  }
+
+  .info-panel-animated {
+    animation: info-panel-in 0.12s ease-out;
+  }
+
+  @keyframes info-panel-in {
+    from {
+      opacity: 0;
+      translate: 0 4px;
+    }
   }
 </style>

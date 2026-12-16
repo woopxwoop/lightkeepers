@@ -7,7 +7,7 @@
   import { goto } from "$app/navigation";
   import { page } from "$app/state";
   import { MediaQuery } from "svelte/reactivity";
-  import { importPath, rosterPath } from "#lib/ui/nav-links.js";
+  import { importPath } from "#lib/ui/nav-links.js";
   import { authClient } from "#lib/auth-client.js";
   import {
     getRosterArtifactsCached,
@@ -213,8 +213,7 @@
       <h1 class="page-title">Inventory</h1>
       <p class="page-meta">
         From your last GOOD file.
-        <a class="text-link" href={importPath}>Import a new one</a> or
-        <a class="text-link" href={rosterPath}>edit your roster</a>.
+        <a class="text-link" href={importPath}>Import a new one</a>
       </p>
     </div>
     {#if !empty}

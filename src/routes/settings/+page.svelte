@@ -24,8 +24,8 @@
   <header class="page-head">
     <h1 class="page-title">Settings</h1>
     <p class="page-meta">
-      Sign-in, sync and how the site looks. Your characters and inventory live
-      under <a class="text-link" href={accountPath}>Account</a>.
+      Characters and inventory are under
+      <a class="text-link" href={accountPath}>Account</a>.
     </p>
   </header>
 

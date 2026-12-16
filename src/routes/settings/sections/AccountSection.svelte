@@ -24,7 +24,7 @@
   title="Sign-in & sync"
   lede={$session.data
     ? undefined
-    : "Sign in to back up your roster and planner goals and use them on other devices."}
+    : "Back up your roster and goals, and use them on other devices."}
 >
   {#if $session.isPending}
     <LoadingState message="Loading…" />

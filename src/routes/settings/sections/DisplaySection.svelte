@@ -66,7 +66,7 @@
     stacked
     label="Character icons"
     hint={$displayPreferences.iconStyle === "tcg"
-      ? "Characters without a card yet show their portrait"
+      ? "Characters without a card show their portrait"
       : undefined}
   >
     <PreviewChoice
@@ -89,8 +89,8 @@
     stacked
     label="Character emotes"
     hint={emoteCount > 0
-      ? `Shown in lists and other small spots. You picked ${emoteCount} yourself.`
-      : "Shown in lists and other small spots"}
+      ? `Shown in lists. You picked ${emoteCount} yourself.`
+      : "Shown in lists"}
   >
     <PreviewChoice
       label="Character emotes"
@@ -118,11 +118,7 @@
     <Button onclick={() => openEmotes(null)}>Pick your own…</Button>
   </SettingsRow>
 
-  <SettingsRow
-    stacked
-    label="Background"
-    hint="The lighthouse in the nav bar switches this too"
-  >
+  <SettingsRow stacked label="Background">
     <PreviewChoice
       label="Background"
       options={backgrounds}

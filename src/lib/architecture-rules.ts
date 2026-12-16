@@ -281,7 +281,7 @@ const LEGACY_MODAL_SHELLS: readonly string[] = [];
 
 const MODAL_HELPER_OWNERS = new Set<string>([
   "src/lib/ui/components/ModalSheet.svelte",
-  "src/lib/ui/components/HoverTooltip.svelte",
+  "src/lib/ui/components/hover-tooltip/TipSheet.svelte",
   // Calls clearOrphanBodyScrollLock() on navigation; it owns no shell.
   "src/routes/+layout.svelte",
   ...LEGACY_MODAL_SHELLS,
@@ -572,4 +572,80 @@ export function oneValkeyClient(files: SourceFile[]): Violation[] {
         )
         .map(({ line }) => ({ file: f.path, line, message })),
     );
+}
+
+// ── Rule 11: short UI text (ADR-0021) ───────────────────────────────────────
+
+const MAX_UI_TEXT_WORDS = 20;
+
+// Text a player must read in full before choosing, or opens on purpose.
+const LONG_UI_TEXT_ALLOWED: Record<string, string> = {
+  "src/lib/ui/components/GoalsSyncConflictPopup.svelte": "one copy is lost",
+  "src/lib/ui/components/RosterSyncConflictPopup.svelte": "one copy is lost",
+  "src/routes/settings/sections/DeleteSection.svelte": "can't be undone",
+  "src/lib/ui/components/TeamNumbersNote.svelte": "opened on purpose",
+};
+
+const isPlayerUi = (filePath: string) =>
+  filePath.endsWith(".svelte") &&
+  !filePath.startsWith("src/routes/dev/") &&
+  !/research/i.test(filePath);
+
+const wordCount = (text: string) =>
+  (text.match(/[\p{L}\p{N}][\p{L}\p{N}'’.%-]*/gu) ?? []).length;
+
+/** Words shown at once: markup and expressions dropped, longest branch kept. */
+function shownWords(markup: string): number {
+  const untilStable = (text: string, step: (t: string) => string): string => {
+    const next = step(text);
+    return next === text ? text : untilStable(next, step);
+  };
+  // Innermost braces first, so nested expressions go too.
+  const noExpressions = untilStable(markup.replace(/<[^<>]*>/g, " "), (t) =>
+    t.replace(/\{(?![#:/])[^{}]*\}/g, " "),
+  );
+  // Innermost block first: text around a block adds to its longest branch.
+  const flat = untilStable(noExpressions, (t) =>
+    t.replace(
+      /\{#[^{}]*\}((?:(?!\{#)[\s\S])*?)\{\/\w+\}/g,
+      (_, body: string) =>
+        ` ${body
+          .split(/\{:[^{}]*\}/)
+          .reduce((a, b) => (wordCount(b) > wordCount(a) ? b : a))} `,
+    ),
+  );
+  return wordCount(flat);
+}
+
+/**
+ * Static text in paragraphs, tooltips, popovers and `lede` / `hint` props.
+ * Text built in a script can't be seen here; review covers it.
+ */
+export function shortUiText(
+  files: SourceFile[],
+  allowed: Record<string, string> = LONG_UI_TEXT_ALLOWED,
+): Violation[] {
+  return files
+    .filter((f) => isPlayerUi(f.path) && !(f.path in allowed))
+    .flatMap((f) => {
+      const markup = f.text.replace(
+        /<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>|<!--[\s\S]*?-->/g,
+        blank,
+      );
+      const found = [
+        ...markup.matchAll(
+          /<(p|HoverTooltip|InfoPopover)\b[^>]*>([\s\S]*?)<\/\1>/g,
+        ),
+      ].map((m) => ({ index: m.index, words: shownWords(m[2]) }));
+      for (const m of markup.matchAll(/\b(?:lede|hint)="([^"]*)"/g)) {
+        found.push({ index: m.index, words: wordCount(m[1]) });
+      }
+      return found
+        .filter(({ words }) => words > MAX_UI_TEXT_WORDS)
+        .map(({ index, words }) => ({
+          file: f.path,
+          line: markup.slice(0, index).split("\n").length,
+          message: `UI text is ${MAX_UI_TEXT_WORDS} words at most (this has ${words}): show it instead, or cut it (ADR-0021).`,
+        }));
+    });
 }

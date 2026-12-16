@@ -284,7 +284,7 @@
     <SectionTabs section="planner" />
     <h1 class="page-title">Pull Suggestions</h1>
     <p class="page-meta">
-      Based on your {ownedCount} characters · Stygian usage for long-term roster strength
+      Based on your {ownedCount} characters and Stygian usage
     </p>
   </header>
 
@@ -301,9 +301,7 @@
     </EmptyState>
   {:else if pageState === "empty"}
     {#if ownedCount === 0}
-      <EmptyState
-        message="Set up your roster to get pull suggestions."
-      >
+      <EmptyState message="Set up your roster to get pull suggestions.">
         {#snippet action()}
           <a class="pulls-cta" href={rosterPath}>Configure roster</a>
         {/snippet}
@@ -319,7 +317,7 @@
       {#if suggestions.length > 0}
         <PullsPanel
           title="Best next pulls"
-          lede="Characters that unlock high-usage teams for your roster long-term"
+          lede="One pull that unlocks popular teams"
         >
           {@render ledger(
             singleRows,
@@ -332,10 +330,7 @@
 
       <!-- ── Pair pulls ────────────────────────────────────── -->
       {#if pairSuggestions.length > 0}
-        <PullsPanel
-          title="Pair Pulls"
-          lede="Two characters that form a strong core for your roster"
-        >
+        <PullsPanel title="Pair Pulls" lede="Two that form a strong core">
           {@render ledger(pairRows, revealedPairs, pairTeamIndex, togglePair)}
         </PullsPanel>
       {/if}

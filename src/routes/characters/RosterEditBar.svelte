@@ -52,8 +52,7 @@
         getComputedStyle(document.documentElement).getPropertyValue(
           "--nav-height",
         ),
-      ) * parseFloat(getComputedStyle(document.documentElement).fontSize) ||
-      72;
+      ) * parseFloat(getComputedStyle(document.documentElement).fontSize) || 72;
     const observer = new IntersectionObserver(
       ([entry]) => (inView = entry.isIntersecting),
       { rootMargin: `-${Math.round(nav)}px 0px 0px 0px` },
@@ -158,12 +157,10 @@
           <span class="tip-arrow" aria-hidden="true"></span>
           <p class="tip-title">Add the characters you own</p>
           <p class="tip-text">
-            Tap <b>Edit roster</b>, then tap characters to add or remove them.
-            Team finders, pulls and builds all use your roster.
+            Your teams, pulls and builds are based on them.
           </p>
           <div class="tip-actions">
-            <a class="tip-import" href="/settings#import"
-              >or import from GOOD</a
+            <a class="tip-import" href="/settings#import">or import from GOOD</a
             >
             <span class="tip-buttons">
               <button type="button" class="tip-later" onclick={dismissTip}

@@ -15,17 +15,25 @@
   import { translateStatKey } from "#lib/utils.js";
   import InfoPopover from "#lib/ui/components/InfoPopover.svelte";
 
-  let { audit, gain = null }: { audit: ArtifactAudit; gain?: number | null } = $props();
+  let { audit, gain = null }: { audit: ArtifactAudit; gain?: number | null } =
+    $props();
 
   const equipment = useEquipmentData();
 
-  const GRADE_LABEL = { poor: "Poor", fair: "Fair", good: "Good", great: "Great" };
+  const GRADE_LABEL = {
+    poor: "Poor",
+    fair: "Fair",
+    good: "Good",
+    great: "Great",
+  };
 
   let rolls = $derived(audit.rolls);
   /** Graded but never flagged (artifacts add under a solid amount). */
   let modest = $derived(audit.rolls?.flaggable === false);
   let fill = $derived(
-    rolls ? Math.max(3, Math.min(100, (rolls.rolls / rolls.cutoffs.great) * 100)) : 0,
+    rolls
+      ? Math.max(3, Math.min(100, (rolls.rolls / rolls.cutoffs.great) * 100))
+      : 0,
   );
 
   function icon(setKey: string, slot: ArtifactAudit["pieces"][number]["slot"]) {
@@ -43,25 +51,27 @@
   {#if !rolls}
     <span class="label">
       <InfoPopover label="Rolls not graded" align="start">
-        Better substats barely change this character's damage{#if gain != null}
-          (about +{gain.toFixed(1)}% fully optimised){/if}, so only the set and
-        ER are checked.
+        Substats barely matter here{#if gain != null}
+          (+{gain.toFixed(1)}% at best){/if}.
       </InfoPopover>
     </span>
   {:else if modest}
     <span class="label">
       <InfoPopover label="Rolls never flagged" align="start">
-        Artifacts matter only a little for this character, so their rolls are
-        graded but never flagged.
+        Artifacts matter little here.
       </InfoPopover>
     </span>
   {/if}
   {#if rolls}
     <div class="grade-line">
       <span class="grade grade-{rolls.grade}">{GRADE_LABEL[rolls.grade]}</span>
-      <span class="bar" aria-hidden="true"><span class="bar-fill grade-{rolls.grade}" style="width: {fill}%"></span></span>
+      <span class="bar" aria-hidden="true"
+        ><span class="bar-fill grade-{rolls.grade}" style="width: {fill}%"
+        ></span></span
+      >
       <span class="grade-note">
-        {rolls.rolls.toFixed(1)} rolls · target {rolls.cutoffs.great} for Great{#if !modest && rolls.worthFixing !== "low"}{" "}· worth fixing: {rolls.worthFixing}{/if}
+        {rolls.rolls.toFixed(1)} rolls · target {rolls.cutoffs.great} for Great{#if !modest && rolls.worthFixing !== "low"}{" "}·
+          worth fixing: {rolls.worthFixing}{/if}
       </span>
     </div>
   {/if}
@@ -71,12 +81,14 @@
       <li class="piece" class:weak={p.weak}>
         <div class="piece-head">
           <span class="slot">{artifactSlotLabel(p.slot)}</span>
-          {#if rolls && p.piece}<span class="piece-rolls">{p.rolls.toFixed(1)}</span>{/if}
+          {#if rolls && p.piece}<span class="piece-rolls"
+              >{p.rolls.toFixed(1)}</span
+            >{/if}
         </div>
         {#if p.piece}
           {@const src = icon(p.piece.setKey, p.slot)}
           <div class="piece-main">
-            {#if src}<img src={src} alt="" loading="lazy" />{/if}
+            {#if src}<img {src} alt="" loading="lazy" />{/if}
             <span>{shortStat(p.piece.mainStatKey)}</span>
           </div>
           <ul class="subs">
@@ -87,7 +99,13 @@
                 class:derived={n !== undefined && FLAT_STAT_KEYS.has(sub.key)}
               >
                 <span>{shortStat(sub.key)}</span>
-                <span>{n !== undefined ? n.toFixed(1) : AVG_ROLL[sub.key] ? "—" : ""}</span>
+                <span
+                  >{n !== undefined
+                    ? n.toFixed(1)
+                    : AVG_ROLL[sub.key]
+                      ? "—"
+                      : ""}</span
+                >
               </li>
             {/each}
           </ul>
@@ -143,10 +161,18 @@
     border-radius: 3px;
   }
 
-  .grade-poor { background: var(--fix-strong); }
-  .grade-fair { background: var(--fix-mild); }
-  .grade-good { background: var(--gain-mild); }
-  .grade-great { background: var(--gain-strong); }
+  .grade-poor {
+    background: var(--fix-strong);
+  }
+  .grade-fair {
+    background: var(--fix-mild);
+  }
+  .grade-good {
+    background: var(--gain-mild);
+  }
+  .grade-great {
+    background: var(--gain-strong);
+  }
 
   .grade-note {
     margin: 0;

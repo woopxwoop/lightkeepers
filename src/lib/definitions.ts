@@ -299,12 +299,9 @@ export const STYGIAN_SOLVER_MODE_HELP: Record<
   StygianSolverModeRelease,
   string
 > = {
-  hybrid:
-    "Prefer popular teams that also have Fearless clears at low investment.",
-  yshelper:
-    "Rank by how often teams are used and how well they fit each field.",
-  "video-c0r0":
-    "Seat teams from real Fearless clear videos at baseline investment.",
+  hybrid: "Popular teams with low-investment Fearless clears.",
+  yshelper: "Most used teams that fit each field.",
+  "video-c0r0": "Teams from Fearless clear videos at baseline investment.",
 };
 
 /** Default seating mode on `/tools/stygian`. */

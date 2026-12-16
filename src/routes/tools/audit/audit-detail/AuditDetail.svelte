@@ -66,9 +66,7 @@
   let kicker = $derived(rank != null ? `#${rank} in Build next` : "On track");
   let why = $derived.by(() => {
     if (!usage) return null;
-    return rank != null
-      ? `Used in ${usage} of Stygian clears — that’s why it ranks here.`
-      : `Used in ${usage} of Stygian clears.`;
+    return `Used in ${usage} of Stygian clears`;
   });
 
   /** Talent icons come from the kit; only the shown character's is fetched. */

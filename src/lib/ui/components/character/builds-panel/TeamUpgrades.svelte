@@ -45,7 +45,10 @@
 
   /** Bars share one scale with a 10% floor, so a team of tiny gains has tiny bars. */
   let top = $derived(
-    Math.max(10, ...(upgrades?.tiers.flatMap((t) => t.rows.map((r) => r.gain)) ?? [])),
+    Math.max(
+      10,
+      ...(upgrades?.tiers.flatMap((t) => t.rows.map((r) => r.gain)) ?? []),
+    ),
   );
 
   /** Signed, with a real minus; anything that rounds to zero is "0.0%". */
@@ -61,36 +64,49 @@
 </script>
 
 {#if team && !upgrades}
-  <p class="upgrades-none meta-sub">
-    No pull upgrades for this character simulated in this team.
-  </p>
+  <p class="upgrades-none meta-sub">No pull upgrades simulated in this team.</p>
 {:else if upgrades}
   <div class="upgrades">
     <div class="upgrades-head">
       <h3 class="upgrades-title">Upgrades in this team</h3>
       <p class="meta-sub">
-        Pulls for this character alone, as DPS gained over the team's starting
-        setup ({k(upgrades.baseline.dps)}), by how many extra limited copies they take.
+        DPS gained over {k(upgrades.baseline.dps)}, pulling only for this
+        character.
       </p>
     </div>
     {#each upgrades.tiers as tier (tier.cost)}
       {@const extra = tier.cost - upgrades.baseline.cost}
       <div class="tier">
-        <span class="tier-cost">+{extra} {extra === 1 ? "copy" : "copies"}</span>
+        <span class="tier-cost">+{extra} {extra === 1 ? "copy" : "copies"}</span
+        >
         <ul>
           {#each tier.rows as row (row.id)}
-            <li class:hers={row.hers} class:no-gain={row.gain < MEANINGFUL_GAIN}>
+            <li
+              class:hers={row.hers}
+              class:no-gain={row.gain < MEANINGFUL_GAIN}
+            >
               <span class="changes group relative">
                 <HoverTooltip class="max-w-72" label="Simulated setup">
-                  <div class="tip-detail-text font-semibold">Simulated setup</div>
-                  <div class="tip-detail-text tip-detail-text--small mt-1">{row.label}</div>
+                  <div class="tip-detail-text font-semibold">
+                    Simulated setup
+                  </div>
+                  <div class="tip-detail-text tip-detail-text--small mt-1">
+                    {row.label}
+                  </div>
                 </HoverTooltip>
                 {#each changesByCharacter(row.steps) as change (change.character)}
                   {@const character = goodKeyMap.get(change.character)}
-                  <span class="change" class:mine={change.character === goodKey}>
+                  <span
+                    class="change"
+                    class:mine={change.character === goodKey}
+                  >
                     <span class="face">
                       {#if character}
-                        <CharacterIcon {character} iconStyle="enka" loading="lazy" />
+                        <CharacterIcon
+                          {character}
+                          iconStyle="enka"
+                          loading="lazy"
+                        />
                       {/if}
                     </span>
                     <span class="change-text">
@@ -98,9 +114,15 @@
                       {#if change.cons != null}<b>C{change.cons}</b>{/if}
                       {#if change.weapon}
                         <span class="change-weapon">
-                          <WeaponIcon weaponKey={change.weapon.key} alt="" class="h-full w-full object-contain" />
+                          <WeaponIcon
+                            weaponKey={change.weapon.key}
+                            alt=""
+                            class="h-full w-full object-contain"
+                          />
                         </span>
-                        <span class="sr-only"><WeaponName weaponKey={change.weapon.key} /></span>
+                        <span class="sr-only"
+                          ><WeaponName weaponKey={change.weapon.key} /></span
+                        >
                       {/if}
                     </span>
                   </span>
@@ -109,7 +131,8 @@
               <b class="row-gain">{signedPct(row.gain)}</b>
               <span class="row-bar">
                 {#if row.gain >= MEANINGFUL_GAIN}
-                  <span style="width: {Math.max(2, (row.gain / top) * 100)}%"></span>
+                  <span style="width: {Math.max(2, (row.gain / top) * 100)}%"
+                  ></span>
                 {/if}
               </span>
             </li>

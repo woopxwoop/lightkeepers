@@ -33,10 +33,7 @@
   <h2 class="section-title" id="analytics-bosses-title">
     Where {characterName} is used
   </h2>
-  <p class="section-lede bosses-lede">
-    Share of {characterName}'s clears on each boss — where players put
-    {characterName}, not how strong {characterName} is there.
-  </p>
+  <p class="section-lede bosses-lede">Share of clears, not strength.</p>
 
   {#if bosses.latest.length > 0}
     <h3 class="eyebrow group-head">
@@ -261,5 +258,4 @@
     font-size: var(--text-sm);
     font-weight: 600;
   }
-
 </style>

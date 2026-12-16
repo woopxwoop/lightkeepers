@@ -479,11 +479,9 @@
   {#if solution?.isFallback && solution.neededCharacters.length > 0}
     <p class="fallback-note">
       {#if videoClearsMode}
-        Unable to find {clearDifficulty} clears with your roster — try teams similar
-        to those suggested on hard or menacing.
+        No {clearDifficulty} clears for your roster. Try hard or menacing.
       {:else}
-        Unable to field a full board with your roster — missing characters are
-        marked on each team.
+        Your roster can't fill every field. Missing characters are marked.
       {/if}
     </p>
   {/if}

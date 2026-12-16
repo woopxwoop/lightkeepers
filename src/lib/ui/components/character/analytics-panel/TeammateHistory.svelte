@@ -10,12 +10,10 @@
     history,
     mapping,
     ownedNameIdsSet,
-    characterName,
   }: {
     history: TeamHistory;
     mapping: Map<string, Character>;
     ownedNameIdsSet: Set<string>;
-    characterName: string;
   } = $props();
 
   /** Usage cell fill: stronger with usage, capped so text stays legible. */
@@ -88,8 +86,7 @@
     {/each}
   </div>
   <p class="section-lede history-note">
-    Usage % of each team in its version. — means it wasn't among
-    {characterName}'s top teams that version.
+    Usage % per version. — means not a top team.
   </p>
 </section>
 

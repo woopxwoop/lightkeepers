@@ -64,16 +64,6 @@ export const INVEST_STEP: Record<InvestKind, string> = {
   signature: "Signature weapon vs. free options",
 };
 
-export const INVEST_READING: Record<InvestKind, string> = {
-  talent:
-    "Leaving this talent at level 1 costs this much DPS across teams. The 1 → 9 baseline is arbitrary, so go by the order more than the number.",
-  level:
-    "Stopping at level 80 instead of 90 loses this much DPS across teams.",
-  constellation: "This constellation adds this much DPS across teams.",
-  signature:
-    "Equipping this signature adds this much DPS across teams, compared with free options.",
-};
-
 /** Adds gain, bar and tone; any extra fields on the inputs carry through. */
 export function investRows<T extends InvestInput>(
   inputs: readonly T[],

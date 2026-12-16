@@ -18,7 +18,6 @@
   const teamsPath = resolve("teams");
   const charactersPath = resolve("characters");
 
-
   /** Show the nudge only when the user has never saved a roster AND isn't logged in. */
   let showNudge = $derived(
     needsRosterSetup({
@@ -41,7 +40,7 @@
   const rosterCard: FeatureCard = {
     href: rosterPath,
     label: "Configure your roster",
-    description: "Mark the characters you own for tailored recommendations.",
+    description: "Mark the characters you own.",
     banner: siteAssetUrl("team"),
   };
 
@@ -50,7 +49,7 @@
     {
       href: abyssPath,
       label: "Spiral Abyss",
-      description: "Find your best teams for the current abyss cycle.",
+      description: "Your best teams this cycle.",
       banner: siteAssetUrl("abyss_banner"),
       preload: "hover",
       gated: showNudge,
@@ -58,7 +57,7 @@
     {
       href: stygianPath,
       label: "Stygian Onslaught",
-      description: "Find your best teams for the current stygian cycle.",
+      description: "Your best teams this cycle.",
       banner: siteAssetUrl("stygian_banner"),
       preload: "hover",
       gated: showNudge,
@@ -66,14 +65,14 @@
     {
       href: pullsPath,
       label: "Pull Suggestions",
-      description: "See which characters would improve your teams.",
+      description: "Who would improve your teams.",
       banner: siteAssetUrl("heizou"),
       gated: showNudge,
     },
     {
       href: auditPath,
       label: "Build Audit",
-      description: "See which of your characters need levels or talents next.",
+      description: "Who needs levels or talents next.",
       banner: siteAssetUrl("faruzan_banner"),
       gated: showNudge,
     },

@@ -206,7 +206,7 @@
         {/if}
 
         {#if history && history.rows.length > 0}
-          <TeammateHistory {history} {mapping} {ownedNameIdsSet} {characterName} />
+          <TeammateHistory {history} {mapping} {ownedNameIdsSet} />
         {/if}
 
         {#if bosses && bosses.allTime.length > 0}
@@ -258,5 +258,4 @@
   .analytics-chart {
     margin-top: var(--space-2);
   }
-
 </style>

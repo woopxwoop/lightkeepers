@@ -106,7 +106,8 @@
     grades
       ? onTrackRows(grades).sort(
           (a, b) =>
-            (usageByNameId.get(b.nameId) ?? 0) - (usageByNameId.get(a.nameId) ?? 0) ||
+            (usageByNameId.get(b.nameId) ?? 0) -
+              (usageByNameId.get(a.nameId) ?? 0) ||
             a.sortName.localeCompare(b.sortName),
         )
       : [],
@@ -140,7 +141,9 @@
 
   /** Shallow navigations keep the address in `page.shallow`, not `page.url`. */
   let address = $derived(addressUrl(page));
-  let filter = $derived(readEnum(address, "show", auditFilters(artifactChecks), "next"));
+  let filter = $derived(
+    readEnum(address, "show", auditFilters(artifactChecks), "next"),
+  );
   let requested = $derived(address.searchParams.get("c"));
   let counts = $derived(auditFilterCounts(buildNext, onTrack));
   let listRows = $derived(auditFilterRows(filter, buildNext, onTrack));
@@ -148,7 +151,9 @@
   let selectedRow = $derived(auditSelectedRow(listRows, requested));
   /** Narrow: the sheet opens only for an explicit pick. */
   let sheetRow = $derived(
-    requested ? (listRows.find((row) => row.nameId === requested) ?? null) : null,
+    requested
+      ? (listRows.find((row) => row.nameId === requested) ?? null)
+      : null,
   );
   /** Place in Build next, whichever filter is showing. */
   let rankByNameId = $derived(
@@ -156,7 +161,7 @@
   );
 
   const EMPTY_FILTER_MESSAGE: Record<Exclude<AuditFilter, "next">, string> = {
-    levels: "No level, talent or weapon gaps — everyone meets their Builds targets.",
+    levels: "Everyone meets their Builds targets.",
     artifacts: "No artifacts flagged.",
     done: "No one is fully on track yet.",
   };
@@ -179,7 +184,11 @@
     const next = nextSearchPath(addressUrl(page), patch);
     if (!next) return;
     // Shallow: no load rerun, scroll and focus stay where they are.
-    void goto(next, { shallow: true, replace: mode === "replace", state: page.state });
+    void goto(next, {
+      shallow: true,
+      replace: mode === "replace",
+      state: page.state,
+    });
   }
 
   /** On a phone the pick is pushed, so Back closes the sheet. */
@@ -198,7 +207,8 @@
     event.preventDefault();
     const at = listRows.findIndex((row) => row.nameId === selectedRow?.nameId);
     const delta = event.key === "ArrowDown" ? 1 : -1;
-    const next = listRows[Math.min(listRows.length - 1, Math.max(0, at + delta))];
+    const next =
+      listRows[Math.min(listRows.length - 1, Math.max(0, at + delta))];
     if (!narrow.current) select(next.nameId);
     document.getElementById(`audit-row-${next.nameId}`)?.focus();
   }
@@ -293,8 +303,8 @@
       <h1 class="page-title">Build Audit</h1>
       <p class="page-meta">
         {#if view !== "no_roster"}
-          {owned.length} characters checked against Builds targets · ranked by
-          Stygian usage
+          {owned.length} characters checked against Builds targets · ranked by Stygian
+          usage
         {:else}
           {artifactChecks
             ? "See which characters need levels, talents or artifacts next"
@@ -352,7 +362,7 @@
               {AUDIT_FILTER_LABEL[filter]}
             {:else}
               <InfoPopover label={AUDIT_FILTER_LABEL[filter]} align="start">
-                Ranked by how often each character is used in Stygian.
+                Ranked by Stygian usage.
               </InfoPopover>
             {/if}
           </h2>
@@ -400,12 +410,8 @@
     </div>
 
     <p class="audit-note">
-      Targets are the level and talents top teams run on each character’s Builds
-      page. Weapon level only counts when it measurably changes damage.
-      {#if artifactChecks}
-        Artifacts are graded on relevant substat rolls, and only listed when the
-        set, main stats or ER are off, or better rolls would add real damage.
-      {/if}
+      Targets come from top teams in Builds. Weapon levels only count when they
+      change damage.
     </p>
   {/if}
 </PageShell>
@@ -429,7 +435,9 @@
         rank={rankOf(sheetRow)}
         usage={usageOf(sheetRow)}
         href={characterHref(sheetRow.nameId)}
-        plannerState={rankOf(sheetRow) != null ? plannerStateFor(sheetRow) : "none"}
+        plannerState={rankOf(sheetRow) != null
+          ? plannerStateFor(sheetRow)
+          : "none"}
         {artifactChecks}
         busy={plannerBusy}
         onAdd={() => sheetRow && addToPlanner([sheetRow])}
