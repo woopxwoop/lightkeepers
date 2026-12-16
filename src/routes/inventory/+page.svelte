@@ -311,6 +311,7 @@
     open={pickedRow != null}
     onclose={() => setQuery({ item: null })}
     size="bottom"
+    openInUrl
     label="Selected item"
   >
     {#snippet head()}

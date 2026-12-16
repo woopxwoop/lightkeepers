@@ -9,6 +9,7 @@
     getCharacterKitIconsCached,
     loadCharacterKitIcons,
   } from "#lib/app/character-kit-icons.js";
+  import { gearGoals } from "#lib/roster/gear-goals.js";
   import type { AuditRow } from "#lib/roster/audit-grades.js";
   import { auditStepCrown, auditStepMeter } from "#lib/roster/audit-view.js";
   import type { AuditPlannerState } from "#lib/planner/audit-planner-goals.js";
@@ -17,6 +18,8 @@
   import type { InvestmentBuildKitIcons } from "#lib/investment/investment-build-card.js";
   import { importPath } from "#lib/ui/nav-links.js";
   import AuditArtifactDetail from "#lib/ui/components/AuditArtifactDetail.svelte";
+  import AuditGearTiles from "./AuditGearTiles.svelte";
+  import AuditMeter from "./AuditMeter.svelte";
   import CrownGain from "#lib/ui/components/CrownGain.svelte";
   import Button from "#lib/ui/components/Button.svelte";
   import CharacterIcon from "#lib/ui/components/CharacterIcon.svelte";
@@ -28,6 +31,7 @@
     usage = null,
     href,
     plannerState,
+    artifactChecks,
     busy = false,
     onAdd,
     titled = true,
@@ -39,6 +43,8 @@
     usage?: string | null;
     href: string;
     plannerState: AuditPlannerState;
+    /** Shows the Artifacts section. */
+    artifactChecks: boolean;
     busy?: boolean;
     onAdd: () => void;
     /** False in the phone sheet, whose head already shows the name. */
@@ -51,6 +57,12 @@
   /** Every goal, met ones too; the bar alone says which are done. */
   let meters = $derived(row.grade.goals.map(auditStepMeter));
   let behind = $derived(meters.filter((meter) => !meter.reached).length);
+  /** Without artifacts, only a character still being built gets suggestions. */
+  let gear = $derived(
+    row.builds && (row.artifacts || row.grade.bucket === "needs_work")
+      ? gearGoals(row.builds, row.artifacts)
+      : [],
+  );
   let kicker = $derived(rank != null ? `#${rank} in Build next` : "On track");
   let why = $derived.by(() => {
     if (!usage) return null;
@@ -138,39 +150,21 @@
             weapon.icon,
           )}
           {@const crown = auditStepCrown(meter, row.builds)}
-          <li class="meter" class:reached={meter.reached}>
-            <span class="meter-head">
-              <span class="meter-label">
-                {#if icon}<img
-                    class="meter-icon"
-                    src={icon}
-                    alt=""
-                    loading="lazy"
-                  />{/if}
-                {meter.label}
-              </span>
-              <span class="meter-value">
-                {#if meter.reached}<span aria-hidden="true">✓</span>
-                  {meter.current}<span class="sr-only">, goal met</span
-                  >{:else}{meter.current} → {meter.target}{/if}
-              </span>
-            </span>
-            <span class="meter-bar" aria-hidden="true">
-              <!-- A met goal reads as done: full bar, whatever the scale. -->
-              <span
-                class="meter-fill"
-                style="width: {meter.reached ? 100 : meter.currentPct}%"
-              ></span>
-              {#if !meter.reached}
-                <span
-                  class="meter-gap"
-                  style="left: {meter.currentPct}%; width: {meter.targetPct -
-                    meter.currentPct}%"
-                ></span>
-              {/if}
-            </span>
-            {#if crown}<CrownGain {crown} />{/if}
-          </li>
+          <AuditMeter
+            {icon}
+            label={meter.label}
+            name={meter.name}
+            reached={meter.reached}
+            currentPct={meter.currentPct}
+            targetPct={meter.targetPct}
+          >
+            {#snippet mark()}
+              {#if crown}<CrownGain {crown} iconOnly />{/if}
+            {/snippet}
+            {#snippet value()}
+              {#if meter.reached}{meter.current}{:else}{meter.current} → {meter.target}{/if}
+            {/snippet}
+          </AuditMeter>
         {/each}
       </ul>
     {:else if row.grade.bucket === "needs_work"}
@@ -178,30 +172,31 @@
         {#each row.grade.advice as line (line)}<li>{line}</li>{/each}
       </ul>
     {/if}
-    {#if row.grade.aside.length > 0}
-      <ul class="advice aside">
-        {#each row.grade.aside as line (line)}<li>{line}</li>{/each}
-      </ul>
-    {/if}
   </section>
 
-  <section class="block" aria-labelledby="artifacts-{row.nameId}">
-    <div class="block-head">
-      <h3 class="block-title" id="artifacts-{row.nameId}">Artifacts</h3>
-    </div>
-    {#if row.artifacts}
-      <AuditArtifactDetail
-        audit={row.artifacts}
-        gain={row.builds?.artifact_importance?.mean_pct_gain ?? null}
-      />
-    {:else}
-      <p class="block-empty">
-        No equipped artifacts to grade. <a class="text-link" href={importPath}
-          >Import them in Settings</a
-        >.
-      </p>
-    {/if}
-  </section>
+  {#if artifactChecks}
+    <section class="block" aria-labelledby="artifacts-{row.nameId}">
+      <div class="block-head">
+        <h3 class="block-title" id="artifacts-{row.nameId}">Artifacts</h3>
+      </div>
+      {#if !row.artifacts}
+        <p class="block-empty">
+          No equipped artifacts to grade. <a class="text-link" href={importPath}
+            >Import them in Settings</a
+          >.{#if gear.length > 0}{" "}Aim for:{/if}
+        </p>
+      {/if}
+      {#if gear.length > 0}
+        <ul class="meters"><AuditGearTiles goals={gear} /></ul>
+      {/if}
+      {#if row.artifacts}
+        <AuditArtifactDetail
+          audit={row.artifacts}
+          gain={row.builds?.artifact_importance?.mean_pct_gain ?? null}
+        />
+      {/if}
+    </section>
+  {/if}
 </article>
 
 <style>
@@ -307,88 +302,11 @@
     list-style: none;
   }
 
-  .meter {
-    display: flex;
-    flex-direction: column;
-    gap: 0.55rem;
-    padding: 0.7rem 0.85rem;
-    border-radius: var(--radius-md);
-    background: color-mix(in srgb, var(--foreground-color) 4%, transparent);
-  }
-
-  .meter-head {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 0.5rem;
-  }
-
-  .meter-label {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.4rem;
-    min-width: 0;
-    font-size: var(--text-sm);
-    font-weight: 600;
-  }
-
-  .meter-icon {
-    width: 1.25rem;
-    height: 1.25rem;
-    flex-shrink: 0;
-    object-fit: contain;
-  }
-
-  .meter-value {
-    font-size: var(--text-sm);
-    font-weight: 700;
-    font-variant-numeric: tabular-nums;
-    color: var(--fix-mild);
-    white-space: nowrap;
-  }
-
-  /* Met: the same green as a passing artifact check. */
-  .meter.reached .meter-value,
   .block-done {
     color: var(--gain-strong);
-  }
-
-  .meter.reached .meter-fill {
-    background: var(--gain-strong);
-  }
-
-  .block-done {
     font-size: var(--text-base);
     font-weight: 700;
     line-height: 1;
-  }
-
-  .meter-bar {
-    position: relative;
-    height: 6px;
-    border-radius: var(--radius-pill);
-    background: color-mix(in srgb, var(--foreground-color) 8%, transparent);
-    overflow: hidden;
-  }
-
-  .meter-fill {
-    position: absolute;
-    inset: 0 auto 0 0;
-    border-radius: var(--radius-pill);
-    background: var(--foreground-color);
-  }
-
-  /* The stretch still to go: hatched, so it reads as "not yet" without colour alone. */
-  .meter-gap {
-    position: absolute;
-    top: 0;
-    bottom: 0;
-    background: repeating-linear-gradient(
-      90deg,
-      var(--fix-mild) 0 3px,
-      transparent 3px 6px
-    );
-    opacity: 0.7;
   }
 
   .advice {
@@ -398,10 +316,6 @@
     flex-direction: column;
     gap: 0.25rem;
     font-size: var(--text-sm);
-  }
-
-  .advice.aside {
-    color: var(--foreground-mid);
   }
 
   @media (max-width: 640px) {

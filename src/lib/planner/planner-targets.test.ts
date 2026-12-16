@@ -174,7 +174,7 @@ describe("plannerTargetFromBuilds", () => {
     assert.equal(target.ascension, 6);
   });
 
-  it("crowns solid-or-better 9 → 10 gains, however big the drop to 1 is", () => {
+  it("crowns high-or-better 9 → 10 gains, however big the drop to 1 is", () => {
     const target = plannerTargetFromBuilds(
       builds({
         talent: {
@@ -185,8 +185,8 @@ describe("plannerTargetFromBuilds", () => {
         },
         crown: {
           auto: 0.4,
-          skill: 1.5,
-          burst: 1.5,
+          skill: 2.5,
+          burst: 2.5,
         },
       }),
       PROMOTES,
@@ -194,10 +194,25 @@ describe("plannerTargetFromBuilds", () => {
     assert.deepEqual(target.talents, { normal: 9, skill: 10, burst: 10 });
   });
 
+  it("leaves a solid crown optional: the 1 → 9 drop sets the target", () => {
+    const target = plannerTargetFromBuilds(
+      builds({
+        talent: {
+          auto: slot("high"),
+          skill: slot("modest"),
+          burst: slot("solid"),
+        },
+        crown: { auto: 2.3, skill: 1.5, burst: 2.4 },
+      }),
+      PROMOTES,
+    );
+    assert.deepEqual(target.talents, { normal: 9, skill: 8, burst: 10 });
+  });
+
   it("prefers the stamped crown tier over the fallback ladder", () => {
     const data = builds({ crown: { auto: 1, skill: 3 } });
-    data.talent_crown_importance!.auto.tier = "solid";
-    data.talent_crown_importance!.skill.tier = "modest";
+    data.talent_crown_importance!.auto.tier = "high";
+    data.talent_crown_importance!.skill.tier = "solid";
     const target = plannerTargetFromBuilds(data, PROMOTES);
     assert.equal(target.talents.normal, 10);
     assert.equal(target.talents.skill, 9);

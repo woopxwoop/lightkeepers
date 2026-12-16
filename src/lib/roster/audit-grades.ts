@@ -30,14 +30,15 @@ export type AuditRow = {
   progress: RosterProgress;
   weaponKey: string | null;
   builds: CharacterIndex | null;
-  /** Equipped-artifact checks; null without imported artifacts or Builds data. */
+  /** Equipped-artifact checks; null without imported artifacts or Builds data, or when the checks are off. */
   artifacts: ArtifactAudit | null;
 };
 
 export function gradeAuditRoster(input: {
   roster: readonly CharacterOwned[];
   weapons: readonly InventoryWeapon[];
-  artifacts: readonly InventoryArtifact[];
+  /** Null skips the artifact checks: every row's `artifacts` is null. */
+  artifacts: readonly InventoryArtifact[] | null;
   summaryFor: (key: string) => CharacterIndex | null;
   summaryError: boolean;
   resolvers: AccountBuildNameResolvers;
@@ -48,7 +49,7 @@ export function gradeAuditRoster(input: {
       const view = rosterBuildViewFromOwned(
         character,
         input.weapons,
-        input.artifacts,
+        input.artifacts ?? [],
       );
       const summaryKey = view.locationKey || toGoodKey(character.name) || "";
       const builds = summaryKey ? input.summaryFor(summaryKey) : null;
@@ -68,7 +69,7 @@ export function gradeAuditRoster(input: {
         weaponKey: view.weapon?.key ?? null,
         builds,
         artifacts:
-          grade.bucket === "ungraded"
+          input.artifacts === null || grade.bucket === "ungraded"
             ? null
             : auditArtifacts({
                 view,

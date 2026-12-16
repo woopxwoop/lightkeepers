@@ -133,7 +133,7 @@ Better Auth, Google + Discord only. Lazy `getAuth()`; `authHandle` sets `locals.
 - Stygian: all three fields in the DOM; CSS grid stacks on small viewports. Primary actions on `pointerdown`; keyboard `click` only when `event.detail === 0`.
 - Preload: `app.html` defaults to `tap`; Abyss/Stygian links use `hover` via `navSections`.
 - **Nav** (ADR-0017): sections (currently Endgame, Account, Planner) are defined once in `navSections` (`ui/nav-links.ts`); the nav bar (with its hover row), phone drawer and on-page `SectionTabs` all read it. Add a page to the section whose question it answers; a new section needs a question the others don't cover. Settings holds preferences only: one page of sections (`routes/settings/sections/`), and `settingsLinks` feeds its index and the avatar menu.
-- Build Audit (ADR-0016, Proposed): slim ranked list + detail. Selection is `?c=`, filter is `?show=` (shallow `goto`); wide screens show a sticky pane, narrow ones a `ModalSheet size="bottom"`. View logic in `roster/audit-view.ts`; detail and filter tiles in `routes/tools/audit/audit-detail/`.
+- Build Audit (ADR-0016, Proposed): slim ranked list + detail. Selection is `?c=`, filter is `?show=` (shallow `goto`); wide screens show a sticky pane, narrow ones a `ModalSheet size="bottom"`. View logic in `roster/audit-view.ts`, set / main stat / ER goals in `roster/gear-goals.ts`; detail and filter tiles in `routes/tools/audit/audit-detail/`.
 - Inventory follows the same grid + pane / bottom sheet pattern: `?tab=`, `?show=` (slot or weapon type), `?spare=1`, `?item=` (index in the bag). View logic in `roster/inventory-view.ts`; tile, detail and filters in `routes/inventory/inventory-view/`.
 
 ### Code shape
@@ -179,7 +179,7 @@ A change that adds a *second* path for boards, equipment, inventory slices, or a
 
 When a feature feels novel, first ask whether it's another board mode, another investment list, another equipment leaf, or another roster-keyed RPC — if so, extend that module. If it genuinely needs a new boundary, extract the named helper *in the same change*; don't leave the one-off in the page and don't record it here as an exception.
 
-Modals and sheets use `ModalSheet.svelte` (backdrop, focus trap, Escape, scroll lock, close-on-navigate); one fixed look on the page base; pick `size="dialog"` (32rem), `size="sheet"` (72rem × 88vh) or `size="bottom"` (phone sheet docked to the bottom edge), `size="side"` (the nav drawer) and `nested` for stacking — no per-modal chrome, never a copied shell.
+Modals and sheets use `ModalSheet.svelte` (backdrop, focus trap, Escape, scroll lock, close-on-navigate); one fixed look on the page base; pick `size="dialog"` (32rem), `size="sheet"` (72rem × 88vh) or `size="bottom"` (phone sheet docked to the bottom edge), `size="side"` (the nav drawer) and `nested` for stacking — no per-modal chrome, never a copied shell. Back closes the top modal (ADR-0020, Proposed); pass `openInUrl` when opening it already pushes a URL (`?item=`), or Back takes two presses.
 
 New UI fills existing chrome (global text utilities + page chrome; only `.page-head` layout is per-page). Don't redeclare or locally restyle shared classes to make one page work.
 

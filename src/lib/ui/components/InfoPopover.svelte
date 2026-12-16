@@ -148,13 +148,14 @@
     const reposition = () => placePanel();
 
     window.addEventListener("pointerdown", onPointerDown, true);
-    window.addEventListener("keydown", onKey);
+    // Capture: take Escape before a sheet below does, so only the popover closes.
+    window.addEventListener("keydown", onKey, true);
     document.addEventListener("focusin", onFocusIn);
     window.addEventListener("scroll", reposition, true);
     window.addEventListener("resize", reposition);
     return () => {
       window.removeEventListener("pointerdown", onPointerDown, true);
-      window.removeEventListener("keydown", onKey);
+      window.removeEventListener("keydown", onKey, true);
       document.removeEventListener("focusin", onFocusIn);
       window.removeEventListener("scroll", reposition, true);
       window.removeEventListener("resize", reposition);
@@ -238,7 +239,8 @@
     position: fixed;
     top: 0;
     left: 0;
-    z-index: 50;
+    /* Above ModalSheet (120+): a popover can open from inside a sheet. */
+    z-index: 200;
     display: block;
     width: max-content;
     max-width: min(16rem, calc(100vw - 2rem));

@@ -402,9 +402,23 @@
     opacity: 0.7;
   }
 
+  /* Phone: the bulk buttons share a row and the exit gets its own. */
   @media (max-width: 40rem) {
     .edit-hint {
       display: none;
+    }
+
+    .edit-bar .bar-btn {
+      flex: 1;
+      justify-content: center;
+      white-space: nowrap;
+    }
+
+    .bar-exit {
+      flex-basis: 100%;
+      margin-left: 0;
+      padding-left: 0;
+      border-left: 0;
     }
   }
 </style>

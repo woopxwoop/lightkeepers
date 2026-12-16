@@ -130,6 +130,11 @@ test("the emote pack turns on, and your own pick joins it", async ({
   ).toBeVisible();
   await expect(page.getByText("You picked 1 yourself")).toBeVisible();
 
+  // Closing the dialog also steps back off its history entry (ADR-0020); a
+  // reload fired in the same instant is cancelled by that step.
+  await expect
+    .poll(() => page.evaluate(() => history.state?.["lk:modal-depth"] ?? 0))
+    .toBe(0);
   await page.reload();
   await expect(pack).toHaveAttribute("aria-pressed", "true");
 });
