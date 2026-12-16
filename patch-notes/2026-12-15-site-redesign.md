@@ -1,7 +1,7 @@
 ---
 title: Big Redesign
 date: 2026-12-15
-summary: New menu, edit your roster on the Characters page, swap teams on Abyss and Stygian, plus a deeper Build Audit and character emotes.
+summary: New menu, edit your roster on the Characters page, swap teams on Abyss and Stygian, plus a clearer Build Audit and character emotes.
 ---
 
 Most of the site has a new look, and a few things have moved.
@@ -26,7 +26,6 @@ You now get one best set of teams instead of pages of solutions. If a slot has *
 
 ## Build Audit
 
-- If you've imported a GOOD file with artifacts, it now checks those too.
 - Pick a character to see exactly what's below target.
 - The audit and Planner now suggest crowning a talent only when the extra damage is worth it.
 
