@@ -7,12 +7,15 @@ import {
   isAbyssForecastUsable,
   parseAbyssForecast,
 } from "#lib/boards/abyss-forecast.js";
-import { CDN_FETCH_TIMEOUT_MS, fetchWithTimeout } from "#lib/cdn-fetch.js";
+import { fetchWithTimeout } from "#lib/cdn-fetch.js";
 import type { AbyssForecast } from "#lib/types/abyss-forecast.js";
+
+/** Short, because the measured boards wait for this on a cold cache. */
+const FORECAST_TIMEOUT_MS = 3_000;
 
 export async function loadAbyssForecast(
   latestVersion: number,
-  timeoutMs = CDN_FETCH_TIMEOUT_MS,
+  timeoutMs = FORECAST_TIMEOUT_MS,
 ): Promise<AbyssForecast | null> {
   try {
     // `fetchWithTimeout` stops its own timer at the headers; this signal also

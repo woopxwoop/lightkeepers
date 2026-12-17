@@ -82,34 +82,53 @@ describe("ensureStaticBoards", () => {
     assert.equal(get(allTeamsAbyss)[0]?.team_key, "abyss-6");
   });
 
-  it("shows a loaded forecast only while its Abyss is open", async (t) => {
-    const at = (iso: string) => Date.parse(iso);
-    t.mock.timers.enable({ apis: ["Date"], now: at("2026-12-15T00:00:00Z") });
-    let calls = 0;
-    globalThis.fetch = async () => {
-      calls += 1;
-      return jsonResponse({
-        ...payload(6, 3),
-        abyssForecast: {
-          afterVersion: 6,
-          closeTime: "2027-01-16T00:00:00Z",
-          enemies: { openTime: "2026-12-16T00:00:00Z" },
-          teams: [{ team_key: "predicted" }],
-        },
-      });
-    };
+  const forecastPayload = {
+    ...payload(6, 3),
+    abyssForecast: {
+      afterVersion: 6,
+      closeTime: "2027-01-16T00:00:00Z",
+      enemies: { openTime: "2026-12-16T00:00:00Z" },
+      teams: [{ team_key: "predicted" }],
+    },
+  };
+  const DAY = 86_400_000;
+
+  it("shows a forecast while its Abyss is open, with no further visit", async (t) => {
+    t.mock.timers.enable({
+      apis: ["Date", "setTimeout"],
+      now: Date.parse("2026-12-15T00:00:00Z"),
+    });
+    globalThis.fetch = async () => jsonResponse(forecastPayload);
 
     await ensureStaticBoards();
     assert.equal(get(abyssForecastBoard), null);
 
-    t.mock.timers.setTime(at("2026-12-17T00:00:00Z"));
-    await ensureStaticBoards();
+    t.mock.timers.tick(DAY);
     assert.equal(get(abyssForecastBoard)?.teams[0]?.team_key, "predicted");
 
-    t.mock.timers.setTime(at("2027-01-17T00:00:00Z"));
-    await ensureStaticBoards();
+    // 31 days, past the longest delay setTimeout accepts.
+    t.mock.timers.tick(25 * DAY);
+    assert.notEqual(get(abyssForecastBoard), null);
+    t.mock.timers.tick(6 * DAY);
     assert.equal(get(abyssForecastBoard), null);
-    assert.equal(calls, 1);
+  });
+
+  it("drops a forecast once a newer version is known, even if boards lag", async (t) => {
+    t.mock.timers.enable({
+      apis: ["Date"],
+      now: Date.parse("2026-12-17T00:00:00Z"),
+    });
+    globalThis.fetch = async () => jsonResponse(forecastPayload);
+
+    await ensureStaticBoards();
+    assert.notEqual(get(abyssForecastBoard), null);
+
+    setVersionNumbers(7, 3);
+    assert.equal(get(abyssForecastBoard), null);
+
+    await ensureStaticBoards();
+    assert.equal(get(staticBoardsPhase).phase, "stale");
+    assert.equal(get(abyssForecastBoard), null);
   });
 
   it("keeps a behind payload and tells the screen it is the previous cycle", async () => {

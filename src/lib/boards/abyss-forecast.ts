@@ -64,6 +64,16 @@ export function isAbyssForecastUsable(
   );
 }
 
+/** When the forecast next has to appear or disappear, or null if never. */
+export function nextAbyssForecastChange(
+  forecast: AbyssForecast | null,
+  now: number,
+): number | null {
+  if (!forecast) return null;
+  const times = [forecast.enemies.openTime ?? "", forecast.closeTime];
+  return times.map((t) => Date.parse(t)).find((t) => t > now) ?? null;
+}
+
 /** The forecast to show now: usable, and its Abyss has opened. */
 export function currentAbyssForecast(
   forecast: AbyssForecast | null,
