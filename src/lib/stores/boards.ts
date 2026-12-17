@@ -17,7 +17,10 @@ import type {
   StygianSchedule,
 } from "#lib/definitions.js";
 import type { AbyssForecast } from "#lib/types/abyss-forecast.js";
-import { currentAbyssForecast } from "#lib/boards/abyss-forecast.js";
+import {
+  currentAbyssForecast,
+  nextAbyssForecastChange,
+} from "#lib/boards/abyss-forecast.js";
 import {
   abyssVersionNumber,
   stygianVersionNumber,
@@ -62,15 +65,32 @@ export const stygianScheduleBoard = writable<StygianSchedule>(null);
 export const abyssForecastBoard = writable<AbyssForecast | null>(null);
 /** As loaded; its Abyss may not be open yet. */
 let loadedAbyssForecast: AbyssForecast | null = null;
+let abyssForecastTimer: ReturnType<typeof setTimeout> | null = null;
+/** Longer delays overflow `setTimeout` and fire at once. */
+const MAX_TIMEOUT_MS = 2 ** 31 - 1;
 
-/** Shows or hides the loaded forecast as its Abyss opens and closes. */
+/**
+ * Shows or hides the loaded forecast, now and when its Abyss opens or closes.
+ * Judged by the newest version known, even while older boards are on screen.
+ */
 function refreshAbyssForecast(): void {
+  const now = Date.now();
   const next = currentAbyssForecast(
     loadedAbyssForecast,
-    staticBoardsAbyssVersion,
-    Date.now(),
+    Math.max(staticBoardsAbyssVersion, abyssVersionNumber),
+    now,
   );
   if (next !== get(abyssForecastBoard)) abyssForecastBoard.set(next);
+
+  if (abyssForecastTimer != null) clearTimeout(abyssForecastTimer);
+  const changesAt = nextAbyssForecastChange(loadedAbyssForecast, now);
+  abyssForecastTimer =
+    changesAt == null
+      ? null
+      : setTimeout(
+          refreshAbyssForecast,
+          Math.min(changesAt - now, MAX_TIMEOUT_MS),
+        );
 }
 
 /**
@@ -145,7 +165,7 @@ export function resetStaticBoards(): void {
   stygianEnemiesBoard.set(emptyStygianEnemies);
   stygianScheduleBoard.set(null);
   loadedAbyssForecast = null;
-  abyssForecastBoard.set(null);
+  refreshAbyssForecast();
   staticBoardsPhase.set({ phase: "cold" });
 }
 
@@ -191,8 +211,6 @@ function scheduleStaticBoardsRetry(): void {
 export async function ensureStaticBoards(opts?: {
   force?: boolean;
 }): Promise<void> {
-  // Every visit passes here, including ones that skip the network.
-  refreshAbyssForecast();
   if (opts?.force) {
     clearStaticBoardsRetry();
   } else if (get(staticBoardsPhase).phase === "error") {
@@ -327,7 +345,6 @@ function applyStaticBoardsPayload(
   stygianScheduleBoard.set(data.stygianSchedule ?? null);
   setStaticBoardsVersions(abyssVer, stygianVer);
   loadedAbyssForecast = data.abyssForecast ?? null;
-  refreshAbyssForecast();
   // Never move layout versions backwards if something else advanced them.
   setVersionNumbers(
     Math.max(abyssVer, abyssVersionNumber),
@@ -356,6 +373,7 @@ function applyStaticBoardsPayload(
 export function setVersionNumbers(abyss: number, stygian: number): void {
   const previous = versionsForRosterRequest();
   writeVersionNumbers(abyss, stygian);
+  refreshAbyssForecast();
   invalidateForRosterVersions(previous, versionsForRosterRequest());
   if (
     staticBoardsAbyssVersion >= 0 &&
