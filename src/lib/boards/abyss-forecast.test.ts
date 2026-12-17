@@ -1,6 +1,10 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { currentAbyssForecast } from "./abyss-forecast.ts";
+import {
+  currentAbyssForecast,
+  isAbyssForecastUsable,
+  parseAbyssForecast,
+} from "./abyss-forecast.ts";
 import { abyssEndgameSolver } from "./abyss-board.ts";
 import type { AbyssForecast } from "../types/abyss-forecast.ts";
 
@@ -54,6 +58,12 @@ describe("currentAbyssForecast", () => {
     assert.equal(currentAbyssForecast(null, 64, open), null);
   });
 
+  it("is usable before opening, so a loaded tab can switch to it", () => {
+    const before = Date.parse("2026-12-15T00:00:00Z");
+    assert.equal(isAbyssForecastUsable(forecast, 64, before), true);
+    assert.equal(isAbyssForecastUsable(forecast, 65, before), false);
+  });
+
   it("only seats predicted teams the account can build", () => {
     const solver = abyssEndgameSolver({
       ownedTeams: forecast.teams,
@@ -62,5 +72,35 @@ describe("currentAbyssForecast", () => {
     });
     const keys = solver.solve({})?.assignments.map((a) => a.team.team_key);
     assert.deepEqual(keys?.sort(), ["A,B,C,D", "I,J,K,L"]);
+  });
+});
+
+describe("parseAbyssForecast", () => {
+  const chamber = {
+    chamber: 1,
+    monsterLevel: 100,
+    enemies: [{ id: 1, name: "Wolf", asset: null }],
+  };
+  const file = {
+    ...forecast,
+    enemies: { ...forecast.enemies, top: [chamber] },
+  };
+
+  it("accepts a complete file", () => {
+    assert.equal(parseAbyssForecast(file), file);
+  });
+
+  it("rejects files the page could not render", () => {
+    const [first] = file.teams;
+    const broken: unknown[] = [
+      null,
+      { ...file, teams: [] },
+      { ...file, teams: [{ ...first, members: null }] },
+      { ...file, teams: [{ ...first, usage_rate: "5" }] },
+      { ...file, enemies: { ...file.enemies, bottom: undefined } },
+      { ...file, enemies: { ...file.enemies, top: [{ chamber: 1 }] } },
+      { ...file, closeTime: undefined },
+    ];
+    for (const data of broken) assert.equal(parseAbyssForecast(data), null);
   });
 });

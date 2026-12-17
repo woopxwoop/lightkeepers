@@ -17,6 +17,7 @@ import type {
   StygianSchedule,
 } from "#lib/definitions.js";
 import type { AbyssForecast } from "#lib/types/abyss-forecast.js";
+import { currentAbyssForecast } from "#lib/boards/abyss-forecast.js";
 import {
   abyssVersionNumber,
   stygianVersionNumber,
@@ -59,6 +60,18 @@ export const stygianScheduleBoard = writable<StygianSchedule>(null);
  * Abyss page reads it; every other surface keeps the latest measured teams.
  */
 export const abyssForecastBoard = writable<AbyssForecast | null>(null);
+/** As loaded; its Abyss may not be open yet. */
+let loadedAbyssForecast: AbyssForecast | null = null;
+
+/** Shows or hides the loaded forecast as its Abyss opens and closes. */
+function refreshAbyssForecast(): void {
+  const next = currentAbyssForecast(
+    loadedAbyssForecast,
+    staticBoardsAbyssVersion,
+    Date.now(),
+  );
+  if (next !== get(abyssForecastBoard)) abyssForecastBoard.set(next);
+}
 
 /**
  * Static-board fetch. `current` matches the layout versions. `stale` is a
@@ -131,6 +144,7 @@ export function resetStaticBoards(): void {
   abyssEnemiesBoard.set(emptyAbyssEnemies);
   stygianEnemiesBoard.set(emptyStygianEnemies);
   stygianScheduleBoard.set(null);
+  loadedAbyssForecast = null;
   abyssForecastBoard.set(null);
   staticBoardsPhase.set({ phase: "cold" });
 }
@@ -177,6 +191,8 @@ function scheduleStaticBoardsRetry(): void {
 export async function ensureStaticBoards(opts?: {
   force?: boolean;
 }): Promise<void> {
+  // Every visit passes here, including ones that skip the network.
+  refreshAbyssForecast();
   if (opts?.force) {
     clearStaticBoardsRetry();
   } else if (get(staticBoardsPhase).phase === "error") {
@@ -309,8 +325,9 @@ function applyStaticBoardsPayload(
   abyssEnemiesBoard.set(data.abyssEnemies ?? emptyAbyssEnemies);
   stygianEnemiesBoard.set(data.stygianEnemies ?? emptyStygianEnemies);
   stygianScheduleBoard.set(data.stygianSchedule ?? null);
-  abyssForecastBoard.set(data.abyssForecast ?? null);
   setStaticBoardsVersions(abyssVer, stygianVer);
+  loadedAbyssForecast = data.abyssForecast ?? null;
+  refreshAbyssForecast();
   // Never move layout versions backwards if something else advanced them.
   setVersionNumbers(
     Math.max(abyssVer, abyssVersionNumber),
