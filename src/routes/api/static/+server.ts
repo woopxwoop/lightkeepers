@@ -5,6 +5,7 @@
  *   - latestAbyssVersion / latestStygianVersion
  *   - allTeamsAbyss / allTeamsStygian
  *   - abyssEnemies / stygianEnemies / stygianSchedule
+ *   - abyssForecast: predicted teams while a new Abyss has no data, else null
  *
  * Cold builds can take several seconds (empty-roster team RPCs). Cache hard:
  *   - Cloudflare: s-maxage=300, stale-while-revalidate=60
@@ -17,6 +18,7 @@ import type { RequestHandler } from "./$types";
 import { serverDb } from "#lib/server/supabaseServer.js";
 import { LRUCache } from "#lib/server/cache.js";
 import { assertNoDbError } from "#lib/server/validation/core.js";
+import { loadAbyssForecast } from "#lib/server/abyss-forecast.js";
 import { isPlaywrightE2e } from "#lib/server/e2e.js";
 import { e2eStaticPayload } from "#lib/e2e/fixtures.js";
 import type { Tables } from "#lib/types/database.types.js";
@@ -26,6 +28,7 @@ import type {
   AbyssEnemies,
   StygianSchedule,
 } from "#lib/definitions.js";
+import type { AbyssForecast } from "#lib/types/abyss-forecast.js";
 
 type Version = Tables<"abyss_versions">;
 type StygianVersion = Tables<"stygian_versions">;
@@ -39,6 +42,7 @@ type StaticPayload = {
   stygianEnemies: StygianEnemies;
   abyssEnemies: AbyssEnemies;
   stygianSchedule: StygianSchedule;
+  abyssForecast: AbyssForecast | null;
 };
 
 // Single-entry cache — we only ever need the most recent fetch.
@@ -86,6 +90,7 @@ async function fetchStaticData(): Promise<StaticPayload> {
     versionEnemiesRes,
     abyssScheduleRes,
     stygianScheduleRes,
+    abyssForecast,
   ] = await Promise.all([
     serverDb.rpc("get_teams_with_characters_subset", {
       p_name_ids: [],
@@ -109,6 +114,7 @@ async function fetchStaticData(): Promise<StaticPayload> {
       .select("schedule_id, open_time, close_time, challenge_name")
       .eq("ys_stygian_version", latestStygianVersion.version_number)
       .maybeSingle(),
+    loadAbyssForecast(latestAbyssVersion.version_number),
   ]);
 
   assertNoDbError("static abyss teams RPC", abyssTeamsRes.error);
@@ -260,6 +266,7 @@ async function fetchStaticData(): Promise<StaticPayload> {
     stygianEnemies,
     abyssEnemies,
     stygianSchedule,
+    abyssForecast,
   };
 }
 

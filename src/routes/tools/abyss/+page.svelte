@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { abyssEnemiesBoard } from "#lib/stores/boards.js";
+  import { abyssEnemiesBoard, abyssForecastBoard } from "#lib/stores/boards.js";
   import PageShell from "#lib/ui/components/PageShell.svelte";
   import AbyssSolutionBoard from "#lib/ui/components/AbyssSolutionBoard.svelte";
   import SectionTabs from "#lib/ui/components/SectionTabs.svelte";
@@ -7,7 +7,8 @@
 
   let { data } = $props();
   let mapping = $derived(data.mapping);
-  let abyssEnemies = $derived($abyssEnemiesBoard);
+  let forecast = $derived($abyssForecastBoard);
+  let abyssEnemies = $derived(forecast?.enemies ?? $abyssEnemiesBoard);
 
   let updatedLabel = $derived.by(() => {
     if (!abyssEnemies?.openTime) return "";
@@ -15,6 +16,8 @@
       month: "short",
       day: "numeric",
       year: "numeric",
+      // Game-server time stored as UTC; a local zone can show the day before.
+      timeZone: "UTC",
     });
   });
 
@@ -23,7 +26,9 @@
       abyssEnemies?.buffName
         ? { text: abyssEnemies.buffName, title: "Abyssal Moon blessing" }
         : null,
-      updatedLabel ? { text: `Updated ${updatedLabel}` } : null,
+      updatedLabel
+        ? { text: `${forecast ? "Opened" : "Updated"} ${updatedLabel}` }
+        : null,
     ].filter((part): part is { text: string; title?: string } => part !== null),
   );
 </script>

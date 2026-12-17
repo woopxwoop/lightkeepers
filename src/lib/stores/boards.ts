@@ -16,6 +16,11 @@ import type {
   StygianEnemies,
   StygianSchedule,
 } from "#lib/definitions.js";
+import type { AbyssForecast } from "#lib/types/abyss-forecast.js";
+import {
+  currentAbyssForecast,
+  nextAbyssForecastChange,
+} from "#lib/boards/abyss-forecast.js";
 import {
   abyssVersionNumber,
   stygianVersionNumber,
@@ -53,6 +58,40 @@ export const abyssEnemiesBoard = writable<AbyssEnemies>(emptyAbyssEnemies);
 export const stygianEnemiesBoard =
   writable<StygianEnemies>(emptyStygianEnemies);
 export const stygianScheduleBoard = writable<StygianSchedule>(null);
+/**
+ * Predicted teams while a new Abyss has no usage data, else null. Only the
+ * Abyss page reads it; every other surface keeps the latest measured teams.
+ */
+export const abyssForecastBoard = writable<AbyssForecast | null>(null);
+/** As loaded; its Abyss may not be open yet. */
+let loadedAbyssForecast: AbyssForecast | null = null;
+let abyssForecastTimer: ReturnType<typeof setTimeout> | null = null;
+/** Longer delays overflow `setTimeout` and fire at once. */
+const MAX_TIMEOUT_MS = 2 ** 31 - 1;
+
+/**
+ * Shows or hides the loaded forecast, now and when its Abyss opens or closes.
+ * Judged by the newest version known, even while older boards are on screen.
+ */
+function refreshAbyssForecast(): void {
+  const now = Date.now();
+  const next = currentAbyssForecast(
+    loadedAbyssForecast,
+    Math.max(staticBoardsAbyssVersion, abyssVersionNumber),
+    now,
+  );
+  if (next !== get(abyssForecastBoard)) abyssForecastBoard.set(next);
+
+  if (abyssForecastTimer != null) clearTimeout(abyssForecastTimer);
+  const changesAt = nextAbyssForecastChange(loadedAbyssForecast, now);
+  abyssForecastTimer =
+    changesAt == null
+      ? null
+      : setTimeout(
+          refreshAbyssForecast,
+          Math.min(changesAt - now, MAX_TIMEOUT_MS),
+        );
+}
 
 /**
  * Static-board fetch. `current` matches the layout versions. `stale` is a
@@ -125,6 +164,8 @@ export function resetStaticBoards(): void {
   abyssEnemiesBoard.set(emptyAbyssEnemies);
   stygianEnemiesBoard.set(emptyStygianEnemies);
   stygianScheduleBoard.set(null);
+  loadedAbyssForecast = null;
+  refreshAbyssForecast();
   staticBoardsPhase.set({ phase: "cold" });
 }
 
@@ -244,6 +285,7 @@ type StaticBoardsPayload = {
   abyssEnemies?: AbyssEnemies;
   stygianEnemies?: StygianEnemies;
   stygianSchedule?: StygianSchedule;
+  abyssForecast?: AbyssForecast | null;
 };
 
 async function fetchStaticBoardsPayload(
@@ -302,6 +344,7 @@ function applyStaticBoardsPayload(
   stygianEnemiesBoard.set(data.stygianEnemies ?? emptyStygianEnemies);
   stygianScheduleBoard.set(data.stygianSchedule ?? null);
   setStaticBoardsVersions(abyssVer, stygianVer);
+  loadedAbyssForecast = data.abyssForecast ?? null;
   // Never move layout versions backwards if something else advanced them.
   setVersionNumbers(
     Math.max(abyssVer, abyssVersionNumber),
@@ -330,6 +373,7 @@ function applyStaticBoardsPayload(
 export function setVersionNumbers(abyss: number, stygian: number): void {
   const previous = versionsForRosterRequest();
   writeVersionNumbers(abyss, stygian);
+  refreshAbyssForecast();
   invalidateForRosterVersions(previous, versionsForRosterRequest());
   if (
     staticBoardsAbyssVersion >= 0 &&
