@@ -3,19 +3,30 @@
  * also covers this). Optional: any failure is logged and leaves the real board.
  */
 import { abyssForecastUrl } from "#lib/asset-urls.js";
-import { currentAbyssForecast } from "#lib/boards/abyss-forecast.js";
-import { fetchWithTimeout } from "#lib/cdn-fetch.js";
+import {
+  isAbyssForecastUsable,
+  parseAbyssForecast,
+} from "#lib/boards/abyss-forecast.js";
+import { CDN_FETCH_TIMEOUT_MS, fetchWithTimeout } from "#lib/cdn-fetch.js";
 import type { AbyssForecast } from "#lib/types/abyss-forecast.js";
 
 export async function loadAbyssForecast(
   latestVersion: number,
+  timeoutMs = CDN_FETCH_TIMEOUT_MS,
 ): Promise<AbyssForecast | null> {
   try {
-    const res = await fetchWithTimeout(abyssForecastUrl());
+    // `fetchWithTimeout` stops its own timer at the headers; this signal also
+    // bounds the body, so a stalled download can't hold up the shared boards.
+    const res = await fetchWithTimeout(abyssForecastUrl(), {
+      signal: AbortSignal.timeout(timeoutMs),
+    });
     if (res.status === 404 || res.status === 410) return null;
     if (!res.ok) throw new Error(`abyss-forecast CDN HTTP ${res.status}`);
-    const forecast = (await res.json()) as AbyssForecast;
-    return currentAbyssForecast(forecast, latestVersion, Date.now());
+    const forecast = parseAbyssForecast(await res.json());
+    if (!forecast) throw new Error("abyss-forecast file is malformed");
+    return isAbyssForecastUsable(forecast, latestVersion, Date.now())
+      ? forecast
+      : null;
   } catch (err) {
     console.error("loadAbyssForecast:", err);
     return null;

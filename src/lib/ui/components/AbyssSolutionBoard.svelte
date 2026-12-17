@@ -95,6 +95,7 @@
     void $staticBoardsPhase;
     if (!$charactersHydrated) return;
     if (abyssVersionNumber < 0 || stygianVersionNumber < 0) return;
+    if (forecast) return;
     ensureTeamsOwned($charactersOwned).catch(console.error);
   });
 
@@ -122,6 +123,9 @@
     $charactersOwned.some((character) => character.isOwned),
   );
 
+  /** A forecast is matched to the roster here, so `/api/teams` can't hold it up. */
+  let needsOwnedTeams = $derived(hasOwnedCharacters && !forecast);
+
   let solveKey = $derived(
     [
       SOLVER_REVISION,
@@ -141,7 +145,7 @@
   });
 
   let view = $derived.by(() => {
-    if (hasOwnedCharacters && $teamsOwnedStatus !== "ready") return null;
+    if (needsOwnedTeams && $teamsOwnedStatus !== "ready") return null;
     const owned = $charactersOwned;
     const teams = { ownedTeams, allTeams };
     const pinned = pins;
@@ -161,11 +165,11 @@
   let boards = $derived(staticBoardsView($staticBoardsPhase));
   let loading = $derived(!$charactersHydrated || boards.kind === "loading");
   let waitingForOwned = $derived(
-    hasOwnedCharacters &&
+    needsOwnedTeams &&
       ($teamsOwnedStatus === "idle" || $teamsOwnedStatus === "loading"),
   );
   let ownedTeamsFailed = $derived(
-    hasOwnedCharacters && $teamsOwnedStatus === "error",
+    needsOwnedTeams && $teamsOwnedStatus === "error",
   );
 
   function useTeam(slot: Slot, teamKey: string) {

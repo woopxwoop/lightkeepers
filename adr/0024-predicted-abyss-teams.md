@@ -25,8 +25,9 @@ Ranges cover halves with an element, a reaction and any other blessing.
 ## Decision
 
 - The pipeline's `data/forecast-abyss.ts` writes one `abyss-forecast.json` to
-  the CDN. `/api/static` includes it as `abyssForecast` only while its Abyss is
-  open and no newer version has real data (`currentAbyssForecast`).
+  the CDN. `/api/static` includes it as `abyssForecast` until its Abyss closes or a
+  newer version has real data. The browser shows it once that Abyss opens
+  (`currentAbyssForecast`).
 - Only the Abyss page uses it, labelled "Predicted board" with a visible
   note that there is no usage data yet. It shows no usage
   percentages, because nothing was measured.
