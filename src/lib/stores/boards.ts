@@ -16,6 +16,7 @@ import type {
   StygianEnemies,
   StygianSchedule,
 } from "#lib/definitions.js";
+import type { AbyssForecast } from "#lib/types/abyss-forecast.js";
 import {
   abyssVersionNumber,
   stygianVersionNumber,
@@ -53,6 +54,11 @@ export const abyssEnemiesBoard = writable<AbyssEnemies>(emptyAbyssEnemies);
 export const stygianEnemiesBoard =
   writable<StygianEnemies>(emptyStygianEnemies);
 export const stygianScheduleBoard = writable<StygianSchedule>(null);
+/**
+ * Predicted teams while a new Abyss has no usage data, else null. Only the
+ * Abyss page reads it; every other surface keeps the latest measured teams.
+ */
+export const abyssForecastBoard = writable<AbyssForecast | null>(null);
 
 /**
  * Static-board fetch. `current` matches the layout versions. `stale` is a
@@ -125,6 +131,7 @@ export function resetStaticBoards(): void {
   abyssEnemiesBoard.set(emptyAbyssEnemies);
   stygianEnemiesBoard.set(emptyStygianEnemies);
   stygianScheduleBoard.set(null);
+  abyssForecastBoard.set(null);
   staticBoardsPhase.set({ phase: "cold" });
 }
 
@@ -244,6 +251,7 @@ type StaticBoardsPayload = {
   abyssEnemies?: AbyssEnemies;
   stygianEnemies?: StygianEnemies;
   stygianSchedule?: StygianSchedule;
+  abyssForecast?: AbyssForecast | null;
 };
 
 async function fetchStaticBoardsPayload(
@@ -301,6 +309,7 @@ function applyStaticBoardsPayload(
   abyssEnemiesBoard.set(data.abyssEnemies ?? emptyAbyssEnemies);
   stygianEnemiesBoard.set(data.stygianEnemies ?? emptyStygianEnemies);
   stygianScheduleBoard.set(data.stygianSchedule ?? null);
+  abyssForecastBoard.set(data.abyssForecast ?? null);
   setStaticBoardsVersions(abyssVer, stygianVer);
   // Never move layout versions backwards if something else advanced them.
   setVersionNumbers(

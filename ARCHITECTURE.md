@@ -58,6 +58,7 @@ planner pages follow this shape.
 Postgres (Supabase)
   ├─ layout SSR            → characters + current version numbers
   ├─ GET  /api/static      → meta teams, enemies, schedules (CDN + L1 + Valkey caches)
+  │                          + predicted Abyss teams until usage data arrives
   ├─ POST /api/teams       → teams the roster can field
   ├─ POST /api/nearmiss    → pull suggestions
   ├─ GET  /api/tierlist    → tier list

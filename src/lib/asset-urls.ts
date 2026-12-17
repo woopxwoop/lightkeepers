@@ -13,6 +13,7 @@
  *   genshin/data/beta/upgrade-costs/…      — CB costs (merged in /api/upgrade-costs)
  *   genshin/data/characters/{name_id}-{Element}.json — Traveler kits (PlayerBoy-Anemo, …)
  *   genshin/data/enemies/index.json        — enemy id → icon stem map
+ *   genshin/data/abyss-forecast.json       — predicted teams for a new Abyss
  *
  * Images: scripts/sync/{equipment,namecards,character,character-kit}-images-r2.ts
  * TCG:    scripts/sync/tcg-cards-r2.ts
@@ -71,6 +72,10 @@ function isEnemyUi(name: string): boolean {
 }
 
 // ── Public API ───────────────────────────────────
+
+export function abyssForecastUrl(): string {
+  return `${CDN_BASE}/genshin/data/abyss-forecast.json`;
+}
 
 /** Artifact piece icon or artifact set icon. */
 export function artifactIconUrl(iconName: string | null): string | null {

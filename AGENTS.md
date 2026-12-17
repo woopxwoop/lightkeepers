@@ -169,6 +169,7 @@ Server helpers: `server/rate-limit.ts` (`enforceApiRateLimit`), `server/validati
 Incremental work inside an existing lane is cheap; a second way to do something already solved is expensive forever. So before writing a route or page, name the lane and use its single entry point:
 
 - **Boards + versions that agree** → `ensureStaticBoards()`. Never re-derive SWR staleness or version rollover in a page.
+- **Predicted Abyss teams** (ADR-0024, Proposed) → `abyssForecastBoard`, filled from `/api/static` while a new Abyss has no usage data. Only the Abyss page reads it.
 - **Weapon / artifact data in UI** → `useWeapon()` / `useEquipmentData()`. Pages don't touch `weaponByKey` or `equipmentVersion`; "is an icon displayable" is `weaponIconSrc`.
 - **Roster-keyed DB read** → `require*` validation, then `cachedRosterRpc`.
 - **Public CDN JSON** (investment, character index/kit/summary, TCG cards, emotes, upgrade costs) → fetch + L1/Valkey in a `#lib/server/*` loader, then `loadFromCdn` in the route. No route-file fetching or hand-rolled error mapping; a 404 for a missing entry stays in the handler.
