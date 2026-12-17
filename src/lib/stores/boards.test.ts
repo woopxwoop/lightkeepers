@@ -8,6 +8,7 @@ import assert from "node:assert/strict";
 import { afterEach, beforeEach, describe, it } from "node:test";
 import { get } from "svelte/store";
 import {
+  abyssForecastBoard,
   allTeamsAbyss,
   ensureStaticBoards,
   resetStaticBoards,
@@ -79,6 +80,55 @@ describe("ensureStaticBoards", () => {
     assert.equal(calls, 1);
     assert.equal(get(staticBoardsPhase).phase, "current");
     assert.equal(get(allTeamsAbyss)[0]?.team_key, "abyss-6");
+  });
+
+  const forecastPayload = {
+    ...payload(6, 3),
+    abyssForecast: {
+      afterVersion: 6,
+      closeTime: "2027-01-16T00:00:00Z",
+      enemies: { openTime: "2026-12-16T00:00:00Z" },
+      teams: [{ team_key: "predicted" }],
+    },
+  };
+  const DAY = 86_400_000;
+
+  it("shows a forecast while its Abyss is open, with no further visit", async (t) => {
+    t.mock.timers.enable({
+      apis: ["Date", "setTimeout"],
+      now: Date.parse("2026-12-15T00:00:00Z"),
+    });
+    globalThis.fetch = async () => jsonResponse(forecastPayload);
+
+    await ensureStaticBoards();
+    assert.equal(get(abyssForecastBoard), null);
+
+    t.mock.timers.tick(DAY);
+    assert.equal(get(abyssForecastBoard)?.teams[0]?.team_key, "predicted");
+
+    // 31 days, past the longest delay setTimeout accepts.
+    t.mock.timers.tick(25 * DAY);
+    assert.notEqual(get(abyssForecastBoard), null);
+    t.mock.timers.tick(6 * DAY);
+    assert.equal(get(abyssForecastBoard), null);
+  });
+
+  it("drops a forecast once a newer version is known, even if boards lag", async (t) => {
+    t.mock.timers.enable({
+      apis: ["Date"],
+      now: Date.parse("2026-12-17T00:00:00Z"),
+    });
+    globalThis.fetch = async () => jsonResponse(forecastPayload);
+
+    await ensureStaticBoards();
+    assert.notEqual(get(abyssForecastBoard), null);
+
+    setVersionNumbers(7, 3);
+    assert.equal(get(abyssForecastBoard), null);
+
+    await ensureStaticBoards();
+    assert.equal(get(staticBoardsPhase).phase, "stale");
+    assert.equal(get(abyssForecastBoard), null);
   });
 
   it("keeps a behind payload and tells the screen it is the previous cycle", async () => {
