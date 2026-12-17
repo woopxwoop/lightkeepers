@@ -1,7 +1,8 @@
 <script lang="ts">
   /**
    * Abyss build-your-board (ADR-0014): opens on the best board; each half
-   * offers other teams that keep the other half complete.
+   * offers other teams that keep the other half complete. Until a new Abyss
+   * has usage data, the same board runs on predicted teams (ADR-0024).
    */
   import { untrack } from "svelte";
   import {
@@ -12,6 +13,7 @@
   import {
     allTeamsAbyss,
     abyssEnemiesBoard,
+    abyssForecastBoard,
     staticBoardsPhase,
     staticBoardsView,
     ensureStaticBoards,
@@ -67,7 +69,11 @@
 
   let { mapping }: { mapping: Map<string, Character> } = $props();
 
-  let abyssEnemies = $derived($abyssEnemiesBoard);
+  let forecast = $derived($abyssForecastBoard);
+  let abyssEnemies = $derived(forecast?.enemies ?? $abyssEnemiesBoard);
+  let allTeams = $derived(forecast?.teams ?? $allTeamsAbyss);
+  /** The solver drops teams the roster can't build, so a forecast needs no fetch. */
+  let ownedTeams = $derived(forecast?.teams ?? $teamsOwned);
   const session = authClient.useSession();
 
   /** Same gate as the home-page “configure roster first” card. */
@@ -120,8 +126,9 @@
     [
       SOLVER_REVISION,
       rosterFingerprint($charactersOwned),
-      teamsFingerprint($teamsOwned),
-      teamsFingerprint($allTeamsAbyss),
+      forecast ? `forecast-${forecast.afterVersion}` : "measured",
+      teamsFingerprint(ownedTeams),
+      teamsFingerprint(allTeams),
     ].join("|"),
   );
 
@@ -136,14 +143,12 @@
   let view = $derived.by(() => {
     if (hasOwnedCharacters && $teamsOwnedStatus !== "ready") return null;
     const owned = $charactersOwned;
-    const ownedTeams = $teamsOwned;
-    const allTeams = $allTeamsAbyss;
+    const teams = { ownedTeams, allTeams };
     const pinned = pins;
     return memoBoard(`${solveKey}#${pinsKey(pinned)}`, () =>
       buildEndgameBoard(
         abyssEndgameSolver({
-          ownedTeams,
-          allTeams,
+          ...teams,
           ownedNames: ownedNameIds(owned),
         }),
         pinned,
@@ -213,7 +218,11 @@
   <div class="solution-board">
     <div class="board-head">
       <span class="eyebrow board-eyebrow"
-        >{changed ? "Your board" : "Best board"}</span
+        >{changed
+          ? "Your board"
+          : forecast
+            ? "Predicted board"
+            : "Best board"}</span
       >
 
       <div class="board-actions">
@@ -234,6 +243,12 @@
         </button>
       </div>
     </div>
+
+    {#if forecast}
+      <p class="forecast-note" role="note">
+        <strong>No usage data yet.</strong> Predicted from similar past Abysses.
+      </p>
+    {/if}
 
     <div class="board-body">
       {#each SLOTS as slot (slot)}
@@ -259,7 +274,7 @@
             onuse={(teamKey) => useTeam(slot, teamKey)}
           >
             {#snippet lead()}
-              {#if assignment}
+              {#if assignment && !forecast}
                 <span
                   >{boardSlotRate(assignment.team, slot).toFixed(0)}% usage in
                   this half</span
@@ -291,6 +306,15 @@
     align-items: center;
     justify-content: space-between;
     gap: var(--space-3);
+  }
+
+  .forecast-note {
+    padding: var(--space-2) var(--space-3);
+    border-radius: var(--radius-md);
+    background: var(--control-fill);
+    color: var(--foreground-color);
+    font-size: var(--text-sm);
+    line-height: 1.45;
   }
 
   .board-eyebrow {

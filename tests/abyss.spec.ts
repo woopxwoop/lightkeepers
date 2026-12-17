@@ -1,5 +1,10 @@
 import { test, expect } from "@playwright/test";
-import { installApiMocks } from "./helpers";
+import {
+  ABYSS_TEAM_BOTTOM,
+  ABYSS_TEAM_TOP,
+  emptyAbyssEnemies,
+  installApiMocks,
+} from "./helpers";
 import { attachBrowserDebug } from "./debug";
 
 const CLIENT_API_TIMEOUT = 45_000;
@@ -37,4 +42,33 @@ test("abyss enemies toggle works", async ({ page }) => {
 
   await toggle.click();
   await expect(toggle).toHaveAttribute("aria-expanded", "true");
+});
+
+test("a new Abyss without data shows predicted teams, not usage", async ({
+  page,
+}) => {
+  await page.route("**/api/static", async (route) => {
+    await route.fulfill({
+      json: {
+        latestAbyssVersion: { version_number: 1 },
+        latestStygianVersion: { version_number: 1 },
+        allTeamsAbyss: [],
+        allTeamsStygian: [],
+        abyssForecast: {
+          afterVersion: 1,
+          closeTime: "2099-01-01T00:00:00Z",
+          enemies: { ...emptyAbyssEnemies, buffName: "Test Moon" },
+          teams: [ABYSS_TEAM_TOP, ABYSS_TEAM_BOTTOM],
+        },
+      },
+    });
+  });
+  await page.goto("/tools/abyss");
+
+  await expect(page.getByText("Predicted board")).toBeVisible({
+    timeout: 15_000,
+  });
+  await expect(page.getByRole("note")).toContainText("No usage data yet");
+  await expect(page.getByText("Test Moon")).toBeVisible();
+  await expect(page.getByText(/usage in\s+this half/)).toHaveCount(0);
 });
