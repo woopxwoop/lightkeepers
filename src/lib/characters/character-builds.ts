@@ -55,7 +55,7 @@ const TALENT_SLOT_TO_KIT: Record<TalentSlot, string> = {
 };
 
 export type RecommendedSubstatSource =
-  "guide" | "checklist" | "high" | "delta" | "mid" | "main";
+  "guide" | "checklist" | "high" | "delta" | "mid" | "main" | "game";
 
 export type RecommendedSubstat = {
   key: string;
@@ -238,6 +238,29 @@ export function recommendedSubstatsFromBuilds(
   return sortRecommendedSubstats(byKey.values());
 }
 
+/**
+ * Substats to show: ours, then any the game lists that we don't. Grading reads
+ * `recommendedSubstatsFromBuilds` alone, so the game's list can't lower a grade.
+ */
+export function substatOptions(
+  builds: CharacterIndex | null | undefined,
+): RecommendedSubstat[] {
+  const ours = recommendedSubstatsFromBuilds(builds);
+  const game = builds?.game_build;
+  if (!game) return ours;
+  const extra = new Map<string, RecommendedSubstat>();
+  for (const key of game.substats) {
+    if (!isArtifactSubstatKey(key) || ours.some((row) => row.key === key)) {
+      continue;
+    }
+    const slots = MAIN_STAT_SLOTS.filter((slot) =>
+      game.main_stats[slot.key].includes(key),
+    ).map((slot) => slot.label);
+    putRecommended(extra, key, 0, slots, "game", 0);
+  }
+  return [...ours, ...extra.values()];
+}
+
 /** Weapons: BT strength → teams → measured sigs → rarity → name. */
 export function rankWeaponsByRarityAndTeams(
   weapons: CharacterWeaponRank[] | null | undefined,
@@ -283,6 +306,8 @@ export type RecommendedSet = (
 ) & {
   /** Only for teams with a teammate of this element. */
   needsElement?: string;
+  /** Here because the game recommends it, not because our sims do. */
+  inGame?: true;
   /** Where it was simmed against other sets. Absent when it never was. */
   standing?: {
     teams: number;
@@ -347,17 +372,71 @@ function rankedSet(row: CharacterSetRanking): RecommendedSet {
   };
 }
 
+function isSameSet(a: RecommendedSet, b: RecommendedSet): boolean {
+  if (a.kind === "single") {
+    return b.kind === "single" && a.key === b.key && a.count === b.count;
+  }
+  if (b.kind === "single") return false;
+  const id = ({ halves }: { halves: SetHalves }) =>
+    halves
+      .map((half) => [...half].sort().join())
+      .sort()
+      .join("+");
+  return id(a) === id(b);
+}
+
+/**
+ * The game's sets that our sims don't already recommend, after ours. One we
+ * simmed and found worse still shows, with how far behind it was.
+ */
+function gameSets(
+  builds: Pick<CharacterIndex, "set_ranking" | "game_build">,
+  ours: readonly RecommendedSet[],
+): RecommendedSet[] {
+  const simmed = (builds.set_ranking ?? []).map(rankedSet);
+  return (builds.game_build?.sets ?? [])
+    .map((pick): RecommendedSet =>
+      "halves" in pick
+        ? { kind: "pair", halves: pick.halves }
+        : { kind: "single", key: pick.key, count: pick.count },
+    )
+    .filter((pick) => !ours.some((set) => isSameSet(set, pick)))
+    .map((pick) => ({
+      ...(simmed.find((set) => isSameSet(set, pick)) ?? pick),
+      inGame: true,
+    }));
+}
+
 /**
  * Recommended artifact builds, those on top in the most teams first. Sets are
  * compared within a team, and no set is the character's default: a build counts
  * when it is on top somewhere, or usually close to the best. One that was never
- * compared is the only set we have for that team, so it counts too.
+ * compared is the only set we have for that team, so it counts too. The game's
+ * own picks follow ours.
  */
 export function recommendedSets(
+  builds: Pick<
+    CharacterIndex,
+    "sets" | "set_pairs" | "set_ranking" | "game_build"
+  >,
+): RecommendedSet[] {
+  const ours = simmedSets(builds);
+  return [...ours, ...gameSets(builds, ours)];
+}
+
+/** The sets our own sims recommend. */
+function simmedSets(
   builds: Pick<CharacterIndex, "sets" | "set_pairs" | "set_ranking">,
 ): RecommendedSet[] {
-  if (!builds.set_ranking) return wornSets(builds);
   return builds.set_ranking
+    ? topRankedSets(builds.set_ranking)
+    : wornSets(builds);
+}
+
+function topRankedSets(
+  ranking: readonly CharacterSetRanking[],
+): RecommendedSet[] {
+  return ranking
     .map(rankedSet)
     .filter(
       ({ standing }) =>
@@ -372,10 +451,25 @@ export function recommendedSets(
     );
 }
 
-/** Tooltip line: how the set did in our teams, or null when never compared. */
-export function setStandingNote({ standing }: RecommendedSet): string | null {
-  if (!standing) return null;
-  const { teams, topTeams, pctVsBest } = standing;
+export const IN_GAME_NOTE = "Recommended in-game";
+
+/** Tooltip line: who recommends the set and how it did, or null for neither. */
+export function setStandingNote({
+  inGame,
+  standing,
+}: RecommendedSet): string | null {
+  const notes = [
+    ...(inGame ? [IN_GAME_NOTE] : []),
+    ...(standing ? [standingText(standing)] : []),
+  ];
+  return notes.join(" · ") || null;
+}
+
+function standingText({
+  teams,
+  topTeams,
+  pctVsBest,
+}: NonNullable<RecommendedSet["standing"]>): string {
   return topTeams > 0
     ? `Best or close in ${topTeams} of ${teams} ${teams === 1 ? "team" : "teams"}`
     : `${pctVsBest.toFixed(1)}% team DPS vs the best set`;
@@ -831,15 +925,34 @@ export const CRIT_RATE_SETS: readonly string[] = [
  * CRIT Rate close behind. The second is about the set worn, not the character:
  * Columbina on a support set can wear either. The options say what the player
  * has equipped; without them, what we recommend decides.
+ *
+ * The game's own picks follow ours, whatever the limit. When we recommend a
+ * crit circlet the rules above have settled which, so the game adds neither.
  */
 export function mainStatOptions(
   builds: CharacterIndex,
-  slot: (typeof MAIN_STAT_SLOTS)[number]["key"],
-  {
-    limit = Infinity,
-    onFavonius,
-    onCritRateSet,
-  }: { limit?: number; onFavonius?: boolean; onCritRateSet?: boolean } = {},
+  slot: MainStatSlot,
+  options: MainStatContext = {},
+): string[] {
+  const ours = simMainStats(builds, slot, options);
+  const critSettled = ours.some((key) => CRIT_MAINS.includes(key));
+  const game = (builds.game_build?.main_stats[slot] ?? []).filter(
+    (key) => !ours.includes(key) && !(critSettled && CRIT_MAINS.includes(key)),
+  );
+  return [...ours, ...game];
+}
+
+type MainStatSlot = (typeof MAIN_STAT_SLOTS)[number]["key"];
+type MainStatContext = {
+  limit?: number;
+  onFavonius?: boolean;
+  onCritRateSet?: boolean;
+};
+
+function simMainStats(
+  builds: CharacterIndex,
+  slot: MainStatSlot,
+  { limit = Infinity, onFavonius, onCritRateSet }: MainStatContext,
 ): string[] {
   const keys = (builds.main_stats?.[slot] ?? [])
     .slice(0, limit)
@@ -871,7 +984,7 @@ export function mainStatOptions(
 
 /** Every set we recommend grants CRIT Rate. */
 function onlyCritRateSets(builds: CharacterIndex): boolean {
-  const sets = recommendedSets(builds);
+  const sets = simmedSets(builds);
   return (
     sets.length > 0 &&
     sets.every(

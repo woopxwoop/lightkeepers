@@ -611,7 +611,7 @@
     "refinements": [
       {
         "rank": 1,
-        "description": "Effective only on the following platform: \\n\"PlayStation™Network\"\\nHitting opponents with Normal and Charged Attacks grants a 50% chance to deal 200% ATK as DMG in a small AoE. This effect can only occur once every 10s. Additionally, if the Traveler equips the Sword of Descension, their ATK is increased by 66."
+        "description": "Effective only on the following platform: \\n\"PlayStation®\"\\nHitting opponents with Normal and Charged Attacks grants a 50% chance to deal 200% ATK as DMG in a small AoE. This effect can only occur once every 10s. Additionally, if the Traveler equips the Sword of Descension, their ATK is increased by 66."
       }
     ]
   },
@@ -3360,6 +3360,44 @@
     ]
   },
   {
+    "id": 12438,
+    "name": "Blazing Lionfang",
+    "stars": 4,
+    "weaponType": "WEAPON_CLAYMORE",
+    "icon": "UI_EquipIcon_Claymore_NatlanEventVennessa",
+    "awakenIcon": "UI_EquipIcon_Claymore_NatlanEventVennessa_Awaken",
+    "splashIcon": "UI_Gacha_EquipIcon_Claymore_NatlanEventVennessa",
+    "baseAtk": 509.6,
+    "subStat": {
+      "propType": "FIGHT_PROP_CHARGE_EFFICIENCY",
+      "label": "Energy Recharge",
+      "value": 0.4594,
+      "isPercent": true
+    },
+    "refinements": [
+      {
+        "rank": 1,
+        "description": "After the equipping character has been off-field for at least 5s, they gain the Revitalizing Spark effect: ATK is increased by 20%. Switching them on-field while in combat will deal AoE DMG to nearby opponents equal to 280% of the equipping character's ATK, and this can be triggered once every 14s. The Revitalizing Spark effect will be canceled after the character has been on-field for more than 10s."
+      },
+      {
+        "rank": 2,
+        "description": "After the equipping character has been off-field for at least 5s, they gain the Revitalizing Spark effect: ATK is increased by 25%. Switching them on-field while in combat will deal AoE DMG to nearby opponents equal to 350% of the equipping character's ATK, and this can be triggered once every 14s. The Revitalizing Spark effect will be canceled after the character has been on-field for more than 10s."
+      },
+      {
+        "rank": 3,
+        "description": "After the equipping character has been off-field for at least 5s, they gain the Revitalizing Spark effect: ATK is increased by 30%. Switching them on-field while in combat will deal AoE DMG to nearby opponents equal to 420% of the equipping character's ATK, and this can be triggered once every 14s. The Revitalizing Spark effect will be canceled after the character has been on-field for more than 10s."
+      },
+      {
+        "rank": 4,
+        "description": "After the equipping character has been off-field for at least 5s, they gain the Revitalizing Spark effect: ATK is increased by 35%. Switching them on-field while in combat will deal AoE DMG to nearby opponents equal to 490% of the equipping character's ATK, and this can be triggered once every 14s. The Revitalizing Spark effect will be canceled after the character has been on-field for more than 10s."
+      },
+      {
+        "rank": 5,
+        "description": "After the equipping character has been off-field for at least 5s, they gain the Revitalizing Spark effect: ATK is increased by 40%. Switching them on-field while in combat will deal AoE DMG to nearby opponents equal to 560% of the equipping character's ATK, and this can be triggered once every 14s. The Revitalizing Spark effect will be canceled after the character has been on-field for more than 10s."
+      }
+    ]
+  },
+  {
     "id": 12501,
     "name": "Skyward Pride",
     "stars": 5,
@@ -3774,6 +3812,44 @@
       {
         "rank": 5,
         "description": "ATK is increased by 56%.\\nAdditionally, each time the equipping character hits an opponent with their Charged Attack, they attain \"Transcendence\" for a short time: their Stellar-Conduct and Stellar Swirl reaction DMG is increased by 32% for 5s. This effect can stack once every 0.2s, max 3 stacks."
+      }
+    ]
+  },
+  {
+    "id": 12517,
+    "name": "Torrents of Spring",
+    "stars": 5,
+    "weaponType": "WEAPON_CLAYMORE",
+    "icon": "UI_EquipIcon_Claymore_Anchor",
+    "awakenIcon": "UI_EquipIcon_Claymore_Anchor_Awaken",
+    "splashIcon": "UI_Gacha_EquipIcon_Claymore_Anchor",
+    "baseAtk": 740.6,
+    "subStat": {
+      "propType": "FIGHT_PROP_ATTACK_PERCENT",
+      "label": "ATK",
+      "value": 0.1654,
+      "isPercent": true
+    },
+    "refinements": [
+      {
+        "rank": 1,
+        "description": "The equipping character's ATK is increased by 16%. When their Electro attacks hit opponents, they gain \"Attendant's Measure\" for 15s: The Stellar-Conduct reaction DMG dealt by the active party member is increased by 20%. While this effect is active, hits from the equipping character's attacks that trigger Stellar-Conduct or are considered to deal Stellar-Conduct reaction DMG enhance the effect, granting the equipping character an additional 16% ATK and the active party member an additional 20% Stellar-Conduct reaction DMG bonus. These effects can be triggered even when the equipping character is off-field."
+      },
+      {
+        "rank": 2,
+        "description": "The equipping character's ATK is increased by 20%. When their Electro attacks hit opponents, they gain \"Attendant's Measure\" for 15s: The Stellar-Conduct reaction DMG dealt by the active party member is increased by 25%. While this effect is active, hits from the equipping character's attacks that trigger Stellar-Conduct or are considered to deal Stellar-Conduct reaction DMG enhance the effect, granting the equipping character an additional 20% ATK and the active party member an additional 25% Stellar-Conduct reaction DMG bonus. These effects can be triggered even when the equipping character is off-field."
+      },
+      {
+        "rank": 3,
+        "description": "The equipping character's ATK is increased by 24%. When their Electro attacks hit opponents, they gain \"Attendant's Measure\" for 15s: The Stellar-Conduct reaction DMG dealt by the active party member is increased by 30%. While this effect is active, hits from the equipping character's attacks that trigger Stellar-Conduct or are considered to deal Stellar-Conduct reaction DMG enhance the effect, granting the equipping character an additional 24% ATK and the active party member an additional 30% Stellar-Conduct reaction DMG bonus. These effects can be triggered even when the equipping character is off-field."
+      },
+      {
+        "rank": 4,
+        "description": "The equipping character's ATK is increased by 28%. When their Electro attacks hit opponents, they gain \"Attendant's Measure\" for 15s: The Stellar-Conduct reaction DMG dealt by the active party member is increased by 35%. While this effect is active, hits from the equipping character's attacks that trigger Stellar-Conduct or are considered to deal Stellar-Conduct reaction DMG enhance the effect, granting the equipping character an additional 28% ATK and the active party member an additional 35% Stellar-Conduct reaction DMG bonus. These effects can be triggered even when the equipping character is off-field."
+      },
+      {
+        "rank": 5,
+        "description": "The equipping character's ATK is increased by 32%. When their Electro attacks hit opponents, they gain \"Attendant's Measure\" for 15s: The Stellar-Conduct reaction DMG dealt by the active party member is increased by 40%. While this effect is active, hits from the equipping character's attacks that trigger Stellar-Conduct or are considered to deal Stellar-Conduct reaction DMG enhance the effect, granting the equipping character an additional 32% ATK and the active party member an additional 40% Stellar-Conduct reaction DMG bonus. These effects can be triggered even when the equipping character is off-field."
       }
     ]
   },
@@ -7398,6 +7474,44 @@
     ]
   },
   {
+    "id": 14525,
+    "name": "Starsealed Edict",
+    "stars": 5,
+    "weaponType": "WEAPON_CATALYST",
+    "icon": "UI_EquipIcon_Catalyst_Chernaya",
+    "awakenIcon": "UI_EquipIcon_Catalyst_Chernaya_Awaken",
+    "splashIcon": "UI_Gacha_EquipIcon_Catalyst_Chernaya",
+    "baseAtk": 541.8,
+    "subStat": {
+      "propType": "FIGHT_PROP_CRITICAL_HURT",
+      "label": "CRIT DMG",
+      "value": 0.882,
+      "isPercent": true
+    },
+    "refinements": [
+      {
+        "rank": 1,
+        "description": "Increases CRIT DMG by 24%. The equipping character gains the Crystal Compounding effect when they use their Elemental Skill, increasing Elemental Mastery by 48 for 20s. During this time, the equipping character gains a Law of Combustion stack when a nearby party member triggers an Elemental Reaction. Each stack increases Elemental Mastery by an additional 24. Max 3 stacks. These stacks last until Crystal Compounding ends or the equipping character uses their Elemental Skill again.\\nRadiance: Stellar-Conduct: Each Law of Combustion stack also increases the equipping character's Stellar-Conduct CRIT DMG by 12%.\\nThese effects can be triggered even when the equipping character is off-field."
+      },
+      {
+        "rank": 2,
+        "description": "Increases CRIT DMG by 30%. The equipping character gains the Crystal Compounding effect when they use their Elemental Skill, increasing Elemental Mastery by 60 for 20s. During this time, the equipping character gains a Law of Combustion stack when a nearby party member triggers an Elemental Reaction. Each stack increases Elemental Mastery by an additional 30. Max 3 stacks. These stacks last until Crystal Compounding ends or the equipping character uses their Elemental Skill again.\\nRadiance: Stellar-Conduct: Each Law of Combustion stack also increases the equipping character's Stellar-Conduct CRIT DMG by 15%.\\nThese effects can be triggered even when the equipping character is off-field."
+      },
+      {
+        "rank": 3,
+        "description": "Increases CRIT DMG by 36%. The equipping character gains the Crystal Compounding effect when they use their Elemental Skill, increasing Elemental Mastery by 72 for 20s. During this time, the equipping character gains a Law of Combustion stack when a nearby party member triggers an Elemental Reaction. Each stack increases Elemental Mastery by an additional 36. Max 3 stacks. These stacks last until Crystal Compounding ends or the equipping character uses their Elemental Skill again.\\nRadiance: Stellar-Conduct: Each Law of Combustion stack also increases the equipping character's Stellar-Conduct CRIT DMG by 18%.\\nThese effects can be triggered even when the equipping character is off-field."
+      },
+      {
+        "rank": 4,
+        "description": "Increases CRIT DMG by 42%. The equipping character gains the Crystal Compounding effect when they use their Elemental Skill, increasing Elemental Mastery by 84 for 20s. During this time, the equipping character gains a Law of Combustion stack when a nearby party member triggers an Elemental Reaction. Each stack increases Elemental Mastery by an additional 42. Max 3 stacks. These stacks last until Crystal Compounding ends or the equipping character uses their Elemental Skill again.\\nRadiance: Stellar-Conduct: Each Law of Combustion stack also increases the equipping character's Stellar-Conduct CRIT DMG by 21%.\\nThese effects can be triggered even when the equipping character is off-field."
+      },
+      {
+        "rank": 5,
+        "description": "Increases CRIT DMG by 48%. The equipping character gains the Crystal Compounding effect when they use their Elemental Skill, increasing Elemental Mastery by 96 for 20s. During this time, the equipping character gains a Law of Combustion stack when a nearby party member triggers an Elemental Reaction. Each stack increases Elemental Mastery by an additional 48. Max 3 stacks. These stacks last until Crystal Compounding ends or the equipping character uses their Elemental Skill again.\\nRadiance: Stellar-Conduct: Each Law of Combustion stack also increases the equipping character's Stellar-Conduct CRIT DMG by 24%.\\nThese effects can be triggered even when the equipping character is off-field."
+      }
+    ]
+  },
+  {
     "id": 15101,
     "name": "Hunter's Bow",
     "stars": 1,
@@ -8161,7 +8275,7 @@
     "refinements": [
       {
         "rank": 1,
-        "description": "Effective only on the following platform: \\n\"PlayStation™Network\"\\nDealing Cryo DMG to opponents increases this character's Normal and Charged Attack DMG by 10% for 6s. This effect can have a maximum of 2 stacks. Additionally, when Aloy equips Predator, ATK is increased by 66."
+        "description": "Effective only on the following platform: \\n\"PlayStation®\"\\nDealing Cryo DMG to opponents increases this character's Normal and Charged Attack DMG by 10% for 6s. This effect can have a maximum of 2 stacks. Additionally, when Aloy equips Predator, ATK is increased by 66."
       }
     ]
   },
@@ -9226,6 +9340,44 @@
       {
         "rank": 5,
         "description": "Increase DEF by 32%. When the equipping character's Elemental Skill or Lunar-Crystallize attacks hit opponents, gain the Frost Fae's Favor effect for 6s: Geo DMG inflicted by the equipping character increases by 80%, Lunar-Crystallize Reaction DMG increases by 80%. While this effect is active, if there are Moondrifts near the equipping character, all other nearby party members will gain the Frost Fae's Mischief effect: Geo DMG dealt increases by 40% and Lunar-Crystallize Reaction DMG increases by 40%. This effect can be triggered even when the equipping character is off-field."
+      }
+    ]
+  },
+  {
+    "id": 15517,
+    "name": "Silverdawn",
+    "stars": 5,
+    "weaponType": "WEAPON_BOW",
+    "icon": "UI_EquipIcon_Bow_Ullr",
+    "awakenIcon": "UI_EquipIcon_Bow_Ullr_Awaken",
+    "splashIcon": "UI_Gacha_EquipIcon_Bow_Ullr",
+    "baseAtk": 674.3,
+    "subStat": {
+      "propType": "FIGHT_PROP_CRITICAL_HURT",
+      "label": "CRIT DMG",
+      "value": 0.441,
+      "isPercent": true
+    },
+    "refinements": [
+      {
+        "rank": 1,
+        "description": "The equipping character gains White Crown's Bequest for 6s after using an Elemental Skill or Elemental Burst, increasing their ATK by 40% and Stellar Glimmer reaction CRIT DMG by 40%. Its duration is extended by 3s when the equipping character triggers a Stellar Glimmer reaction or deals Stellar Glimmer reaction DMG while White Crown's Bequest is active. This extension can occur once every 0.1s, up to 8 times per instance of White Crown's Bequest. Additionally, the equipping character regenerates 10 Elemental Energy when they trigger a Stellar Glimmer reaction or deal Stellar Glimmer reaction DMG, up to once every 18s. These effects can be triggered even when the equipping character is off-field."
+      },
+      {
+        "rank": 2,
+        "description": "The equipping character gains White Crown's Bequest for 6s after using an Elemental Skill or Elemental Burst, increasing their ATK by 52% and Stellar Glimmer reaction CRIT DMG by 52%. Its duration is extended by 3s when the equipping character triggers a Stellar Glimmer reaction or deals Stellar Glimmer reaction DMG while White Crown's Bequest is active. This extension can occur once every 0.1s, up to 8 times per instance of White Crown's Bequest. Additionally, the equipping character regenerates 10.5 Elemental Energy when they trigger a Stellar Glimmer reaction or deal Stellar Glimmer reaction DMG, up to once every 18s. These effects can be triggered even when the equipping character is off-field."
+      },
+      {
+        "rank": 3,
+        "description": "The equipping character gains White Crown's Bequest for 6s after using an Elemental Skill or Elemental Burst, increasing their ATK by 64% and Stellar Glimmer reaction CRIT DMG by 64%. Its duration is extended by 3s when the equipping character triggers a Stellar Glimmer reaction or deals Stellar Glimmer reaction DMG while White Crown's Bequest is active. This extension can occur once every 0.1s, up to 8 times per instance of White Crown's Bequest. Additionally, the equipping character regenerates 11 Elemental Energy when they trigger a Stellar Glimmer reaction or deal Stellar Glimmer reaction DMG, up to once every 18s. These effects can be triggered even when the equipping character is off-field."
+      },
+      {
+        "rank": 4,
+        "description": "The equipping character gains White Crown's Bequest for 6s after using an Elemental Skill or Elemental Burst, increasing their ATK by 76% and Stellar Glimmer reaction CRIT DMG by 76%. Its duration is extended by 3s when the equipping character triggers a Stellar Glimmer reaction or deals Stellar Glimmer reaction DMG while White Crown's Bequest is active. This extension can occur once every 0.1s, up to 8 times per instance of White Crown's Bequest. Additionally, the equipping character regenerates 11.5 Elemental Energy when they trigger a Stellar Glimmer reaction or deal Stellar Glimmer reaction DMG, up to once every 18s. These effects can be triggered even when the equipping character is off-field."
+      },
+      {
+        "rank": 5,
+        "description": "The equipping character gains White Crown's Bequest for 6s after using an Elemental Skill or Elemental Burst, increasing their ATK by 88% and Stellar Glimmer reaction CRIT DMG by 88%. Its duration is extended by 3s when the equipping character triggers a Stellar Glimmer reaction or deals Stellar Glimmer reaction DMG while White Crown's Bequest is active. This extension can occur once every 0.1s, up to 8 times per instance of White Crown's Bequest. Additionally, the equipping character regenerates 12 Elemental Energy when they trigger a Stellar Glimmer reaction or deal Stellar Glimmer reaction DMG, up to once every 18s. These effects can be triggered even when the equipping character is off-field."
       }
     ]
   }

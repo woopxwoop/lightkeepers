@@ -8,7 +8,8 @@
   import {
     MAIN_STAT_SLOTS,
     mainStatOptions,
-    recommendedSubstatsFromBuilds,
+    IN_GAME_NOTE,
+    substatOptions,
   } from "#lib/characters/character-builds.js";
   import { substatUsageLabel } from "#lib/characters/character-builds-panel.js";
   import type { CharacterIndex } from "#lib/types/investment.js";
@@ -21,7 +22,7 @@
     elColor: string;
   } = $props();
 
-  let recommendedSubstats = $derived(recommendedSubstatsFromBuilds(builds));
+  let recommendedSubstats = $derived(substatOptions(builds));
 
   /** Short main-stat names for the one-line cards ("Hydro DMG Bonus" → "Hydro DMG"). */
   function mainStatName(key: string): string {
@@ -88,6 +89,13 @@
                 class="tip-detail-text tip-detail-text--small mt-1 opacity-85"
               >
                 Also a main on {roll.mainSlots.join(" / ")}
+              </div>
+            {/if}
+            {#if roll.source === "game"}
+              <div
+                class="tip-detail-text tip-detail-text--small mt-1 opacity-85"
+              >
+                {IN_GAME_NOTE}
               </div>
             {/if}
             {#if roll.mean > 0}
