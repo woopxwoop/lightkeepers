@@ -22,8 +22,20 @@ const season: TheaterSeason = {
   openers: [ARLECCHINO],
   guests: [CHASCA],
   difficulties: [
-    { difficulty: 1, minLevel: 60, minAlternates: 2, maxAlternates: 4, acts: [] },
-    { difficulty: 3, minLevel: 70, minAlternates: 4, maxAlternates: 8, acts: [] },
+    {
+      difficulty: 1,
+      minLevel: 60,
+      minAlternates: 2,
+      maxAlternates: 4,
+      acts: [],
+    },
+    {
+      difficulty: 3,
+      minLevel: 70,
+      minAlternates: 4,
+      maxAlternates: 8,
+      acts: [],
+    },
   ],
 };
 
