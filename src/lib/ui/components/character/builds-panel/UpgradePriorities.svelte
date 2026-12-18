@@ -61,10 +61,19 @@
   });
 
   let levelRows = $derived.by(() => {
-    const level = { key: "level", name: "Level 90", icon: getUiAssetUrl("UI_ItemIcon_104003") };
-    const asc = { key: "asc", name: "Ascension 6", icon: getUiAssetUrl("UI_ItemIcon_104104") };
+    const level = {
+      key: "level",
+      name: "Level 90",
+      icon: getUiAssetUrl("UI_ItemIcon_104003"),
+    };
+    const asc = {
+      key: "asc",
+      name: "Ascension 6",
+      icon: getUiAssetUrl("UI_ItemIcon_104104"),
+    };
     const inputs = [];
-    if (levelSection?.source === "sim") inputs.push({ ...level, ...levelSection.row });
+    if (levelSection?.source === "sim")
+      inputs.push({ ...level, ...levelSection.row });
     else if (levelSection) {
       inputs.push({
         ...level,
@@ -72,7 +81,8 @@
         priorityLabel: levelSection.priorityLabel,
       });
     }
-    if (ascensionSection?.source === "sim") inputs.push({ ...asc, ...ascensionSection.row });
+    if (ascensionSection?.source === "sim")
+      inputs.push({ ...asc, ...ascensionSection.row });
     return investRows(inputs);
   });
 
@@ -135,7 +145,8 @@
           title="Talents"
           kind="talent"
           rows={talentRows}
-          simMissing={talentSection?.source === "guide" && talentSection.simMissing}
+          simMissing={talentSection?.source === "guide" &&
+            talentSection.simMissing}
         />
       {/if}
       {#if levelRows.length}
@@ -143,7 +154,9 @@
           title="Level"
           kind="level"
           rows={levelRows}
-          simMissing={levelSection?.source === "guide" && levelSection.simMissing && !ascensionSection}
+          simMissing={levelSection?.source === "guide" &&
+            levelSection.simMissing &&
+            !ascensionSection}
         />
       {/if}
       {#if consRows.length}
