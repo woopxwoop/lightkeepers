@@ -5,6 +5,8 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import {
   mainStatOptions,
+  mainStatPicks,
+  marksGamePicks,
   recommendedSets,
   recommendedSubstatsFromBuilds,
   setStandingNote,
@@ -74,6 +76,11 @@ describe("the game's picks next to ours", () => {
     assert.equal(setStandingNote(sets[1]!), "Recommended in-game");
   });
 
+  it("marks the game's picks only where ours are next to them", () => {
+    assert.equal(marksGamePicks(both), true);
+    assert.equal(marksGamePicks(withGameBuild("Linnea", null)!), false);
+  });
+
   it("keeps the element a set needs when sets were never compared", () => {
     const [set] = recommendedSets({
       sets: [
@@ -117,6 +124,10 @@ describe("the game's picks next to ours", () => {
 
   it("adds main stats but leaves the crit circlet to our sims", () => {
     assert.deepEqual(mainStatOptions(both, "sands"), ["atk_", "enerRech_"]);
+    assert.deepEqual(mainStatPicks(both, "sands"), [
+      { key: "atk_", inGame: false },
+      { key: "enerRech_", inGame: true },
+    ]);
     assert.deepEqual(mainStatOptions(both, "circlet", { onFavonius: true }), [
       "critRate_",
       "atk_",

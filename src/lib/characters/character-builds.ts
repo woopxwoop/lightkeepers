@@ -458,6 +458,14 @@ function topRankedSets(
 
 export const IN_GAME_NOTE = "Recommended in-game";
 
+/**
+ * Whether to mark which picks are the game's. With no sims of ours there is
+ * nothing to tell them apart from, so only their notes say it.
+ */
+export function marksGamePicks(builds: CharacterIndex): boolean {
+  return builds.sets.length > 0;
+}
+
 /** Tooltip line: who recommends the set and how it did, or null for neither. */
 export function setStandingNote({
   inGame,
@@ -939,12 +947,24 @@ export function mainStatOptions(
   slot: MainStatSlot,
   options: MainStatContext = {},
 ): string[] {
+  return mainStatPicks(builds, slot, options).map(({ key }) => key);
+}
+
+/** {@link mainStatOptions}, each marked if only the game recommends it. */
+export function mainStatPicks(
+  builds: CharacterIndex,
+  slot: MainStatSlot,
+  options: MainStatContext = {},
+): { key: string; inGame: boolean }[] {
   const ours = simMainStats(builds, slot, options);
   const critSettled = ours.some((key) => CRIT_MAINS.includes(key));
   const game = (builds.game_build?.main_stats[slot] ?? []).filter(
     (key) => !ours.includes(key) && !(critSettled && CRIT_MAINS.includes(key)),
   );
-  return [...ours, ...game];
+  return [
+    ...ours.map((key) => ({ key, inGame: false })),
+    ...game.map((key) => ({ key, inGame: true })),
+  ];
 }
 
 type MainStatSlot = (typeof MAIN_STAT_SLOTS)[number]["key"];

@@ -9,6 +9,7 @@
   import SetPairHalves from "#lib/ui/components/SetPairHalves.svelte";
   import {
     fillHalves,
+    marksGamePicks,
     rankWeaponsByRarityAndTeams,
     recommendedSets,
     setStandingNote,
@@ -40,6 +41,7 @@
   });
 
   let sets = $derived(recommendedSets(builds));
+  let marked = $derived(marksGamePicks(builds));
   let anyTeamSets = $derived(sets.filter((s) => !s.needsElement));
   /** Sets that do nothing without an element in the team, apart from the rest. */
   let elementGroups = $derived(
@@ -52,7 +54,11 @@
 
 {#snippet setTile(s: RecommendedSet)}
   {@const note = setStandingNote(s)}
-  <button type="button" class="equip-tile relative group">
+  <button
+    type="button"
+    class="equip-tile relative group"
+    class:game-pick={marked && s.inGame}
+  >
     {#if s.kind === "single"}
       <div class="equip-icon-wrap">
         <ArtifactIcon setKey={s.key} class="equip-icon" />
@@ -222,6 +228,11 @@
     overflow: hidden;
     border-radius: var(--radius-md);
     border: var(--border-width) solid rgba(255, 255, 255, 0.14);
+  }
+
+  .equip-tile.game-pick {
+    border-style: dotted;
+    border-color: var(--foreground-mid);
   }
 
   .equip-icon-wrap {

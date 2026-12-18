@@ -7,7 +7,8 @@
   } from "#lib/utils.js";
   import {
     MAIN_STAT_SLOTS,
-    mainStatOptions,
+    marksGamePicks,
+    mainStatPicks,
     IN_GAME_NOTE,
     substatOptions,
   } from "#lib/characters/character-builds.js";
@@ -23,6 +24,7 @@
   } = $props();
 
   let recommendedSubstats = $derived(substatOptions(builds));
+  let marked = $derived(marksGamePicks(builds));
 
   /** Short main-stat names for the one-line cards ("Hydro DMG Bonus" → "Hydro DMG"). */
   function mainStatName(key: string): string {
@@ -35,7 +37,7 @@
   <!-- One card per piece: the slot, then its stats best-first on one line. -->
   <div class="main-stats">
     {#each MAIN_STAT_SLOTS as slot}
-      {@const stats = mainStatOptions(builds, slot.key)}
+      {@const stats = mainStatPicks(builds, slot.key)}
       <div class="main-stat-card">
         <h3 class="slot-label">
           <img
@@ -50,7 +52,25 @@
           {#if stats.length === 0}
             —
           {:else}
-            {stats.map(mainStatName).join(" / ")}
+            {#each stats as { key, inGame }, i (key)}
+              {#if i > 0}{" / "}{/if}
+              {#if inGame}
+                <button
+                  type="button"
+                  class="in-game group relative"
+                  class:marked
+                >
+                  {mainStatName(key)}
+                  <HoverTooltip class="max-w-56" label={mainStatName(key)}>
+                    <div class="tip-detail-text font-medium">
+                      {IN_GAME_NOTE}
+                    </div>
+                  </HoverTooltip>
+                </button>
+              {:else}
+                {mainStatName(key)}
+              {/if}
+            {/each}
           {/if}
         </p>
       </div>
@@ -70,6 +90,7 @@
           type="button"
           class="stat-chip group relative flex items-center justify-center"
           class:is-main={roll.matchesMain}
+          class:game-pick={marked && roll.source === "game"}
           style={roll.matchesMain ? `border-color: ${elColor}` : undefined}
           aria-label={translateStatKey(roll.key)}
         >
@@ -154,6 +175,18 @@
     color: var(--foreground-color);
   }
 
+  .in-game {
+    padding: 0;
+    background: none;
+    font: inherit;
+    color: inherit;
+  }
+
+  .in-game.marked {
+    text-decoration: underline dotted var(--foreground-mid);
+    text-underline-offset: 0.2em;
+  }
+
   @media (max-width: 30rem) {
     .main-stats {
       grid-template-columns: minmax(0, 1fr);
@@ -174,6 +207,11 @@
     background: transparent;
     border: var(--border-width) solid rgba(255, 255, 255, 0.24);
     cursor: pointer;
+  }
+
+  .stat-chip.game-pick {
+    border-style: dotted;
+    border-color: var(--foreground-mid);
   }
 
   .stat-chip-fallback {
