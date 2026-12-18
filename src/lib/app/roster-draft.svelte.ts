@@ -34,7 +34,7 @@ export type RosterDraft = {
   readonly saving: boolean;
   /** The editor differs from what is stored. */
   readonly hasUnsavedChanges: boolean;
-  /** Unsaved edits that no running save has already taken. */
+  /** There are edits that neither storage nor a running save has. */
   readonly leavingLosesEdits: boolean;
   /** Stored edits the server has not accepted (a failed upload): Save retries. */
   readonly unsent: boolean;
@@ -158,8 +158,9 @@ export function useRosterDraft(characters: () => Character[]): RosterDraft {
       return hasUnsavedChanges;
     },
     get leavingLosesEdits() {
-      const taken = roster.saving && roster.revision === submitted;
-      return hasUnsavedChanges && !taken;
+      // Undoing the edit a running save took looks unchanged until it lands,
+      // so during a save any edit since it started counts.
+      return roster.saving ? roster.revision !== submitted : hasUnsavedChanges;
     },
     get unsent() {
       return unsent;

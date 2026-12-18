@@ -281,15 +281,28 @@ async function holdRoster(page: Page) {
       json: {
         account: "u1",
         rev: "2026-01-01T00:00:00.000Z",
-        roster: [{ name_id: "Furina", isOwned: true, progress: null }],
+        roster: [
+          {
+            name_id: "Furina",
+            isOwned: true,
+            progress: {
+              level: 65,
+              ascension: 4,
+              constellation: 0,
+              talents: { normal: 1, skill: 1, burst: 1 },
+              weapon: null,
+            },
+          },
+        ],
       },
     });
   });
   return held;
 }
 
-for (const editAgain of [true, false]) {
-  test(`leaving during a save ${editAgain ? "asks about a newer edit" : "doesn't ask about the saved edit"}`, async ({
+for (const edit of ["newer", "undone", "saved"] as const) {
+  const asks = edit !== "saved";
+  test(`leaving during a save ${asks ? "asks" : "doesn't ask"} about ${edit} edits`, async ({
     page,
   }) => {
     await mockFurina(page);
@@ -309,10 +322,13 @@ for (const editAgain of [true, false]) {
     await expect(page.getByLabel("Exact level")).toHaveCount(0);
     held.read();
 
+    const original = await page.getByLabel("Exact level").inputValue();
+    expect(original).not.toBe("77");
     await setLevel(page, "77");
     await page.getByRole("button", { name: "Save", exact: true }).click();
     await expect(page.getByText("Saving...")).toBeVisible();
-    if (editAgain) await setLevel(page, "66");
+    if (edit === "newer") await setLevel(page, "66");
+    if (edit === "undone") await setLevel(page, original);
 
     let asked = false;
     page.on("dialog", (dialog) => {
@@ -323,7 +339,7 @@ for (const editAgain of [true, false]) {
       .getByRole("main")
       .getByRole("link", { name: "Characters", exact: true })
       .click();
-    if (editAgain) {
+    if (asks) {
       await expect.poll(() => asked).toBe(true);
       await expect(page).toHaveURL(/\/characters\/Furina$/);
     } else {
