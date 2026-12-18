@@ -3935,6 +3935,49 @@
       }
     ]
   },
+  "BlazingLionfang": {
+    "key": "BlazingLionfang",
+    "name": "Blazing Lionfang",
+    "stars": 4,
+    "atkBase": 42.401,
+    "atkCurve": "GROW_CURVE_ATTACK_201",
+    "subStat": {
+      "propType": "FIGHT_PROP_CHARGE_EFFICIENCY",
+      "initValue": 0.1,
+      "curve": "GROW_CURVE_CRITICAL_201",
+      "isPercent": true
+    },
+    "promotes": [
+      {
+        "asc": 0,
+        "atk": 0
+      },
+      {
+        "asc": 1,
+        "atk": 25.9
+      },
+      {
+        "asc": 2,
+        "atk": 51.9
+      },
+      {
+        "asc": 3,
+        "atk": 77.8
+      },
+      {
+        "asc": 4,
+        "atk": 103.7
+      },
+      {
+        "asc": 5,
+        "atk": 129.7
+      },
+      {
+        "asc": 6,
+        "atk": 155.6
+      }
+    ]
+  },
   "SkywardPride": {
     "key": "SkywardPride",
     "name": "Skyward Pride",
@@ -4374,6 +4417,49 @@
     "subStat": {
       "propType": "FIGHT_PROP_CRITICAL_HURT",
       "initValue": 0.096,
+      "curve": "GROW_CURVE_CRITICAL_301",
+      "isPercent": true
+    },
+    "promotes": [
+      {
+        "asc": 0,
+        "atk": 0
+      },
+      {
+        "asc": 1,
+        "atk": 31.1
+      },
+      {
+        "asc": 2,
+        "atk": 62.2
+      },
+      {
+        "asc": 3,
+        "atk": 93.4
+      },
+      {
+        "asc": 4,
+        "atk": 124.5
+      },
+      {
+        "asc": 5,
+        "atk": 155.6
+      },
+      {
+        "asc": 6,
+        "atk": 186.7
+      }
+    ]
+  },
+  "TorrentsOfSpring": {
+    "key": "TorrentsOfSpring",
+    "name": "Torrents of Spring",
+    "stars": 5,
+    "atkBase": 49.1377,
+    "atkCurve": "GROW_CURVE_ATTACK_303",
+    "subStat": {
+      "propType": "FIGHT_PROP_ATTACK_PERCENT",
+      "initValue": 0.036,
       "curve": "GROW_CURVE_CRITICAL_301",
       "isPercent": true
     },
@@ -8602,6 +8688,49 @@
       }
     ]
   },
+  "StarsealedEdict": {
+    "key": "StarsealedEdict",
+    "name": "Starsealed Edict",
+    "stars": 5,
+    "atkBase": 44.3358,
+    "atkCurve": "GROW_CURVE_ATTACK_304",
+    "subStat": {
+      "propType": "FIGHT_PROP_CRITICAL_HURT",
+      "initValue": 0.192,
+      "curve": "GROW_CURVE_CRITICAL_301",
+      "isPercent": true
+    },
+    "promotes": [
+      {
+        "asc": 0,
+        "atk": 0
+      },
+      {
+        "asc": 1,
+        "atk": 31.1
+      },
+      {
+        "asc": 2,
+        "atk": 62.2
+      },
+      {
+        "asc": 3,
+        "atk": 93.4
+      },
+      {
+        "asc": 4,
+        "atk": 124.5
+      },
+      {
+        "asc": 5,
+        "atk": 155.6
+      },
+      {
+        "asc": 6,
+        "atk": 186.7
+      }
+    ]
+  },
   "HuntersBow": {
     "key": "HuntersBow",
     "name": "Hunter's Bow",
@@ -10708,6 +10837,49 @@
     "subStat": {
       "propType": "FIGHT_PROP_CRITICAL_HURT",
       "initValue": 0.192,
+      "curve": "GROW_CURVE_CRITICAL_301",
+      "isPercent": true
+    },
+    "promotes": [
+      {
+        "asc": 0,
+        "atk": 0
+      },
+      {
+        "asc": 1,
+        "atk": 31.1
+      },
+      {
+        "asc": 2,
+        "atk": 62.2
+      },
+      {
+        "asc": 3,
+        "atk": 93.4
+      },
+      {
+        "asc": 4,
+        "atk": 124.5
+      },
+      {
+        "asc": 5,
+        "atk": 155.6
+      },
+      {
+        "asc": 6,
+        "atk": 186.7
+      }
+    ]
+  },
+  "Silverdawn": {
+    "key": "Silverdawn",
+    "name": "Silverdawn",
+    "stars": 5,
+    "atkBase": 47.537,
+    "atkCurve": "GROW_CURVE_ATTACK_302",
+    "subStat": {
+      "propType": "FIGHT_PROP_CRITICAL_HURT",
+      "initValue": 0.096,
       "curve": "GROW_CURVE_CRITICAL_301",
       "isPercent": true
     },

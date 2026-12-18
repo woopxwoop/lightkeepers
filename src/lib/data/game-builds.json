@@ -7,11 +7,25 @@
       }
     ],
     "main_stats": {
-      "sands": ["eleMas", "enerRech_"],
-      "goblet": ["hydro_dmg_", "eleMas"],
-      "circlet": ["critRate_", "critDMG_"]
+      "sands": [
+        "eleMas",
+        "enerRech_"
+      ],
+      "goblet": [
+        "hydro_dmg_",
+        "eleMas"
+      ],
+      "circlet": [
+        "critRate_",
+        "critDMG_"
+      ]
     },
-    "substats": ["critRate_", "critDMG_", "eleMas", "enerRech_"]
+    "substats": [
+      "critRate_",
+      "critDMG_",
+      "eleMas",
+      "enerRech_"
+    ]
   },
   "Alyosha": {
     "sets": [
@@ -21,11 +35,52 @@
       }
     ],
     "main_stats": {
-      "sands": ["enerRech_", "atk_"],
-      "goblet": ["electro_dmg_", "atk_"],
-      "circlet": ["atk_", "critRate_", "critDMG_"]
+      "sands": [
+        "enerRech_",
+        "atk_"
+      ],
+      "goblet": [
+        "electro_dmg_",
+        "atk_"
+      ],
+      "circlet": [
+        "atk_",
+        "critRate_",
+        "critDMG_"
+      ]
     },
-    "substats": ["enerRech_", "atk_", "critRate_", "critDMG_"]
+    "substats": [
+      "enerRech_",
+      "atk_",
+      "critRate_",
+      "critDMG_"
+    ]
+  },
+  "Anastasya": {
+    "sets": [
+      {
+        "key": "EpochalAdvent",
+        "count": 4
+      }
+    ],
+    "main_stats": {
+      "sands": [
+        "atk_"
+      ],
+      "goblet": [
+        "atk_"
+      ],
+      "circlet": [
+        "critDMG_",
+        "critRate_"
+      ]
+    },
+    "substats": [
+      "critDMG_",
+      "critRate_",
+      "atk_",
+      "enerRech_"
+    ]
   },
   "Columbina": {
     "sets": [
@@ -35,11 +90,24 @@
       }
     ],
     "main_stats": {
-      "sands": ["hp_", "enerRech_"],
-      "goblet": ["hp_"],
-      "circlet": ["critDMG_", "critRate_"]
+      "sands": [
+        "hp_",
+        "enerRech_"
+      ],
+      "goblet": [
+        "hp_"
+      ],
+      "circlet": [
+        "critDMG_",
+        "critRate_"
+      ]
     },
-    "substats": ["critDMG_", "critRate_", "hp_", "enerRech_"]
+    "substats": [
+      "critDMG_",
+      "critRate_",
+      "hp_",
+      "enerRech_"
+    ]
   },
   "Dahlia": {
     "sets": [
@@ -49,11 +117,21 @@
       }
     ],
     "main_stats": {
-      "sands": ["hp_", "enerRech_"],
-      "goblet": ["hp_"],
-      "circlet": ["hp_"]
+      "sands": [
+        "hp_",
+        "enerRech_"
+      ],
+      "goblet": [
+        "hp_"
+      ],
+      "circlet": [
+        "hp_"
+      ]
     },
-    "substats": ["hp_", "enerRech_"]
+    "substats": [
+      "hp_",
+      "enerRech_"
+    ]
   },
   "Danica": {
     "sets": [
@@ -67,11 +145,21 @@
       }
     ],
     "main_stats": {
-      "sands": ["enerRech_", "atk_"],
-      "goblet": ["atk_"],
-      "circlet": ["atk_"]
+      "sands": [
+        "enerRech_",
+        "atk_"
+      ],
+      "goblet": [
+        "atk_"
+      ],
+      "circlet": [
+        "atk_"
+      ]
     },
-    "substats": ["atk_", "enerRech_"]
+    "substats": [
+      "atk_",
+      "enerRech_"
+    ]
   },
   "Durin": {
     "sets": [
@@ -85,11 +173,25 @@
       }
     ],
     "main_stats": {
-      "sands": ["atk_", "enerRech_"],
-      "goblet": ["pyro_dmg_", "atk_"],
-      "circlet": ["critDMG_", "critRate_"]
+      "sands": [
+        "atk_",
+        "enerRech_"
+      ],
+      "goblet": [
+        "pyro_dmg_",
+        "atk_"
+      ],
+      "circlet": [
+        "critDMG_",
+        "critRate_"
+      ]
     },
-    "substats": ["critDMG_", "critRate_", "atk_", "enerRech_"]
+    "substats": [
+      "critDMG_",
+      "critRate_",
+      "atk_",
+      "enerRech_"
+    ]
   },
   "Flins": {
     "sets": [
@@ -99,11 +201,25 @@
       }
     ],
     "main_stats": {
-      "sands": ["atk_", "eleMas"],
-      "goblet": ["atk_", "eleMas"],
-      "circlet": ["critDMG_", "critRate_"]
+      "sands": [
+        "atk_",
+        "eleMas"
+      ],
+      "goblet": [
+        "atk_",
+        "eleMas"
+      ],
+      "circlet": [
+        "critDMG_",
+        "critRate_"
+      ]
     },
-    "substats": ["critDMG_", "critRate_", "atk_", "eleMas"]
+    "substats": [
+      "critDMG_",
+      "critRate_",
+      "atk_",
+      "eleMas"
+    ]
   },
   "Illuga": {
     "sets": [
@@ -113,11 +229,22 @@
       }
     ],
     "main_stats": {
-      "sands": ["enerRech_", "eleMas"],
-      "goblet": ["eleMas"],
-      "circlet": ["eleMas"]
+      "sands": [
+        "enerRech_",
+        "eleMas"
+      ],
+      "goblet": [
+        "eleMas"
+      ],
+      "circlet": [
+        "eleMas"
+      ]
     },
-    "substats": ["eleMas", "enerRech_", "def_"]
+    "substats": [
+      "eleMas",
+      "enerRech_",
+      "def_"
+    ]
   },
   "Ineffa": {
     "sets": [
@@ -134,7 +261,8 @@
             "ADayCarvedFromRisingWinds",
             "DisenchantmentInDeepShadow",
             "ScarletProof",
-            "HeartOfTheFurnace"
+            "HeartOfTheFurnace",
+            "EpochalAdvent"
           ],
           [
             "WanderersTroupe",
@@ -147,11 +275,23 @@
       }
     ],
     "main_stats": {
-      "sands": ["atk_"],
-      "goblet": ["atk_"],
-      "circlet": ["critRate_", "critDMG_"]
+      "sands": [
+        "atk_"
+      ],
+      "goblet": [
+        "atk_"
+      ],
+      "circlet": [
+        "critRate_",
+        "critDMG_"
+      ]
     },
-    "substats": ["critRate_", "critDMG_", "atk_", "eleMas"]
+    "substats": [
+      "critRate_",
+      "critDMG_",
+      "atk_",
+      "eleMas"
+    ]
   },
   "Jahoda": {
     "sets": [
@@ -165,11 +305,23 @@
       }
     ],
     "main_stats": {
-      "sands": ["enerRech_", "atk_"],
-      "goblet": ["atk_"],
-      "circlet": ["heal_", "atk_"]
+      "sands": [
+        "enerRech_",
+        "atk_"
+      ],
+      "goblet": [
+        "atk_"
+      ],
+      "circlet": [
+        "heal_",
+        "atk_"
+      ]
     },
-    "substats": ["enerRech_", "atk_", "eleMas"]
+    "substats": [
+      "enerRech_",
+      "atk_",
+      "eleMas"
+    ]
   },
   "Lauma": {
     "sets": [
@@ -183,11 +335,21 @@
       }
     ],
     "main_stats": {
-      "sands": ["eleMas", "enerRech_"],
-      "goblet": ["eleMas"],
-      "circlet": ["eleMas"]
+      "sands": [
+        "eleMas",
+        "enerRech_"
+      ],
+      "goblet": [
+        "eleMas"
+      ],
+      "circlet": [
+        "eleMas"
+      ]
     },
-    "substats": ["eleMas", "enerRech_"]
+    "substats": [
+      "eleMas",
+      "enerRech_"
+    ]
   },
   "Linnea": {
     "sets": [
@@ -201,11 +363,23 @@
       }
     ],
     "main_stats": {
-      "sands": ["def_"],
-      "goblet": ["def_"],
-      "circlet": ["critRate_", "critDMG_"]
+      "sands": [
+        "def_"
+      ],
+      "goblet": [
+        "def_"
+      ],
+      "circlet": [
+        "critRate_",
+        "critDMG_"
+      ]
     },
-    "substats": ["critRate_", "critDMG_", "def_", "eleMas"]
+    "substats": [
+      "critRate_",
+      "critDMG_",
+      "def_",
+      "eleMas"
+    ]
   },
   "Lohen": {
     "sets": [
@@ -219,11 +393,24 @@
       }
     ],
     "main_stats": {
-      "sands": ["atk_"],
-      "goblet": ["cryo_dmg_", "atk_"],
-      "circlet": ["critDMG_", "critRate_", "atk_"]
+      "sands": [
+        "atk_"
+      ],
+      "goblet": [
+        "cryo_dmg_",
+        "atk_"
+      ],
+      "circlet": [
+        "critDMG_",
+        "critRate_",
+        "atk_"
+      ]
     },
-    "substats": ["critDMG_", "critRate_", "atk_"]
+    "substats": [
+      "critDMG_",
+      "critRate_",
+      "atk_"
+    ]
   },
   "Mitya": {
     "sets": [
@@ -237,11 +424,23 @@
       }
     ],
     "main_stats": {
-      "sands": ["eleMas"],
-      "goblet": ["eleMas"],
-      "circlet": ["critDMG_", "critRate_"]
+      "sands": [
+        "eleMas"
+      ],
+      "goblet": [
+        "eleMas"
+      ],
+      "circlet": [
+        "critDMG_",
+        "critRate_"
+      ]
     },
-    "substats": ["critDMG_", "critRate_", "eleMas", "enerRech_"]
+    "substats": [
+      "critDMG_",
+      "critRate_",
+      "eleMas",
+      "enerRech_"
+    ]
   },
   "Nefer": {
     "sets": [
@@ -251,11 +450,22 @@
       }
     ],
     "main_stats": {
-      "sands": ["eleMas"],
-      "goblet": ["eleMas"],
-      "circlet": ["critDMG_", "critRate_"]
+      "sands": [
+        "eleMas"
+      ],
+      "goblet": [
+        "eleMas"
+      ],
+      "circlet": [
+        "critDMG_",
+        "critRate_"
+      ]
     },
-    "substats": ["critDMG_", "critRate_", "eleMas"]
+    "substats": [
+      "critDMG_",
+      "critRate_",
+      "eleMas"
+    ]
   },
   "Nicole": {
     "sets": [
@@ -265,11 +475,21 @@
       }
     ],
     "main_stats": {
-      "sands": ["atk_", "enerRech_"],
-      "goblet": ["atk_"],
-      "circlet": ["atk_"]
+      "sands": [
+        "atk_",
+        "enerRech_"
+      ],
+      "goblet": [
+        "atk_"
+      ],
+      "circlet": [
+        "atk_"
+      ]
     },
-    "substats": ["atk_", "enerRech_"]
+    "substats": [
+      "atk_",
+      "enerRech_"
+    ]
   },
   "Odette": {
     "sets": [
@@ -279,11 +499,24 @@
       }
     ],
     "main_stats": {
-      "sands": ["atk_", "enerRech_"],
-      "goblet": ["atk_"],
-      "circlet": ["critDMG_", "critRate_"]
+      "sands": [
+        "atk_",
+        "enerRech_"
+      ],
+      "goblet": [
+        "atk_"
+      ],
+      "circlet": [
+        "critDMG_",
+        "critRate_"
+      ]
     },
-    "substats": ["critDMG_", "critRate_", "atk_", "enerRech_"]
+    "substats": [
+      "critDMG_",
+      "critRate_",
+      "atk_",
+      "enerRech_"
+    ]
   },
   "Prune": {
     "sets": [
@@ -297,11 +530,21 @@
       }
     ],
     "main_stats": {
-      "sands": ["enerRech_", "atk_"],
-      "goblet": ["atk_"],
-      "circlet": ["atk_"]
+      "sands": [
+        "enerRech_",
+        "atk_"
+      ],
+      "goblet": [
+        "atk_"
+      ],
+      "circlet": [
+        "atk_"
+      ]
     },
-    "substats": ["atk_", "enerRech_"]
+    "substats": [
+      "atk_",
+      "enerRech_"
+    ]
   },
   "Sandrone": {
     "sets": [
@@ -311,11 +554,23 @@
       }
     ],
     "main_stats": {
-      "sands": ["atk_"],
-      "goblet": ["atk_"],
-      "circlet": ["critDMG_", "critRate_"]
+      "sands": [
+        "atk_"
+      ],
+      "goblet": [
+        "atk_"
+      ],
+      "circlet": [
+        "critDMG_",
+        "critRate_"
+      ]
     },
-    "substats": ["critDMG_", "critRate_", "atk_", "eleMas"]
+    "substats": [
+      "critDMG_",
+      "critRate_",
+      "atk_",
+      "eleMas"
+    ]
   },
   "Skirk": {
     "sets": [
@@ -329,11 +584,23 @@
       }
     ],
     "main_stats": {
-      "sands": ["atk_"],
-      "goblet": ["cryo_dmg_", "atk_"],
-      "circlet": ["critDMG_", "critRate_"]
+      "sands": [
+        "atk_"
+      ],
+      "goblet": [
+        "cryo_dmg_",
+        "atk_"
+      ],
+      "circlet": [
+        "critDMG_",
+        "critRate_"
+      ]
     },
-    "substats": ["critDMG_", "critRate_", "atk_"]
+    "substats": [
+      "critDMG_",
+      "critRate_",
+      "atk_"
+    ]
   },
   "TravelerCryo": {
     "sets": [
@@ -347,11 +614,23 @@
       }
     ],
     "main_stats": {
-      "sands": ["atk_"],
-      "goblet": ["atk_"],
-      "circlet": ["critDMG_", "critRate_"]
+      "sands": [
+        "atk_"
+      ],
+      "goblet": [
+        "atk_"
+      ],
+      "circlet": [
+        "critDMG_",
+        "critRate_"
+      ]
     },
-    "substats": ["critDMG_", "critRate_", "atk_", "eleMas"]
+    "substats": [
+      "critDMG_",
+      "critRate_",
+      "atk_",
+      "eleMas"
+    ]
   },
   "Valeriy": {
     "sets": [
@@ -361,11 +640,21 @@
       }
     ],
     "main_stats": {
-      "sands": ["atk_", "enerRech_"],
-      "goblet": ["atk_"],
-      "circlet": ["atk_"]
+      "sands": [
+        "atk_",
+        "enerRech_"
+      ],
+      "goblet": [
+        "atk_"
+      ],
+      "circlet": [
+        "atk_"
+      ]
     },
-    "substats": ["atk_", "enerRech_"]
+    "substats": [
+      "atk_",
+      "enerRech_"
+    ]
   },
   "Varka": {
     "sets": [
@@ -375,11 +664,22 @@
       }
     ],
     "main_stats": {
-      "sands": ["atk_"],
-      "goblet": ["atk_"],
-      "circlet": ["critDMG_", "critRate_"]
+      "sands": [
+        "atk_"
+      ],
+      "goblet": [
+        "atk_"
+      ],
+      "circlet": [
+        "critDMG_",
+        "critRate_"
+      ]
     },
-    "substats": ["critDMG_", "critRate_", "atk_"]
+    "substats": [
+      "critDMG_",
+      "critRate_",
+      "atk_"
+    ]
   },
   "Vesna": {
     "sets": [
@@ -389,11 +689,23 @@
       }
     ],
     "main_stats": {
-      "sands": ["atk_"],
-      "goblet": ["atk_"],
-      "circlet": ["critDMG_", "critRate_"]
+      "sands": [
+        "atk_"
+      ],
+      "goblet": [
+        "atk_"
+      ],
+      "circlet": [
+        "critDMG_",
+        "critRate_"
+      ]
     },
-    "substats": ["critDMG_", "critRate_", "atk_", "eleMas"]
+    "substats": [
+      "critDMG_",
+      "critRate_",
+      "atk_",
+      "eleMas"
+    ]
   },
   "Vodyanitsa": {
     "sets": [
@@ -403,11 +715,19 @@
       }
     ],
     "main_stats": {
-      "sands": ["hp_"],
-      "goblet": ["hp_"],
-      "circlet": ["hp_"]
+      "sands": [
+        "hp_"
+      ],
+      "goblet": [
+        "hp_"
+      ],
+      "circlet": [
+        "hp_"
+      ]
     },
-    "substats": ["hp_"]
+    "substats": [
+      "hp_"
+    ]
   },
   "Zibai": {
     "sets": [
@@ -417,10 +737,24 @@
       }
     ],
     "main_stats": {
-      "sands": ["def_", "eleMas"],
-      "goblet": ["def_", "eleMas"],
-      "circlet": ["critRate_", "critDMG_"]
+      "sands": [
+        "def_",
+        "eleMas"
+      ],
+      "goblet": [
+        "def_",
+        "eleMas"
+      ],
+      "circlet": [
+        "critRate_",
+        "critDMG_"
+      ]
     },
-    "substats": ["critRate_", "critDMG_", "def_", "eleMas"]
+    "substats": [
+      "critRate_",
+      "critDMG_",
+      "def_",
+      "eleMas"
+    ]
   }
 }
