@@ -12,6 +12,7 @@
   } from "#lib/equipment/equipment-data.js";
   import { shortStatName, type GearGoal } from "#lib/roster/gear-goals.js";
   import { artifactSlotIconUrl, statIconUrl } from "#lib/utils.js";
+  import SetPairHalves from "#lib/ui/components/SetPairHalves.svelte";
   import InfoPopover from "#lib/ui/components/InfoPopover.svelte";
   import AuditMeter from "./AuditMeter.svelte";
 
@@ -47,11 +48,19 @@
   </span>
 {/snippet}
 
-{#snippet approvedSet(set: { key: string; count: number })}
+{#snippet approvedSet(set: {
+  key: string;
+  count: number;
+  needsElement?: string;
+})}
   {@const src = setIcon(set.key)}
   <span class="set">
     {#if src}<img {src} alt="" />{/if}
-    <span>{setName(set.key)}</span>
+    <span>
+      {setName(set.key)}
+      {#if set.needsElement}<span class="needs">{set.needsElement} teams</span
+        >{/if}
+    </span>
     <span class="set-count">{set.count}pc</span>
   </span>
 {/snippet}
@@ -74,17 +83,13 @@
           <span class="detail">
             <InfoPopover label="Approved sets" align="start">
               <span class="sets">
-                {#each goal.approved.single as set (set.key)}
-                  {@render approvedSet(set)}
-                {/each}
-                {#if goal.approved.pair.length > 0}
-                  <span class="pair-head">
-                    {goal.approved.single.length > 0 ? "Or two of:" : "Two of:"}
-                  </span>
-                  {#each goal.approved.pair as set (set.key)}
+                {#each goal.approved as set, i (i)}
+                  {#if set.kind === "single"}
                     {@render approvedSet(set)}
-                  {/each}
-                {/if}
+                  {:else}
+                    <SetPairHalves halves={set.halves} />
+                  {/if}
+                {/each}
               </span>
             </InfoPopover>
           </span>
@@ -178,8 +183,8 @@
     object-fit: contain;
   }
 
-  .pair-head {
-    font-weight: 600;
+  .needs {
+    opacity: 0.7;
   }
 
   .set-count {

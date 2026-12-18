@@ -5,15 +5,20 @@
  * with the list that flags the character.
  */
 
-import { artifactsNegligible } from "#lib/characters/character-builds.js";
+import {
+  artifactsNegligible,
+  mainStatOptions,
+  recommendedSets,
+  type RecommendedSet,
+} from "#lib/characters/character-builds.js";
 import {
   artifactSlotLabel,
   type ArtifactAudit,
   type ArtifactStatCheck,
 } from "#lib/roster/artifact-audit.js";
 import {
-  approvedSets,
   equippedApprovedSets,
+  MAIN_OK_MAX_RANK,
   MAIN_SLOTS,
 } from "#lib/roster/account-build-grade.js";
 import type { CharacterIndex } from "#lib/types/investment.js";
@@ -33,8 +38,8 @@ export type GearGoal = GearGoalBase &
         kind: "set";
         /** Equipped sets that pass: one, two for 2pc + 2pc, or none. */
         equipped: string[];
-        /** What passes, best first: one `single` set or any two of `pair`. */
-        approved: ReturnType<typeof approvedSets>;
+        /** What passes, most used first. */
+        approved: RecommendedSet[];
       }
     | {
         kind: "main";
@@ -47,15 +52,12 @@ export type GearGoal = GearGoalBase &
     | { kind: "stat"; statKey: string; current: number; target: number }
   );
 
-/** Main stats shown per slot, the same number the audit accepts. */
-const WANTED_MAINS = 2;
-
 function setGoal(
   builds: CharacterIndex,
   audit: ArtifactAudit | null,
 ): GearGoal | null {
-  const approved = approvedSets(builds);
-  if (approved.single.length + approved.pair.length === 0) return null;
+  const approved = recommendedSets(builds);
+  if (approved.length === 0) return null;
   const owned = (key: string) =>
     audit?.pieces.filter((p) => p.piece?.setKey === key).length ?? 0;
   return {
@@ -74,9 +76,10 @@ function mainGoals(
   // Artifacts barely matter in checklist mode, so main stats aren't checked.
   if (artifactsNegligible(builds)) return [];
   return MAIN_SLOTS.flatMap((slot): GearGoal[] => {
-    const wanted = (builds.main_stats?.[slot] ?? [])
-      .slice(0, WANTED_MAINS)
-      .map((row) => row.key);
+    const wanted = mainStatOptions(builds, slot, {
+      limit: MAIN_OK_MAX_RANK,
+      ...audit?.critGear,
+    });
     if (wanted.length === 0) return [];
     const piece = audit?.pieces.find((p) => p.slot === slot)?.piece;
     return [

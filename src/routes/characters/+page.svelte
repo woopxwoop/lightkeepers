@@ -9,10 +9,9 @@
   import { untrack } from "svelte";
   import { fade, fly } from "svelte/transition";
   import { cubicOut } from "svelte/easing";
-  import { beforeNavigate, goto } from "$app/navigation";
+  import { goto } from "$app/navigation";
   import { page } from "$app/state";
   import { useRosterDraft } from "#lib/app/roster-draft.svelte.js";
-  import RosterSaveBar from "#lib/ui/components/RosterSaveBar.svelte";
   import { animationsEnabled } from "#lib/stores/preferences.js";
   import CharacterFilterBar from "#lib/ui/components/CharacterFilterBar.svelte";
   import CharacterIcon from "#lib/ui/components/CharacterIcon.svelte";
@@ -38,7 +37,9 @@
   import type { Character } from "#lib/definitions.js";
   import CharacterPane from "./CharacterPane.svelte";
   import { prefetchPaneData } from "./pane-data.js";
+  import RosterDraftBar from "./RosterDraftBar.svelte";
   import RosterEditBar from "./RosterEditBar.svelte";
+  import { confirmLeavingUnsaved } from "./unsaved-roster.js";
 
   type PaneTab = "you" | "builds" | "analytics" | "skills";
 
@@ -96,7 +97,9 @@
   });
 
   $effect(() => {
-    const next = nextSearchPath(addressUrl(page), { edit: editing ? "1" : null });
+    const next = nextSearchPath(addressUrl(page), {
+      edit: editing ? "1" : null,
+    });
     if (next) goto(next, { shallow: true, replace: true, state: page.state });
   });
 
@@ -125,16 +128,7 @@
     }),
   );
 
-  // The draft lives only on this page. The browser's own dialog, because it
-  // answers before a Back press goes through.
-  beforeNavigate((nav) => {
-    if (!roster.hasUnsavedChanges || roster.saving) return;
-    if (nav.shallow || nav.to?.route.id === page.route.id) return;
-    if (nav.type === "leave") nav.cancel();
-    else if (!confirm("Leave without saving your roster changes?")) {
-      nav.cancel();
-    }
-  });
+  confirmLeavingUnsaved(roster);
 
   /** Cards per row as laid out right now, so ↑/↓ move by a whole row. */
   function columns(): number {
@@ -146,19 +140,15 @@
     if (visible.length === 0) return;
     const at = visible.findIndex((c) => c.name_id === selected);
     const next =
-      at === -1
-        ? 0
-        : Math.min(visible.length - 1, Math.max(0, at + delta));
+      at === -1 ? 0 : Math.min(visible.length - 1, Math.max(0, at + delta));
     const id = visible[next].name_id;
     replaceQuery({ c: id });
     prefetchPaneData(visible[next + Math.sign(delta)]?.name_id ?? id);
     requestAnimationFrame(() =>
-      document
-        .getElementById(`card-${id}`)
-        ?.scrollIntoView({
-          block: "nearest",
-          behavior: $animationsEnabled ? "smooth" : "auto",
-        }),
+      document.getElementById(`card-${id}`)?.scrollIntoView({
+        block: "nearest",
+        behavior: $animationsEnabled ? "smooth" : "auto",
+      }),
     );
   }
 
@@ -167,7 +157,9 @@
     return (
       (target instanceof Element &&
         !!target.closest("input, textarea, select, [contenteditable]")) ||
-      !!document.querySelector('[aria-modal="true"], [role="listbox"]')
+      !!document.querySelector(
+        '[aria-modal="true"], [role="listbox"], [role="menu"]',
+      )
     );
   }
 
@@ -280,52 +272,56 @@
               </span>
             </button>
           {:else}
-          <a
-            id="card-{char.name_id}"
-            class="card"
-            class:active
-            class:dimmed={!char.isOwned}
-            href="?c={char.name_id}"
-            aria-current={active ? "true" : undefined}
-            style="--card-accent: {accent};"
-            onclick={(event) => {
-              if (event.metaKey || event.ctrlKey || event.shiftKey) return;
-              event.preventDefault();
-              if (active) close();
-              else open(char.name_id);
-            }}
-            onpointerenter={() => prefetchPaneData(char.name_id)}
-            onfocus={() => prefetchPaneData(char.name_id)}
-          >
-            <!-- zoom 0.68 ≈ 1.35× crop: more of the art than the 2× icon crop. -->
-            <span class="card-art"
-              ><CharacterIcon
-                character={char}
-                zoom={0.68}
-                loading="lazy"
-                sizes={CARD_SIZES}
-              /></span
+            <a
+              id="card-{char.name_id}"
+              class="card"
+              class:active
+              class:dimmed={!char.isOwned}
+              href="?c={char.name_id}"
+              aria-current={active ? "true" : undefined}
+              style="--card-accent: {accent};"
+              onclick={(event) => {
+                if (event.metaKey || event.ctrlKey || event.shiftKey) return;
+                event.preventDefault();
+                if (active) close();
+                else open(char.name_id);
+              }}
+              onpointerenter={() => prefetchPaneData(char.name_id)}
+              onfocus={() => prefetchPaneData(char.name_id)}
             >
-            <span class="card-shade" aria-hidden="true"></span>
-            <!-- Your data: a corner badge, apart from the character facts below. -->
-            {#if char.isOwned}
-              <span class="card-badge"
-                >{char.progress ? `C${char.progress.constellation}` : "Owned"}</span
+              <!-- zoom 0.68 ≈ 1.35× crop: more of the art than the 2× icon crop. -->
+              <span class="card-art"
+                ><CharacterIcon
+                  character={char}
+                  zoom={0.68}
+                  loading="lazy"
+                  sizes={CARD_SIZES}
+                /></span
               >
-            {/if}
-            <span class="card-copy">
-              {#if char.element}
-                <span
-                  class="card-element"
-                  role="img"
-                  aria-label={char.element}
-                  title={char.element}
-                  style="--element-icon: url('{getElementIcon(char.element)}');"
-                ></span>
+              <span class="card-shade" aria-hidden="true"></span>
+              <!-- Your data: a corner badge, apart from the character facts below. -->
+              {#if char.isOwned}
+                <span class="card-badge"
+                  >{char.progress
+                    ? `C${char.progress.constellation}`
+                    : "Owned"}</span
+                >
               {/if}
-              <span class="card-name">{char.name ?? char.name_id}</span>
-            </span>
-          </a>
+              <span class="card-copy">
+                {#if char.element}
+                  <span
+                    class="card-element"
+                    role="img"
+                    aria-label={char.element}
+                    title={char.element}
+                    style="--element-icon: url('{getElementIcon(
+                      char.element,
+                    )}');"
+                  ></span>
+                {/if}
+                <span class="card-name">{char.name ?? char.name_id}</span>
+              </span>
+            </a>
           {/if}
         {/each}
       </div>
@@ -358,29 +354,9 @@
 
 <!-- While editing, the edit bar owns Save/Cancel until it scrolls out of
      view; errors always show here. -->
-{#if ((!editing || !editBarInView) && (roster.canSave || roster.saving || roster.savedVisible)) || roster.shownError}
-  <!-- Own stacking layer: the bar's z-index alone sits under the drawer. -->
-  <div class="save-layer">
-    <RosterSaveBar
-      saving={roster.saving}
-      unsent={roster.unsent}
-      canSave={roster.canSave}
-      hasUnsavedChanges={roster.hasUnsavedChanges}
-      savedVisible={roster.savedVisible}
-      shownError={roster.shownError}
-      changedCount={roster.changedCount}
-      onCancel={roster.cancel}
-      onSave={roster.save}
-    />
-  </div>
-{/if}
+<RosterDraftBar {roster} errorsOnly={editing && editBarInView} />
 
 <style>
-  .save-layer {
-    position: relative;
-    z-index: 45;
-  }
-
   .page-head {
     display: flex;
     flex-direction: column;
@@ -416,7 +392,11 @@
     display: block;
     overflow: hidden;
     border-radius: var(--radius-lg);
-    background: color-mix(in srgb, var(--card-accent) 14%, var(--background-mid));
+    background: color-mix(
+      in srgb,
+      var(--card-accent) 14%,
+      var(--background-mid)
+    );
     text-decoration: none;
     transition:
       transform 160ms var(--control-ease),

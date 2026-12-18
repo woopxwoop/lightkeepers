@@ -88,7 +88,7 @@ bug even if it works — it's how caches, versions, and stores drift apart.
 | Meta boards + version numbers      | `ensureStaticBoards()` / `setVersionNumbers()` in `stores/boards.ts`                                         |
 | Owned teams, near-miss pulls       | `ensureTeamsOwned()` / `ensureNearMissTeams()` in `stores/teams.ts`                                          |
 | Weapon/artifact data in UI         | `useWeapon()` / `useEquipmentData()` (`equipment/equipment-data.svelte.ts`) + lookups in `equipment-data.ts` |
-| Static game JSON (`src/lib/data/`) | only through `equipment/equipment-data.ts`                                                                   |
+| Static game JSON (`src/lib/data/`) | only through `equipment/equipment-data.ts` (`game-builds.json`: `server/game-builds.ts`)                     |
 | Roster reads/saves                 | read `charactersOwned`; save via `rosterSync().commit()` (`app/roster-sync.ts`)                              |
 | Planner goals                      | `goalsSync()` (`app/goals-sync.ts`)                                                                          |
 | GOOD inventory                     | `loadRosterWeapons()` / `loadRosterArtifacts()` (`app/roster-inventory.ts`), on demand                       |
@@ -98,6 +98,7 @@ bug even if it works — it's how caches, versions, and stores drift apart.
 | Characters table (server)          | `loadCharacters()` (`server/characters.ts`)                                                                  |
 | Modals and sheets                  | `ModalSheet.svelte`                                                                                          |
 | Main nav, page tabs, phone drawer  | `navSections` in `ui/nav-links.ts` (ADR-0017)                                                                |
+| Character view and links to it     | `CharacterPane.svelte`, `characterHref()` (ADR-0026)                                                         |
 
 ## Recipes
 

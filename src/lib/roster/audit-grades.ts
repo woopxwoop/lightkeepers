@@ -59,7 +59,6 @@ export function gradeAuditRoster(input: {
       const grade = gradeOwnedBuild({
         view,
         builds,
-        nameId: character.name_id,
         summaryError: input.summaryError,
         ...input.resolvers,
       });

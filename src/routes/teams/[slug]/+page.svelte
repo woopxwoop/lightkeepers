@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { characterHref } from "#lib/characters/character-href.js";
   import { onMount } from "svelte";
   import { slide } from "svelte/transition";
   import { charactersOwned } from "#lib/stores/roster.js";
@@ -273,7 +274,7 @@
           character={char}
           tintBackground
           dimmed={!ownedKeys.has(goodKey)}
-          href={char?.name_id ? `/characters/${char.name_id}` : undefined}
+          href={char?.name_id ? characterHref(char.name_id) : undefined}
           class="roster-card"
         >
           {#snippet badge()}

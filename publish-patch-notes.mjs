@@ -6,7 +6,8 @@
  *   sending           written before posting. Left over, it means we can't tell
  *                     whether Discord got the message, so we never post again.
  *   failed            Discord refused the message; safe to retry.
- *   sent id=… hash=…  posted; later changes edit that message.
+ *   sent id=… hash=…  posted; later changes edit that message. No hash means
+ *                     the edit is still owed.
  * A release with no marker predates this script and counts as posted.
  */
 import { execFileSync } from "node:child_process";
@@ -20,6 +21,8 @@ import {
 } from "./src/lib/patch-notes/patch-notes.ts";
 
 const SITE = "https://lightkeepers.moe";
+/** Discord's error code for a message that no longer exists. */
+const UNKNOWN_MESSAGE = 10008;
 const MARKER_RE = /\s*<!-- discord:(\w+)((?: \w+=\w+)*) -->\s*$/;
 
 /** @typedef {{ slug: string, title: string, date: string, summary: string, body: string }} Note */
@@ -134,7 +137,8 @@ async function runPlan(plan, note, release, github, discord) {
     return (
       "an earlier run may or may not have posted this, so it was not posted again. " +
       "Check the Discord channel, then edit the end of the GitHub release: " +
-      "if the message is there, delete the `<!-- discord:… -->` line; " +
+      "if the message is there, change the `<!-- discord:… -->` line to " +
+      "`<!-- discord:sent id=MESSAGE_ID -->` (right-click it, Copy Message ID); " +
       "if not, change it to `<!-- discord:failed -->`. Then re-run this job."
     );
   }
@@ -170,10 +174,18 @@ async function runPlan(plan, note, release, github, discord) {
     return;
   }
 
-  // Edit Discord first: if it fails, the old hash makes the next run try again.
+  // GitHub's text doesn't wait for Discord. Until the edit works the marker
+  // has no hash, which makes the next run try it again.
   const id = /** @type {string} */ (readMarker(release.body)?.id);
   const edited = await discord.edit(id, note);
-  if (!edited.ok) return `${edited.detail}. The next run will retry the edit.`;
+  if (!edited.ok) {
+    await github.update(
+      release.id,
+      note.title,
+      withMarker(note, `sent id=${id}`),
+    );
+    return `${edited.detail}. The next run will retry the edit.`;
+  }
   await github.update(
     release.id,
     note.title,
@@ -268,8 +280,11 @@ export function discordClient(webhook, repo, fetchFn = fetch) {
     async edit(id, note) {
       try {
         const res = await send("PATCH", `/messages/${id}`, note);
-        // 404: someone deleted the message. Leave it deleted.
-        if (res.ok || res.status === 404) return { ok: true };
+        if (res.ok) return { ok: true };
+        // Someone deleted the message: leave it deleted. Any other 404 (a
+        // deleted webhook, say) is not proof of that.
+        if (res.status === 404 && (await res.json())?.code === UNKNOWN_MESSAGE)
+          return { ok: true };
         return {
           ok: false,
           detail: `Discord edit returned HTTP ${res.status}`,

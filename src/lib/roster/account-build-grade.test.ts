@@ -237,7 +237,6 @@ describe("gradeOwnedBuild", () => {
     const grade = gradeOwnedBuild({
       view: fullView([{ ...homa, key: "DragonBane" }]),
       builds: builds(),
-      nameId: "Hutao",
     });
     assert.equal(grade.bucket, "built_well");
     assert.deepEqual(grade.gaps, []);
@@ -262,7 +261,6 @@ describe("gradeOwnedBuild", () => {
         },
       }),
       builds: builds(),
-      nameId: "Hutao",
     });
     const highImpact = gradeOwnedBuild({
       view: fullView([homa], fullArtifacts, {
@@ -273,7 +271,6 @@ describe("gradeOwnedBuild", () => {
         },
       }),
       builds: builds(),
-      nameId: "Hutao",
     });
     assert.equal(lowImpact.bucket, "needs_work");
     assert.equal(highImpact.bucket, "needs_work");
@@ -291,7 +288,11 @@ describe("gradeOwnedBuild", () => {
   it("keeps 9/9/9 on track when the only crown left is optional", () => {
     const data = builds();
     const crowns = data.talent_crown_importance!;
-    crowns.skill = { ...crowns.skill, mean_pct_gain: 1.4, median_pct_gain: 1.4 };
+    crowns.skill = {
+      ...crowns.skill,
+      mean_pct_gain: 1.4,
+      median_pct_gain: 1.4,
+    };
     crowns.burst = { ...crowns.burst, mean_pct_gain: 2, median_pct_gain: 2 };
     const grade = gradeOwnedBuild({
       view: fullView([homa], fullArtifacts, {
@@ -302,7 +303,6 @@ describe("gradeOwnedBuild", () => {
         },
       }),
       builds: data,
-      nameId: "Hutao",
     });
     assert.equal(grade.bucket, "built_well");
     assert.deepEqual(grade.adviceSteps, []);
@@ -321,7 +321,6 @@ describe("gradeOwnedBuild", () => {
         },
       }),
       builds: builds(),
-      nameId: "Hutao",
     });
     assert.equal(grade.bucket, "needs_work");
     assert.deepEqual(grade.adviceSteps, [
@@ -340,7 +339,6 @@ describe("gradeOwnedBuild", () => {
     const likedLow = gradeOwnedBuild({
       view: fullView([{ ...homa, level: 70, ascension: 4 }]),
       builds: builds(),
-      nameId: "Hutao",
       getWeaponStars: (key) => (key === "StaffOfHoma" ? 5 : 4),
     });
     assert.equal(likedLow.bucket, "needs_work");
@@ -368,7 +366,6 @@ describe("gradeOwnedBuild", () => {
           ],
         },
       }),
-      nameId: "Hutao",
       getWeaponStars: (key) => (key === "StaffOfHoma" ? 5 : 4),
     });
     assert.equal(negligible.bucket, "built_well");
@@ -377,7 +374,6 @@ describe("gradeOwnedBuild", () => {
     const unscored = gradeOwnedBuild({
       view: fullView([{ ...homa, level: 70, ascension: 4 }]),
       builds: builds({ weapon_level_importance: { weapons: [] } }),
-      nameId: "Hutao",
       getWeaponStars: (key) => (key === "StaffOfHoma" ? 5 : 4),
     });
     assert.equal(unscored.bucket, "built_well");
@@ -386,7 +382,6 @@ describe("gradeOwnedBuild", () => {
     const wrong = gradeOwnedBuild({
       view: fullView([{ ...homa, key: "DragonBane", level: 1, ascension: 0 }]),
       builds: builds(),
-      nameId: "Hutao",
       getWeaponStars: (key) => (key === "StaffOfHoma" ? 5 : 4),
     });
     assert.equal(wrong.bucket, "built_well");
@@ -396,7 +391,6 @@ describe("gradeOwnedBuild", () => {
     const likedMaxed = gradeOwnedBuild({
       view: fullView([homa]),
       builds: builds(),
-      nameId: "Hutao",
       getWeaponStars: (key) => (key === "StaffOfHoma" ? 5 : 4),
     });
     assert.equal(likedMaxed.bucket, "built_well");
@@ -407,7 +401,6 @@ describe("gradeOwnedBuild", () => {
     const ok = gradeOwnedBuild({
       view: fullView([homa], fullArtifacts.slice(0, 2)),
       builds: builds(),
-      nameId: "Hutao",
     });
     assert.equal(ok.bucket, "built_well");
     assert.equal(ok.complete, false);
@@ -421,7 +414,6 @@ describe("gradeOwnedBuild", () => {
         },
       }),
       builds: builds(),
-      nameId: "Hutao",
     });
     assert.equal(needs.bucket, "needs_work");
   });
@@ -430,36 +422,25 @@ describe("gradeOwnedBuild", () => {
     const grade = gradeOwnedBuild({
       view: fullView(),
       builds: null,
-      nameId: "Hutao",
     });
     assert.equal(grade.bucket, "ungraded");
     assert.equal(grade.ungradedReason, "missing");
     assert.ok(grade.advice.length > 0);
   });
 
-  it("Ungraded when upToDate false or stale name_id", () => {
+  it("Ungraded when upToDate is false", () => {
     const staleFlag = gradeOwnedBuild({
       view: fullView(),
       builds: builds({ upToDate: false }),
-      nameId: "Hutao",
     });
     assert.equal(staleFlag.bucket, "ungraded");
     assert.equal(staleFlag.ungradedReason, "stale");
-
-    const staleId = gradeOwnedBuild({
-      view: fullView(),
-      builds: builds(),
-      nameId: "Yae",
-    });
-    assert.equal(staleId.bucket, "ungraded");
-    assert.equal(staleId.ungradedReason, "stale");
   });
 
   it("Ungraded on summaryError", () => {
     const grade = gradeOwnedBuild({
       view: fullView(),
       builds: builds(),
-      nameId: "Hutao",
       summaryError: true,
     });
     assert.equal(grade.bucket, "ungraded");
@@ -507,7 +488,6 @@ describe("compareGradeRows", () => {
         },
       }),
       builds: builds(),
-      nameId: "Hutao",
     });
     const high = gradeOwnedBuild({
       view: fullView([homa], fullArtifacts, {
@@ -518,7 +498,6 @@ describe("compareGradeRows", () => {
         },
       }),
       builds: builds(),
-      nameId: "Hutao",
     });
     // Higher usage wins regardless of Builds impact or cream membership.
     const usage = new Map([
@@ -565,6 +544,50 @@ describe("equippedApprovedSets", () => {
     assert.deepEqual(equipped({ Gilded: 4 }), []);
     assert.deepEqual(equipped({ Gilded: 2, Other: 2 }), []);
     assert.deepEqual(equipped({ Gilded: 2, Flower: 3 }), ["Gilded", "Flower"]);
+  });
+
+  it("accepts any set with the same 2-piece bonus, but two different ones", () => {
+    const em = ["Wanderer", "Gilded", "Flower"];
+    const from = {
+      ...paired,
+      set_pairs: [
+        { sets: [em, em], teams: 2 },
+        { sets: [["Noblesse"], em], teams: 1 },
+      ],
+    } as unknown as CharacterIndex;
+    assert.deepEqual(equipped({ Wanderer: 2, Flower: 2 }, from), [
+      "Wanderer",
+      "Flower",
+    ]);
+    assert.deepEqual(equipped({ Wanderer: 2, Noblesse: 2 }, from), [
+      "Noblesse",
+      "Wanderer",
+    ]);
+    assert.deepEqual(equipped({ Wanderer: 4 }, from), []);
+    assert.deepEqual(equipped({ Wanderer: 2, Other: 2 }, from), []);
+  });
+
+  it("accepts a set that is top in some team or usually close", () => {
+    const row = (key: string, pct_vs_best: number[]) => ({
+      key,
+      count: 4,
+      teams: 2,
+      pct_vs_best,
+    });
+    const from = {
+      ...paired,
+      set_ranking: [
+        row("Usual", [0, 0]),
+        row("Close", [-4.9, -5]),
+        row("Far", [-5.1, -5.2]),
+        row("Sometimes", [0, -12]),
+        row("Uncompared", []),
+      ],
+    } as unknown as CharacterIndex;
+    for (const set of ["Usual", "Close", "Sometimes", "Uncompared"]) {
+      assert.deepEqual(equipped({ [set]: 4 }, from), [set]);
+    }
+    assert.deepEqual(equipped({ Far: 4 }, from), []);
   });
 
   it("passes a full set on its own", () => {

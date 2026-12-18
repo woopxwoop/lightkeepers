@@ -99,6 +99,15 @@ describe("rule 1: static data lane", () => {
     ]);
     assert.equal(violations.length, 2);
   });
+
+  it("lets only its server module read game-builds.json", () => {
+    const read = 'import builds from "#lib/data/game-builds.json";';
+    const owner = "src/lib/server/game-builds.ts";
+    assert.deepEqual(staticDataLane([file(owner, read)]), []);
+    assert.equal(staticDataLane([file("src/lib/x.ts", read)]).length, 1);
+    const bases = read.replace("game-builds", "weapon-bases");
+    assert.equal(staticDataLane([file(owner, bases)]).length, 1);
+  });
 });
 
 describe("rule 2: modal shell", () => {

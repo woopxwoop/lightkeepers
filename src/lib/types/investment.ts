@@ -30,7 +30,13 @@ export interface InvestmentTeam {
 }
 
 export type SimKind =
-  "baseline" | "f2p" | "owned" | "vertical" | "talent" | "weapon_level";
+  | "baseline"
+  | "f2p"
+  | "owned"
+  | "vertical"
+  | "talent"
+  | "weapon_level"
+  | "artifact";
 
 export interface InvestmentSim {
   /** Stable key: characters sorted, Char~C{cons}~{weapon}, joined by __ */
@@ -47,7 +53,8 @@ export interface InvestmentSim {
    * owned = already-owned 5★ weapon alt (+1 cost, vs baseline — not a pull rung);
    * vertical = limited-pull upgrades (extra cost above floor);
    * talent = one-step talent drop from baseline (single char, one talent at 1);
-   * weapon_level = one-step authored weapon at lvl 80/90 (OptimFull re-run).
+   * weapon_level = one-step authored weapon at lvl 80/90 (OptimFull re-run);
+   * artifact = one character in an alternative artifact build.
    */
   kind: SimKind;
   /** Total cost in limited5 copies (baseline + upgrades). */
@@ -159,6 +166,11 @@ export interface CharacterIndex {
    */
   sets: CharacterSetRank[];
   /**
+   * The same teams' 2pc + 2pc builds kept as pairs (absent on older payloads).
+   * Each half lists every set with that 2-piece bonus.
+   */
+  set_pairs?: CharacterSetPair[];
+  /**
    * Per-slot main-stat frequency from each team's baseline sim only
    * (one vote per team). Ranked by team count.
    */
@@ -167,6 +179,11 @@ export interface CharacterIndex {
     goblet: CharacterStatRank[];
     circlet: CharacterStatRank[];
   };
+  /**
+   * Wearers of a set that grants CRIT Rate: median team DPS change on a CRIT
+   * Rate circlet instead of CRIT DMG.
+   */
+  crit_rate_circlet_pct?: number;
   /**
    * Mean OptimFull liquid rolls: average f2p + bp_limited-weapon configs
    * within a team, then average those team-means across teams.
@@ -187,11 +204,8 @@ export interface CharacterIndex {
    * so it undervalues energy / breakpoint talents: read with talent_importance.
    */
   talent_crown_importance?: CharacterTalentCrownImportance;
-  /**
-   * Alternative artifact builds (pipeline `set_variants`), each as % DPS vs the
-   * team's own baseline build — negative means worse. Most favourable first.
-   */
-  set_importance?: CharacterSetImportance[];
+  /** Every artifact build simmed, compared within each team. */
+  set_ranking?: CharacterSetRanking[];
   /**
    * How much DPS drops when the character runs at level 80/90 (talents stay
    * baseline), aggregated across teams.
@@ -242,6 +256,19 @@ export interface CharacterIndex {
   guide_priority?: CharacterGuidePriority;
   /** Optional editorial blurb from hand-authored guide (merge-time). */
   notes?: string;
+  /** What the game itself recommends. Added by the app, not the sims. */
+  game_build?: CharacterGameBuild;
+}
+
+/**
+ * The game's own recommended artifacts for a character, best first. Stats are
+ * GOOD keys. It says nothing about weapons, talents or constellations, and a
+ * set or stat it leaves out isn't a bad one.
+ */
+export interface CharacterGameBuild {
+  sets: ({ key: string; count: number } | { halves: [string[], string[]] })[];
+  main_stats: Record<"sands" | "goblet" | "circlet", string[]>;
+  substats: string[];
 }
 
 /** Compact team reaction profile from baseline gcsim ``-out`` extract. */
@@ -526,6 +553,16 @@ export interface CharacterSetRank {
   /** Piece count bucket: 2 (from 2–3) or 4 (from 4–5). */
   count: number;
   teams: number;
+  /**
+   * The set only works when a teammate brings this element (Deepwood Memories
+   * on a character who isn't Dendro).
+   */
+  needs_element?: string;
+}
+
+export interface CharacterSetPair {
+  sets: [string[], string[]];
+  teams: number;
 }
 
 export interface CharacterStatRank {
@@ -542,17 +579,18 @@ export interface CharacterLiquidSubstats {
   ranked: Array<{ key: string; mean: number }>;
 }
 
-export interface CharacterSetImportance {
-  /** Identity of the alternative, e.g. "GildedDreams4" or "A2+B2.hp_.hydro_dmg_.critDMG_". */
-  variant: string;
-  set: string;
-  set_count: number;
-  set2?: string;
-  set2_count?: number;
-  main_stats?: Partial<Record<"sands" | "goblet" | "circlet", string>>;
+/** One artifact build and how it placed in each team it was simmed in. */
+export type CharacterSetRanking = (
+  | { key: string; count: number }
+  /** 2pc + 2pc: each half lists every set with that 2-piece bonus. */
+  | { halves: [string[], string[]] }
+) & {
   teams: number;
-  mean_pct_gain: number;
-  median_pct_gain: number;
-  min_pct_gain: number;
-  max_pct_gain: number;
-}
+  /**
+   * % team DPS behind the best build in the same team, best first (0 = best).
+   * Teams where nothing else was simmed have no entry.
+   */
+  pct_vs_best: number[];
+  /** See {@link CharacterSetRank.needs_element}. */
+  needs_element?: string;
+};
