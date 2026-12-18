@@ -197,6 +197,9 @@ jobs:
           key: ${{ secrets.VPS_SSH_KEY }}
           envs: GHCR_USER,GHCR_TOKEN
           script: |
+            # Stop at the first failed command: a failed pull or start must fail
+            # the job, or the old app passes the health check and notes publish.
+            set -euo pipefail
             mkdir -p ~/app/data/immutable
             mv ~/app/vps.env ~/app/.env
             chmod 600 ~/app/.env
@@ -224,7 +227,8 @@ jobs:
               exit 1
             fi
             echo "api health ok"
-            docker image prune -af
+            # Clean-up only: the new app is already live.
+            docker image prune -af || true
 
   # Last, so a note never links to a page that is not live yet. It checks every
   # note, so a failed deploy's notes go out with the next good one.
