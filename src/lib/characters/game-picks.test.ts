@@ -74,6 +74,20 @@ describe("the game's picks next to ours", () => {
     assert.equal(setStandingNote(sets[1]!), "Recommended in-game");
   });
 
+  it("keeps the element a set needs when sets were never compared", () => {
+    const [set] = recommendedSets({
+      sets: [
+        {
+          key: "DeepwoodMemories",
+          count: 4,
+          teams: 2,
+          needs_element: "Dendro",
+        },
+      ],
+    });
+    assert.equal(set?.needsElement, "Dendro");
+  });
+
   it("shows how far behind a set was when we simmed it and it lost", () => {
     const sets = recommendedSets({
       ...both,

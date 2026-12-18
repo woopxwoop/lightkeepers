@@ -250,7 +250,15 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           DISCORD_PATCH_WEBHOOK_URL: ${{ secrets.DISCORD_PATCH_WEBHOOK_URL }}
-        run: node publish-patch-notes.mjs
+        run: |
+          # A re-run of an old deploy would put old text back. The newer
+          # commit's own deploy publishes every note, this one's included.
+          latest=$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)
+          if [ "$latest" != "$GITHUB_SHA" ]; then
+            echo "main has moved on to $latest; its deploy publishes."
+            exit 0
+          fi
+          node publish-patch-notes.mjs
 
   # The database server runs the nightly dump. Each deploy copies the script
   # and reconciles crontab; an unchanged script leaves the existing line.

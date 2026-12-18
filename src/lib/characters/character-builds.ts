@@ -332,9 +332,14 @@ function wornSets(
   return [
     ...sets
       .filter((set) => pairs.length === 0 || set.count !== 2)
-      .map(({ key, count, teams }) => ({
+      .map(({ key, count, teams, needs_element }) => ({
         teams,
-        set: { kind: "single" as const, key, count },
+        set: {
+          kind: "single" as const,
+          key,
+          count,
+          ...(needs_element ? { needsElement: needs_element } : {}),
+        },
       })),
     ...pairs.map(({ sets, teams }) => ({
       teams,

@@ -52,7 +52,7 @@
 
 {#snippet setTile(s: RecommendedSet)}
   {@const note = setStandingNote(s)}
-  <div class="equip-tile relative group">
+  <button type="button" class="equip-tile relative group">
     {#if s.kind === "single"}
       <div class="equip-icon-wrap">
         <ArtifactIcon setKey={s.key} class="equip-icon" />
@@ -81,7 +81,7 @@
         <SetPairHalves halves={s.halves} />
       </HoverTooltip>
     {/if}
-  </div>
+  </button>
 {/snippet}
 
 <!-- Weapons and sets side by side; each list shows one row and expands on
@@ -96,12 +96,12 @@
       {:else}
         <OneRowList items={rankedWeapons} label="weapons">
           {#snippet tile(w)}
-            <div class="equip-tile relative group">
+            <button type="button" class="equip-tile relative group">
               <div class="equip-icon-wrap">
                 <WeaponIcon weaponKey={w.key} class="equip-icon" />
               </div>
               <WeaponTooltip weaponKey={w.key} />
-            </div>
+            </button>
           {/snippet}
         </OneRowList>
       {/if}
@@ -213,7 +213,12 @@
   }
 
   .equip-tile {
+    display: block;
     width: 4.5rem;
+    padding: 0;
+    background: none;
+    color: inherit;
+    cursor: inherit;
     overflow: hidden;
     border-radius: var(--radius-md);
     border: var(--border-width) solid rgba(255, 255, 255, 0.14);
