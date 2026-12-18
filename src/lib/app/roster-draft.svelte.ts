@@ -34,6 +34,8 @@ export type RosterDraft = {
   readonly saving: boolean;
   /** The editor differs from what is stored. */
   readonly hasUnsavedChanges: boolean;
+  /** Unsaved edits that no running save has already taken. */
+  readonly leavingLosesEdits: boolean;
   /** Stored edits the server has not accepted (a failed upload): Save retries. */
   readonly unsent: boolean;
   readonly canSave: boolean;
@@ -62,6 +64,8 @@ export function useRosterDraft(characters: () => Character[]): RosterDraft {
 
   let showSaved = $state(false);
   let savedGeneration = 0;
+  /** The draft revision the running save took. */
+  let submitted = -1;
   let rosterError = $state("");
 
   const shownError = $derived(rosterError || (roster.error ?? ""));
@@ -116,6 +120,7 @@ export function useRosterDraft(characters: () => Character[]): RosterDraft {
     showSaved = false;
 
     try {
+      submitted = roster.revision;
       const result = await roster.save();
       if (result.account !== get(doc.view).account) return;
       switch (result.status) {
@@ -152,6 +157,10 @@ export function useRosterDraft(characters: () => Character[]): RosterDraft {
     get hasUnsavedChanges() {
       return hasUnsavedChanges;
     },
+    get leavingLosesEdits() {
+      const taken = roster.saving && roster.revision === submitted;
+      return hasUnsavedChanges && !taken;
+    },
     get unsent() {
       return unsent;
     },
@@ -175,7 +184,9 @@ export function useRosterDraft(characters: () => Character[]): RosterDraft {
     setOwnedMany(nameIds, owned) {
       const ids = new Set(nameIds);
       roster.draft = roster.draft.map((c) =>
-        ids.has(c.name_id) && c.isOwned !== owned ? { ...c, isOwned: owned } : c,
+        ids.has(c.name_id) && c.isOwned !== owned
+          ? { ...c, isOwned: owned }
+          : c,
       );
     },
     setProgress(nameId, progress) {

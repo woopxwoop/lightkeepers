@@ -5,6 +5,7 @@
    * client; `/characters/[slug]` passes `loaded` and shows it full width.
    */
   import { onMount } from "svelte";
+  import { travelerBaseNameId } from "#lib/characters/traveler-kits.js";
   import { currentKitHash, onKitHashChange } from "#lib/characters/kit-hash.js";
   import { isBetaCharacter } from "#lib/characters/is-beta-character.js";
   import {
@@ -72,8 +73,12 @@
   let teamsMode = $state<"stygian" | "abyss" | "simulated">("stygian");
   let simBasis = $state<SimBasis>(DEFAULT_SIM_BASIS);
   let emotePickerOpen = $state(false);
-  /** From the page's roster draft, so unsaved edits show here too. */
-  let character = $derived(roster.draft.find((c) => c.name_id === nameId));
+  /**
+   * From the page's roster draft, so unsaved edits show here too. The roster
+   * has one Traveler; `PlayerBoy-Anemo` is only a kit.
+   */
+  let rosterId = $derived(travelerBaseNameId(nameId));
+  let character = $derived(roster.draft.find((c) => c.name_id === rosterId));
   let accent = $derived(
     elementColor(character?.element, "var(--foreground-color)"),
   );

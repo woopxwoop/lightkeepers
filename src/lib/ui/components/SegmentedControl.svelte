@@ -66,9 +66,4 @@
     background: var(--foreground-color);
     color: var(--background-color);
   }
-
-  .segment:focus-visible {
-    outline: none;
-    box-shadow: var(--focus-ring);
-  }
 </style>

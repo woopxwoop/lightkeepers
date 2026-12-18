@@ -173,11 +173,6 @@
     text-decoration: none;
   }
 
-  .sim-team:focus-visible {
-    outline: none;
-    box-shadow: var(--focus-ring);
-  }
-
   .sim-cards {
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));

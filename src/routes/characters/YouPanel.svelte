@@ -5,6 +5,7 @@
    * character as it is; the quick editor below is how you change it. Edits
    * go into the page's roster draft and the page's save bar saves them.
    */
+  import LoadingState from "#lib/ui/components/LoadingState.svelte";
   import RosterBuildCard from "#lib/ui/components/RosterBuildCard.svelte";
   import RosterQuickProgress from "#lib/ui/components/RosterQuickProgress.svelte";
   import type { RosterDraft } from "#lib/app/roster-draft.svelte.js";
@@ -47,7 +48,10 @@
   aria-labelledby="tab-you"
   tabindex="0"
 >
-  {#if character}
+  {#if !roster.hydrated}
+    <!-- An edit made now would be replaced when the stored roster arrives. -->
+    <LoadingState variant="pulse" message="Loading roster…" />
+  {:else if character}
     <div class="you-bar">
       {#if owned}
         <!-- Reads as a status, acts as a button: hover / focus says what a

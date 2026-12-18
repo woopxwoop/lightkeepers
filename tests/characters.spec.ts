@@ -251,3 +251,112 @@ test("a character's own page is server-rendered and saves edits", async ({
   await page.getByRole("tab", { name: "You", exact: true }).click();
   await expect(level).toHaveValue("77");
 });
+
+/** Set Furina's level in the You tab of her own page. */
+async function setLevel(page: Page, level: string) {
+  const input = page.getByRole("textbox", { name: "Exact level" });
+  await input.fill(level);
+  await input.press("Enter");
+}
+
+/** Signed in, with roster reads and writes held until released. */
+async function holdRoster(page: Page) {
+  const held = { read: () => {}, write: () => {} };
+  const read = new Promise<void>((done) => (held.read = done));
+  const write = new Promise<void>((done) => (held.write = done));
+  await page.route("**/api/auth/get-session*", (route) =>
+    route.fulfill({
+      json: {
+        user: { id: "u1", name: "Test User", email: "test@example.com" },
+        session: { id: "s1", userId: "u1" },
+      },
+    }),
+  );
+  await page.route("**/api/calculator-goals", (route) =>
+    route.fulfill({ json: { account: "u1", rev: null, goals: null } }),
+  );
+  await page.route("**/api/roster", async (route) => {
+    await (route.request().method() === "GET" ? read : write);
+    await route.fulfill({
+      json: {
+        account: "u1",
+        rev: "2026-01-01T00:00:00.000Z",
+        roster: [{ name_id: "Furina", isOwned: true, progress: null }],
+      },
+    });
+  });
+  return held;
+}
+
+for (const editAgain of [true, false]) {
+  test(`leaving during a save ${editAgain ? "asks about a newer edit" : "doesn't ask about the saved edit"}`, async ({
+    page,
+  }) => {
+    await mockFurina(page);
+    await page.addInitScript(() => localStorage.removeItem("charactersOwned"));
+    const held = await holdRoster(page);
+    await page.goto("/characters/Furina");
+    // The first click can land before the page is interactive.
+    const you = page.getByRole("tab", { name: "You", exact: true });
+    await expect(async () => {
+      await you.click();
+      await expect(you).toHaveAttribute("aria-selected", "true", {
+        timeout: 500,
+      });
+    }).toPass();
+    // Editing waits for the stored roster, which would replace the edit.
+    await expect(page.getByText("Loading roster…")).toBeVisible();
+    await expect(page.getByLabel("Exact level")).toHaveCount(0);
+    held.read();
+
+    await setLevel(page, "77");
+    await page.getByRole("button", { name: "Save", exact: true }).click();
+    await expect(page.getByText("Saving...")).toBeVisible();
+    if (editAgain) await setLevel(page, "66");
+
+    let asked = false;
+    page.on("dialog", (dialog) => {
+      asked = true;
+      void dialog.dismiss();
+    });
+    await page
+      .getByRole("main")
+      .getByRole("link", { name: "Characters", exact: true })
+      .click();
+    if (editAgain) {
+      await expect.poll(() => asked).toBe(true);
+      await expect(page).toHaveURL(/\/characters\/Furina$/);
+    } else {
+      await expect(page).toHaveURL(/\/characters$/);
+      expect(asked).toBe(false);
+    }
+    held.write();
+  });
+}
+
+test("moving between two characters' own pages asks about unsaved edits", async ({
+  page,
+}) => {
+  await mockFurina(page);
+  await page.goto("/characters/Yelan");
+  await page.waitForLoadState("networkidle");
+  const crumb = page
+    .getByRole("main")
+    .getByRole("link", { name: "Characters", exact: true });
+  await crumb.click();
+  await page.locator("#card-Furina").click();
+  await page.getByRole("link", { name: /full page/i }).click();
+  await expect(page).toHaveURL(/\/characters\/Furina$/);
+  await page.getByRole("tab", { name: "You", exact: true }).click();
+  await setLevel(page, "77");
+
+  let asked = false;
+  page.on("dialog", (dialog) => {
+    asked = true;
+    void dialog.dismiss();
+  });
+  await page.evaluate(() => void setTimeout(() => history.go(-3)));
+  await expect.poll(() => asked).toBe(true);
+  await expect(page).toHaveURL(/\/characters\/Furina$/);
+  await expect(page.getByLabel("Exact level")).toHaveValue("77");
+});
