@@ -21,7 +21,6 @@ import {
   plannerTargetFromBuilds,
   UNCROWNED_TALENT_MAX,
 } from "#lib/planner/planner-targets.js";
-import { isStaleBuildSummary } from "#lib/roster/stale-build-summary.js";
 import {
   LEVEL_UPGRADE,
   primaryUpgradePct,
@@ -278,13 +277,9 @@ export function progressAxisOk(
   return true;
 }
 
-function usableSummary(
-  builds: CharacterIndex | null | undefined,
-  nameId: string | null | undefined,
-): boolean {
+function usableSummary(builds: CharacterIndex | null | undefined): boolean {
   if (!builds) return false;
   if (builds.upToDate === false) return false;
-  if (isStaleBuildSummary(nameId)) return false;
   return true;
 }
 
@@ -434,8 +429,6 @@ function progressPriority(
 export function gradeOwnedBuild(input: {
   view: RosterBuildView;
   builds: CharacterIndex | null | undefined;
-  /** Roster / kit name_id for stale-summary checks. */
-  nameId?: string | null;
   summaryError?: boolean;
   getWeaponStars?: (key: string) => number;
   promotes?: UpgradePromoteStep[];
@@ -456,11 +449,9 @@ export function gradeOwnedBuild(input: {
     };
   }
 
-  if (!usableSummary(input.builds, input.nameId)) {
+  if (!usableSummary(input.builds)) {
     const reason: "missing" | "stale" =
-      input.builds?.upToDate === false || isStaleBuildSummary(input.nameId)
-        ? "stale"
-        : "missing";
+      input.builds?.upToDate === false ? "stale" : "missing";
     return {
       bucket: "ungraded",
       complete,
