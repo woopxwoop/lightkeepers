@@ -372,17 +372,13 @@ export function recommendedSets(
     );
 }
 
-/** Tooltip lines: where the set works and how it did there. */
-export function setNotes({ needsElement, standing }: RecommendedSet): string[] {
-  const notes = needsElement ? [`${needsElement} teams only`] : [];
-  if (!standing) return notes;
+/** Tooltip line: how the set did in our teams, or null when never compared. */
+export function setStandingNote({ standing }: RecommendedSet): string | null {
+  if (!standing) return null;
   const { teams, topTeams, pctVsBest } = standing;
-  return [
-    ...notes,
-    topTeams > 0
-      ? `Best or close in ${topTeams} of ${teams} ${teams === 1 ? "team" : "teams"}`
-      : `${pctVsBest.toFixed(1)}% team DPS vs the best set`,
-  ];
+  return topTeams > 0
+    ? `Best or close in ${topTeams} of ${teams} ${teams === 1 ? "team" : "teams"}`
+    : `${pctVsBest.toFixed(1)}% team DPS vs the best set`;
 }
 
 /** Both halves want the same 2-piece bonus. */

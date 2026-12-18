@@ -8,7 +8,7 @@ import { gearGoals, shortStatName, type GearGoal } from "./gear-goals.ts";
 import {
   mainStatOptions,
   recommendedSets,
-  setNotes,
+  setStandingNote,
 } from "#lib/characters/character-builds.js";
 import type { CharacterIndex } from "../types/investment.ts";
 
@@ -178,11 +178,15 @@ describe("gearGoals", () => {
       ],
     });
     assert.deepEqual(
-      sets.map((set) => [set.kind === "single" && set.key, setNotes(set)]),
+      sets.map((set) => [
+        set.kind === "single" && set.key,
+        set.needsElement,
+        setStandingNote(set),
+      ]),
       [
-        ["Silken", ["Best or close in 2 of 3 teams"]],
-        ["Deepwood", ["Dendro teams only", "Best or close in 1 of 1 team"]],
-        ["Never", ["-4.2% team DPS vs the best set"]],
+        ["Silken", undefined, "Best or close in 2 of 3 teams"],
+        ["Deepwood", "Dendro", "Best or close in 1 of 1 team"],
+        ["Never", undefined, "-4.2% team DPS vs the best set"],
       ],
     );
   });
