@@ -237,7 +237,6 @@ describe("gradeOwnedBuild", () => {
     const grade = gradeOwnedBuild({
       view: fullView([{ ...homa, key: "DragonBane" }]),
       builds: builds(),
-      nameId: "Hutao",
     });
     assert.equal(grade.bucket, "built_well");
     assert.deepEqual(grade.gaps, []);
@@ -262,7 +261,6 @@ describe("gradeOwnedBuild", () => {
         },
       }),
       builds: builds(),
-      nameId: "Hutao",
     });
     const highImpact = gradeOwnedBuild({
       view: fullView([homa], fullArtifacts, {
@@ -273,7 +271,6 @@ describe("gradeOwnedBuild", () => {
         },
       }),
       builds: builds(),
-      nameId: "Hutao",
     });
     assert.equal(lowImpact.bucket, "needs_work");
     assert.equal(highImpact.bucket, "needs_work");
@@ -306,7 +303,6 @@ describe("gradeOwnedBuild", () => {
         },
       }),
       builds: data,
-      nameId: "Hutao",
     });
     assert.equal(grade.bucket, "built_well");
     assert.deepEqual(grade.adviceSteps, []);
@@ -325,7 +321,6 @@ describe("gradeOwnedBuild", () => {
         },
       }),
       builds: builds(),
-      nameId: "Hutao",
     });
     assert.equal(grade.bucket, "needs_work");
     assert.deepEqual(grade.adviceSteps, [
@@ -344,7 +339,6 @@ describe("gradeOwnedBuild", () => {
     const likedLow = gradeOwnedBuild({
       view: fullView([{ ...homa, level: 70, ascension: 4 }]),
       builds: builds(),
-      nameId: "Hutao",
       getWeaponStars: (key) => (key === "StaffOfHoma" ? 5 : 4),
     });
     assert.equal(likedLow.bucket, "needs_work");
@@ -372,7 +366,6 @@ describe("gradeOwnedBuild", () => {
           ],
         },
       }),
-      nameId: "Hutao",
       getWeaponStars: (key) => (key === "StaffOfHoma" ? 5 : 4),
     });
     assert.equal(negligible.bucket, "built_well");
@@ -381,7 +374,6 @@ describe("gradeOwnedBuild", () => {
     const unscored = gradeOwnedBuild({
       view: fullView([{ ...homa, level: 70, ascension: 4 }]),
       builds: builds({ weapon_level_importance: { weapons: [] } }),
-      nameId: "Hutao",
       getWeaponStars: (key) => (key === "StaffOfHoma" ? 5 : 4),
     });
     assert.equal(unscored.bucket, "built_well");
@@ -390,7 +382,6 @@ describe("gradeOwnedBuild", () => {
     const wrong = gradeOwnedBuild({
       view: fullView([{ ...homa, key: "DragonBane", level: 1, ascension: 0 }]),
       builds: builds(),
-      nameId: "Hutao",
       getWeaponStars: (key) => (key === "StaffOfHoma" ? 5 : 4),
     });
     assert.equal(wrong.bucket, "built_well");
@@ -400,7 +391,6 @@ describe("gradeOwnedBuild", () => {
     const likedMaxed = gradeOwnedBuild({
       view: fullView([homa]),
       builds: builds(),
-      nameId: "Hutao",
       getWeaponStars: (key) => (key === "StaffOfHoma" ? 5 : 4),
     });
     assert.equal(likedMaxed.bucket, "built_well");
@@ -411,7 +401,6 @@ describe("gradeOwnedBuild", () => {
     const ok = gradeOwnedBuild({
       view: fullView([homa], fullArtifacts.slice(0, 2)),
       builds: builds(),
-      nameId: "Hutao",
     });
     assert.equal(ok.bucket, "built_well");
     assert.equal(ok.complete, false);
@@ -425,7 +414,6 @@ describe("gradeOwnedBuild", () => {
         },
       }),
       builds: builds(),
-      nameId: "Hutao",
     });
     assert.equal(needs.bucket, "needs_work");
   });
@@ -434,36 +422,25 @@ describe("gradeOwnedBuild", () => {
     const grade = gradeOwnedBuild({
       view: fullView(),
       builds: null,
-      nameId: "Hutao",
     });
     assert.equal(grade.bucket, "ungraded");
     assert.equal(grade.ungradedReason, "missing");
     assert.ok(grade.advice.length > 0);
   });
 
-  it("Ungraded when upToDate false or stale name_id", () => {
+  it("Ungraded when upToDate is false", () => {
     const staleFlag = gradeOwnedBuild({
       view: fullView(),
       builds: builds({ upToDate: false }),
-      nameId: "Hutao",
     });
     assert.equal(staleFlag.bucket, "ungraded");
     assert.equal(staleFlag.ungradedReason, "stale");
-
-    const staleId = gradeOwnedBuild({
-      view: fullView(),
-      builds: builds(),
-      nameId: "Yae",
-    });
-    assert.equal(staleId.bucket, "ungraded");
-    assert.equal(staleId.ungradedReason, "stale");
   });
 
   it("Ungraded on summaryError", () => {
     const grade = gradeOwnedBuild({
       view: fullView(),
       builds: builds(),
-      nameId: "Hutao",
       summaryError: true,
     });
     assert.equal(grade.bucket, "ungraded");
@@ -511,7 +488,6 @@ describe("compareGradeRows", () => {
         },
       }),
       builds: builds(),
-      nameId: "Hutao",
     });
     const high = gradeOwnedBuild({
       view: fullView([homa], fullArtifacts, {
@@ -522,7 +498,6 @@ describe("compareGradeRows", () => {
         },
       }),
       builds: builds(),
-      nameId: "Hutao",
     });
     // Higher usage wins regardless of Builds impact or cream membership.
     const usage = new Map([
