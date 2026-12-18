@@ -128,16 +128,42 @@ test("releases from before markers are never posted, only updated", async () => 
 });
 
 test("a failed edit is retried; a deleted message stays deleted", async () => {
-  const { run, calls } = setup({ replies: [sent(), status(500), status(404)] });
+  const deleted = Response.json({ code: 10008 }, { status: 404 });
+  const { run, calls, releases } = setup({
+    replies: [sent(), status(500), deleted],
+  });
   await run();
   const changed = [{ ...note, body: "New" }];
   assert.equal((await run(changed)).length, 1);
+  assert.match(releases[0].body, /New/, "GitHub is updated all the same");
   assert.deepEqual(await run(changed), []);
   await run(changed);
   assert.deepEqual(
     calls.map((c) => c.method),
     ["POST", "PATCH", "PATCH"],
   );
+});
+
+test("a deleted webhook is not taken for a deleted message", async () => {
+  const gone = Response.json({ code: 10015 }, { status: 404 });
+  const { run, calls } = setup({ replies: [sent(), gone, sent()] });
+  await run();
+  const changed = [{ ...note, body: "New" }];
+  assert.equal((await run(changed)).length, 1);
+  assert.deepEqual(await run(changed), []);
+  assert.equal(calls.length, 3);
+});
+
+test("a message confirmed by hand can still be edited", async () => {
+  const { run, calls, releases } = setup({
+    replies: [new Error("timeout"), sent()],
+  });
+  await run();
+  releases[0].body = releases[0].body.replace("sending", "sent id=42");
+  assert.deepEqual(await run(), []);
+  assert.deepEqual(await run(), []);
+  assert.ok(calls[1].path.endsWith("/messages/42"));
+  assert.equal(calls.length, 2);
 });
 
 test("one note's problem does not block the next", async () => {

@@ -38,6 +38,7 @@ function artifacts(over: Partial<ArtifactAudit> = {}): ArtifactAudit {
   return {
     set: { ok: true, detail: "4pc" },
     mains: [],
+    critGear: { onFavonius: false, onCritRateSet: false },
     er: null,
     crit: null,
     rolls: null,
@@ -51,10 +52,17 @@ function artifacts(over: Partial<ArtifactAudit> = {}): ArtifactAudit {
 function row(
   nameId: string,
   bucket: AccountBuildGrade["bucket"],
-  opts: { steps?: AccountBuildGrade["adviceSteps"]; artifacts?: ArtifactAudit | null } = {},
+  opts: {
+    steps?: AccountBuildGrade["adviceSteps"];
+    artifacts?: ArtifactAudit | null;
+  } = {},
 ): AuditRow {
   return {
-    character: { name_id: nameId, name: nameId, isOwned: true } as CharacterOwned,
+    character: {
+      name_id: nameId,
+      name: nameId,
+      isOwned: true,
+    } as CharacterOwned,
     nameId,
     sortName: nameId,
     grade: grade(bucket, opts.steps),
@@ -72,7 +80,9 @@ const both = row("B", "needs_work", {
   artifacts: artifacts({ set: { ok: false, detail: "2pc" } }),
 });
 const artifactsOnly = row("C", "built_well", {
-  artifacts: artifacts({ er: { ok: false, detail: "140%", have: 0, target: 50 } }),
+  artifacts: artifacts({
+    er: { ok: false, detail: "140%", have: 0, target: 50 },
+  }),
 });
 const buildNext = [levelsOnly, both, artifactsOnly];
 const onTrack = [row("D", "built_well")];
@@ -80,18 +90,36 @@ const onTrack = [row("D", "built_well")];
 describe("audit-view filters", () => {
   it("splits Build next into levels and artifacts, keeping its order", () => {
     const ids = (rows: readonly AuditRow[]) => rows.map((r) => r.nameId);
-    assert.deepEqual(ids(auditFilterRows("next", buildNext, onTrack)), ["A", "B", "C"]);
-    assert.deepEqual(ids(auditFilterRows("levels", buildNext, onTrack)), ["A", "B"]);
-    assert.deepEqual(ids(auditFilterRows("artifacts", buildNext, onTrack)), ["B", "C"]);
+    assert.deepEqual(ids(auditFilterRows("next", buildNext, onTrack)), [
+      "A",
+      "B",
+      "C",
+    ]);
+    assert.deepEqual(ids(auditFilterRows("levels", buildNext, onTrack)), [
+      "A",
+      "B",
+    ]);
+    assert.deepEqual(ids(auditFilterRows("artifacts", buildNext, onTrack)), [
+      "B",
+      "C",
+    ]);
     assert.deepEqual(ids(auditFilterRows("done", buildNext, onTrack)), ["D"]);
   });
 
   it("offers only Build next and On track without artifact checks", () => {
-    assert.deepEqual(auditFilters(true), ["next", "levels", "artifacts", "done"]);
+    assert.deepEqual(auditFilters(true), [
+      "next",
+      "levels",
+      "artifacts",
+      "done",
+    ]);
     assert.deepEqual(auditFilters(false), ["next", "done"]);
     for (const show of ["artifacts", "levels"]) {
       const address = new URL(`https://x.test/tools/audit?show=${show}`);
-      assert.equal(readEnum(address, "show", auditFilters(false), "next"), "next");
+      assert.equal(
+        readEnum(address, "show", auditFilters(false), "next"),
+        "next",
+      );
     }
   });
 
@@ -122,7 +150,9 @@ describe("auditSelectedRow", () => {
 
 describe("auditRowTags", () => {
   it("counts level steps", () => {
-    assert.deepEqual(auditRowTags(levelsOnly), [{ text: "1 level step", tone: "plain" }]);
+    assert.deepEqual(auditRowTags(levelsOnly), [
+      { text: "1 level step", tone: "plain" },
+    ]);
   });
 
   describe("when only crowns are left", () => {
@@ -143,7 +173,11 @@ describe("auditRowTags", () => {
       },
     } as unknown as CharacterIndex;
     const tags = (steps: AccountBuildGrade["adviceSteps"]) =>
-      auditRowTags({ grade: grade("needs_work", steps), artifacts: null, builds });
+      auditRowTags({
+        grade: grade("needs_work", steps),
+        artifacts: null,
+        builds,
+      });
     const auto = { kind: "normal", current: 9, target: 10 } as const;
     const skill = { kind: "skill", current: 9, target: 10 } as const;
 
@@ -168,7 +202,9 @@ describe("auditRowTags", () => {
   });
 
   it("names a single artifact problem", () => {
-    assert.deepEqual(auditRowTags(artifactsOnly), [{ text: "✗ ER", tone: "strong" }]);
+    assert.deepEqual(auditRowTags(artifactsOnly), [
+      { text: "✗ ER", tone: "strong" },
+    ]);
   });
 
   it("summarises several artifact problems", () => {
@@ -229,7 +265,10 @@ describe("auditStepMeter", () => {
   });
 
   it("marks a met goal reached", () => {
-    assert.equal(auditStepMeter({ kind: "burst", current: 10, target: 9 }).reached, true);
+    assert.equal(
+      auditStepMeter({ kind: "burst", current: 10, target: 9 }).reached,
+      true,
+    );
   });
 
   it("stretches the scale for a target past it", () => {

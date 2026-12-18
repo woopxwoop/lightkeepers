@@ -20,6 +20,7 @@ import {
   getSimCharactersIndexUrl,
 } from "#lib/utils.js";
 import { LRUCache } from "#lib/server/cache.js";
+import { withGameBuild } from "#lib/server/game-builds.js";
 import { fetchWithTimeout } from "#lib/cdn-fetch.js";
 
 const gunzipAsync = promisify(gunzip);
@@ -144,9 +145,14 @@ export function liveCharacterSummary(
   return normalizeCharacterSummary(summary);
 }
 
+/** Our sims plus the game's own picks; either can be missing, null for both. */
 export async function getCharacterSummary(
   goodKey: string,
 ): Promise<CharacterIndex | null> {
+  return withGameBuild(goodKey, await getSimSummary(goodKey));
+}
+
+async function getSimSummary(goodKey: string): Promise<CharacterIndex | null> {
   if (!goodKey) return null;
 
   const cached = summaryCache.get(goodKey);
@@ -257,7 +263,22 @@ async function fetchCharacterIndexFile(): Promise<CharacterIndexFile> {
   return normalizeCharacterIndexFile(parsed as CharacterIndexFile);
 }
 
-/** One CDN pull for all Builds summaries (Audit / account grading). */
+/**
+ * One CDN pull for all Builds summaries (Audit / account grading). Characters
+ * without sims stay out: the game's picks can pass gear, not fail it.
+ */
 export async function getCharacterIndexFile(): Promise<CharacterIndexFile> {
-  return indexCache.getOrSet("character-index", fetchCharacterIndexFile);
+  const file = await indexCache.getOrSet(
+    "character-index",
+    fetchCharacterIndexFile,
+  );
+  return {
+    ...file,
+    characters: Object.fromEntries(
+      Object.entries(file.characters).map(([key, summary]) => [
+        key,
+        withGameBuild(key, summary),
+      ]),
+    ),
+  };
 }

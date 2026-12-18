@@ -4817,7 +4817,7 @@
   {
     "id": 23836,
     "name": "Ovations That Ceased Upon Festivity",
-    "stars": 4,
+    "stars": 5,
     "equipType": "Goblet of Eonothem",
     "setId": 15046,
     "setName": "Disenchantment in Deep Shadow",
@@ -4853,7 +4853,7 @@
   {
     "id": 23840,
     "name": "Moment That Ceased Upon Waking From Grand Dreams",
-    "stars": 4,
+    "stars": 5,
     "equipType": "Sands of Eon",
     "setId": 15046,
     "setName": "Disenchantment in Deep Shadow",
@@ -5023,12 +5023,12 @@
   },
   {
     "id": 23859,
-    "name": "Foundryman's Conjecture",
-    "stars": 4,
-    "equipType": "Flower of Life",
+    "name": "Foundryman's Legacy",
+    "stars": 5,
+    "equipType": "Circlet of Logos",
     "setId": 15048,
     "setName": "Heart of the Furnace",
-    "icon": "UI_RelicIcon_15048_4"
+    "icon": "UI_RelicIcon_15048_3"
   },
   {
     "id": 23860,
@@ -5038,6 +5038,186 @@
     "setId": 15048,
     "setName": "Heart of the Furnace",
     "icon": "UI_RelicIcon_15048_5"
+  },
+  {
+    "id": 23861,
+    "name": "Chalice of Steadfastness",
+    "stars": 5,
+    "equipType": "Goblet of Eonothem",
+    "setId": 15049,
+    "setName": "Epochal Advent",
+    "icon": "UI_RelicIcon_15049_1"
+  },
+  {
+    "id": 23862,
+    "name": "Pinion of Ordained Duty",
+    "stars": 5,
+    "equipType": "Plume of Death",
+    "setId": 15049,
+    "setName": "Epochal Advent",
+    "icon": "UI_RelicIcon_15049_2"
+  },
+  {
+    "id": 23863,
+    "name": "Crown of Righteousness",
+    "stars": 5,
+    "equipType": "Circlet of Logos",
+    "setId": 15049,
+    "setName": "Epochal Advent",
+    "icon": "UI_RelicIcon_15049_3"
+  },
+  {
+    "id": 23864,
+    "name": "Blossom of Grace",
+    "stars": 5,
+    "equipType": "Flower of Life",
+    "setId": 15049,
+    "setName": "Epochal Advent",
+    "icon": "UI_RelicIcon_15049_4"
+  },
+  {
+    "id": 23865,
+    "name": "Sundial of the Everfaithful",
+    "stars": 5,
+    "equipType": "Sands of Eon",
+    "setId": 15049,
+    "setName": "Epochal Advent",
+    "icon": "UI_RelicIcon_15049_5"
+  },
+  {
+    "id": 23866,
+    "name": "Chalice of Steadfastness",
+    "stars": 4,
+    "equipType": "Goblet of Eonothem",
+    "setId": 15049,
+    "setName": "Epochal Advent",
+    "icon": "UI_RelicIcon_15049_1"
+  },
+  {
+    "id": 23867,
+    "name": "Pinion of Ordained Duty",
+    "stars": 4,
+    "equipType": "Plume of Death",
+    "setId": 15049,
+    "setName": "Epochal Advent",
+    "icon": "UI_RelicIcon_15049_2"
+  },
+  {
+    "id": 23868,
+    "name": "Crown of Righteousness",
+    "stars": 4,
+    "equipType": "Circlet of Logos",
+    "setId": 15049,
+    "setName": "Epochal Advent",
+    "icon": "UI_RelicIcon_15049_3"
+  },
+  {
+    "id": 23869,
+    "name": "Blossom of Grace",
+    "stars": 4,
+    "equipType": "Flower of Life",
+    "setId": 15049,
+    "setName": "Epochal Advent",
+    "icon": "UI_RelicIcon_15049_4"
+  },
+  {
+    "id": 23870,
+    "name": "Sundial of the Everfaithful",
+    "stars": 4,
+    "equipType": "Sands of Eon",
+    "setId": 15049,
+    "setName": "Epochal Advent",
+    "icon": "UI_RelicIcon_15049_5"
+  },
+  {
+    "id": 23871,
+    "name": "Goblet of Vernal Splendor",
+    "stars": 5,
+    "equipType": "Goblet of Eonothem",
+    "setId": 15050,
+    "setName": "Empyrean Sojourn",
+    "icon": "UI_RelicIcon_15050_1"
+  },
+  {
+    "id": 23872,
+    "name": "Plume of the Crystal Rill",
+    "stars": 5,
+    "equipType": "Plume of Death",
+    "setId": 15050,
+    "setName": "Empyrean Sojourn",
+    "icon": "UI_RelicIcon_15050_2"
+  },
+  {
+    "id": 23873,
+    "name": "Circlet of the Sunlit Firmament",
+    "stars": 5,
+    "equipType": "Circlet of Logos",
+    "setId": 15050,
+    "setName": "Empyrean Sojourn",
+    "icon": "UI_RelicIcon_15050_3"
+  },
+  {
+    "id": 23874,
+    "name": "Blossom of the Ephemeral Dawn",
+    "stars": 5,
+    "equipType": "Flower of Life",
+    "setId": 15050,
+    "setName": "Empyrean Sojourn",
+    "icon": "UI_RelicIcon_15050_4"
+  },
+  {
+    "id": 23875,
+    "name": "Sundial of the Lingering Hours",
+    "stars": 5,
+    "equipType": "Sands of Eon",
+    "setId": 15050,
+    "setName": "Empyrean Sojourn",
+    "icon": "UI_RelicIcon_15050_5"
+  },
+  {
+    "id": 23876,
+    "name": "Goblet of Vernal Splendor",
+    "stars": 4,
+    "equipType": "Goblet of Eonothem",
+    "setId": 15050,
+    "setName": "Empyrean Sojourn",
+    "icon": "UI_RelicIcon_15050_1"
+  },
+  {
+    "id": 23877,
+    "name": "Plume of the Crystal Rill",
+    "stars": 4,
+    "equipType": "Plume of Death",
+    "setId": 15050,
+    "setName": "Empyrean Sojourn",
+    "icon": "UI_RelicIcon_15050_2"
+  },
+  {
+    "id": 23878,
+    "name": "Circlet of the Sunlit Firmament",
+    "stars": 5,
+    "equipType": "Circlet of Logos",
+    "setId": 15050,
+    "setName": "Empyrean Sojourn",
+    "icon": "UI_RelicIcon_15050_3"
+  },
+  {
+    "id": 23879,
+    "name": "Blossom of the Ephemeral Dawn",
+    "stars": 4,
+    "equipType": "Flower of Life",
+    "setId": 15050,
+    "setName": "Empyrean Sojourn",
+    "icon": "UI_RelicIcon_15050_4"
+  },
+  {
+    "id": 23880,
+    "name": "Sundial of the Lingering Hours",
+    "stars": 5,
+    "equipType": "Sands of Eon",
+    "setId": 15050,
+    "setName": "Empyrean Sojourn",
+    "icon": "UI_RelicIcon_15050_5"
   },
   {
     "id": 24101,
@@ -11248,6 +11428,366 @@
     "setId": 15048,
     "setName": "Heart of the Furnace",
     "icon": "UI_RelicIcon_15048_5"
+  },
+  {
+    "id": 49412,
+    "name": "Chalice of Steadfastness",
+    "stars": 4,
+    "equipType": "Goblet of Eonothem",
+    "setId": 15049,
+    "setName": "Epochal Advent",
+    "icon": "UI_RelicIcon_15049_1"
+  },
+  {
+    "id": 49413,
+    "name": "Chalice of Steadfastness",
+    "stars": 4,
+    "equipType": "Goblet of Eonothem",
+    "setId": 15049,
+    "setName": "Epochal Advent",
+    "icon": "UI_RelicIcon_15049_1"
+  },
+  {
+    "id": 49422,
+    "name": "Pinion of Ordained Duty",
+    "stars": 4,
+    "equipType": "Plume of Death",
+    "setId": 15049,
+    "setName": "Epochal Advent",
+    "icon": "UI_RelicIcon_15049_2"
+  },
+  {
+    "id": 49423,
+    "name": "Pinion of Ordained Duty",
+    "stars": 4,
+    "equipType": "Plume of Death",
+    "setId": 15049,
+    "setName": "Epochal Advent",
+    "icon": "UI_RelicIcon_15049_2"
+  },
+  {
+    "id": 49432,
+    "name": "Crown of Righteousness",
+    "stars": 4,
+    "equipType": "Circlet of Logos",
+    "setId": 15049,
+    "setName": "Epochal Advent",
+    "icon": "UI_RelicIcon_15049_3"
+  },
+  {
+    "id": 49433,
+    "name": "Crown of Righteousness",
+    "stars": 4,
+    "equipType": "Circlet of Logos",
+    "setId": 15049,
+    "setName": "Epochal Advent",
+    "icon": "UI_RelicIcon_15049_3"
+  },
+  {
+    "id": 49442,
+    "name": "Blossom of Grace",
+    "stars": 4,
+    "equipType": "Flower of Life",
+    "setId": 15049,
+    "setName": "Epochal Advent",
+    "icon": "UI_RelicIcon_15049_4"
+  },
+  {
+    "id": 49443,
+    "name": "Blossom of Grace",
+    "stars": 4,
+    "equipType": "Flower of Life",
+    "setId": 15049,
+    "setName": "Epochal Advent",
+    "icon": "UI_RelicIcon_15049_4"
+  },
+  {
+    "id": 49452,
+    "name": "Sundial of the Everfaithful",
+    "stars": 4,
+    "equipType": "Sands of Eon",
+    "setId": 15049,
+    "setName": "Epochal Advent",
+    "icon": "UI_RelicIcon_15049_5"
+  },
+  {
+    "id": 49453,
+    "name": "Sundial of the Everfaithful",
+    "stars": 4,
+    "equipType": "Sands of Eon",
+    "setId": 15049,
+    "setName": "Epochal Advent",
+    "icon": "UI_RelicIcon_15049_5"
+  },
+  {
+    "id": 49513,
+    "name": "Chalice of Steadfastness",
+    "stars": 5,
+    "equipType": "Goblet of Eonothem",
+    "setId": 15049,
+    "setName": "Epochal Advent",
+    "icon": "UI_RelicIcon_15049_1"
+  },
+  {
+    "id": 49514,
+    "name": "Chalice of Steadfastness",
+    "stars": 5,
+    "equipType": "Goblet of Eonothem",
+    "setId": 15049,
+    "setName": "Epochal Advent",
+    "icon": "UI_RelicIcon_15049_1"
+  },
+  {
+    "id": 49523,
+    "name": "Pinion of Ordained Duty",
+    "stars": 5,
+    "equipType": "Plume of Death",
+    "setId": 15049,
+    "setName": "Epochal Advent",
+    "icon": "UI_RelicIcon_15049_2"
+  },
+  {
+    "id": 49524,
+    "name": "Pinion of Ordained Duty",
+    "stars": 5,
+    "equipType": "Plume of Death",
+    "setId": 15049,
+    "setName": "Epochal Advent",
+    "icon": "UI_RelicIcon_15049_2"
+  },
+  {
+    "id": 49533,
+    "name": "Crown of Righteousness",
+    "stars": 5,
+    "equipType": "Circlet of Logos",
+    "setId": 15049,
+    "setName": "Epochal Advent",
+    "icon": "UI_RelicIcon_15049_3"
+  },
+  {
+    "id": 49534,
+    "name": "Crown of Righteousness",
+    "stars": 5,
+    "equipType": "Circlet of Logos",
+    "setId": 15049,
+    "setName": "Epochal Advent",
+    "icon": "UI_RelicIcon_15049_3"
+  },
+  {
+    "id": 49543,
+    "name": "Blossom of Grace",
+    "stars": 5,
+    "equipType": "Flower of Life",
+    "setId": 15049,
+    "setName": "Epochal Advent",
+    "icon": "UI_RelicIcon_15049_4"
+  },
+  {
+    "id": 49544,
+    "name": "Blossom of Grace",
+    "stars": 5,
+    "equipType": "Flower of Life",
+    "setId": 15049,
+    "setName": "Epochal Advent",
+    "icon": "UI_RelicIcon_15049_4"
+  },
+  {
+    "id": 49553,
+    "name": "Sundial of the Everfaithful",
+    "stars": 5,
+    "equipType": "Sands of Eon",
+    "setId": 15049,
+    "setName": "Epochal Advent",
+    "icon": "UI_RelicIcon_15049_5"
+  },
+  {
+    "id": 49554,
+    "name": "Sundial of the Everfaithful",
+    "stars": 5,
+    "equipType": "Sands of Eon",
+    "setId": 15049,
+    "setName": "Epochal Advent",
+    "icon": "UI_RelicIcon_15049_5"
+  },
+  {
+    "id": 50412,
+    "name": "Goblet of Vernal Splendor",
+    "stars": 4,
+    "equipType": "Goblet of Eonothem",
+    "setId": 15050,
+    "setName": "Empyrean Sojourn",
+    "icon": "UI_RelicIcon_15050_1"
+  },
+  {
+    "id": 50413,
+    "name": "Goblet of Vernal Splendor",
+    "stars": 4,
+    "equipType": "Goblet of Eonothem",
+    "setId": 15050,
+    "setName": "Empyrean Sojourn",
+    "icon": "UI_RelicIcon_15050_1"
+  },
+  {
+    "id": 50422,
+    "name": "Plume of the Crystal Rill",
+    "stars": 4,
+    "equipType": "Plume of Death",
+    "setId": 15050,
+    "setName": "Empyrean Sojourn",
+    "icon": "UI_RelicIcon_15050_2"
+  },
+  {
+    "id": 50423,
+    "name": "Plume of the Crystal Rill",
+    "stars": 4,
+    "equipType": "Plume of Death",
+    "setId": 15050,
+    "setName": "Empyrean Sojourn",
+    "icon": "UI_RelicIcon_15050_2"
+  },
+  {
+    "id": 50432,
+    "name": "Circlet of the Sunlit Firmament",
+    "stars": 4,
+    "equipType": "Circlet of Logos",
+    "setId": 15050,
+    "setName": "Empyrean Sojourn",
+    "icon": "UI_RelicIcon_15050_3"
+  },
+  {
+    "id": 50433,
+    "name": "Circlet of the Sunlit Firmament",
+    "stars": 4,
+    "equipType": "Circlet of Logos",
+    "setId": 15050,
+    "setName": "Empyrean Sojourn",
+    "icon": "UI_RelicIcon_15050_3"
+  },
+  {
+    "id": 50442,
+    "name": "Blossom of the Ephemeral Dawn",
+    "stars": 4,
+    "equipType": "Flower of Life",
+    "setId": 15050,
+    "setName": "Empyrean Sojourn",
+    "icon": "UI_RelicIcon_15050_4"
+  },
+  {
+    "id": 50443,
+    "name": "Blossom of the Ephemeral Dawn",
+    "stars": 4,
+    "equipType": "Flower of Life",
+    "setId": 15050,
+    "setName": "Empyrean Sojourn",
+    "icon": "UI_RelicIcon_15050_4"
+  },
+  {
+    "id": 50452,
+    "name": "Sundial of the Lingering Hours",
+    "stars": 4,
+    "equipType": "Sands of Eon",
+    "setId": 15050,
+    "setName": "Empyrean Sojourn",
+    "icon": "UI_RelicIcon_15050_5"
+  },
+  {
+    "id": 50453,
+    "name": "Sundial of the Lingering Hours",
+    "stars": 4,
+    "equipType": "Sands of Eon",
+    "setId": 15050,
+    "setName": "Empyrean Sojourn",
+    "icon": "UI_RelicIcon_15050_5"
+  },
+  {
+    "id": 50513,
+    "name": "Goblet of Vernal Splendor",
+    "stars": 5,
+    "equipType": "Goblet of Eonothem",
+    "setId": 15050,
+    "setName": "Empyrean Sojourn",
+    "icon": "UI_RelicIcon_15050_1"
+  },
+  {
+    "id": 50514,
+    "name": "Goblet of Vernal Splendor",
+    "stars": 5,
+    "equipType": "Goblet of Eonothem",
+    "setId": 15050,
+    "setName": "Empyrean Sojourn",
+    "icon": "UI_RelicIcon_15050_1"
+  },
+  {
+    "id": 50523,
+    "name": "Plume of the Crystal Rill",
+    "stars": 5,
+    "equipType": "Plume of Death",
+    "setId": 15050,
+    "setName": "Empyrean Sojourn",
+    "icon": "UI_RelicIcon_15050_2"
+  },
+  {
+    "id": 50524,
+    "name": "Plume of the Crystal Rill",
+    "stars": 5,
+    "equipType": "Plume of Death",
+    "setId": 15050,
+    "setName": "Empyrean Sojourn",
+    "icon": "UI_RelicIcon_15050_2"
+  },
+  {
+    "id": 50533,
+    "name": "Circlet of the Sunlit Firmament",
+    "stars": 5,
+    "equipType": "Circlet of Logos",
+    "setId": 15050,
+    "setName": "Empyrean Sojourn",
+    "icon": "UI_RelicIcon_15050_3"
+  },
+  {
+    "id": 50534,
+    "name": "Circlet of the Sunlit Firmament",
+    "stars": 5,
+    "equipType": "Circlet of Logos",
+    "setId": 15050,
+    "setName": "Empyrean Sojourn",
+    "icon": "UI_RelicIcon_15050_3"
+  },
+  {
+    "id": 50543,
+    "name": "Blossom of the Ephemeral Dawn",
+    "stars": 5,
+    "equipType": "Flower of Life",
+    "setId": 15050,
+    "setName": "Empyrean Sojourn",
+    "icon": "UI_RelicIcon_15050_4"
+  },
+  {
+    "id": 50544,
+    "name": "Blossom of the Ephemeral Dawn",
+    "stars": 5,
+    "equipType": "Flower of Life",
+    "setId": 15050,
+    "setName": "Empyrean Sojourn",
+    "icon": "UI_RelicIcon_15050_4"
+  },
+  {
+    "id": 50553,
+    "name": "Sundial of the Lingering Hours",
+    "stars": 5,
+    "equipType": "Sands of Eon",
+    "setId": 15050,
+    "setName": "Empyrean Sojourn",
+    "icon": "UI_RelicIcon_15050_5"
+  },
+  {
+    "id": 50554,
+    "name": "Sundial of the Lingering Hours",
+    "stars": 5,
+    "equipType": "Sands of Eon",
+    "setId": 15050,
+    "setName": "Empyrean Sojourn",
+    "icon": "UI_RelicIcon_15050_5"
   },
   {
     "id": 51110,

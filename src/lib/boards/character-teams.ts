@@ -1,5 +1,5 @@
 import type { AbyssTeam, StygianTeam, Character } from "#lib/definitions.js";
-import { baselineSim } from "#lib/investment/investment-teams.js";
+import { baselineSim, isLadderSim } from "#lib/investment/investment-teams.js";
 import type { InvestmentSim, InvestmentTeam } from "#lib/types/investment.js";
 
 /** Character-page team lists (meta + simulated). */
@@ -12,17 +12,6 @@ export type SimBasis = "baseline" | "3" | "4" | "5" | "6";
 const SIM_COSTS = ["3", "4", "5", "6"] as const;
 
 export const DEFAULT_SIM_BASIS: SimBasis = "4";
-
-/**
- * Builds ranked against each other: constellations and weapons at standard
- * talents and levels. Raised-talent and weapon-level sims would put a team
- * ahead of others that were not given the same.
- */
-const COMPARABLE_KINDS: ReadonlySet<InvestmentSim["kind"]> = new Set([
-  "baseline",
-  "f2p",
-  "vertical",
-]);
 
 /**
  * Fewest clears a team needs before its average usage counts. Average usage
@@ -63,14 +52,14 @@ export function topTeamsForCharacter<T extends AbyssTeam | StygianTeam>(
     .slice(0, limit);
 }
 
-/** Best comparable sim at an exact investment cost, or null. */
+/** Best ladder sim at an exact investment cost, or null. */
 export function bestSimAtCost(
   team: InvestmentTeam,
   cost: number,
 ): InvestmentSim | null {
   let best: InvestmentSim | null = null;
   for (const sim of team.results) {
-    if (sim.cost !== cost || !COMPARABLE_KINDS.has(sim.kind)) continue;
+    if (sim.cost !== cost || !isLadderSim(sim)) continue;
     if (!best || sim.dps > best.dps) best = sim;
   }
   return best;

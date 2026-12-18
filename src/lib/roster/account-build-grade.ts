@@ -6,7 +6,13 @@
  * Set / mains never drive the bucket. Never recommend weapon swaps.
  */
 
-import { rankWeaponsByRarityAndTeams } from "#lib/characters/character-builds.js";
+import {
+  CRIT_RATE_SETS,
+  fillHalves,
+  mainStatOptions,
+  rankWeaponsByRarityAndTeams,
+  recommendedSets,
+} from "#lib/characters/character-builds.js";
 import {
   INVENTORY_ARTIFACT_SLOTS,
   type RosterBuildView,
@@ -15,7 +21,6 @@ import {
   plannerTargetFromBuilds,
   UNCROWNED_TALENT_MAX,
 } from "#lib/planner/planner-targets.js";
-import { isStaleBuildSummary } from "#lib/roster/stale-build-summary.js";
 import {
   LEVEL_UPGRADE,
   primaryUpgradePct,
@@ -43,7 +48,8 @@ const GRADE_CHARACTER_PROMOTES: UpgradePromoteStep[] = [
 ];
 
 const WEAPON_OK_MAX_RANK = 3;
-const MAIN_OK_MAX_RANK = 2;
+/** Recommended main stats that pass per slot. */
+export const MAIN_OK_MAX_RANK = 2;
 
 /** Liked-weapon investment target when measured 80→90 impact clears negligible. */
 export const WEAPON_GRADE_TARGET = UPGRADE_DEFAULTS.weaponTarget;
@@ -178,35 +184,24 @@ export function weaponAxisOk(
   return idx >= 0 && idx < WEAPON_OK_MAX_RANK;
 }
 
-type SetCount = { key: string; count: number };
-
-/**
- * Recommended sets split by how they pass: one full set, or a pair of 2pc
- * sets. The summary ranks each half of a 2pc + 2pc build on its own and drops
- * which two went together, so any two of the listed halves make a pair. A
- * 2pc set listed alone has no partner to ask for and passes by itself.
- */
-export function approvedSets(builds: CharacterIndex): {
-  single: SetCount[];
-  pair: SetCount[];
-} {
-  const sets = (builds.sets ?? []).map(({ key, count }) => ({ key, count }));
-  const halves = sets.filter((set) => set.count === 2);
-  if (halves.length < 2) return { single: sets, pair: [] };
-  return { single: sets.filter((set) => set.count !== 2), pair: halves };
-}
-
-/** Keys of the equipped sets that pass: one, two for a pair, or none. */
+/** Keys of the equipped sets that pass: one, two for a 2pc + 2pc, or none. */
 export function equippedApprovedSets(
   ownedPieces: (setKey: string) => number,
   builds: CharacterIndex,
 ): string[] {
-  const { single, pair } = approvedSets(builds);
-  const met = (set: SetCount) => ownedPieces(set.key) >= set.count;
-  const full = single.find(met);
-  if (full) return [full.key];
-  const halves = pair.filter(met);
-  return halves.length >= 2 ? halves.slice(0, 2).map((set) => set.key) : [];
+  const approved = recommendedSets(builds);
+  for (const set of approved) {
+    if (set.kind === "single" && ownedPieces(set.key) >= set.count) {
+      return [set.key];
+    }
+  }
+  for (const set of approved) {
+    const worn =
+      set.kind === "pair" &&
+      fillHalves(set.halves, (key) => ownedPieces(key) >= 2);
+    if (worn) return worn;
+  }
+  return [];
 }
 
 /** Set OK when none is recommended, or an approved set or pair is equipped. */
@@ -218,37 +213,46 @@ export function setAxisOk(
   const byKey = new Map(
     view.setCounts.map((row) => [row.setKey, row.count] as const),
   );
-  return (
-    equippedApprovedSets((key) => byKey.get(key) ?? 0, builds).length > 0
-  );
+  return equippedApprovedSets((key) => byKey.get(key) ?? 0, builds).length > 0;
 }
 
 export const MAIN_SLOTS = ["sands", "goblet", "circlet"] as const;
 
-const CRIT_MAINS = new Set(["critRate_", "critDMG_"]);
+export function holdsFavonius(view: RosterBuildView): boolean {
+  return view.weapon?.key?.startsWith("Favonius") ?? false;
+}
+
+/** Equipped gear that settles which crit circlet to wear. */
+export type CritGear = { onFavonius: boolean; onCritRateSet: boolean };
+
+export function critGear(view: RosterBuildView): CritGear {
+  return {
+    onFavonius: holdsFavonius(view),
+    onCritRateSet: view.setCounts.some(
+      (row) => row.count >= 4 && CRIT_RATE_SETS.includes(row.setKey),
+    ),
+  };
+}
 
 /**
- * One main-stat slot: OK when unranked, or the equipped main is a top-2 pick.
- * On the circlet CRIT Rate and CRIT DMG count as the same pick: which one
- * fits depends on the rest of the build's crit ratio, and sim configs often
- * list only one of them.
+ * One main-stat slot: OK when unranked, or the equipped main is a top-2 pick
+ * (either crit circlet when one is recommended, see `mainStatOptions`).
  */
 export function mainStatSlotOk(
   view: RosterBuildView,
   builds: CharacterIndex,
   slot: (typeof MAIN_SLOTS)[number],
 ): boolean {
-  const ranked = builds.main_stats?.[slot] ?? [];
-  if (ranked.length === 0) return true;
+  // The game's picks can pass a main stat, but never fail one on their own.
+  if (!builds.main_stats?.[slot]?.length) return true;
+  const wanted = mainStatOptions(builds, slot, {
+    limit: MAIN_OK_MAX_RANK,
+    onFavonius: holdsFavonius(view),
+    // CRIT Rate on top of a CRIT Rate set is unusual, not wrong.
+    onCritRateSet: false,
+  });
   const piece = view.piecesBySlot[slot];
-  if (!piece) return false;
-  const top = ranked.slice(0, MAIN_OK_MAX_RANK).map((row) => row.key);
-  if (top.includes(piece.mainStatKey)) return true;
-  return (
-    slot === "circlet" &&
-    CRIT_MAINS.has(piece.mainStatKey) &&
-    top.some((key) => CRIT_MAINS.has(key))
-  );
+  return piece != null && wanted.includes(piece.mainStatKey);
 }
 
 export function mainsAxisOk(
@@ -273,13 +277,9 @@ export function progressAxisOk(
   return true;
 }
 
-function usableSummary(
-  builds: CharacterIndex | null | undefined,
-  nameId: string | null | undefined,
-): boolean {
+function usableSummary(builds: CharacterIndex | null | undefined): boolean {
   if (!builds) return false;
   if (builds.upToDate === false) return false;
-  if (isStaleBuildSummary(nameId)) return false;
   return true;
 }
 
@@ -294,7 +294,11 @@ function progressGoals(
   return [
     { kind: "level", current: p.level, target: target.level },
     { kind: "ascension", current: p.ascension, target: target.ascension },
-    { kind: "normal", current: p.talents.normal, target: target.talents.normal },
+    {
+      kind: "normal",
+      current: p.talents.normal,
+      target: target.talents.normal,
+    },
     { kind: "skill", current: p.talents.skill, target: target.talents.skill },
     { kind: "burst", current: p.talents.burst, target: target.talents.burst },
   ];
@@ -425,8 +429,6 @@ function progressPriority(
 export function gradeOwnedBuild(input: {
   view: RosterBuildView;
   builds: CharacterIndex | null | undefined;
-  /** Roster / kit name_id for stale-summary checks. */
-  nameId?: string | null;
   summaryError?: boolean;
   getWeaponStars?: (key: string) => number;
   promotes?: UpgradePromoteStep[];
@@ -447,11 +449,9 @@ export function gradeOwnedBuild(input: {
     };
   }
 
-  if (!usableSummary(input.builds, input.nameId)) {
+  if (!usableSummary(input.builds)) {
     const reason: "missing" | "stale" =
-      input.builds?.upToDate === false || isStaleBuildSummary(input.nameId)
-        ? "stale"
-        : "missing";
+      input.builds?.upToDate === false ? "stale" : "missing";
     return {
       bucket: "ungraded",
       complete,

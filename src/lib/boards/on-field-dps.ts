@@ -12,6 +12,10 @@
  */
 export const ON_FIELD_DPS_NAME_IDS: ReadonlySet<string> = new Set([
   // Apex / current meta carries
+  "Anastasya", // Tsaritsa
+  "Vesna",
+  "Mitya",
+  "Danica",
   "MarionetteNew", // Sandrone
   "Zibai",
   "Mavuika",

@@ -73,9 +73,15 @@ const builds = {
   weapons: [],
   sets: [{ key: "ObsidianCodex", count: 4, teams: 10 }],
   main_stats: {
-    sands: [{ key: "atk_", teams: 5 }, { key: "eleMas", teams: 3 }],
+    sands: [
+      { key: "atk_", teams: 5 },
+      { key: "eleMas", teams: 3 },
+    ],
     goblet: [{ key: "pyro_dmg_", teams: 8 }],
-    circlet: [{ key: "critDMG_", teams: 8 }, { key: "critRate_", teams: 2 }],
+    circlet: [
+      { key: "critDMG_", teams: 8 },
+      { key: "critRate_", teams: 2 },
+    ],
   },
   stat_recommendations: {
     mode: "delta",
@@ -132,7 +138,11 @@ describe("roll cut-offs", () => {
   } as unknown as CharacterIndex;
 
   it("counts every recommended stat fully", () => {
-    assert.deepEqual(substatWeights(kuki), { eleMas: 1, critRate_: 1, enerRech_: 1 });
+    assert.deepEqual(substatWeights(kuki), {
+      eleMas: 1,
+      critRate_: 1,
+      enerRech_: 1,
+    });
   });
 
   it("caps a piece at its best four lines plus five upgrades, never its main", () => {
@@ -158,7 +168,11 @@ describe("roll cut-offs", () => {
 
   it("counts only relevant substats, by average roll", () => {
     const r = pieceRolls(
-      piece("flower", "hp", [sub("critRate_", 6.6), sub("hp_", 10), sub("eleMas", 39.6)]),
+      piece("flower", "hp", [
+        sub("critRate_", 6.6),
+        sub("hp_", 10),
+        sub("eleMas", 39.6),
+      ]),
       { critRate_: 1, eleMas: 1 },
     );
     assert.equal(r.rolls, 4);
@@ -169,7 +183,10 @@ describe("roll cut-offs", () => {
 describe("auditArtifacts", () => {
   it("is null without equipped artifacts or Builds data", () => {
     assert.equal(auditArtifacts({ view: view([]), builds }), null);
-    assert.equal(auditArtifacts({ view: view(artifacts()), builds: null }), null);
+    assert.equal(
+      auditArtifacts({ view: view(artifacts()), builds: null }),
+      null,
+    );
   });
 
   it("grades rolls and scales worth fixing by artifact importance", () => {
@@ -203,10 +220,16 @@ describe("auditArtifacts", () => {
   });
 
   it("flags a wrong set and a wrong main stat", () => {
-    const arts = artifacts(crit2, "hp_").map((p) => ({ ...p, setKey: "Gladiator" }));
+    const arts = artifacts(crit2, "hp_").map((p) => ({
+      ...p,
+      setKey: "Gladiator",
+    }));
     const audit = auditArtifacts({ view: view(arts), builds })!;
     assert.equal(audit.set.ok, false);
-    assert.deepEqual(audit.mains.map((m) => m.slot), ["sands"]);
+    assert.deepEqual(
+      audit.mains.map((m) => m.slot),
+      ["sands"],
+    );
     assert.equal(audit.needsAttention, true);
   });
 
@@ -235,17 +258,75 @@ describe("auditArtifacts", () => {
   it("accepts either crit circlet when one is recommended", () => {
     const critRateOnly = {
       ...builds,
-      main_stats: { ...builds.main_stats, circlet: [{ key: "critRate_", teams: 8 }] },
+      main_stats: {
+        ...builds.main_stats,
+        circlet: [{ key: "critRate_", teams: 8 }],
+      },
     } as CharacterIndex;
     // Fixture circlets are CRIT DMG.
-    const audit = auditArtifacts({ view: view(artifacts()), builds: critRateOnly })!;
+    const audit = auditArtifacts({
+      view: view(artifacts()),
+      builds: critRateOnly,
+    })!;
     assert.deepEqual(audit.mains, []);
     const healer = {
       ...builds,
-      main_stats: { ...builds.main_stats, circlet: [{ key: "heal_", teams: 8 }] },
+      main_stats: {
+        ...builds.main_stats,
+        circlet: [{ key: "heal_", teams: 8 }],
+      },
     } as CharacterIndex;
     assert.deepEqual(
-      auditArtifacts({ view: view(artifacts()), builds: healer })!.mains.map((m) => m.slot),
+      auditArtifacts({ view: view(artifacts()), builds: healer })!.mains.map(
+        (m) => m.slot,
+      ),
+      ["circlet"],
+    );
+  });
+
+  it("doesn't fault CRIT Rate on a set that grants CRIT Rate", () => {
+    const critDmgOnly = {
+      ...builds,
+      sets: [{ key: "MarechausseeHunter", count: 4, teams: 8 }],
+      main_stats: {
+        ...builds.main_stats,
+        circlet: [{ key: "critDMG_", teams: 8 }],
+      },
+      build_examples: [
+        {
+          weapon: { key: "X" },
+          set: { key: "MarechausseeHunter", count: 4 },
+          main_stats: { circlet: "critDMG_" },
+        },
+      ],
+    } as unknown as CharacterIndex;
+    const critRate = artifacts().map((piece) => ({
+      ...piece,
+      setKey: "MarechausseeHunter",
+      ...(piece.slotKey === "circlet" ? { mainStatKey: "critRate_" } : {}),
+    }));
+    const audit = auditArtifacts({
+      view: view(critRate as ReturnType<typeof artifacts>),
+      builds: critDmgOnly,
+    })!;
+    assert.deepEqual(audit.mains, []);
+  });
+
+  it("wants the CRIT Rate circlet kept on a Favonius weapon", () => {
+    const critRateOnly = {
+      ...builds,
+      main_stats: {
+        ...builds.main_stats,
+        circlet: [{ key: "critRate_", teams: 8 }],
+      },
+    } as CharacterIndex;
+    const onFavonius = {
+      ...view(artifacts()),
+      weapon: { key: "FavoniusSword" },
+    } as ReturnType<typeof view>;
+    const audit = auditArtifacts({ view: onFavonius, builds: critRateOnly })!;
+    assert.deepEqual(
+      audit.mains.map((m) => m.slot),
       ["circlet"],
     );
   });
@@ -253,7 +334,11 @@ describe("auditArtifacts", () => {
   it("grades modest characters quietly, never flagging rolls", () => {
     const modest = {
       ...builds,
-      artifact_importance: { ...builds.artifact_importance!, mean_pct_gain: 2.6, tier: "modest" },
+      artifact_importance: {
+        ...builds.artifact_importance!,
+        mean_pct_gain: 2.6,
+        tier: "modest",
+      },
     } as CharacterIndex;
     const audit = auditArtifacts({ view: view(artifacts()), builds: modest })!;
     assert.equal(audit.rolls!.grade, "poor", "still graded");
@@ -265,9 +350,16 @@ describe("auditArtifacts", () => {
   it("still checks characters the sims never measured", () => {
     const unmeasured = {
       ...builds,
-      stat_recommendations: { ...builds.stat_recommendations!, mode: "checklist", teams: 0 },
+      stat_recommendations: {
+        ...builds.stat_recommendations!,
+        mode: "checklist",
+        teams: 0,
+      },
     } as CharacterIndex;
-    const audit = auditArtifacts({ view: view(artifacts(crit2, "hp_")), builds: unmeasured })!;
+    const audit = auditArtifacts({
+      view: view(artifacts(crit2, "hp_")),
+      builds: unmeasured,
+    })!;
     assert.ok(audit.rolls, "rolls are graded");
     assert.ok(audit.mains.length > 0, "wrong main stats are reported");
   });
@@ -275,11 +367,21 @@ describe("auditArtifacts", () => {
   it("skips the roll grade in checklist mode", () => {
     const support = {
       ...builds,
-      stat_recommendations: { ...builds.stat_recommendations!, mode: "checklist" },
+      stat_recommendations: {
+        ...builds.stat_recommendations!,
+        mode: "checklist",
+      },
     } as CharacterIndex;
-    const audit = auditArtifacts({ view: view(artifacts(crit2, "hp_")), builds: support })!;
+    const audit = auditArtifacts({
+      view: view(artifacts(crit2, "hp_")),
+      builds: support,
+    })!;
     assert.equal(audit.rolls, null);
-    assert.deepEqual(audit.mains, [], "main stats aren't checked when artifacts barely matter");
+    assert.deepEqual(
+      audit.mains,
+      [],
+      "main stats aren't checked when artifacts barely matter",
+    );
     assert.equal(audit.weakPieces, 0);
     assert.equal(audit.needsAttention, false);
   });
@@ -288,36 +390,70 @@ describe("auditArtifacts", () => {
     const withEr = (erRolls: number) =>
       ({
         ...builds,
-        stat_recommendations: { ...builds.stat_recommendations!, enerRech_if_burst: true, burst_teams: 5 },
+        stat_recommendations: {
+          ...builds.stat_recommendations!,
+          enerRech_if_burst: true,
+          burst_teams: 5,
+        },
         build_examples: [
-          { substat_rolls: { enerRech_: erRolls }, main_stats: { sands: "enerRech_" }, weapon: { key: "X" } },
+          {
+            substat_rolls: { enerRech_: erRolls },
+            main_stats: { sands: "enerRech_" },
+            weapon: { key: "X" },
+          },
         ],
       }) as unknown as CharacterIndex;
     // Baseline example (2 rolls, no ER sands) → no check.
     const baseline = {
       ...withEr(2),
-      build_examples: [{ substat_rolls: { enerRech_: 2 }, main_stats: {}, weapon: { key: "X" } }],
+      build_examples: [
+        {
+          substat_rolls: { enerRech_: 2 },
+          main_stats: {},
+          weapon: { key: "X" },
+        },
+      ],
     } as unknown as CharacterIndex;
-    assert.equal(auditArtifacts({ view: view(artifacts()), builds: baseline })!.er, null);
+    assert.equal(
+      auditArtifacts({ view: view(artifacts()), builds: baseline })!.er,
+      null,
+    );
     // Team runs ER sands + 4 rolls ≈ 74%; we have none → fail.
-    const audit = auditArtifacts({ view: view(artifacts()), builds: withEr(4) })!;
+    const audit = auditArtifacts({
+      view: view(artifacts()),
+      builds: withEr(4),
+    })!;
     assert.equal(audit.er!.ok, false);
     assert.equal(audit.needsAttention, true);
     // One simulated team isn't enough to call ER a need.
     const thin = {
       ...withEr(4),
-      stat_recommendations: { ...withEr(4).stat_recommendations!, burst_teams: 1 },
+      stat_recommendations: {
+        ...withEr(4).stat_recommendations!,
+        burst_teams: 1,
+      },
     } as CharacterIndex;
-    assert.equal(auditArtifacts({ view: view(artifacts()), builds: thin })!.er, null);
+    assert.equal(
+      auditArtifacts({ view: view(artifacts()), builds: thin })!.er,
+      null,
+    );
   });
 
   it("credits a main stat at the piece's own level and rarity", async () => {
     await ensureBaseStatData();
     const needsEr = {
       ...builds,
-      stat_recommendations: { ...builds.stat_recommendations!, enerRech_if_burst: true, burst_teams: 5 },
+      stat_recommendations: {
+        ...builds.stat_recommendations!,
+        enerRech_if_burst: true,
+        burst_teams: 5,
+      },
       build_examples: [
-        { substat_rolls: { enerRech_: 0 }, main_stats: { sands: "enerRech_" }, weapon: { key: "X" } },
+        {
+          substat_rolls: { enerRech_: 0 },
+          main_stats: { sands: "enerRech_" },
+          weapon: { key: "X" },
+        },
       ],
     } as unknown as CharacterIndex;
     const erFor = (change: Partial<InventoryArtifact>) => {
@@ -335,30 +471,63 @@ describe("auditArtifacts", () => {
   it("checks CRIT Rate only when holding Favonius", () => {
     const fav = {
       ...builds,
-      stat_recommendations: { ...builds.stat_recommendations!, critRate_if_fav: true, fav_teams: 5 },
+      stat_recommendations: {
+        ...builds.stat_recommendations!,
+        critRate_if_fav: true,
+        fav_teams: 5,
+      },
       build_examples: [
-        { substat_rolls: { critRate_: 12 }, main_stats: { circlet: "critRate_" }, weapon: { key: "FavoniusGreatsword" } },
+        {
+          substat_rolls: { critRate_: 12 },
+          main_stats: { circlet: "critRate_" },
+          weapon: { key: "FavoniusGreatsword" },
+        },
       ],
     } as unknown as CharacterIndex;
-    assert.equal(auditArtifacts({ view: view(artifacts()), builds: fav })!.crit, null);
+    assert.equal(
+      auditArtifacts({ view: view(artifacts()), builds: fav })!.crit,
+      null,
+    );
     const onFav = {
       ...char,
-      progress: { ...char.progress!, weapon: { key: "FavoniusGreatsword", level: 90, ascension: 6, refinement: 5 } },
+      progress: {
+        ...char.progress!,
+        weapon: {
+          key: "FavoniusGreatsword",
+          level: 90,
+          ascension: 6,
+          refinement: 5,
+        },
+      },
     } as CharacterOwned;
-    const audit = auditArtifacts({ view: view(artifacts(), onFav), builds: fav })!;
+    const audit = auditArtifacts({
+      view: view(artifacts(), onFav),
+      builds: fav,
+    })!;
     assert.equal(audit.crit!.ok, false);
   });
 });
 
 describe("artifactChips", () => {
   it("lists only problems, with the weak-piece count", () => {
-    const arts = artifacts(crit2, "hp_").map((p) => ({ ...p, setKey: "Gladiator" }));
+    const arts = artifacts(crit2, "hp_").map((p) => ({
+      ...p,
+      setKey: "Gladiator",
+    }));
     const chips = artifactChips(auditArtifacts({ view: view(arts), builds }));
-    assert.deepEqual(chips.map((c) => c.text), ["✗ Set", "! Sands", "Artifacts · 5 pieces"]);
+    assert.deepEqual(
+      chips.map((c) => c.text),
+      ["✗ Set", "! Sands", "Artifacts · 5 pieces"],
+    );
     assert.equal(chips[2]!.tone, "strong");
     assert.deepEqual(artifactChips(null), []);
     const rich = [sub("critRate_", 13.2), sub("critDMG_", 26.4)];
-    const fine = artifactChips(auditArtifacts({ view: view(artifacts(rich)), builds }));
-    assert.deepEqual(fine.map((c) => [c.text, c.tone]), [["Artifacts · Great", "ok"]]);
+    const fine = artifactChips(
+      auditArtifacts({ view: view(artifacts(rich)), builds }),
+    );
+    assert.deepEqual(
+      fine.map((c) => [c.text, c.tone]),
+      [["Artifacts · Great", "ok"]],
+    );
   });
 });

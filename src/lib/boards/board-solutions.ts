@@ -45,9 +45,30 @@ export function rosterFingerprint(
     .join(",");
 }
 
-export function teamsFingerprint(teams: { team_key: string | null }[]): string {
+/** Everything the solvers read off a team, so revised rates solve again. */
+export function teamsFingerprint(
+  teams: {
+    team_key: string | null;
+    usage_rate?: number | null;
+    usage_total?: number | null;
+    field_1_rate?: number | null;
+    field_2_rate?: number | null;
+    field_3_rate?: number | null;
+  }[],
+): string {
   if (teams.length === 0) return "0";
-  const keys = teams.map((t) => t.team_key ?? "").sort();
+  const keys = teams
+    .map((t) =>
+      [
+        t.team_key,
+        t.usage_rate,
+        t.usage_total,
+        t.field_1_rate,
+        t.field_2_rate,
+        t.field_3_rate,
+      ].join(":"),
+    )
+    .sort();
   return `${keys.length}:${keys[0]}:${keys[keys.length - 1]}:${hashString(keys.join("|"))}`;
 }
 
