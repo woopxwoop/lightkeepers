@@ -206,30 +206,36 @@
 
   <!-- Footer -->
   <footer
-    class="w-full flex items-center justify-center gap-2 py-8 mt-auto text-xs"
+    class="w-full flex flex-col items-center gap-2 py-8 mt-auto text-xs text-center"
     style="color: var(--foreground-mid);"
   >
-    <span>© Lightkeepers</span>
-    <span aria-hidden="true">·</span>
-    <a href={patchNotesPath} class="footer-link text-link">Patch notes</a>
-    <span aria-hidden="true">·</span>
-    <a
-      href="https://github.com/woopxwoop/lightkeepers"
-      target="_blank"
-      rel="noopener noreferrer"
-      class="footer-link text-link"
-    >
-      GitHub
-    </a>
-    <span aria-hidden="true">·</span>
-    <a
-      href={DISCORD_INVITE_URL}
-      target="_blank"
-      rel="noopener noreferrer"
-      class="footer-link text-link"
-    >
-      Discord
-    </a>
+    <div class="flex flex-wrap items-center justify-center gap-2">
+      <span>© Lightkeepers</span>
+      <span aria-hidden="true">·</span>
+      <a href={patchNotesPath} class="footer-link text-link">Patch notes</a>
+      <span aria-hidden="true">·</span>
+      <a
+        href="https://github.com/woopxwoop/lightkeepers"
+        target="_blank"
+        rel="noopener noreferrer"
+        class="footer-link text-link"
+      >
+        GitHub
+      </a>
+      <span aria-hidden="true">·</span>
+      <a
+        href={DISCORD_INVITE_URL}
+        target="_blank"
+        rel="noopener noreferrer"
+        class="footer-link text-link"
+      >
+        Discord
+      </a>
+    </div>
+    <p class="px-4">
+      © All rights reserved by COGNOSPHERE. Other properties belong to their
+      respective owners.
+    </p>
   </footer>
 </div>
 
