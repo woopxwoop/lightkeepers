@@ -26,6 +26,7 @@ import type {
   CharacterConsGain,
   CharacterGuidePriority,
   CharacterIndex,
+  CharacterSetRanking,
   CharacterSigGain,
   CharacterTalentImportance,
   CharacterVerticalGain,
@@ -262,6 +263,139 @@ export function rankWeaponsByRarityAndTeams(
     if (ra !== rb) return rb - ra;
     return a.key.localeCompare(b.key);
   });
+}
+
+/** A 2pc + 2pc build: the interchangeable sets for each half. */
+export type SetHalves = [string[], string[]];
+
+/**
+ * Two builds this close in team DPS count as equally good: substat quality
+ * decides between them.
+ */
+export const EQUAL_WITHIN_PCT = 3;
+
+/** A build this close to a team's best still counts as recommended. */
+export const SET_MAX_LOSS_PCT = 5;
+
+export type RecommendedSet = (
+  | { kind: "single"; key: string; count: number }
+  | { kind: "pair"; halves: SetHalves }
+) & {
+  /** Only for teams with a teammate of this element. */
+  needsElement?: string;
+  /** Where it was simmed against other sets. Absent when it never was. */
+  standing?: {
+    teams: number;
+    /** Teams where it is the best set or equally good. */
+    topTeams: number;
+    /** Median % team DPS behind each team's best set (0 = best). */
+    pctVsBest: number;
+  };
+};
+
+/** Summaries from before sets were compared: whatever the teams wear. */
+function wornSets(
+  builds: Pick<CharacterIndex, "sets" | "set_pairs">,
+): RecommendedSet[] {
+  const sets = builds.sets ?? [];
+  const halves = sets.filter((set) => set.count === 2);
+  const any = halves.map((set) => set.key);
+  const pairs =
+    builds.set_pairs?.length || halves.length < 2
+      ? (builds.set_pairs ?? [])
+      : [{ sets: [any, any] as SetHalves, teams: halves[0].teams }];
+  return [
+    ...sets
+      .filter((set) => pairs.length === 0 || set.count !== 2)
+      .map(({ key, count, teams }) => ({
+        teams,
+        set: { kind: "single" as const, key, count },
+      })),
+    ...pairs.map(({ sets, teams }) => ({
+      teams,
+      set: { kind: "pair" as const, halves: sets },
+    })),
+  ]
+    .sort((a, b) => b.teams - a.teams)
+    .map((row) => row.set);
+}
+
+function median(values: readonly number[]): number {
+  const sorted = [...values].sort((a, b) => a - b);
+  const mid = sorted.length >> 1;
+  return sorted.length % 2
+    ? sorted[mid]!
+    : (sorted[mid - 1]! + sorted[mid]!) / 2;
+}
+
+function rankedSet(row: CharacterSetRanking): RecommendedSet {
+  const pcts = row.pct_vs_best;
+  return {
+    ...("halves" in row
+      ? { kind: "pair", halves: row.halves }
+      : { kind: "single", key: row.key, count: row.count }),
+    ...(row.needs_element ? { needsElement: row.needs_element } : {}),
+    ...(pcts.length > 0
+      ? {
+          standing: {
+            teams: pcts.length,
+            topTeams: pcts.filter((pct) => pct >= -EQUAL_WITHIN_PCT).length,
+            pctVsBest: median(pcts),
+          },
+        }
+      : {}),
+  };
+}
+
+/**
+ * Recommended artifact builds, those on top in the most teams first. Sets are
+ * compared within a team, and no set is the character's default: a build counts
+ * when it is on top somewhere, or usually close to the best. One that was never
+ * compared is the only set we have for that team, so it counts too.
+ */
+export function recommendedSets(
+  builds: Pick<CharacterIndex, "sets" | "set_pairs" | "set_ranking">,
+): RecommendedSet[] {
+  if (!builds.set_ranking) return wornSets(builds);
+  return builds.set_ranking
+    .map(rankedSet)
+    .filter(
+      ({ standing }) =>
+        !standing ||
+        standing.topTeams > 0 ||
+        standing.pctVsBest >= -SET_MAX_LOSS_PCT,
+    )
+    .sort(
+      (a, b) =>
+        (b.standing?.topTeams ?? 0) - (a.standing?.topTeams ?? 0) ||
+        (b.standing?.pctVsBest ?? 0) - (a.standing?.pctVsBest ?? 0),
+    );
+}
+
+/** Tooltip line: how the set did in our teams, or null when never compared. */
+export function setStandingNote({ standing }: RecommendedSet): string | null {
+  if (!standing) return null;
+  const { teams, topTeams, pctVsBest } = standing;
+  return topTeams > 0
+    ? `Best or close in ${topTeams} of ${teams} ${teams === 1 ? "team" : "teams"}`
+    : `${pctVsBest.toFixed(1)}% team DPS vs the best set`;
+}
+
+/** Both halves want the same 2-piece bonus. */
+export function isSameHalf([a, b]: SetHalves): boolean {
+  return a.length === b.length && a.every((key) => b.includes(key));
+}
+
+/** Two different sets that fill the halves, or null. */
+export function fillHalves(
+  [a, b]: SetHalves,
+  has: (setKey: string) => boolean = () => true,
+): [string, string] | null {
+  for (const first of a.filter(has)) {
+    const second = b.find((key) => key !== first && has(key));
+    if (second) return [first, second];
+  }
+  return null;
 }
 
 export type VerticalImpactRow<T> = T & {
@@ -674,6 +808,92 @@ export function exampleHasHighConfig(example: CharacterBuildExample): boolean {
 export function exampleUsesFavonius(example: CharacterBuildExample): boolean {
   const key = example.weapon?.key;
   return typeof key === "string" && key.toLowerCase().startsWith("favonius");
+}
+
+const CRIT_MAINS = ["critRate_", "critDMG_"];
+
+/**
+ * 4pc sets granting 30-40% CRIT Rate. Keep in step with `CRIT_RATE_SETS` in the
+ * pipeline (`scripts/gcsim/lib/crit_circlet.py`).
+ */
+export const CRIT_RATE_SETS: readonly string[] = [
+  "BlizzardStrayer",
+  "MarechausseeHunter",
+  "NightOfTheSkysUnveiling",
+  "ObsidianCodex",
+];
+
+/**
+ * Main stats that are fine in a slot, best first. Most characters can wear
+ * either crit circlet and fix the ratio with substats, so recommending one
+ * recommends both. Two exceptions: CRIT Rate worn to proc a Favonius weapon,
+ * and CRIT DMG on a set that already grants CRIT Rate, unless our sims put
+ * CRIT Rate close behind. The second is about the set worn, not the character:
+ * Columbina on a support set can wear either. The options say what the player
+ * has equipped; without them, what we recommend decides.
+ */
+export function mainStatOptions(
+  builds: CharacterIndex,
+  slot: (typeof MAIN_STAT_SLOTS)[number]["key"],
+  {
+    limit = Infinity,
+    onFavonius,
+    onCritRateSet,
+  }: { limit?: number; onFavonius?: boolean; onCritRateSet?: boolean } = {},
+): string[] {
+  const keys = (builds.main_stats?.[slot] ?? [])
+    .slice(0, limit)
+    .map((row) => row.key);
+  if (slot !== "circlet") return keys;
+  const crit = keys.filter((key) => CRIT_MAINS.includes(key));
+  if (crit.length === 0) return keys;
+
+  const critRateLoses =
+    !(onFavonius ?? critRateBuilds(builds).some(exampleUsesFavonius)) &&
+    (onCritRateSet ?? onlyCritRateSets(builds)) &&
+    (builds.crit_rate_circlet_pct ?? -Infinity) < -EQUAL_WITHIN_PCT;
+  if (crit.length === 2) {
+    // Teams on other sets put CRIT Rate in the list; it isn't for this one.
+    const measured = builds.crit_rate_circlet_pct !== undefined;
+    return measured && critRateLoses
+      ? keys.filter((key) => key !== "critRate_")
+      : keys;
+  }
+
+  const used = crit[0]!;
+  if (
+    used === "critDMG_" ? critRateLoses : (onFavonius ?? onlyFavonius(builds))
+  )
+    return keys;
+  const other = CRIT_MAINS.find((key) => key !== used)!;
+  return keys.flatMap((key) => (key === used ? [key, other] : [key]));
+}
+
+/** Every set we recommend grants CRIT Rate. */
+function onlyCritRateSets(builds: CharacterIndex): boolean {
+  const sets = recommendedSets(builds);
+  return (
+    sets.length > 0 &&
+    sets.every(
+      (set) =>
+        set.kind === "single" &&
+        set.count >= 4 &&
+        CRIT_RATE_SETS.includes(set.key),
+    )
+  );
+}
+
+/** Builds of ours on a CRIT Rate circlet. */
+function critRateBuilds(builds: CharacterIndex): CharacterBuildExample[] {
+  return (builds.build_examples ?? []).filter(
+    (ex) => ex.main_stats?.circlet === "critRate_",
+  );
+}
+
+/** Every build of ours on a CRIT Rate circlet wears it for a Favonius weapon. */
+function onlyFavonius(builds: CharacterIndex): boolean {
+  const wearing = critRateBuilds(builds);
+  return wearing.length > 0 && wearing.every(exampleUsesFavonius);
 }
 
 /**

@@ -176,6 +176,8 @@ Incremental work inside an existing lane is cheap; a second way to do something 
 - **Auth-scoped DB access** → `requireUser` + `assertNoDbError`; rows stay scoped to that id.
 - **Client roster save** → `rosterSync().commit(...)`; pages read `charactersOwned`. Calculator goals → `goalsSync()`.
 - **GOOD inventory slices** → `loadRosterWeapons()` / `loadRosterArtifacts()` (`roster-inventory.ts` client module), on demand from the pages that need them (never bootstrap). Bootstrap still only loads the characters roster. `/inventory` browses the bag read-only (equip UI later). Import POST may include `weapons` / `artifacts`; roster-only Save must omit those keys so other columns stay.
+- **Recommended artifact sets** → `recommendedSets()` in `characters/character-builds.ts` (sets compared within each team, no default set; 2pc + 2pc pairs list every interchangeable set; ADR-0025, Proposed). Don't read `builds.sets` in UI or audit code.
+- **Recommended main stats** → `mainStatOptions()` in the same module (either crit circlet, unless CRIT Rate is for a Favonius weapon or the set already grants it). Don't read `builds.main_stats` for what passes or what to show.
 - **Owned-character sets** → `ownedGoodKeys` / `ownedNameIds`.
 - **Characters table on the server** → `loadCharacters()` (`src/lib/server/characters.ts`), the only loader for `charactersCache` (layout SSR and `/api/tierlist` both use it).
 - **Equipment base stats** (character/weapon bases, level curves, artifact main stats) → `ensureBaseStatData()` in `equipment-data.ts`, not auto-started; stat-sheet components use `useEquipmentData({ baseStats: true })`.
