@@ -22,6 +22,7 @@ import type {
 } from "#lib/definitions.js";
 import type { ResearchResponse } from "#lib/research/research-types.js";
 import type { TierListPayload } from "#lib/boards/tierlist.js";
+import type { CharacterKit } from "#lib/types/character-kit.js";
 
 export const E2E_ABYSS_TEAM_TOP = {
   team_key: "test-abyss-top",
@@ -199,6 +200,38 @@ export function e2eCharacters(): Character[] {
   return E2E_CHAR_IDS.map(([name_id, name, element, weapon_type], i) =>
     e2eCharacter(name_id, name, element, weapon_type, i + 1),
   );
+}
+
+/** Kit for a character's own page, or null when the roster has no such character. */
+export function e2eCharacterKit(slug: string): CharacterKit | null {
+  const character = e2eCharacters().find((c) => c.name_id === slug);
+  if (!character) return null;
+  const { game_id, name_id, name, element, weapon_type, rarity, released_at } =
+    character;
+  return {
+    game_id,
+    name_id,
+    name: name ?? name_id,
+    element,
+    weapon_type: weapon_type ?? "",
+    rarity: rarity ?? 5,
+    released_at,
+    is_traveler: false,
+    title: `${name} test title`,
+    association: "",
+    birthday: null,
+    assets: {
+      portrait: "",
+      coop: "",
+      card: "",
+      gacha: "",
+      namecard: "",
+      side: "",
+    },
+    skills: [],
+    passives: [],
+    constellations: [],
+  };
 }
 
 export type E2eStaticPayload = {

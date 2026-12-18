@@ -226,3 +226,28 @@ test("Escape in the character menu leaves the drawer open", async ({
   await expect(page.getByRole("menu")).toHaveCount(0);
   expect(openCharacter(page)).toBe("Furina");
 });
+
+test("a character's own page is server-rendered and saves edits", async ({
+  page,
+}) => {
+  await mockFurina(page);
+  const html = await (await page.request.get("/characters/Furina")).text();
+  expect(html).toContain("Furina test title");
+
+  await page.goto("/characters/Furina");
+  await page.waitForLoadState("networkidle");
+  await page.getByRole("tab", { name: "You", exact: true }).click();
+  const level = page.getByRole("textbox", { name: "Exact level" });
+  await level.fill("77");
+  await level.press("Enter");
+
+  const save = page.getByRole("button", { name: "Save", exact: true });
+  await expect(page.getByText("Unsaved changes")).toBeVisible();
+  await save.click();
+  await expect(save).toHaveCount(0);
+
+  await page.reload();
+  await page.waitForLoadState("networkidle");
+  await page.getByRole("tab", { name: "You", exact: true }).click();
+  await expect(level).toHaveValue("77");
+});
