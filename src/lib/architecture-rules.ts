@@ -482,7 +482,6 @@ const LARGE_COMPONENT_BUDGETS: Record<string, number> = {
   "src/routes/dev/ui/sections/StatGoalsLayout.svelte": 705,
   "src/lib/ui/components/character/CharacterKitPanel.svelte": 699,
   "src/lib/ui/components/ResearchChat.svelte": 696,
-  "src/routes/characters/[slug]/+page.svelte": 670,
   "src/lib/ui/components/NumberSliderField.svelte": 687,
 };
 

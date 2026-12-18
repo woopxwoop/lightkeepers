@@ -49,7 +49,7 @@ const cite2297: ResearchCitation = {
 
 describe("research answer embeddings", () => {
   it("entityHref deep-links kit refs", () => {
-    assert.equal(entityHref(xqC6), "/characters/Xingqiu#kit-T256");
+    assert.equal(entityHref(xqC6), "/characters?c=Xingqiu#kit-T256");
     assert.equal(entityHref(homa), null);
   });
 

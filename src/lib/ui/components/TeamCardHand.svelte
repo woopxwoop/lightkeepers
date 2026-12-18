@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { characterHref } from "#lib/characters/character-href.js";
   import type { Character, CharacterOwned } from "#lib/definitions.js";
   import CharacterPortraitCard from "#lib/ui/components/CharacterPortraitCard.svelte";
   import WeaponBadge from "#lib/ui/components/WeaponBadge.svelte";
@@ -73,9 +74,7 @@
         {character}
         tintBackground
         dimmed={key !== "" && dimmedKeys.has(key)}
-        href={character?.name_id
-          ? `/characters/${character.name_id}`
-          : undefined}
+        href={character?.name_id ? characterHref(character.name_id) : undefined}
       >
         {#snippet badge()}
           {#if build}

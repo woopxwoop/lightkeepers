@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { characterHref } from "#lib/characters/character-href.js";
   import { getCharacterGachaIcon, getCharacterCoop } from "#lib/utils.js";
 
   let {
@@ -45,7 +46,7 @@
   let artSrc = $derived(
     usePortrait ? getCharacterCoop(nameId) : getCharacterGachaIcon(nameId),
   );
-  let href = $derived(`/characters/${encodeURIComponent(nameId)}`);
+  let href = $derived(characterHref(nameId));
   let cueText = $derived(cue ?? (onclick ? "Expand" : "View details"));
   let tip = $derived(name || nameId);
   let showCue = $derived(Boolean(onclick) || link);

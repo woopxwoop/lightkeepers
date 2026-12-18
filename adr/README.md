@@ -36,3 +36,4 @@ page, and add it to the table.
 | [0020](0020-back-closes-the-top-modal.md)               | Back closes the top modal                              | Proposed |
 | [0021](0021-show-dont-tell.md)                          | Show, don't tell: short UI text, or none               | Accepted |
 | [0024](0024-predicted-abyss-teams.md)                   | Predict Abyss teams until usage data arrives           | Proposed |
+| [0026](0026-one-character-view.md)                      | One character view, in the drawer and on its page      | Proposed |

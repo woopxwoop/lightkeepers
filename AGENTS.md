@@ -135,6 +135,7 @@ Better Auth, Google + Discord only. Lazy `getAuth()`; `authHandle` sets `locals.
 - Stygian: all three fields in the DOM; CSS grid stacks on small viewports. Primary actions on `pointerdown`; keyboard `click` only when `event.detail === 0`.
 - Preload: `app.html` defaults to `tap`; Abyss/Stygian links use `hover` via `navSections`.
 - **Nav** (ADR-0017): sections (currently Endgame, Account, Planner) are defined once in `navSections` (`ui/nav-links.ts`); the nav bar (with its hover row), phone drawer and on-page `SectionTabs` all read it. Add a page to the section whose question it answers; a new section needs a question the others don't cover. Settings holds preferences only: one page of sections (`routes/settings/sections/`), and `settingsLinks` feeds its index and the avatar menu.
+- **Character view** (ADR-0026, Proposed): `routes/characters/CharacterPane.svelte` is the only one; the drawer and `/characters/[slug]` both render it. Link to a character with `characterHref()` (`characters/character-href.ts`), which opens the drawer.
 - Build Audit (ADR-0016, Proposed): slim ranked list + detail. Selection is `?c=`, filter is `?show=` (shallow `goto`); wide screens show a sticky pane, narrow ones a `ModalSheet size="bottom"`. View logic in `roster/audit-view.ts`, set / main stat / ER goals in `roster/gear-goals.ts`; detail and filter tiles in `routes/tools/audit/audit-detail/`.
 - Inventory follows the same grid + pane / bottom sheet pattern: `?tab=`, `?show=` (slot or weapon type), `?spare=1`, `?item=` (index in the bag). Open and close a pick in the URL with `openPick` / `closePick` (`ui/url-pick.ts`), so no dead Back press is left behind. View logic in `roster/inventory-view.ts`; tile, detail and filters in `routes/inventory/inventory-view/`.
 
@@ -204,7 +205,7 @@ Features needing new columns / RPCs stop at the type gate: the migration and `pn
 - `src/lib/utils.ts` — `foldGoodKey()` (loose GOOD key/name comparison) next to `toGoodKey`
 - `src/lib/research/research-answer.ts` — research citation + entity helpers (`citeTokens`, `citeDisplayNumbers`, `citeSupsHtml`, `indexResearchEntities`, `resolveGearEntity`, …); research UI dev-only, sheets dynamic-`import()`ed inside `{#if dev}`
 - `src/lib/roster/good-export.ts` — rebuild `IGOOD` (`source: "Lightkeepers"`, no materials) from roster + slices
-- Large surfaces still to split: `PlannerItinerary.svelte` (~1,000 lines), `BuildPanel.svelte`, `characters/[slug]/+page.svelte` — prefer extraction over growing further
+- Large surfaces still to split: `PlannerItinerary.svelte` (~1,000 lines), `BuildPanel.svelte` — prefer extraction over growing further
 - Do not add an unused `#lib` barrel (`src/lib/index.ts` is not used)
 
 ### Types / observability / deploy

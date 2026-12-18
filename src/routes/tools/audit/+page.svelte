@@ -1,6 +1,6 @@
 <script lang="ts">
+  import { characterHref } from "#lib/characters/character-href.js";
   import { browser, dev } from "$app/env";
-  import { resolve } from "$app/paths";
   import { page } from "$app/state";
   import { untrack } from "svelte";
   import { MediaQuery } from "svelte/reactivity";
@@ -198,10 +198,6 @@
       listRows[Math.min(listRows.length - 1, Math.max(0, at + delta))];
     if (!narrow.current) select(next.nameId);
     document.getElementById(`audit-row-${next.nameId}`)?.focus();
-  }
-
-  function characterHref(nameId: string): string {
-    return resolve(`characters/${nameId}`);
   }
 
   function retryGrades() {

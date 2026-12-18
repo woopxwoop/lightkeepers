@@ -40,7 +40,13 @@
   }
 </script>
 
-<div class="you">
+<div
+  class="you"
+  role="tabpanel"
+  id="tabpanel-you"
+  aria-labelledby="tab-you"
+  tabindex="0"
+>
   {#if character}
     <div class="you-bar">
       {#if owned}
@@ -113,6 +119,11 @@
     flex-direction: column;
     gap: var(--space-5);
     padding: var(--space-5) var(--space-6) 6rem;
+  }
+
+  .you:focus-visible {
+    outline: none;
+    box-shadow: var(--focus-ring);
   }
 
   .you-bar {

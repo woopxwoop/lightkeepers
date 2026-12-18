@@ -1,11 +1,28 @@
 import type { AbyssTeam, StygianTeam, Character } from "#lib/definitions.js";
+import { baselineSim } from "#lib/investment/investment-teams.js";
 import type { InvestmentSim, InvestmentTeam } from "#lib/types/investment.js";
 
 /** Character-page team lists (meta + simulated). */
 export const TOP_TEAMS_LIMIT = 6;
 
-/** Default investment cost for character-page sim rankings. */
-export const CHARACTER_SIM_COST = 4;
+/** What the simulated ranking compares teams at: their baseline, or one cost. */
+export type SimBasis = "baseline" | "3" | "4" | "5" | "6";
+
+/** Offered costs. Below 3 and above 6 most characters have nothing to compare. */
+const SIM_COSTS = ["3", "4", "5", "6"] as const;
+
+export const DEFAULT_SIM_BASIS: SimBasis = "4";
+
+/**
+ * Builds ranked against each other: constellations and weapons at standard
+ * talents and levels. Raised-talent and weapon-level sims would put a team
+ * ahead of others that were not given the same.
+ */
+const COMPARABLE_KINDS: ReadonlySet<InvestmentSim["kind"]> = new Set([
+  "baseline",
+  "f2p",
+  "vertical",
+]);
 
 /**
  * Fewest clears a team needs before its average usage counts. Average usage
@@ -38,23 +55,46 @@ export function topTeamsForCharacter<T extends AbyssTeam | StygianTeam>(
     .filter((t) => {
       const members = t.members ?? [];
       if (members.length !== 4 || !members.includes(nameId)) return false;
-      return !("avg_usage_rate" in t) || (t.usage_total ?? 0) >= MIN_TEAM_CLEARS;
+      return (
+        !("avg_usage_rate" in t) || (t.usage_total ?? 0) >= MIN_TEAM_CLEARS
+      );
     })
     .sort((a, b) => teamRankUsage(b) - teamRankUsage(a))
     .slice(0, limit);
 }
 
-/** Best sim at an exact investment cost, or null. */
+/** Best comparable sim at an exact investment cost, or null. */
 export function bestSimAtCost(
   team: InvestmentTeam,
   cost: number,
 ): InvestmentSim | null {
   let best: InvestmentSim | null = null;
   for (const sim of team.results) {
-    if (sim.cost !== cost) continue;
+    if (sim.cost !== cost || !COMPARABLE_KINDS.has(sim.kind)) continue;
     if (!best || sim.dps > best.dps) best = sim;
   }
   return best;
+}
+
+function simForBasis(
+  team: InvestmentTeam,
+  basis: SimBasis,
+): InvestmentSim | null {
+  return basis === "baseline"
+    ? baselineSim(team)
+    : bestSimAtCost(team, Number(basis));
+}
+
+/** Baseline, then each offered cost at least one of these teams has a sim at. */
+export function simBasesForCharacter(
+  teams: InvestmentTeam[],
+  goodKey: string,
+): SimBasis[] {
+  const own = teams.filter((team) => team.characters.includes(goodKey));
+  return [
+    "baseline",
+    ...SIM_COSTS.filter((cost) => own.some((team) => simForBasis(team, cost))),
+  ];
 }
 
 export type RankedSimTeam = {
@@ -64,18 +104,19 @@ export type RankedSimTeam = {
 };
 
 /**
- * Teams featuring `goodKey`, ranked by best DPS at the given investment cost.
+ * Teams featuring `goodKey`, ranked by DPS at their baseline or by best DPS
+ * at one investment cost.
  */
 export function topSimTeamsForCharacter(
   teams: InvestmentTeam[],
   goodKey: string,
-  cost = CHARACTER_SIM_COST,
+  basis: SimBasis = DEFAULT_SIM_BASIS,
   limit = TOP_TEAMS_LIMIT,
 ): RankedSimTeam[] {
   const ranked: RankedSimTeam[] = [];
   for (const team of teams) {
     if (!team.characters.includes(goodKey)) continue;
-    const sim = bestSimAtCost(team, cost);
+    const sim = simForBasis(team, basis);
     if (!sim) continue;
     ranked.push({ team, sim, dps: sim.dps });
   }

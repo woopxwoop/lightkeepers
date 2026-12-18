@@ -159,7 +159,7 @@
           {#each sampleChars.slice(0, 4) as character, i (character.name_id)}
             <CharacterPortraitCard
               {character}
-              href="/characters/{character.name_id}"
+              href="/characters?c={character.name_id}"
               tintBackground={i % 2 === 1}
               dimmed={i === 3}
             >
@@ -321,13 +321,13 @@
               {#if useFlipCards}
                 <BrowseFlipCard
                   {character}
-                  href="/characters/{character.name_id}"
+                  href="/characters?c={character.name_id}"
                   dimmed={!character.isOwned}
                 />
               {:else}
                 <CharacterPortraitCard
                   {character}
-                  href="/characters/{character.name_id}"
+                  href="/characters?c={character.name_id}"
                   tintBackground
                   dimmed={!character.isOwned}
                 >

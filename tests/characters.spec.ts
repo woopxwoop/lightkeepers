@@ -139,3 +139,90 @@ test("a modified arrow key is left to the browser", async ({ page }) => {
   await page.waitForTimeout(200);
   expect(openCharacter(page)).toBe(open);
 });
+
+/** One simulated team: 100K at its 2-cost baseline, 200K at 4 cost. */
+const SIM_KEYS = ["Furina", "Yelan", "Zhongli", "Albedo"];
+function simAt(cost: number, dps: number, kind: string) {
+  return {
+    state_key: `${kind}-${cost}`,
+    label: kind,
+    kind,
+    cost,
+    dps,
+    characters: SIM_KEYS.map((key) => ({
+      key,
+      cons: 0,
+      weapon: { key: "FavoniusSword", refinement: 1, level: 90 },
+    })),
+  };
+}
+
+async function mockFurina(page: Page) {
+  await installApiMocks(page);
+  await page.route("**/api/character-kit/**", (route) =>
+    route.fulfill({
+      json: {
+        name_id: "Furina",
+        name: "Furina",
+        title: "Endless Solo of Solitude",
+        element: "Hydro",
+        is_traveler: false,
+        assets: { namecard: "UI_NameCardPic_Furina_P" },
+      },
+    }),
+  );
+  await page.route("**/api/character-summary/**", (route) =>
+    route.fulfill({ status: 404, body: "" }),
+  );
+  await page.route("**/api/investment", (route) =>
+    route.fulfill({
+      json: {
+        teams: [
+          {
+            version: 1,
+            team_key: "furina-team",
+            team_name: "Furina team",
+            baseline_cost: 2,
+            characters: SIM_KEYS,
+            results: [
+              simAt(2, 100_000, "baseline"),
+              simAt(4, 200_000, "vertical"),
+            ],
+          },
+        ],
+      },
+    }),
+  );
+}
+
+test("simulated teams rank by cost or at their baseline", async ({ page }) => {
+  await mockFurina(page);
+  await page.goto("/characters?c=Furina");
+  await page.waitForLoadState("networkidle");
+  await page.getByRole("tab", { name: "Teams & usage" }).click();
+  await page.getByRole("button", { name: "Simulated" }).click();
+
+  const team = page.getByRole("link", { name: /DPS$/ });
+  await expect(team).toHaveAccessibleName(/200K DPS/);
+  await expect(team).toHaveAttribute("href", "/teams/furina-team");
+  // Nothing was simulated at 5, so it isn't offered.
+  const cost = page.getByRole("group", { name: "Cost" });
+  await expect(cost.getByRole("button")).toHaveText(["Baseline", "4"]);
+
+  await cost.getByRole("button", { name: "Baseline" }).click();
+  await expect(team).toHaveAccessibleName(/100K DPS/);
+  await expect(team).toContainText("2 cost");
+});
+
+test("Escape in the character menu leaves the drawer open", async ({
+  page,
+}) => {
+  await mockFurina(page);
+  await page.goto("/characters?c=Furina");
+  await page.waitForLoadState("networkidle");
+  await page.getByRole("button", { name: "Character actions" }).click();
+  await expect(page.getByRole("menu")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("menu")).toHaveCount(0);
+  expect(openCharacter(page)).toBe("Furina");
+});
