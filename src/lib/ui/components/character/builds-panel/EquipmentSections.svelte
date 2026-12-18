@@ -87,23 +87,26 @@
 <!-- Weapons and sets side by side; each list shows one row and expands on
      press ("+N · Show all") when it doesn't fit. -->
 <section class="board-section equip-pair">
-  <div class="equip-col">
-    <h2 class="section-title">Weapons</h2>
-    {#if rankedWeapons.length === 0}
-      <p class="muted-note">No weapon data yet.</p>
-    {:else}
-      <OneRowList items={rankedWeapons} label="weapons">
-        {#snippet tile(w)}
-          <div class="equip-tile relative group">
-            <div class="equip-icon-wrap">
-              <WeaponIcon weaponKey={w.key} class="equip-icon" />
+  <!-- The game recommends no weapons, so its picks alone have no such column. -->
+  {#if rankedWeapons.length > 0 || !builds.game_build}
+    <div class="equip-col">
+      <h2 class="section-title">Weapons</h2>
+      {#if rankedWeapons.length === 0}
+        <p class="muted-note">No weapon data yet.</p>
+      {:else}
+        <OneRowList items={rankedWeapons} label="weapons">
+          {#snippet tile(w)}
+            <div class="equip-tile relative group">
+              <div class="equip-icon-wrap">
+                <WeaponIcon weaponKey={w.key} class="equip-icon" />
+              </div>
+              <WeaponTooltip weaponKey={w.key} />
             </div>
-            <WeaponTooltip weaponKey={w.key} />
-          </div>
-        {/snippet}
-      </OneRowList>
-    {/if}
-  </div>
+          {/snippet}
+        </OneRowList>
+      {/if}
+    </div>
+  {/if}
 
   <div class="equip-col set-groups">
     <div class="any-team" style="--tiles: {anyTeamSets.length};">

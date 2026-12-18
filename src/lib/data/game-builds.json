@@ -1,0 +1,426 @@
+{
+  "Aino": {
+    "sets": [
+      {
+        "key": "SilkenMoonsSerenade",
+        "count": 4
+      }
+    ],
+    "main_stats": {
+      "sands": ["eleMas", "enerRech_"],
+      "goblet": ["hydro_dmg_", "eleMas"],
+      "circlet": ["critRate_", "critDMG_"]
+    },
+    "substats": ["critRate_", "critDMG_", "eleMas", "enerRech_"]
+  },
+  "Alyosha": {
+    "sets": [
+      {
+        "key": "HeartOfTheFurnace",
+        "count": 4
+      }
+    ],
+    "main_stats": {
+      "sands": ["enerRech_", "atk_"],
+      "goblet": ["electro_dmg_", "atk_"],
+      "circlet": ["atk_", "critRate_", "critDMG_"]
+    },
+    "substats": ["enerRech_", "atk_", "critRate_", "critDMG_"]
+  },
+  "Columbina": {
+    "sets": [
+      {
+        "key": "AubadeOfMorningstarAndMoon",
+        "count": 4
+      }
+    ],
+    "main_stats": {
+      "sands": ["hp_", "enerRech_"],
+      "goblet": ["hp_"],
+      "circlet": ["critDMG_", "critRate_"]
+    },
+    "substats": ["critDMG_", "critRate_", "hp_", "enerRech_"]
+  },
+  "Dahlia": {
+    "sets": [
+      {
+        "key": "NoblesseOblige",
+        "count": 4
+      }
+    ],
+    "main_stats": {
+      "sands": ["hp_", "enerRech_"],
+      "goblet": ["hp_"],
+      "circlet": ["hp_"]
+    },
+    "substats": ["hp_", "enerRech_"]
+  },
+  "Danica": {
+    "sets": [
+      {
+        "key": "TenacityOfTheMillelith",
+        "count": 4
+      },
+      {
+        "key": "HeartOfTheFurnace",
+        "count": 4
+      }
+    ],
+    "main_stats": {
+      "sands": ["enerRech_", "atk_"],
+      "goblet": ["atk_"],
+      "circlet": ["atk_"]
+    },
+    "substats": ["atk_", "enerRech_"]
+  },
+  "Durin": {
+    "sets": [
+      {
+        "key": "NoblesseOblige",
+        "count": 4
+      },
+      {
+        "key": "EmblemOfSeveredFate",
+        "count": 4
+      }
+    ],
+    "main_stats": {
+      "sands": ["atk_", "enerRech_"],
+      "goblet": ["pyro_dmg_", "atk_"],
+      "circlet": ["critDMG_", "critRate_"]
+    },
+    "substats": ["critDMG_", "critRate_", "atk_", "enerRech_"]
+  },
+  "Flins": {
+    "sets": [
+      {
+        "key": "NightOfTheSkysUnveiling",
+        "count": 4
+      }
+    ],
+    "main_stats": {
+      "sands": ["atk_", "eleMas"],
+      "goblet": ["atk_", "eleMas"],
+      "circlet": ["critDMG_", "critRate_"]
+    },
+    "substats": ["critDMG_", "critRate_", "atk_", "eleMas"]
+  },
+  "Illuga": {
+    "sets": [
+      {
+        "key": "SilkenMoonsSerenade",
+        "count": 4
+      }
+    ],
+    "main_stats": {
+      "sands": ["enerRech_", "eleMas"],
+      "goblet": ["eleMas"],
+      "circlet": ["eleMas"]
+    },
+    "substats": ["eleMas", "enerRech_", "def_"]
+  },
+  "Ineffa": {
+    "sets": [
+      {
+        "halves": [
+          [
+            "GladiatorsFinale",
+            "ShimenawasReminiscence",
+            "VermillionHereafter",
+            "EchoesOfAnOffering",
+            "NighttimeWhispersInTheEchoingWoods",
+            "FragmentOfHarmonicWhimsy",
+            "UnfinishedReverie",
+            "ADayCarvedFromRisingWinds",
+            "DisenchantmentInDeepShadow",
+            "ScarletProof",
+            "HeartOfTheFurnace"
+          ],
+          [
+            "WanderersTroupe",
+            "GildedDreams",
+            "FlowerOfParadiseLost",
+            "NightOfTheSkysUnveiling",
+            "AubadeOfMorningstarAndMoon"
+          ]
+        ]
+      }
+    ],
+    "main_stats": {
+      "sands": ["atk_"],
+      "goblet": ["atk_"],
+      "circlet": ["critRate_", "critDMG_"]
+    },
+    "substats": ["critRate_", "critDMG_", "atk_", "eleMas"]
+  },
+  "Jahoda": {
+    "sets": [
+      {
+        "key": "ViridescentVenerer",
+        "count": 4
+      },
+      {
+        "key": "SilkenMoonsSerenade",
+        "count": 4
+      }
+    ],
+    "main_stats": {
+      "sands": ["enerRech_", "atk_"],
+      "goblet": ["atk_"],
+      "circlet": ["heal_", "atk_"]
+    },
+    "substats": ["enerRech_", "atk_", "eleMas"]
+  },
+  "Lauma": {
+    "sets": [
+      {
+        "key": "DeepwoodMemories",
+        "count": 4
+      },
+      {
+        "key": "SilkenMoonsSerenade",
+        "count": 4
+      }
+    ],
+    "main_stats": {
+      "sands": ["eleMas", "enerRech_"],
+      "goblet": ["eleMas"],
+      "circlet": ["eleMas"]
+    },
+    "substats": ["eleMas", "enerRech_"]
+  },
+  "Linnea": {
+    "sets": [
+      {
+        "key": "AubadeOfMorningstarAndMoon",
+        "count": 4
+      },
+      {
+        "key": "SilkenMoonsSerenade",
+        "count": 4
+      }
+    ],
+    "main_stats": {
+      "sands": ["def_"],
+      "goblet": ["def_"],
+      "circlet": ["critRate_", "critDMG_"]
+    },
+    "substats": ["critRate_", "critDMG_", "def_", "eleMas"]
+  },
+  "Lohen": {
+    "sets": [
+      {
+        "key": "ADayCarvedFromRisingWinds",
+        "count": 4
+      },
+      {
+        "key": "DisenchantmentInDeepShadow",
+        "count": 4
+      }
+    ],
+    "main_stats": {
+      "sands": ["atk_"],
+      "goblet": ["cryo_dmg_", "atk_"],
+      "circlet": ["critDMG_", "critRate_", "atk_"]
+    },
+    "substats": ["critDMG_", "critRate_", "atk_"]
+  },
+  "Mitya": {
+    "sets": [
+      {
+        "key": "DisenchantmentInDeepShadow",
+        "count": 4
+      },
+      {
+        "key": "GildedDreams",
+        "count": 4
+      }
+    ],
+    "main_stats": {
+      "sands": ["eleMas"],
+      "goblet": ["eleMas"],
+      "circlet": ["critDMG_", "critRate_"]
+    },
+    "substats": ["critDMG_", "critRate_", "eleMas", "enerRech_"]
+  },
+  "Nefer": {
+    "sets": [
+      {
+        "key": "NightOfTheSkysUnveiling",
+        "count": 4
+      }
+    ],
+    "main_stats": {
+      "sands": ["eleMas"],
+      "goblet": ["eleMas"],
+      "circlet": ["critDMG_", "critRate_"]
+    },
+    "substats": ["critDMG_", "critRate_", "eleMas"]
+  },
+  "Nicole": {
+    "sets": [
+      {
+        "key": "CelestialGift",
+        "count": 4
+      }
+    ],
+    "main_stats": {
+      "sands": ["atk_", "enerRech_"],
+      "goblet": ["atk_"],
+      "circlet": ["atk_"]
+    },
+    "substats": ["atk_", "enerRech_"]
+  },
+  "Odette": {
+    "sets": [
+      {
+        "key": "HeartOfTheFurnace",
+        "count": 4
+      }
+    ],
+    "main_stats": {
+      "sands": ["atk_", "enerRech_"],
+      "goblet": ["atk_"],
+      "circlet": ["critDMG_", "critRate_"]
+    },
+    "substats": ["critDMG_", "critRate_", "atk_", "enerRech_"]
+  },
+  "Prune": {
+    "sets": [
+      {
+        "key": "CelestialGift",
+        "count": 4
+      },
+      {
+        "key": "ViridescentVenerer",
+        "count": 4
+      }
+    ],
+    "main_stats": {
+      "sands": ["enerRech_", "atk_"],
+      "goblet": ["atk_"],
+      "circlet": ["atk_"]
+    },
+    "substats": ["atk_", "enerRech_"]
+  },
+  "Sandrone": {
+    "sets": [
+      {
+        "key": "DisenchantmentInDeepShadow",
+        "count": 4
+      }
+    ],
+    "main_stats": {
+      "sands": ["atk_"],
+      "goblet": ["atk_"],
+      "circlet": ["critDMG_", "critRate_"]
+    },
+    "substats": ["critDMG_", "critRate_", "atk_", "eleMas"]
+  },
+  "Skirk": {
+    "sets": [
+      {
+        "key": "FinaleOfTheDeepGalleries",
+        "count": 4
+      },
+      {
+        "key": "BlizzardStrayer",
+        "count": 4
+      }
+    ],
+    "main_stats": {
+      "sands": ["atk_"],
+      "goblet": ["cryo_dmg_", "atk_"],
+      "circlet": ["critDMG_", "critRate_"]
+    },
+    "substats": ["critDMG_", "critRate_", "atk_"]
+  },
+  "TravelerCryo": {
+    "sets": [
+      {
+        "key": "DisenchantmentInDeepShadow",
+        "count": 4
+      },
+      {
+        "key": "HeartOfTheFurnace",
+        "count": 4
+      }
+    ],
+    "main_stats": {
+      "sands": ["atk_"],
+      "goblet": ["atk_"],
+      "circlet": ["critDMG_", "critRate_"]
+    },
+    "substats": ["critDMG_", "critRate_", "atk_", "eleMas"]
+  },
+  "Valeriy": {
+    "sets": [
+      {
+        "key": "HeartOfTheFurnace",
+        "count": 4
+      }
+    ],
+    "main_stats": {
+      "sands": ["atk_", "enerRech_"],
+      "goblet": ["atk_"],
+      "circlet": ["atk_"]
+    },
+    "substats": ["atk_", "enerRech_"]
+  },
+  "Varka": {
+    "sets": [
+      {
+        "key": "ADayCarvedFromRisingWinds",
+        "count": 4
+      }
+    ],
+    "main_stats": {
+      "sands": ["atk_"],
+      "goblet": ["atk_"],
+      "circlet": ["critDMG_", "critRate_"]
+    },
+    "substats": ["critDMG_", "critRate_", "atk_"]
+  },
+  "Vesna": {
+    "sets": [
+      {
+        "key": "ScarletProof",
+        "count": 4
+      }
+    ],
+    "main_stats": {
+      "sands": ["atk_"],
+      "goblet": ["atk_"],
+      "circlet": ["critDMG_", "critRate_"]
+    },
+    "substats": ["critDMG_", "critRate_", "atk_", "eleMas"]
+  },
+  "Vodyanitsa": {
+    "sets": [
+      {
+        "key": "TenacityOfTheMillelith",
+        "count": 4
+      }
+    ],
+    "main_stats": {
+      "sands": ["hp_"],
+      "goblet": ["hp_"],
+      "circlet": ["hp_"]
+    },
+    "substats": ["hp_"]
+  },
+  "Zibai": {
+    "sets": [
+      {
+        "key": "NightOfTheSkysUnveiling",
+        "count": 4
+      }
+    ],
+    "main_stats": {
+      "sands": ["def_", "eleMas"],
+      "goblet": ["def_", "eleMas"],
+      "circlet": ["critRate_", "critDMG_"]
+    },
+    "substats": ["critRate_", "critDMG_", "def_", "eleMas"]
+  }
+}

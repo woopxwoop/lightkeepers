@@ -244,13 +244,14 @@ export function mainStatSlotOk(
   builds: CharacterIndex,
   slot: (typeof MAIN_SLOTS)[number],
 ): boolean {
+  // The game's picks can pass a main stat, but never fail one on their own.
+  if (!builds.main_stats?.[slot]?.length) return true;
   const wanted = mainStatOptions(builds, slot, {
     limit: MAIN_OK_MAX_RANK,
     onFavonius: holdsFavonius(view),
     // CRIT Rate on top of a CRIT Rate set is unusual, not wrong.
     onCritRateSet: false,
   });
-  if (wanted.length === 0) return true;
   const piece = view.piecesBySlot[slot];
   return piece != null && wanted.includes(piece.mainStatKey);
 }

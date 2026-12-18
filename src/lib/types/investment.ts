@@ -256,6 +256,19 @@ export interface CharacterIndex {
   guide_priority?: CharacterGuidePriority;
   /** Optional editorial blurb from hand-authored guide (merge-time). */
   notes?: string;
+  /** What the game itself recommends. Added by the app, not the sims. */
+  game_build?: CharacterGameBuild;
+}
+
+/**
+ * The game's own recommended artifacts for a character, best first. Stats are
+ * GOOD keys. It says nothing about weapons, talents or constellations, and a
+ * set or stat it leaves out isn't a bad one.
+ */
+export interface CharacterGameBuild {
+  sets: ({ key: string; count: number } | { halves: [string[], string[]] })[];
+  main_stats: Record<"sands" | "goblet" | "circlet", string[]>;
+  substats: string[];
 }
 
 /** Compact team reaction profile from baseline gcsim ``-out`` extract. */
