@@ -32,8 +32,6 @@ export type TheaterDifficultyReadiness<T> = {
 export type TheaterReadiness<T> = {
   /** Owned characters the season allows, whatever their level. */
   eligible: T[];
-  /** Owned, but with no fixed element (the Traveler); the rule isn't known. */
-  unconfirmed: T[];
   difficulties: TheaterDifficultyReadiness<T>[];
 };
 
@@ -66,13 +64,13 @@ export function theaterReadiness<T extends RosterCharacter>(
   const candidates = roster.filter((c) => c.isOwned && !openers.has(c.game_id));
   const eligible = candidates.filter(
     (c) =>
-      guests.has(c.game_id) || (c.element != null && elements.has(c.element)),
+      guests.has(c.game_id) ||
+      // Only the Traveler has no element; they can use any the season allows.
+      c.element == null ||
+      elements.has(c.element),
   );
   return {
     eligible,
-    unconfirmed: candidates.filter(
-      (c) => c.element == null && !guests.has(c.game_id),
-    ),
     difficulties: season.difficulties.map((difficulty) =>
       difficultyReadiness(difficulty, eligible),
     ),

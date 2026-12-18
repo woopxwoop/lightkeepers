@@ -90,10 +90,10 @@ describe("theaterReadiness", () => {
     assert.equal(easy.missingUnowned, 1);
   });
 
-  it("sets the Traveler aside instead of guessing their element", () => {
+  it("allows the Traveler, who can use any of the season's elements", () => {
     const result = theaterReadiness(season, [owned(5, "Traveler", null, 90)]);
-    assert.deepEqual(names(result.unconfirmed), ["Traveler"]);
-    assert.deepEqual(result.eligible, []);
+    assert.deepEqual(names(result.eligible), ["Traveler"]);
+    assert.deepEqual(names(result.difficulties[1]!.ready), ["Traveler"]);
   });
 
   it("needs the whole cast for an empty roster", () => {
