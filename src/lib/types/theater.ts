@@ -33,6 +33,8 @@ export type TheaterDifficulty = {
   minLevel: number;
   /** Alternate Cast members needed to start, on top of the Opening Characters. */
   minAlternates: number;
+  /** Most Alternate Cast members allowed. A friend's character takes one slot. */
+  maxAlternates: number;
   acts: TheaterAct[];
 };
 

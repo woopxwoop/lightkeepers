@@ -19,6 +19,8 @@ export type TheaterDifficultyReadiness<T> = {
   difficulty: number;
   minLevel: number;
   required: number;
+  /** Most that can join. A friend's character takes one of these slots. */
+  limit: number;
   ready: T[];
   belowLevel: T[];
   /** Owned, but the roster has no level for them. Not counted as ready. */
@@ -36,7 +38,7 @@ export type TheaterReadiness<T> = {
 };
 
 function difficultyReadiness<T extends RosterCharacter>(
-  { difficulty, minLevel, minAlternates }: TheaterDifficulty,
+  { difficulty, minLevel, minAlternates, maxAlternates }: TheaterDifficulty,
   eligible: T[],
 ): TheaterDifficultyReadiness<T> {
   const level = (character: T) => character.progress?.level;
@@ -45,6 +47,7 @@ function difficultyReadiness<T extends RosterCharacter>(
     difficulty,
     minLevel,
     required: minAlternates,
+    limit: maxAlternates,
     ready,
     belowLevel: eligible.filter((c) => (level(c) ?? minLevel) < minLevel),
     levelUnknown: eligible.filter((c) => level(c) == null),
