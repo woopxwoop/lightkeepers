@@ -27,6 +27,7 @@
   }
 
   :global(.hover-tooltip) .game-text,
+  :global(.info-panel) .game-text,
   :global(.tip-sheet) .game-text {
     color: inherit;
   }

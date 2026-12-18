@@ -7,6 +7,7 @@
   } from "#lib/utils.js";
   import {
     MAIN_STAT_SLOTS,
+    mainStatOptions,
     recommendedSubstatsFromBuilds,
   } from "#lib/characters/character-builds.js";
   import { substatUsageLabel } from "#lib/characters/character-builds-panel.js";
@@ -33,7 +34,7 @@
   <!-- One card per piece: the slot, then its stats best-first on one line. -->
   <div class="main-stats">
     {#each MAIN_STAT_SLOTS as slot}
-      {@const stats = builds.main_stats?.[slot.key] ?? []}
+      {@const stats = mainStatOptions(builds, slot.key)}
       <div class="main-stat-card">
         <h3 class="slot-label">
           <img
@@ -48,7 +49,7 @@
           {#if stats.length === 0}
             —
           {:else}
-            {stats.map((stat) => mainStatName(stat.key)).join(" / ")}
+            {stats.map(mainStatName).join(" / ")}
           {/if}
         </p>
       </div>

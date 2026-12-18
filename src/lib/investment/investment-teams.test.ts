@@ -113,6 +113,19 @@ describe("baselineVariants / ownedVariants / groupVerticalSimsByCost", () => {
 });
 
 describe("exactCostDps", () => {
+  it("ignores artifact and talent comparison sims", () => {
+    const t = team(
+      ["A"],
+      [
+        sim({ cost: 3, dps: 400, kind: "artifact" }),
+        sim({ cost: 3, dps: 300, kind: "talent" }),
+        sim({ cost: 3, dps: 200, kind: "baseline" }),
+      ],
+    );
+    assert.equal(exactCostDps(t, 3), 200);
+    assert.equal(simAtExactCost(t, 3)?.kind, "baseline");
+  });
+
   it("returns 0 for an empty results list", () => {
     assert.equal(exactCostDps(team(["A"], []), 4), 0);
   });

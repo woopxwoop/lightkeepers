@@ -291,7 +291,11 @@ describe("gradeOwnedBuild", () => {
   it("keeps 9/9/9 on track when the only crown left is optional", () => {
     const data = builds();
     const crowns = data.talent_crown_importance!;
-    crowns.skill = { ...crowns.skill, mean_pct_gain: 1.4, median_pct_gain: 1.4 };
+    crowns.skill = {
+      ...crowns.skill,
+      mean_pct_gain: 1.4,
+      median_pct_gain: 1.4,
+    };
     crowns.burst = { ...crowns.burst, mean_pct_gain: 2, median_pct_gain: 2 };
     const grade = gradeOwnedBuild({
       view: fullView([homa], fullArtifacts, {
@@ -565,6 +569,50 @@ describe("equippedApprovedSets", () => {
     assert.deepEqual(equipped({ Gilded: 4 }), []);
     assert.deepEqual(equipped({ Gilded: 2, Other: 2 }), []);
     assert.deepEqual(equipped({ Gilded: 2, Flower: 3 }), ["Gilded", "Flower"]);
+  });
+
+  it("accepts any set with the same 2-piece bonus, but two different ones", () => {
+    const em = ["Wanderer", "Gilded", "Flower"];
+    const from = {
+      ...paired,
+      set_pairs: [
+        { sets: [em, em], teams: 2 },
+        { sets: [["Noblesse"], em], teams: 1 },
+      ],
+    } as unknown as CharacterIndex;
+    assert.deepEqual(equipped({ Wanderer: 2, Flower: 2 }, from), [
+      "Wanderer",
+      "Flower",
+    ]);
+    assert.deepEqual(equipped({ Wanderer: 2, Noblesse: 2 }, from), [
+      "Noblesse",
+      "Wanderer",
+    ]);
+    assert.deepEqual(equipped({ Wanderer: 4 }, from), []);
+    assert.deepEqual(equipped({ Wanderer: 2, Other: 2 }, from), []);
+  });
+
+  it("accepts a set that is top in some team or usually close", () => {
+    const row = (key: string, pct_vs_best: number[]) => ({
+      key,
+      count: 4,
+      teams: 2,
+      pct_vs_best,
+    });
+    const from = {
+      ...paired,
+      set_ranking: [
+        row("Usual", [0, 0]),
+        row("Close", [-4.9, -5]),
+        row("Far", [-5.1, -5.2]),
+        row("Sometimes", [0, -12]),
+        row("Uncompared", []),
+      ],
+    } as unknown as CharacterIndex;
+    for (const set of ["Usual", "Close", "Sometimes", "Uncompared"]) {
+      assert.deepEqual(equipped({ [set]: 4 }, from), [set]);
+    }
+    assert.deepEqual(equipped({ Far: 4 }, from), []);
   });
 
   it("passes a full set on its own", () => {
