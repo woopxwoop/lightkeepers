@@ -156,6 +156,11 @@
     min-width: 0;
   }
 
+  /* No weapons column: the sets get the whole row. */
+  .equip-col:only-child {
+    grid-column: 1 / -1;
+  }
+
   @media (max-width: 640px) {
     .equip-pair {
       grid-template-columns: minmax(0, 1fr);
