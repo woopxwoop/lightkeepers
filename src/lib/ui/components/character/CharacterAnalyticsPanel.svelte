@@ -3,13 +3,14 @@
   import EmptyState from "#lib/ui/components/EmptyState.svelte";
   import LoadingState from "#lib/ui/components/LoadingState.svelte";
   import Button from "#lib/ui/components/Button.svelte";
-  import Select from "#lib/ui/components/Select.svelte";
+  import SegmentedControl from "#lib/ui/components/SegmentedControl.svelte";
   import UsageSeriesChart from "#lib/ui/components/UsageSeriesChart.svelte";
   import UsageStats, {
     type Extreme,
   } from "./analytics-panel/UsageStats.svelte";
   import TeammateHistory from "./analytics-panel/TeammateHistory.svelte";
   import BossClears from "./analytics-panel/BossClears.svelte";
+  import SimulatedTeams from "./analytics-panel/SimulatedTeams.svelte";
   import {
     analyticsCacheKey,
     fetchCharacterAnalytics,
@@ -22,36 +23,51 @@
     teamHistory,
     usageHeadline,
   } from "#lib/characters/character-analytics-view.js";
+  import {
+    DEFAULT_SIM_BASIS,
+    type SimBasis,
+  } from "#lib/boards/character-teams.js";
   import type {
     Character,
     CharacterAnalyticsMode,
     CharacterAnalyticsPayload,
   } from "#lib/definitions.js";
 
+  type TeamsMode = CharacterAnalyticsMode | "simulated";
+
   let {
     nameId,
     characterName,
     mapping,
     ownedNameIdsSet,
+    goodKey,
+    mode = $bindable("stygian"),
+    simBasis = $bindable(DEFAULT_SIM_BASIS),
   }: {
     nameId: string;
     characterName: string;
+    /** GOOD key the simulated teams list this character under. */
+    goodKey: string;
+    /** Bound by the drawer, so both survive stepping to another character. */
+    mode?: TeamsMode;
+    simBasis?: SimBasis;
     mapping: Map<string, Character>;
     ownedNameIdsSet: Set<string>;
   } = $props();
 
-  const ANALYTICS_MODE_OPTIONS = [
+  const MODE_OPTIONS = [
     { value: "stygian" as const, label: "Stygian" },
     { value: "abyss" as const, label: "Abyss" },
+    { value: "simulated" as const, label: "Simulated" },
   ];
 
-  const INITIAL_ANALYTICS_MODE: CharacterAnalyticsMode = "stygian";
-  let analyticsMode = $state<CharacterAnalyticsMode>(INITIAL_ANALYTICS_MODE);
+  /** The usage history to show; null while the simulated teams are up. */
+  let analyticsMode = $derived(mode === "simulated" ? null : mode);
   // First-paint seed only; the $effect below tracks later nameId changes.
   const seedKey = untrack(() =>
-    analyticsCacheKey(INITIAL_ANALYTICS_MODE, nameId),
+    analyticsMode ? analyticsCacheKey(analyticsMode, nameId) : null,
   );
-  const seedPayload = getCharacterAnalyticsCached(seedKey);
+  const seedPayload = seedKey ? getCharacterAnalyticsCached(seedKey) : null;
   let analyticsPayload = $state<CharacterAnalyticsPayload | null>(seedPayload);
   let analyticsError = $state<string | null>(null);
   let analyticsLoading = $state(false);
@@ -60,8 +76,9 @@
 
   $effect(() => {
     const id = nameId;
-    const mode = analyticsMode;
-    const key = analyticsCacheKey(mode, id);
+    const usageMode = analyticsMode;
+    if (!usageMode) return;
+    const key = analyticsCacheKey(usageMode, id);
     const fromModule = getCharacterAnalyticsCached(key);
     if (fromModule) {
       // Instant paint from last success; still refetch below.
@@ -72,7 +89,7 @@
       });
     }
 
-    void loadAnalytics(id, mode, key);
+    void loadAnalytics(id, usageMode, key);
     return () => {
       analyticsAbort?.abort();
     };
@@ -148,6 +165,7 @@
   });
 
   async function retryAnalytics() {
+    if (!analyticsMode) return;
     const key = analyticsCacheKey(analyticsMode, nameId);
     await loadAnalytics(nameId, analyticsMode, key);
   }
@@ -159,21 +177,18 @@
   aria-labelledby="tab-analytics"
   tabindex="0"
 >
-  <section class="board-section">
+  <section class="board-section" class:simulated={!analyticsMode}>
     <div class="teams-head">
-      <div class="teams-label">
-        <span class="teams-label-text" id="analytics-mode-label">Usage:</span>
-        <Select
-          id="analytics-mode-trigger"
-          options={ANALYTICS_MODE_OPTIONS}
-          bind:value={analyticsMode}
-          bare
-          aria-labelledby="analytics-mode-label analytics-mode-trigger"
-        />
-      </div>
+      <SegmentedControl
+        options={MODE_OPTIONS}
+        bind:value={mode}
+        aria-label="Teams from"
+      />
     </div>
 
-    {#if analyticsError && !analyticsPayload}
+    {#if !analyticsMode}
+      <SimulatedTeams {goodKey} {characterName} bind:basis={simBasis} />
+    {:else if analyticsError && !analyticsPayload}
       <EmptyState message="Could not load usage history right now.">
         {#snippet action()}
           <Button variant="secondary" onclick={retryAnalytics}>Try again</Button
@@ -228,19 +243,20 @@
     margin-bottom: var(--space-3);
   }
 
-  .teams-label {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.45rem;
+  /* The cost switch shares the row when it fits; the teams go below. */
+  .simulated {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: var(--space-3) var(--space-4);
   }
 
-  .teams-label-text {
-    font-family: var(--font-display);
-    font-size: var(--text-sm);
-    font-weight: 600;
-    letter-spacing: var(--tracking-title);
-    text-transform: uppercase;
-    color: var(--foreground-color);
+  .simulated .teams-head {
+    margin-bottom: 0;
+  }
+
+  .simulated > :global(:not(.teams-head, .sim-cost)) {
+    flex-basis: 100%;
   }
 
   .analytics-payload {
