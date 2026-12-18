@@ -8,6 +8,12 @@ if (PUBLIC_SENTRY_DSN && !import.meta.env.DEV) {
   Sentry.init({
     dsn: PUBLIC_SENTRY_DSN,
     tracesSampleRate: 0.2,
-    enableLogs: true,
+    // Sentry 11 collects all of these by default; keep the old sendDefaultPii: false behaviour.
+    dataCollection: {
+      userInfo: false,
+      cookies: false,
+      httpBodies: [],
+      databaseQueryData: false,
+    },
   });
 }
