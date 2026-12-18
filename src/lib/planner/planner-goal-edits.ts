@@ -15,7 +15,6 @@ import type {
   CharacterPortraitRef,
   InventoryWeapon,
 } from "#lib/definitions.js";
-import { isStaleBuildSummary } from "#lib/roster/stale-build-summary.js";
 import type {
   CalculatorGoal,
   CalculatorGoalsState,
@@ -444,11 +443,9 @@ export function retargetWeaponGoal(
 }
 
 export async function fetchPlannerTargetFromBuilds(
-  nameId: string,
   promotes: UpgradePromoteStep[],
   simKey: string,
 ): Promise<CharacterUpgradeConfig | null> {
-  if (isStaleBuildSummary(nameId)) return null;
   try {
     const builds = await loadCharacterSummary(simKey);
     if (builds?.upToDate === false) return null;

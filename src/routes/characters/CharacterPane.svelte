@@ -11,7 +11,6 @@
   import CharacterAnalyticsPanel from "#lib/ui/components/character/CharacterAnalyticsPanel.svelte";
   import CharacterBuildsPanel from "#lib/ui/components/character/CharacterBuildsPanel.svelte";
   import { elementColor } from "#lib/characters/element-colors.js";
-  import { isStaleBuildSummary } from "#lib/roster/stale-build-summary.js";
   import {
     buildGoodKeyMap,
     getCharacterGachaSplash,
@@ -122,8 +121,7 @@
     </div>
     <LoadingState message="Loading {character?.name ?? nameId}…" />
   {:then { kit, builds: rawBuilds, buildsUnavailable, travelerKits }}
-    {@const summaryStale =
-      isStaleBuildSummary(kit.name_id) || rawBuilds?.upToDate === false}
+    {@const summaryStale = rawBuilds?.upToDate === false}
     {@const builds = summaryStale ? null : rawBuilds}
     {@const goodKey = simCharacterKey(kit)}
     {@const crimsonWitchLinks = getCrimsonWitchLinks(kit.name, {

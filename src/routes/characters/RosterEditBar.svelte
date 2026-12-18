@@ -298,6 +298,7 @@
 
   .tip-buttons {
     display: flex;
+    flex: none;
     gap: 0.4rem;
   }
 
@@ -308,6 +309,7 @@
     border-radius: var(--radius-md);
     font-size: var(--text-xs);
     font-weight: 700;
+    white-space: nowrap;
     cursor: pointer;
     transition: var(--control-transition);
   }

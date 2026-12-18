@@ -13,6 +13,9 @@
 import { artifactMainValue } from "#lib/equipment/build-stats.js";
 import {
   artifactsNegligible,
+  fillHalves,
+  mainStatOptions,
+  recommendedSets,
   recommendedSubstatsFromBuilds,
 } from "#lib/characters/character-builds.js";
 import {
@@ -20,11 +23,18 @@ import {
   type RosterBuildView,
 } from "#lib/roster/roster-build-card.js";
 import {
+  critGear,
+  type CritGear,
+  holdsFavonius,
+  MAIN_OK_MAX_RANK,
   MAIN_SLOTS,
   mainStatSlotOk,
   setAxisOk,
 } from "#lib/roster/account-build-grade.js";
-import type { InventoryArtifact, InventoryArtifactSlot } from "#lib/definitions.js";
+import type {
+  InventoryArtifact,
+  InventoryArtifactSlot,
+} from "#lib/definitions.js";
 import type {
   CharacterBuildExample,
   CharacterIndex,
@@ -45,10 +55,16 @@ export const AVG_ROLL: Readonly<Record<string, number>> = {
 };
 
 /** A character who wants HP% / ATK% / DEF% also gets use from the flat stat. */
-const FLAT_OF: Readonly<Record<string, string>> = { hp_: "hp", atk_: "atk", def_: "def" };
+const FLAT_OF: Readonly<Record<string, string>> = {
+  hp_: "hp",
+  atk_: "atk",
+  def_: "def",
+};
 
 /** Flat stats: counted only through their % version, never recommended themselves. */
-export const FLAT_STAT_KEYS: ReadonlySet<string> = new Set(Object.values(FLAT_OF));
+export const FLAT_STAT_KEYS: ReadonlySet<string> = new Set(
+  Object.values(FLAT_OF),
+);
 
 /** 5★ +20 main-stat values used to read targets off build examples. */
 const MAIN_VALUE: Readonly<Record<string, number>> = {
@@ -78,7 +94,10 @@ export type ArtifactCheck = {
 };
 
 /** A check against an artifact-only % total. */
-export type ArtifactStatCheck = ArtifactCheck & { have: number; target: number };
+export type ArtifactStatCheck = ArtifactCheck & {
+  have: number;
+  target: number;
+};
 
 export type ArtifactPieceAudit = {
   slot: InventoryArtifactSlot;
@@ -113,6 +132,7 @@ export type ArtifactAudit = {
   mains: Array<{ slot: (typeof MAIN_SLOTS)[number]; detail: string }>;
   er: ArtifactStatCheck | null;
   crit: ArtifactStatCheck | null;
+  critGear: CritGear;
   /** Null in checklist mode (artifacts barely matter for this character). */
   rolls: ArtifactRollAudit | null;
   pieces: ArtifactPieceAudit[];
@@ -138,7 +158,10 @@ export function rollCutoffs(max: number): {
 }
 
 /** Recommended main stat per slot (flower and plume are fixed). */
-function slotMain(builds: CharacterIndex, slot: InventoryArtifactSlot): string | null {
+function slotMain(
+  builds: CharacterIndex,
+  slot: InventoryArtifactSlot,
+): string | null {
   if (slot === "flower") return "hp";
   if (slot === "plume") return "atk";
   return builds.main_stats?.[slot]?.[0]?.key ?? null;
@@ -164,7 +187,10 @@ export function substatWeights(builds: CharacterIndex): Record<string, number> {
  * Most relevant rolls one piece can hold: its four best lines (never its own
  * main stat) at one roll each, plus all five upgrades on the best line.
  */
-export function pieceMax(weights: Record<string, number>, main: string | null): number {
+export function pieceMax(
+  weights: Record<string, number>,
+  main: string | null,
+): number {
   const ws = Object.entries(weights)
     .filter(([k]) => k !== main)
     .map(([, w]) => w)
@@ -271,12 +297,14 @@ function critCheck(
 ): ArtifactStatCheck | null {
   const rec = builds.stat_recommendations;
   if (!rec?.critRate_if_fav || rec.fav_teams < MIN_CHECK_TEAMS) return null;
-  if (!view.weapon?.key?.startsWith("Favonius")) return null;
+  if (!holdsFavonius(view)) return null;
   const favExamples = (builds.build_examples ?? []).filter((ex) =>
     ex.weapon?.key?.startsWith("Favonius"),
   );
   if (favExamples.length === 0) return null;
-  const target = Math.min(...favExamples.map((ex) => examplePct(ex, "critRate_")));
+  const target = Math.min(
+    ...favExamples.map((ex) => examplePct(ex, "critRate_")),
+  );
   const have = artifactPct(view, "critRate_");
   const ok = have >= target - AVG_ROLL.critRate_!;
   return {
@@ -337,28 +365,46 @@ export function auditArtifacts(input: {
   const stat = (key: string) => input.translateStat?.(key) || key;
 
   const setOk = setAxisOk(view, builds);
-  const top = builds.sets?.[0];
-  const have = view.setCounts.map((r) => `${setName(r.setKey)} ${r.count}pc`).join(" + ");
+  const top = recommendedSets(builds)[0];
+  const topKeys =
+    top?.kind === "pair"
+      ? (fillHalves(top.halves) ?? [])
+      : top
+        ? [top.key]
+        : [];
+  const topCount = top?.kind === "single" ? top.count : 2;
+  const want = topKeys
+    .map((key) => `${setName(key)} ${topCount}pc`)
+    .join(" + ");
+  const have = view.setCounts
+    .map((r) => `${setName(r.setKey)} ${r.count}pc`)
+    .join(" + ");
   const set: ArtifactCheck = {
     ok: setOk,
     detail: setOk
       ? have || "Set bonus not required"
-      : `${have || "No set bonus"} · ${top ? `${setName(top.key)} ${top.count}pc recommended` : ""}`.trim(),
+      : `${have || "No set bonus"} · ${want ? `${want} recommended` : ""}`.trim(),
   };
 
   // Artifacts barely matter in checklist mode: only the set, ER and Favonius
   // CRIT checks apply, not main stats.
   const checklist = artifactsNegligible(builds);
-  const mains = (checklist ? [] : MAIN_SLOTS.filter((slot) => !mainStatSlotOk(view, builds, slot))).map(
-    (slot) => {
-      const piece = view.piecesBySlot[slot];
-      const want = (builds.main_stats?.[slot] ?? []).slice(0, 2).map((r) => stat(r.key));
-      return {
-        slot,
-        detail: `${SLOT_LABEL[slot]} is ${piece ? stat(piece.mainStatKey) : "missing"} · ${want.join(" or ")} recommended`,
-      };
-    },
-  );
+  const gear = critGear(view);
+  const mains = (
+    checklist
+      ? []
+      : MAIN_SLOTS.filter((slot) => !mainStatSlotOk(view, builds, slot))
+  ).map((slot) => {
+    const piece = view.piecesBySlot[slot];
+    const want = mainStatOptions(builds, slot, {
+      limit: MAIN_OK_MAX_RANK,
+      ...gear,
+    }).map(stat);
+    return {
+      slot,
+      detail: `${SLOT_LABEL[slot]} is ${piece ? stat(piece.mainStatKey) : "missing"} · ${want.join(" or ")} recommended`,
+    };
+  });
 
   const er = erCheck(view, builds);
   const crit = critCheck(view, builds);
@@ -368,7 +414,10 @@ export function auditArtifacts(input: {
   const weights = substatWeights(builds);
   const relevantKeys = Object.keys(weights);
   const maxBySlot = Object.fromEntries(
-    INVENTORY_ARTIFACT_SLOTS.map((slot) => [slot, pieceMax(weights, slotMain(builds, slot))]),
+    INVENTORY_ARTIFACT_SLOTS.map((slot) => [
+      slot,
+      pieceMax(weights, slotMain(builds, slot)),
+    ]),
   ) as Record<InventoryArtifactSlot, number>;
   const max = round1(Object.values(maxBySlot).reduce((a, b) => a + b, 0));
   const cutoffs = rollCutoffs(max);
@@ -387,7 +436,8 @@ export function auditArtifacts(input: {
   if (rollsGraded(builds) && relevantKeys.length > 0) {
     const total = pieces.reduce((sum, p) => sum + p.rolls, 0);
     const shortfall = Math.max(0, 1 - total / cutoffs.great);
-    const missingPct = shortfall * (builds.artifact_importance?.mean_pct_gain ?? 0);
+    const missingPct =
+      shortfall * (builds.artifact_importance?.mean_pct_gain ?? 0);
     rolls = {
       relevantKeys,
       rolls: total,
@@ -397,7 +447,9 @@ export function auditArtifacts(input: {
       grade: gradeForRolls(total, cutoffs),
       missingPct,
       // Modest characters are graded but never flagged.
-      worthFixing: rollsFlaggable(builds) ? worthFixingLevel(missingPct) : "low",
+      worthFixing: rollsFlaggable(builds)
+        ? worthFixingLevel(missingPct)
+        : "low",
       flaggable: rollsFlaggable(builds),
     };
   }
@@ -410,7 +462,17 @@ export function auditArtifacts(input: {
     crit?.ok === false ||
     (rolls !== null && rolls.worthFixing !== "low");
 
-  return { set, mains, er, crit, rolls, pieces, weakPieces, needsAttention };
+  return {
+    set,
+    mains,
+    er,
+    crit,
+    critGear: gear,
+    rolls,
+    pieces,
+    weakPieces,
+    needsAttention,
+  };
 }
 
 export type ArtifactChip = {
@@ -426,16 +488,41 @@ export type ArtifactChip = {
 export function artifactChips(audit: ArtifactAudit | null): ArtifactChip[] {
   if (!audit) return [];
   const chips: ArtifactChip[] = [];
-  if (!audit.set.ok) chips.push({ text: "✗ Set", title: "Artifact set", tone: "strong", detail: audit.set.detail });
-  if (audit.er?.ok === false) chips.push({ text: "✗ ER", title: "Energy Recharge", tone: "strong", detail: audit.er.detail });
-  if (audit.crit?.ok === false) chips.push({ text: "✗ CRIT", title: "CRIT Rate on Favonius", tone: "strong", detail: audit.crit.detail });
+  if (!audit.set.ok)
+    chips.push({
+      text: "✗ Set",
+      title: "Artifact set",
+      tone: "strong",
+      detail: audit.set.detail,
+    });
+  if (audit.er?.ok === false)
+    chips.push({
+      text: "✗ ER",
+      title: "Energy Recharge",
+      tone: "strong",
+      detail: audit.er.detail,
+    });
+  if (audit.crit?.ok === false)
+    chips.push({
+      text: "✗ CRIT",
+      title: "CRIT Rate on Favonius",
+      tone: "strong",
+      detail: audit.crit.detail,
+    });
   for (const m of audit.mains) {
-    chips.push({ text: `! ${SLOT_LABEL[m.slot]}`, title: "Main stat", tone: "mark", detail: m.detail });
+    chips.push({
+      text: `! ${SLOT_LABEL[m.slot]}`,
+      title: "Main stat",
+      tone: "mark",
+      detail: m.detail,
+    });
   }
   const r = audit.rolls;
   if (r && r.worthFixing === "low") {
     // Nothing to fix: still show the judgment, quietly.
-    const label = { poor: "Poor", fair: "Fair", good: "Good", great: "Great" }[r.grade];
+    const label = { poor: "Poor", fair: "Fair", good: "Good", great: "Great" }[
+      r.grade
+    ];
     chips.push({
       text: `Artifacts · ${label}`,
       title: `Substats: ${label}`,
@@ -447,8 +534,14 @@ export function artifactChips(audit: ArtifactAudit | null): ArtifactChip[] {
   } else if (r) {
     const n = audit.weakPieces;
     chips.push({
-      text: n > 0 ? `Artifacts · ${n} ${n === 1 ? "piece" : "pieces"}` : "Artifacts",
-      title: n > 0 ? `${n} ${n === 1 ? "piece" : "pieces"} with few useful rolls` : "Substats",
+      text:
+        n > 0
+          ? `Artifacts · ${n} ${n === 1 ? "piece" : "pieces"}`
+          : "Artifacts",
+      title:
+        n > 0
+          ? `${n} ${n === 1 ? "piece" : "pieces"} with few useful rolls`
+          : "Substats",
       tone: r.worthFixing === "high" ? "strong" : "mild",
       detail: `${r.rolls.toFixed(1)} rolls · target ${r.cutoffs.great} for Great`,
     });

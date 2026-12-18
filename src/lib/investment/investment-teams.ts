@@ -21,6 +21,16 @@ export function findInvestmentTeam(
   return file?.teams.find((t) => t.team_key === teamKey) ?? null;
 }
 
+/**
+ * Builds a player climbs through. Other kinds (owned, talent, weapon level,
+ * artifact) are comparisons against the baseline and never represent the team.
+ */
+export function isLadderSim(sim: InvestmentSim): boolean {
+  return (
+    sim.kind === "baseline" || sim.kind === "f2p" || sim.kind === "vertical"
+  );
+}
+
 /** Canonical baseline sim (not peak floor / f2p). */
 export function baselineSim(team: InvestmentTeam): InvestmentSim | null {
   return team.results.find((r) => r.kind === "baseline") ?? null;
@@ -66,21 +76,19 @@ export function groupVerticalSimsByCost(
     .map(([cost, sims]) => ({ cost, sims }));
 }
 
-/** First non-owned sim at exactly `cost`, or null. */
+/** First ladder sim at exactly `cost`, or null. */
 export function simAtExactCost(
   team: InvestmentTeam,
   cost: number,
 ): InvestmentSim | null {
-  return (
-    team.results.find((r) => r.cost === cost && r.kind !== "owned") ?? null
-  );
+  return team.results.find((r) => r.cost === cost && isLadderSim(r)) ?? null;
 }
 
-/** Best DPS at exactly `cost` (skips owned), or 0 when no result matches. */
+/** Best ladder DPS at exactly `cost`, or 0 when no result matches. */
 export function exactCostDps(team: InvestmentTeam, cost: number): number {
   let bestDps = 0;
   for (const result of team.results) {
-    if (result.kind === "owned") continue;
+    if (!isLadderSim(result)) continue;
     if (result.cost === cost) {
       bestDps = Math.max(bestDps, result.dps);
     }
@@ -123,13 +131,13 @@ export function teamsMatchingTags(
   return teams.filter((t) => tags.every((tag) => t.characters.includes(tag)));
 }
 
-/** Teams that have at least one non-owned sim at exactly `cost`. */
+/** Teams that have at least one ladder sim at exactly `cost`. */
 export function teamsWithExactCost(
   teams: InvestmentTeam[],
   cost: number,
 ): InvestmentTeam[] {
   return teams.filter((t) =>
-    t.results.some((r) => r.cost === cost && r.kind !== "owned"),
+    t.results.some((r) => r.cost === cost && isLadderSim(r)),
   );
 }
 
@@ -141,7 +149,7 @@ export function availableInvestmentCosts(
   const set = new Set<number>();
   for (const t of data.teams) {
     for (const r of t.results) {
-      if (r.kind === "owned") continue;
+      if (!isLadderSim(r)) continue;
       set.add(r.cost);
     }
   }

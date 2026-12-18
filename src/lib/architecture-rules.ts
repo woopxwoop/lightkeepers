@@ -252,6 +252,11 @@ function resolvedImports(file: SourceFile) {
 // ── Rule 1: static data lane ────────────────────────────────────────────────
 
 const STATIC_DATA_OWNER = "src/lib/equipment/equipment-data.ts";
+/** Server-only, so it can't live in the client's equipment loader. */
+const GAME_BUILDS = {
+  data: "src/lib/data/game-builds.json",
+  owner: "src/lib/server/game-builds.ts",
+};
 
 export function staticDataLane(files: SourceFile[]): Violation[] {
   const message =
@@ -263,7 +268,8 @@ export function staticDataLane(files: SourceFile[]): Violation[] {
         .filter(
           ({ target }) =>
             target?.startsWith("src/lib/data/") &&
-            /\.json(\?.*)?$/.test(target),
+            /\.json(\?.*)?$/.test(target) &&
+            !(target === GAME_BUILDS.data && f.path === GAME_BUILDS.owner),
         )
         .map(({ line }) => ({ file: f.path, line, message })),
     );

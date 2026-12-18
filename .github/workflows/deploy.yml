@@ -197,6 +197,9 @@ jobs:
           key: ${{ secrets.VPS_SSH_KEY }}
           envs: GHCR_USER,GHCR_TOKEN
           script: |
+            # Stop at the first failed command: a failed pull or start must fail
+            # the job, or the old app passes the health check and notes publish.
+            set -euo pipefail
             mkdir -p ~/app/data/immutable
             mv ~/app/vps.env ~/app/.env
             chmod 600 ~/app/.env
@@ -224,7 +227,38 @@ jobs:
               exit 1
             fi
             echo "api health ok"
-            docker image prune -af
+            # Clean-up only: the new app is already live.
+            docker image prune -af || true
+
+  # Last, so a note never links to a page that is not live yet. It checks every
+  # note, so a failed deploy's notes go out with the next good one.
+  publish-patch-notes:
+    needs: build-and-deploy
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+
+      - name: Publish to GitHub Releases and Discord
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          DISCORD_PATCH_WEBHOOK_URL: ${{ secrets.DISCORD_PATCH_WEBHOOK_URL }}
+        run: |
+          # A re-run of an old deploy would put old text back. The newer
+          # commit's own deploy publishes every note, this one's included.
+          latest=$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)
+          if [ "$latest" != "$GITHUB_SHA" ]; then
+            echo "main has moved on to $latest; its deploy publishes."
+            exit 0
+          fi
+          node publish-patch-notes.mjs
 
   # The database server runs the nightly dump. Each deploy copies the script
   # and reconciles crontab; an unchanged script leaves the existing line.

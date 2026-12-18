@@ -8,12 +8,15 @@
     setKey,
     set = null,
     pieceCount = null,
+    note = null,
   }: {
     /** GOOD artifact set key — looked up when `set` is omitted. */
     setKey?: string;
     set?: ArtifactSetData | null;
     /** When set, label which piece bonus this recommendation uses (2 or 4). */
     pieceCount?: number | null;
+    /** Line under the name, e.g. how the set did in our teams. */
+    note?: string | null;
   } = $props();
 
   const lookup = useArtifactSet(() => setKey ?? "");
@@ -32,6 +35,9 @@
 {#if resolved}
   <HoverTooltip class="max-w-64" label={title}>
     <div class="tip-detail-text font-medium">{title}</div>
+    {#if note}
+      <div class="tip-detail-text tip-detail-text--small">{note}</div>
+    {/if}
     {#each resolved.bonuses as bonus}
       {#if pieceCount == null || bonus.needCount <= pieceCount}
         <div class="mt-1.5">

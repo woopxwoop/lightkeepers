@@ -69,7 +69,6 @@ export async function autofillCharacterGoalState(input: {
   const row = input.catalog.characters.find((c) => c.name_id === input.nameId);
   if (!row) return null;
   const target = await fetchPlannerTargetFromBuilds(
-    input.nameId,
     row.promotes,
     simKeyForCatalogCharacter(input.catalog, input.nameId),
   );
