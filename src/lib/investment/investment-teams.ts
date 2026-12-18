@@ -25,7 +25,7 @@ export function findInvestmentTeam(
  * Builds a player climbs through. Other kinds (owned, talent, weapon level,
  * artifact) are comparisons against the baseline and never represent the team.
  */
-function isLadderSim(sim: InvestmentSim): boolean {
+export function isLadderSim(sim: InvestmentSim): boolean {
   return (
     sim.kind === "baseline" || sim.kind === "f2p" || sim.kind === "vertical"
   );

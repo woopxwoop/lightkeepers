@@ -59,6 +59,18 @@ describe("bestSimAtCost", () => {
     assert.equal(best.dps, 250);
     assert.equal(best.cost, 4);
   });
+
+  it("ignores comparison sims, which don't represent the team", () => {
+    const comparison = (kind: InvestmentSim["kind"]) => ({
+      ...sim(4, 999),
+      kind,
+    });
+    const t = team(
+      ["A"],
+      [comparison("artifact"), sim(4, 100), comparison("owned")],
+    );
+    assert.equal(bestSimAtCost(t, 4)?.dps, 100);
+  });
 });
 
 describe("topSimTeamsForCharacter", () => {

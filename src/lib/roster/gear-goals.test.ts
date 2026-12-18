@@ -150,6 +150,21 @@ describe("gearGoals", () => {
     // Teams on other sets listing CRIT Rate don't make it right for this one.
     assert.deepEqual(wanted(gap(-4.8, both), worn(true)), ["critDMG_"]);
     assert.deepEqual(wanted(gap(-4.8, both), worn(false)), both);
+    // The character page has nothing worn; every set we recommend decides.
+    assert.deepEqual(wanted(gap(-4.8, both)), ["critDMG_"]);
+    // Unless a build of ours wears CRIT Rate for a Favonius weapon.
+    assert.deepEqual(
+      wanted({
+        ...gap(-4.8, both),
+        build_examples: [
+          {
+            main_stats: { circlet: "critRate_" },
+            weapon: { key: "FavoniusWarbow" },
+          },
+        ],
+      } as unknown as CharacterIndex),
+      both,
+    );
     // When our sims pick CRIT Rate for a CRIT Rate set, both are fine.
     assert.deepEqual(wanted(gap(0.8, ["critRate_"])), [
       "critRate_",

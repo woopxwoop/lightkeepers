@@ -849,13 +849,13 @@ export function mainStatOptions(
   if (crit.length === 0) return keys;
 
   const critRateLoses =
-    !onFavonius &&
+    !(onFavonius ?? critRateBuilds(builds).some(exampleUsesFavonius)) &&
     (onCritRateSet ?? onlyCritRateSets(builds)) &&
     (builds.crit_rate_circlet_pct ?? -Infinity) < -EQUAL_WITHIN_PCT;
   if (crit.length === 2) {
     // Teams on other sets put CRIT Rate in the list; it isn't for this one.
     const measured = builds.crit_rate_circlet_pct !== undefined;
-    return onCritRateSet && measured && critRateLoses
+    return measured && critRateLoses
       ? keys.filter((key) => key !== "critRate_")
       : keys;
   }
@@ -883,11 +883,16 @@ function onlyCritRateSets(builds: CharacterIndex): boolean {
   );
 }
 
-/** Every build of ours on a CRIT Rate circlet wears it for a Favonius weapon. */
-function onlyFavonius(builds: CharacterIndex): boolean {
-  const wearing = (builds.build_examples ?? []).filter(
+/** Builds of ours on a CRIT Rate circlet. */
+function critRateBuilds(builds: CharacterIndex): CharacterBuildExample[] {
+  return (builds.build_examples ?? []).filter(
     (ex) => ex.main_stats?.circlet === "critRate_",
   );
+}
+
+/** Every build of ours on a CRIT Rate circlet wears it for a Favonius weapon. */
+function onlyFavonius(builds: CharacterIndex): boolean {
+  const wearing = critRateBuilds(builds);
   return wearing.length > 0 && wearing.every(exampleUsesFavonius);
 }
 

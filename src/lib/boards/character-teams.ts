@@ -1,4 +1,5 @@
 import type { AbyssTeam, StygianTeam, Character } from "#lib/definitions.js";
+import { isLadderSim } from "#lib/investment/investment-teams.js";
 import type { InvestmentSim, InvestmentTeam } from "#lib/types/investment.js";
 
 /** Character-page team lists (meta + simulated). */
@@ -38,20 +39,22 @@ export function topTeamsForCharacter<T extends AbyssTeam | StygianTeam>(
     .filter((t) => {
       const members = t.members ?? [];
       if (members.length !== 4 || !members.includes(nameId)) return false;
-      return !("avg_usage_rate" in t) || (t.usage_total ?? 0) >= MIN_TEAM_CLEARS;
+      return (
+        !("avg_usage_rate" in t) || (t.usage_total ?? 0) >= MIN_TEAM_CLEARS
+      );
     })
     .sort((a, b) => teamRankUsage(b) - teamRankUsage(a))
     .slice(0, limit);
 }
 
-/** Best sim at an exact investment cost, or null. */
+/** Best ladder sim at an exact investment cost, or null. */
 export function bestSimAtCost(
   team: InvestmentTeam,
   cost: number,
 ): InvestmentSim | null {
   let best: InvestmentSim | null = null;
   for (const sim of team.results) {
-    if (sim.cost !== cost) continue;
+    if (sim.cost !== cost || !isLadderSim(sim)) continue;
     if (!best || sim.dps > best.dps) best = sim;
   }
   return best;
