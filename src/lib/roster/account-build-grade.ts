@@ -424,12 +424,14 @@ function progressPriority(
 
 /**
  * Grade one owned build view against its Builds summary.
- * Pass `summaryError: true` when the fetch threw (Ungraded · error).
+ * Pass `summaryError: true` when the fetch threw (Ungraded · error), and
+ * `levelsKnown: false` to leave level, ascension and talents out of the grade.
  */
 export function gradeOwnedBuild(input: {
   view: RosterBuildView;
   builds: CharacterIndex | null | undefined;
   summaryError?: boolean;
+  levelsKnown?: boolean;
   getWeaponStars?: (key: string) => number;
   promotes?: UpgradePromoteStep[];
 }): AccountBuildGrade {
@@ -471,14 +473,17 @@ export function gradeOwnedBuild(input: {
   const builds = input.builds!;
   const getStars = input.getWeaponStars ?? (() => 0);
   const promotes = input.promotes ?? GRADE_CHARACTER_PROMOTES;
+  const levelsKnown = input.levelsKnown ?? true;
   const axes: Record<AccountBuildAxis, boolean> = {
     weapon: weaponAxisOk(input.view, builds, getStars),
     set: setAxisOk(input.view, builds),
     mains: mainsAxisOk(input.view, builds),
-    progress: progressAxisOk(input.view, builds, promotes),
+    progress: !levelsKnown || progressAxisOk(input.view, builds, promotes),
   };
   const progressOk = axes.progress;
-  const progress = progressGoals(input.view, builds, promotes);
+  const progress = levelsKnown
+    ? progressGoals(input.view, builds, promotes)
+    : [];
   const progressSteps = progressOk ? [] : progress.filter(isGap);
   const weaponSteps = weaponProgressAdviceSteps(input.view, builds, getStars);
   const adviceSteps = [...progressSteps, ...weaponSteps];
