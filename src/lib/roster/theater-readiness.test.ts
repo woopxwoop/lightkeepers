@@ -28,6 +28,7 @@ const season: TheaterSeason = {
       minAlternates: 2,
       maxAlternates: 4,
       acts: [],
+      arcana: [],
     },
     {
       difficulty: 3,
@@ -35,6 +36,7 @@ const season: TheaterSeason = {
       minAlternates: 4,
       maxAlternates: 8,
       acts: [],
+      arcana: [],
     },
   ],
 };
@@ -73,7 +75,7 @@ describe("theaterReadiness", () => {
       owned(1, "Arlecchino", "Pyro", 90),
     ]);
     assert.deepEqual(result.eligible, []);
-    assert.equal(result.difficulties[0]!.missing, 2);
+    assert.equal(result.difficulties[0]!.missing, 1);
   });
 
   it("sorts by each difficulty's own level requirement", () => {
@@ -88,8 +90,8 @@ describe("theaterReadiness", () => {
     assert.equal(easy!.missing, 0);
     assert.deepEqual(names(hard!.ready), ["Barbara"]);
     assert.deepEqual(names(hard!.belowLevel), ["Xiangling", "Noelle"]);
-    assert.equal(hard!.missing, 3);
-    assert.equal(hard!.missingUnowned, 1);
+    assert.equal(hard!.missing, 2);
+    assert.equal(hard!.missingUnowned, 0);
   });
 
   it("never counts a character with no known level as ready", () => {
@@ -98,8 +100,8 @@ describe("theaterReadiness", () => {
     assert.deepEqual(names(easy.levelUnknown), ["Xiangling"]);
     assert.deepEqual(easy.ready, []);
     assert.deepEqual(easy.belowLevel, []);
-    assert.equal(easy.missing, 2);
-    assert.equal(easy.missingUnowned, 1);
+    assert.equal(easy.missing, 1);
+    assert.equal(easy.missingUnowned, 0);
   });
 
   it("allows the Traveler, who can use any of the season's elements", () => {
@@ -108,10 +110,10 @@ describe("theaterReadiness", () => {
     assert.deepEqual(names(result.difficulties[1]!.ready), ["Traveler"]);
   });
 
-  it("needs the whole cast for an empty roster", () => {
+  it("needs the whole cast but the borrowed one for an empty roster", () => {
     assert.deepEqual(
       theaterReadiness(season, []).difficulties.map((d) => d.missing),
-      [2, 4],
+      [1, 3],
     );
   });
 

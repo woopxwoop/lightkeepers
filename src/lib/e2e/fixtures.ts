@@ -22,6 +22,7 @@ import type {
 } from "#lib/definitions.js";
 import type { ResearchResponse } from "#lib/research/research-types.js";
 import type { TierListPayload } from "#lib/boards/tierlist.js";
+import type { TheaterSeason } from "#lib/types/theater.js";
 import type { CharacterKit } from "#lib/types/character-kit.js";
 
 export const E2E_ABYSS_TEAM_TOP = {
@@ -586,3 +587,70 @@ export const E2E_RESEARCH_BUILD_RESPONSE = {
     topics: ["build"],
   },
 } satisfies ResearchResponse;
+
+/** This month's Theater season and the next, cut down to two difficulties. */
+export function e2eTheaterSeasons(now: Date): TheaterSeason[] {
+  const slime = { name: "Pyro Slime", icon: "UI_MonsterIcon_Slime_Fire" };
+  const robot = { name: "Ruin Guard", icon: "UI_MonsterIcon_Ruin_Guard" };
+  const survival = {
+    boss: "Keep Fighting",
+    elite: false,
+    enemies: [robot],
+    hints: ["Shields have an advantage"],
+  };
+  const acts = [
+    {
+      act: 1,
+      enemyLevel: 84,
+      stages: [
+        {
+          boss: null,
+          elite: false,
+          enemies: [slime],
+          hints: ["Hydro characters have an advantage"],
+        },
+        { boss: null, elite: true, enemies: [robot], hints: [] },
+      ],
+    },
+    {
+      act: 2,
+      enemyLevel: 89,
+      stages: [{ ...survival, boss: "Big Robot", hints: [] }],
+    },
+  ];
+  const season = (offset: number, elements: string[]): TheaterSeason => {
+    const firstOf = (month: number) => {
+      const day = new Date(now.getFullYear(), now.getMonth() + month, 1);
+      return `${day.getFullYear()}-${String(day.getMonth() + 1).padStart(2, "0")}-01`;
+    };
+    return {
+      seasonId: 32 + offset,
+      beginTime: `${firstOf(offset)} 00:00:00`,
+      endTime: `${firstOf(offset + 1)} 00:00:00`,
+      elements,
+      openers: [
+        { game_id: 9001, name_id: "Navia", name: "Navia", element: "Geo" },
+      ],
+      guests: [],
+      difficulties: [
+        {
+          difficulty: 1,
+          minLevel: 60,
+          minAlternates: 2,
+          maxAlternates: 4,
+          acts: acts.slice(0, 1),
+          arcana: [],
+        },
+        {
+          difficulty: 5,
+          minLevel: 70,
+          minAlternates: 4,
+          maxAlternates: 6,
+          acts,
+          arcana: [{ enemyLevel: 99, stage: survival, hazard: "Geo" }],
+        },
+      ],
+    };
+  };
+  return [season(0, ["Pyro", "Hydro"]), season(1, ["Anemo", "Electro"])];
+}

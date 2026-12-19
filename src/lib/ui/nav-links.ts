@@ -3,6 +3,7 @@ import { resolve } from "$app/paths";
 export const homePath = resolve("/");
 export const abyssPath = resolve("tools/abyss");
 export const stygianPath = resolve("tools/stygian");
+const theaterPath = resolve("tools/theater");
 const pullsPath = resolve("tools/pulls");
 const plannerPath = resolve("tools/planner");
 export const auditPath = resolve("tools/audit");
@@ -37,10 +38,11 @@ export const navSections: NavSection[] = [
   {
     id: "endgame",
     label: "Endgame",
-    hint: "Spiral Abyss and Stygian Onslaught",
+    hint: "Abyss, Stygian and Theater",
     links: [
       { label: "Abyss", path: abyssPath, preload: "hover" },
       { label: "Stygian", path: stygianPath, preload: "hover" },
+      { label: "Theater", path: theaterPath },
     ],
   },
   {

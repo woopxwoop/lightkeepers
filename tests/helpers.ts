@@ -18,6 +18,7 @@ import {
   E2E_STYGIAN_TEAM_MIDDLE,
   E2E_STYGIAN_TEAM_TOP,
   e2eStaticPayload,
+  e2eTheaterSeasons,
   e2eTierListPayload,
 } from "../src/lib/e2e/fixtures";
 
@@ -136,6 +137,10 @@ export async function installApiMocks(
 
   await page.route("**/api/stygian-clear-videos", async (route: Route) => {
     await route.fulfill({ json: { clears: [] } });
+  });
+
+  await page.route("**/api/theater", async (route: Route) => {
+    await route.fulfill({ json: e2eTheaterSeasons(new Date()) });
   });
 
   const staticBase = e2eStaticPayload();
