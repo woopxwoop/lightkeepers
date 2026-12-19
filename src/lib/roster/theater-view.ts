@@ -92,8 +92,7 @@ export const difficultyName = (difficulty: number) =>
 
 /**
  * The hardest difficulty the roster can enter, alone or with a friend's
- * character, else the easiest. Without any
- * levels to go by, the hardest there is.
+ * character, else the easiest. With no one to count, the hardest there is.
  */
 export function defaultDifficulty(
   readiness: TheaterReadiness<unknown>,

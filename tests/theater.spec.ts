@@ -8,7 +8,10 @@ test.beforeEach(({ page }) => page.clock.install({ time: THEATER_NOW }));
 
 const LEVELS = { Furina: 90, Hutao: 60, Kazuha: 80 };
 
-/** A saved guest roster: one ready Hydro, one Pyro to level, one Anemo. */
+/**
+ * A saved guest roster: one ready Hydro, one Pyro to level, one Anemo.
+ * Level 0 saves an owned character with no level set.
+ */
 async function openTheater(
   page: Page,
   path = "/tools/theater",
@@ -36,6 +39,9 @@ async function openTheater(
           "Bennett",
           "Xiangling",
           "Furina",
+          "Neuvillette",
+          "Xingqiu",
+          "Nahida",
         ].map((name_id) => ({
           name_id,
           isOwned: name_id in owned,
@@ -76,8 +82,6 @@ test("shows who can join and who needs levels", async ({ page }) => {
   await expect(cast(page)).toContainText("3 more to enter");
   await expect(cast(page)).toContainText("1 can be borrowed");
   await expect(cast(page)).toContainText("60 → 70");
-  // Two more could join, but the roster has no level for them.
-  await expect(cast(page)).toContainText("2 without a level");
   await cast(page).getByRole("button", { name: "See cast" }).click();
   await expect(cast(page).getByRole("link", { name: /Furina/ })).toBeVisible();
   await expect(cast(page).getByRole("link", { name: /Kazuha/ })).toHaveCount(0);
@@ -95,6 +99,24 @@ test("one short is enough with a friend's character", async ({ page }) => {
   await expect(cast(page)).toContainText("Borrow 1 to enter");
   await expect(cast(page)).toContainText("Or level up 1");
   await expect(cast(page)).not.toContainText("more to enter");
+});
+
+test("characters with no level set count as ready", async ({ page }) => {
+  await openTheater(page, "/tools/theater?mode=lunar", {
+    Furina: 90,
+    Hutao: 60,
+    Yelan: 0,
+    Xingqiu: 0,
+    Bennett: 0,
+  });
+  await expect(cast(page)).toContainText("5 ready");
+  await expect(cast(page)).not.toContainText("more to enter");
+  await expect(cast(page)).toContainText("3 assumed leveled");
+  await cast(page).getByRole("button", { name: "See cast" }).click();
+  await expect(
+    cast(page).getByRole("heading", { name: "Level not set" }),
+  ).toBeVisible();
+  await expect(cast(page).getByRole("link", { name: /Yelan/ })).toHaveCount(1);
 });
 
 test("next season has its own cast", async ({ page }) => {
