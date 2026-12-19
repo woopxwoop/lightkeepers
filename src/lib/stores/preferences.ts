@@ -38,9 +38,9 @@ export const THEME_COLOR_KEYS = [
 ] as const;
 
 export const DEFAULT_DARK_COLORS: Record<ThemeColorKey, string> = {
-  "background-color": "#02060b",
+  "background-color": "#08080a",
   "foreground-color": "#f4f1e8",
-  "background-mid": "#040d17",
+  "background-mid": "#131316",
   "foreground-mid": "#f3e6c9",
   "accent-1": "#d79a3e",
   "accent-2": "#f6d68a",
