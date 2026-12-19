@@ -236,7 +236,7 @@
     bottom: 0;
     z-index: 2;
     padding: 0.35rem 0.4rem;
-    background: rgba(2, 6, 11, 0.82);
+    background: color-mix(in srgb, var(--background-color) 82%, transparent);
     color: var(--foreground-color);
     font-size: var(--text-xs);
     line-height: 1.2;

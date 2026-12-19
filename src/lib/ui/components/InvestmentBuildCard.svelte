@@ -376,7 +376,7 @@
   .build-art {
     position: relative;
     overflow: hidden;
-    background: color-mix(in srgb, var(--foreground-color) 6%, #0a0e14);
+    background: var(--surface-inset);
     align-self: stretch;
     width: 12rem;
   }
@@ -457,7 +457,7 @@
     height: 1.65rem;
     border-radius: 999px;
     overflow: hidden;
-    background: color-mix(in srgb, #0a0e14 70%, transparent);
+    background: color-mix(in srgb, var(--background-color) 70%, transparent);
     box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.28);
   }
 
