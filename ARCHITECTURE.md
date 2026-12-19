@@ -98,6 +98,7 @@ bug even if it works — it's how caches, versions, and stores drift apart.
 | Characters table (server)          | `loadCharacters()` (`server/characters.ts`)                                                                  |
 | Modals and sheets                  | `ModalSheet.svelte`                                                                                          |
 | Main nav, page tabs, phone drawer  | `navSections` in `ui/nav-links.ts` (ADR-0017)                                                                |
+| Character view and links to it     | `CharacterPane.svelte`, `characterHref()` (ADR-0026)                                                         |
 
 ## Recipes
 

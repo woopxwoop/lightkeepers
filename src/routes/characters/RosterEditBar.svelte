@@ -336,7 +336,7 @@
     gap: 0.5rem;
     padding: 0.5rem 0.6rem;
     border-radius: var(--radius-lg);
-    background: color-mix(in srgb, #5eb8f5 9%, transparent);
+    background: var(--surface-selected);
     box-shadow: inset 0 0 0 1px rgb(220 224 230 / 0.35);
     font-size: var(--text-sm);
   }
@@ -353,7 +353,7 @@
     width: 0.5rem;
     height: 0.5rem;
     border-radius: 999px;
-    background: #5eb8f5;
+    background: var(--foreground-color);
   }
 
   .edit-hint {

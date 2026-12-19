@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { characterHref } from "#lib/characters/character-href.js";
   import { onMount } from "svelte";
   import { slide } from "svelte/transition";
   import { charactersOwned } from "#lib/stores/roster.js";
@@ -273,7 +274,7 @@
           character={char}
           tintBackground
           dimmed={!ownedKeys.has(goodKey)}
-          href={char?.name_id ? `/characters/${char.name_id}` : undefined}
+          href={char?.name_id ? characterHref(char.name_id) : undefined}
           class="roster-card"
         >
           {#snippet badge()}
@@ -497,7 +498,7 @@
     gap: var(--space-2);
   }
 
-  /* Board hairlines are pure white — warm tones over blue mid mix to mud.
+  /* Board hairlines are pure white — warm tones over mid mix to mud.
      :global so tokens reach Surface's root (child-component scope). */
   :global(.board) {
     --border-subtle: rgba(255, 255, 255, 0.14);

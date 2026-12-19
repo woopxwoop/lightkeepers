@@ -34,6 +34,10 @@ export type RosterDraft = {
   readonly saving: boolean;
   /** The editor differs from what is stored. */
   readonly hasUnsavedChanges: boolean;
+  /** There are edits that neither storage nor a running save has. */
+  readonly leavingLosesEdits: boolean;
+  /** The same for closing the tab, which also ends a running save. */
+  readonly closingLosesEdits: boolean;
   /** Stored edits the server has not accepted (a failed upload): Save retries. */
   readonly unsent: boolean;
   readonly canSave: boolean;
@@ -62,6 +66,8 @@ export function useRosterDraft(characters: () => Character[]): RosterDraft {
 
   let showSaved = $state(false);
   let savedGeneration = 0;
+  /** The draft revision the running save took. */
+  let submitted = -1;
   let rosterError = $state("");
 
   const shownError = $derived(rosterError || (roster.error ?? ""));
@@ -116,6 +122,7 @@ export function useRosterDraft(characters: () => Character[]): RosterDraft {
     showSaved = false;
 
     try {
+      submitted = roster.revision;
       const result = await roster.save();
       if (result.account !== get(doc.view).account) return;
       switch (result.status) {
@@ -125,9 +132,11 @@ export function useRosterDraft(characters: () => Character[]): RosterDraft {
           if (isSaved(result)) flashSaved();
           break;
         case "unsent":
-          rosterError = result.error
-            ? `Saved on this device — not synced: ${result.error}`
-            : "Saved on this device — not synced";
+          rosterError = !result.stored
+            ? "Couldn't save — keep this tab open and try again"
+            : result.error
+              ? `Saved on this device — not synced: ${result.error}`
+              : "Saved on this device — not synced";
           break;
       }
     } catch (e) {
@@ -135,6 +144,11 @@ export function useRosterDraft(characters: () => Character[]): RosterDraft {
       rosterError = `Something went wrong — your changes may not be saved (${(e as Error)?.name ?? typeof e})`;
     }
   }
+
+  // Undoing the edit a running save took looks unchanged until it lands,
+  // so during a save any edit since it started counts.
+  const leavingLosesEdits = () =>
+    roster.saving ? roster.revision !== submitted : hasUnsavedChanges;
 
   return {
     get draft() {
@@ -151,6 +165,12 @@ export function useRosterDraft(characters: () => Character[]): RosterDraft {
     },
     get hasUnsavedChanges() {
       return hasUnsavedChanges;
+    },
+    get leavingLosesEdits() {
+      return leavingLosesEdits();
+    },
+    get closingLosesEdits() {
+      return leavingLosesEdits() || (roster.saving && roster.unstored);
     },
     get unsent() {
       return unsent;
@@ -175,7 +195,9 @@ export function useRosterDraft(characters: () => Character[]): RosterDraft {
     setOwnedMany(nameIds, owned) {
       const ids = new Set(nameIds);
       roster.draft = roster.draft.map((c) =>
-        ids.has(c.name_id) && c.isOwned !== owned ? { ...c, isOwned: owned } : c,
+        ids.has(c.name_id) && c.isOwned !== owned
+          ? { ...c, isOwned: owned }
+          : c,
       );
     },
     setProgress(nameId, progress) {

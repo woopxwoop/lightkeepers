@@ -57,6 +57,8 @@ export type SyncedDraft<T, D> = {
   readonly unsaved: boolean;
   /** Stored edits the server has not accepted (`view.dirty`). */
   readonly unsent: boolean;
+  /** Browser storage refused the newest copy (`view.unstored`). */
+  readonly unstored: boolean;
   readonly saving: boolean;
   readonly status: SyncStatus;
   readonly error: string | null;
@@ -89,6 +91,11 @@ export function useSyncedDraft<T, D = T>(
   let draft = $state(initial) as D;
   let base = $state(clone(initial)) as D;
   let baseDoc = $state(initialData) as T;
+  /**
+   * Payload of a save nothing stored. The document holds it in memory, so the
+   * retry is based on it; `baseDoc` stays the copy the edits are counted from.
+   */
+  let retryBase: T | null = null;
   let hydrated = $state(false);
   let saving = $state(false);
   /** Account the draft belongs to. `undefined` until the view has been shown. */
@@ -118,6 +125,7 @@ export function useSyncedDraft<T, D = T>(
     draft = kept;
     base = clone(kept);
     baseDoc = clone(data);
+    retryBase = null;
   }
 
   // Follow the stored document while there is nothing unsaved.
@@ -160,6 +168,9 @@ export function useSyncedDraft<T, D = T>(
     get unsent() {
       return live.current.dirty;
     },
+    get unstored() {
+      return live.current.unstored;
+    },
     get saving() {
       return saving;
     },
@@ -188,7 +199,7 @@ export function useSyncedDraft<T, D = T>(
         // Capture before the await; edits made while it runs stay unsaved.
         // Inside the try so a throw still clears `saving`.
         const sent = clone(untrack(() => draft));
-        const basedOn = clone(untrack(() => baseDoc));
+        const basedOn = clone(retryBase ?? untrack(() => baseDoc));
         const payload = opts.fromDraft(sent, basedOn);
         const result = await doc.commit(payload, { basedOn });
         // An account switch already replaced the draft.
@@ -199,12 +210,15 @@ export function useSyncedDraft<T, D = T>(
         ) {
           return { ...result, kept: false };
         }
-        if (result.status === "local" && !result.stored) {
-          // Browser storage refused the write, but the document holds this
+        if (
+          (result.status === "local" || result.status === "unsent") &&
+          !result.stored
+        ) {
+          // Neither browser storage nor a server has it, but the document holds this
           // payload in memory. The next save is based on it, so a retry is
-          // not mistaken for another tab's change. `base` stays: the edit
-          // still shows as unsaved and Save stays available.
-          baseDoc = payload;
+          // not mistaken for another tab's change. `base` and `baseDoc`
+          // stay: the edit still counts as unsaved, and Save stays available.
+          retryBase = payload;
           return { ...result, kept: false };
         }
         // What this save stored, in editor shape (fromDraft may already have
@@ -223,6 +237,7 @@ export function useSyncedDraft<T, D = T>(
         if (!opts.sameContent(now, submitted)) {
           base = clone(submitted);
           baseDoc = payload;
+          retryBase = null;
           return { ...result, kept: true };
         }
         // Ask / unchanged count as kept only when the stored copy is the

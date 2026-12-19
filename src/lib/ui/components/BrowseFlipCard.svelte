@@ -107,7 +107,7 @@
     display: flex;
     align-items: flex-end;
     justify-content: center;
-    background: #1a1e2a;
+    background: var(--surface-selected);
   }
 
   .back-art {
@@ -137,8 +137,8 @@
     padding: 0.65rem 0.5rem 0.85rem;
     background: linear-gradient(
       to top,
-      rgba(2, 6, 11, 0.88) 0%,
-      rgba(2, 6, 11, 0.45) 70%,
+      color-mix(in srgb, var(--background-color) 88%, transparent) 0%,
+      color-mix(in srgb, var(--background-color) 45%, transparent) 70%,
       transparent 100%
     );
   }
@@ -160,8 +160,8 @@
     padding: 1.5rem 0.375rem 0.375rem;
     background: linear-gradient(
       to top,
-      rgba(2, 6, 11, 0.92) 0%,
-      rgba(2, 6, 11, 0.55) 55%,
+      color-mix(in srgb, var(--background-color) 92%, transparent) 0%,
+      color-mix(in srgb, var(--background-color) 55%, transparent) 55%,
       transparent 100%
     );
   }
@@ -185,8 +185,9 @@
     padding: 0 0.25rem;
   }
 
+  /* Always dark: a light page background would brighten the art instead. */
   .dim {
-    background: rgba(2, 6, 11, 0.55);
+    background: rgba(8, 8, 10, 0.55);
   }
 
   .new-badge {

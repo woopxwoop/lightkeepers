@@ -5,6 +5,7 @@
  */
 
 import { artifactIconUrl, assetUrl } from "#lib/asset-urls.js";
+import { characterHref } from "#lib/characters/character-href.js";
 import {
   artifactSetByKey,
   ensureEquipmentData,
@@ -97,15 +98,14 @@ export function entityIconUrl(entity: ResearchEntity): string | null {
 
 export function entityHref(entity: ResearchEntity): string | null {
   if (!entity.name_id) return null;
-  const base = `/characters/${encodeURIComponent(entity.name_id)}`;
-  if (entity.kit_ref) return `${base}#kit-${entity.kit_ref}`;
   if (
+    entity.kit_ref ||
     entity.type === "character" ||
     entity.type === "constellation" ||
     entity.type === "skill" ||
     entity.type === "passive"
   ) {
-    return base;
+    return characterHref(entity.name_id, entity.kit_ref);
   }
   return null;
 }

@@ -22,8 +22,22 @@ const season: TheaterSeason = {
   openers: [ARLECCHINO],
   guests: [CHASCA],
   difficulties: [
-    { difficulty: 1, minLevel: 60, minAlternates: 2, acts: [] },
-    { difficulty: 3, minLevel: 70, minAlternates: 4, acts: [] },
+    {
+      difficulty: 1,
+      minLevel: 60,
+      minAlternates: 2,
+      maxAlternates: 4,
+      acts: [],
+      arcana: [],
+    },
+    {
+      difficulty: 3,
+      minLevel: 70,
+      minAlternates: 4,
+      maxAlternates: 8,
+      acts: [],
+      arcana: [],
+    },
   ],
 };
 
@@ -90,16 +104,36 @@ describe("theaterReadiness", () => {
     assert.equal(easy.missingUnowned, 1);
   });
 
-  it("sets the Traveler aside instead of guessing their element", () => {
+  it("allows the Traveler, who can use any of the season's elements", () => {
     const result = theaterReadiness(season, [owned(5, "Traveler", null, 90)]);
-    assert.deepEqual(names(result.unconfirmed), ["Traveler"]);
-    assert.deepEqual(result.eligible, []);
+    assert.deepEqual(names(result.eligible), ["Traveler"]);
+    assert.deepEqual(names(result.difficulties[1]!.ready), ["Traveler"]);
   });
 
-  it("needs the whole cast for an empty roster", () => {
+  it("needs the whole cast for an empty roster, without counting on a friend", () => {
     assert.deepEqual(
       theaterReadiness(season, []).difficulties.map((d) => d.missing),
       [2, 4],
+    );
+  });
+
+  it("says when a friend's character is enough", () => {
+    const { difficulties } = theaterReadiness(season, [
+      owned(10, "Xiangling", "Pyro", 90),
+    ]);
+    assert.deepEqual(
+      difficulties.map((d) => [d.missing, d.friendFills]),
+      [
+        [1, true],
+        [3, false],
+      ],
+    );
+  });
+
+  it("passes on how many each difficulty allows", () => {
+    assert.deepEqual(
+      theaterReadiness(season, []).difficulties.map((d) => d.limit),
+      [4, 8],
     );
   });
 });

@@ -349,6 +349,8 @@
     display: flex;
     flex-direction: column;
     gap: 0.75rem;
-    padding: 0;
+    /* Scrolling clips at the edge; leave room for a --focus-ring there. */
+    margin: -3px;
+    padding: 3px;
   }
 </style>

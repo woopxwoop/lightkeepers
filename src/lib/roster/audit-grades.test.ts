@@ -9,6 +9,7 @@ import {
   buildNextRows,
   gradeAuditRoster,
   onTrackRows,
+  skippedRows,
   type AuditRow,
 } from "./audit-grades.ts";
 import type {
@@ -61,6 +62,7 @@ function row(
     nameId,
     sortName: nameId,
     grade: grade(bucket, opts.priority, opts.reason),
+    levelsKnown: true,
     progress,
     weaponKey: null,
     builds: null,
@@ -185,6 +187,21 @@ describe("audit-grades", () => {
       auditEmptyQueueMessage(mixed),
       "1 character meets their Builds targets. Couldn’t grade 1 character — Builds data is missing.",
     );
+    // Only owned, nothing checked: not a finished build.
+    assert.equal(
+      auditEmptyQueueMessage([
+        ...mixed,
+        { ...row("C", "built_well"), levelsKnown: false },
+      ]),
+      auditEmptyQueueMessage(mixed),
+    );
+    assert.equal(
+      auditEmptyQueueMessage([
+        row("A", "built_well"),
+        { ...row("C", "built_well"), levelsKnown: false },
+      ]),
+      "1 character meets their Builds targets.",
+    );
     assert.equal(
       auditEmptyQueueMessage([row("A", "built_well"), row("B", "built_well")]),
       "Everyone meets their Builds targets.",
@@ -285,5 +302,81 @@ describe("audit-grades", () => {
     assert.equal(off[0]?.artifacts, null);
     assert.equal(buildNextRows(off, noUsage).length, 0);
     assert.equal(onTrackRows(off).length, 1);
+  });
+
+  it("leaves out whatever the roster has no data for", () => {
+    const builds = {
+      key: "Mavuika",
+      upToDate: true,
+      weapons: [{ key: "Homa", count: 4 }],
+      sets: [],
+      main_stats: { sands: [], goblet: [], circlet: [] },
+      weapon_level_importance: {
+        weapons: [
+          {
+            key: "Homa",
+            teams: 4,
+            mean_pct_drop: 6,
+            median_pct_drop: 6,
+            tier: "high",
+          },
+        ],
+      },
+    } as unknown as CharacterIndex;
+    const untouched: RosterProgress = {
+      level: 1,
+      ascension: 0,
+      constellation: 2,
+      talents: { normal: 1, skill: 1, burst: 1 },
+      weapon: null,
+    };
+    const graded = (...saved: (RosterProgress | null)[]) =>
+      gradeAuditRoster({
+        roster: saved.map(
+          (progress, i) =>
+            ({
+              name_id: `C${i}`,
+              name: `C${i}`,
+              isOwned: true,
+              progress,
+            }) as CharacterOwned,
+        ),
+        weapons: [],
+        artifacts: [],
+        summaryFor: () => builds,
+        summaryError: false,
+        resolvers: {},
+      });
+    const lists = (rows: AuditRow[]) => ({
+      next: buildNextRows(rows, new Map()).length,
+      done: onTrackRows(rows).length,
+      skipped: skippedRows(rows).length,
+    });
+    const skipped = { next: 0, done: 0, skipped: 1 };
+
+    assert.deepEqual(lists(graded(null)), skipped);
+    // Editors save level 1 when only the constellation was set.
+    assert.deepEqual(lists(graded(untouched)), skipped);
+
+    // After an import, level 1 is the character's real level.
+    const homa = { key: "Homa", level: 80, ascension: 6, refinement: 1 };
+    // One added by hand since then still has none.
+    const imported = graded(
+      { ...untouched, weapon: homa },
+      { ...progress, weapon: homa },
+      untouched,
+    );
+    assert.deepEqual(
+      imported.map((row) => row.levelsKnown),
+      [true, true, false],
+    );
+
+    // A weapon without levels is graded on its own.
+    const rows = graded({ ...untouched, weapon: homa });
+    assert.equal(lists(rows).next, 1);
+    assert.deepEqual(
+      rows[0]?.grade.goals.map((goal) => goal.kind),
+      ["weapon_level"],
+    );
   });
 });

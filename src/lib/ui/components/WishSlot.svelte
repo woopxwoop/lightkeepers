@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { characterHref } from "#lib/characters/character-href.js";
   import { getCharacterGachaIcon, getCharacterCoop } from "#lib/utils.js";
 
   let {
@@ -45,7 +46,7 @@
   let artSrc = $derived(
     usePortrait ? getCharacterCoop(nameId) : getCharacterGachaIcon(nameId),
   );
-  let href = $derived(`/characters/${encodeURIComponent(nameId)}`);
+  let href = $derived(characterHref(nameId));
   let cueText = $derived(cue ?? (onclick ? "Expand" : "View details"));
   let tip = $derived(name || nameId);
   let showCue = $derived(Boolean(onclick) || link);
@@ -190,7 +191,7 @@
   .wish-dim {
     position: absolute;
     inset: 0;
-    background: rgba(2, 6, 11, 0.55);
+    background: color-mix(in srgb, var(--background-color) 55%, transparent);
     pointer-events: none;
     opacity: 1;
     transition: opacity var(--control-duration) var(--control-ease);
@@ -236,7 +237,12 @@
     width: 100%;
     height: 100%;
     overflow: hidden;
-    background: linear-gradient(180deg, #0a1528 0%, #06101c 55%, #040a12 100%);
+    background: linear-gradient(
+      180deg,
+      var(--surface-selected),
+      var(--background-mid) 55%,
+      var(--background-color)
+    );
     /* Same-origin static file — CDN masks need CORS and fail silently otherwise */
     -webkit-mask-image: url(/gacha-slot-mask.png);
     mask-image: url(/gacha-slot-mask.png);
@@ -267,7 +273,12 @@
         rgba(232, 225, 207, 0.08),
         transparent 34%
       ),
-      linear-gradient(180deg, #111a25 0%, #09111b 58%, #050a10 100%);
+      linear-gradient(
+        180deg,
+        var(--surface-selected),
+        var(--background-mid) 58%,
+        var(--background-color)
+      );
   }
 
   .wish-empty-mark {

@@ -37,4 +37,5 @@ page, and add it to the table.
 | [0021](0021-show-dont-tell.md)                          | Show, don't tell: short UI text, or none               | Accepted |
 | [0024](0024-predicted-abyss-teams.md)                   | Predict Abyss teams until usage data arrives           | Proposed |
 | [0025](0025-approved-artifact-sets.md)                  | Artifact sets are compared within each team            | Proposed |
+| [0026](0026-one-character-view.md)                      | One character view, in the drawer and on its page      | Proposed |
 | [0027](0027-game-recommended-artifacts.md)              | The game's recommended artifacts follow our sims       | Proposed |

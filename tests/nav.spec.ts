@@ -27,6 +27,7 @@ test("desktop shows the sections and no hamburger", async ({ page }) => {
 const tabs = [
   { path: "/tools/abyss", section: "Endgame", tab: "Abyss" },
   { path: "/tools/stygian", section: "Endgame", tab: "Stygian" },
+  { path: "/tools/theater", section: "Endgame", tab: "Theater" },
   { path: "/characters", section: "Account", tab: "Characters" },
   { path: "/inventory", section: "Account", tab: "Inventory" },
   { path: "/tools/planner", section: "Planner", tab: "Planner" },

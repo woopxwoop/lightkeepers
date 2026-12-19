@@ -1,6 +1,6 @@
 <script lang="ts">
+  import { characterHref } from "#lib/characters/character-href.js";
   import { browser, dev } from "$app/env";
-  import { resolve } from "$app/paths";
   import { page } from "$app/state";
   import { untrack } from "svelte";
   import { MediaQuery } from "svelte/reactivity";
@@ -14,6 +14,7 @@
     auditUngradedNote,
     buildNextRows,
     onTrackRows,
+    skippedRows,
     type AuditRow,
   } from "#lib/roster/audit-grades.js";
   import {
@@ -48,7 +49,7 @@
   } from "#lib/roster/audit-view.js";
   import { addressUrl, readEnum } from "#lib/query-state.js";
   import type { UpgradeCostsCatalog } from "#lib/types/upgrade-costs.js";
-  import { rosterPath } from "#lib/ui/nav-links.js";
+  import { importPath, rosterPath } from "#lib/ui/nav-links.js";
   import { closePick, openPick, replaceQuery } from "#lib/ui/url-pick.js";
   import AuditQueueRow from "#lib/ui/components/AuditQueueRow.svelte";
   import ModalSheet from "#lib/ui/components/ModalSheet.svelte";
@@ -112,12 +113,17 @@
         )
       : [],
   );
+  /** Only marked as owned: nothing to compare with Builds. */
+  let skipped = $derived(grades ? skippedRows(grades).length : 0);
+  /** From one grading pass, so a roster change can't mix old and new counts. */
+  let checked = $derived(grades ? grades.length - skipped : owned.length);
+  let hasArtifacts = $derived(grades?.some((row) => row.artifacts) ?? false);
   let emptyQueueMessage = $derived(
     grades ? auditEmptyQueueMessage(grades) : "",
   );
   let ungradedNote = $derived(grades ? auditUngradedNote(grades) : null);
 
-  type PageView = "loading" | "no_roster" | "error" | "ready";
+  type PageView = "loading" | "no_roster" | "error" | "no_data" | "ready";
 
   /** Wait for usage too so the ranking doesn't reshuffle; a usage failure just loses the ordering. */
   let view = $derived.by((): PageView => {
@@ -126,6 +132,14 @@
     if (loadError) return "error";
     if (loading || !grades) return "loading";
     if (!$tierListLoaded && !$tierListError) return "loading";
+    // Someone with levels who couldn't be graded needs that explained instead.
+    if (
+      skipped > 0 &&
+      buildNext.length + onTrack.length === 0 &&
+      !grades.some((row) => row.levelsKnown)
+    ) {
+      return "no_data";
+    }
     return "ready";
   });
 
@@ -142,7 +156,7 @@
   /** Shallow navigations keep the address in `page.shallow`, not `page.url`. */
   let address = $derived(addressUrl(page));
   let filter = $derived(
-    readEnum(address, "show", auditFilters(artifactChecks), "next"),
+    readEnum(address, "show", auditFilters(hasArtifacts), "next"),
   );
   let requested = $derived(address.searchParams.get("c"));
   let counts = $derived(auditFilterCounts(buildNext, onTrack));
@@ -198,10 +212,6 @@
       listRows[Math.min(listRows.length - 1, Math.max(0, at + delta))];
     if (!narrow.current) select(next.nameId);
     document.getElementById(`audit-row-${next.nameId}`)?.focus();
-  }
-
-  function characterHref(nameId: string): string {
-    return resolve(`characters/${nameId}`);
   }
 
   function retryGrades() {
@@ -289,8 +299,8 @@
       <SectionTabs section="planner" />
       <h1 class="page-title">Build Audit</h1>
       <p class="page-meta">
-        {#if view !== "no_roster"}
-          {owned.length} characters checked against Builds targets · ranked by Stygian
+        {#if view !== "no_roster" && view !== "no_data"}
+          {checked} characters checked against Builds targets · ranked by Stygian
           usage
         {:else}
           {artifactChecks
@@ -328,6 +338,12 @@
         <a class="audit-cta" href={rosterPath}>Configure roster</a>
       {/snippet}
     </EmptyState>
+  {:else if view === "no_data"}
+    <EmptyState message="Add your levels to audit your builds.">
+      {#snippet action()}
+        <a class="audit-cta" href={importPath}>Import account</a>
+      {/snippet}
+    </EmptyState>
   {:else if view === "error"}
     <EmptyState message="Couldn’t load your builds right now.">
       {#snippet action()}
@@ -339,7 +355,12 @@
       <p class="planner-error" role="status">{plannerSyncError}</p>
     {/if}
 
-    <AuditFilterTiles {filter} {counts} {artifactChecks} onpick={pickFilter} />
+    <AuditFilterTiles
+      {filter}
+      {counts}
+      artifactChecks={hasArtifacts}
+      onpick={pickFilter}
+    />
 
     <div class="workspace">
       <section class="queue" aria-labelledby="audit-list-title">
@@ -373,8 +394,15 @@
             {/each}
           </ol>
         {/if}
-        {#if ungradedNote && filter !== "done"}
+        <!-- An empty Build next already says it. -->
+        {#if ungradedNote && filter !== "done" && (filter !== "next" || listRows.length > 0)}
           <p class="section-lede">{ungradedNote}</p>
+        {/if}
+        {#if skipped > 0 && filter !== "done"}
+          <p class="section-lede">
+            {skipped} without levels.
+            <a class="text-link" href={importPath}>Import account</a>
+          </p>
         {/if}
       </section>
 
@@ -388,7 +416,6 @@
             plannerState={rankOf(selectedRow) != null
               ? plannerStateFor(selectedRow)
               : "none"}
-            {artifactChecks}
             busy={plannerBusy}
             onAdd={() => selectedRow && addToPlanner([selectedRow])}
           />
@@ -425,7 +452,6 @@
         plannerState={rankOf(sheetRow) != null
           ? plannerStateFor(sheetRow)
           : "none"}
-        {artifactChecks}
         busy={plannerBusy}
         onAdd={() => sheetRow && addToPlanner([sheetRow])}
         titled={false}

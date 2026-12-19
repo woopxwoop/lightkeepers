@@ -343,13 +343,13 @@
 
   /* Jumps land a section under the nav bar and sticky chip strip. */
   .kit-panel :global([id^="kit-"]) {
-    scroll-margin-top: 7rem;
+    scroll-margin-top: calc(7rem + var(--pane-sticky-top, 0px));
   }
 
   .kit-index {
     order: -1;
     position: sticky;
-    top: 4rem;
+    top: calc(var(--pane-tabs-height, 4rem) + var(--pane-sticky-top, 0px));
     z-index: 5;
     display: flex;
     gap: 0.75rem;
@@ -479,7 +479,7 @@
     gap: 0.75rem;
     padding: 0.85rem 0;
     /* Nav + sticky mobile index chips. */
-    scroll-margin-top: 7.5rem;
+    scroll-margin-top: calc(7.5rem + var(--pane-sticky-top, 0px));
     transition:
       background-color 0.2s ease,
       box-shadow 0.2s ease;
@@ -548,11 +548,11 @@
     .kit-index {
       order: 0;
       position: sticky;
-      top: 5rem;
+      top: calc(4rem + var(--pane-sticky-top, 0px));
       display: flex;
       flex-direction: column;
       gap: var(--space-3);
-      max-height: calc(100vh - 6rem);
+      max-height: calc(100vh - 10rem);
       padding: var(--space-4) var(--space-3);
       overflow-x: visible;
       overflow-y: auto;
@@ -616,7 +616,7 @@
     }
 
     .kit-row {
-      scroll-margin-top: 5.5rem;
+      scroll-margin-top: calc(4.5rem + var(--pane-sticky-top, 0px));
     }
   }
 

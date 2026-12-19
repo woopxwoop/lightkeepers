@@ -139,3 +139,307 @@ test("a modified arrow key is left to the browser", async ({ page }) => {
   await page.waitForTimeout(200);
   expect(openCharacter(page)).toBe(open);
 });
+
+/** One simulated team: 100K at its 2-cost baseline, 200K at 4 cost. */
+const SIM_KEYS = ["Furina", "Yelan", "Zhongli", "Albedo"];
+function simAt(cost: number, dps: number, kind: string) {
+  return {
+    state_key: `${kind}-${cost}`,
+    label: kind,
+    kind,
+    cost,
+    dps,
+    characters: SIM_KEYS.map((key) => ({
+      key,
+      cons: 0,
+      weapon: { key: "FavoniusSword", refinement: 1, level: 90 },
+    })),
+  };
+}
+
+async function mockFurina(page: Page) {
+  await installApiMocks(page);
+  await page.route("**/api/character-kit/**", (route) =>
+    route.fulfill({
+      json: {
+        name_id: "Furina",
+        name: "Furina",
+        title: "Endless Solo of Solitude",
+        element: "Hydro",
+        is_traveler: false,
+        assets: { namecard: "UI_NameCardPic_Furina_P" },
+      },
+    }),
+  );
+  await page.route("**/api/character-summary/**", (route) =>
+    route.fulfill({ status: 404, body: "" }),
+  );
+  await page.route("**/api/investment", (route) =>
+    route.fulfill({
+      json: {
+        teams: [
+          {
+            version: 1,
+            team_key: "furina-team",
+            team_name: "Furina team",
+            baseline_cost: 2,
+            characters: SIM_KEYS,
+            results: [
+              simAt(2, 100_000, "baseline"),
+              simAt(4, 200_000, "vertical"),
+            ],
+          },
+        ],
+      },
+    }),
+  );
+}
+
+test("simulated teams rank by cost or at their baseline", async ({ page }) => {
+  await mockFurina(page);
+  await page.goto("/characters?c=Furina");
+  await page.waitForLoadState("networkidle");
+  await page.getByRole("tab", { name: "Teams & usage" }).click();
+  await page.getByRole("button", { name: "Simulated" }).click();
+
+  const team = page.getByRole("link", { name: /DPS$/ });
+  await expect(team).toHaveAccessibleName(/200K DPS/);
+  await expect(team).toHaveAttribute("href", "/teams/furina-team");
+  // Nothing was simulated at 5, so it isn't offered.
+  const cost = page.getByRole("group", { name: "Cost" });
+  await expect(cost.getByRole("button")).toHaveText(["Baseline", "4"]);
+
+  await cost.getByRole("button", { name: "Baseline" }).click();
+  await expect(team).toHaveAccessibleName(/100K DPS/);
+  await expect(team).toContainText("2 cost");
+});
+
+test("Escape in the character menu leaves the drawer open", async ({
+  page,
+}) => {
+  await mockFurina(page);
+  await page.goto("/characters?c=Furina");
+  await page.waitForLoadState("networkidle");
+  await page.getByRole("button", { name: "Character actions" }).click();
+  await expect(page.getByRole("menu")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("menu")).toHaveCount(0);
+  expect(openCharacter(page)).toBe("Furina");
+});
+
+test("a character's own page is server-rendered and saves edits", async ({
+  page,
+}) => {
+  await mockFurina(page);
+  const html = await (await page.request.get("/characters/Furina")).text();
+  expect(html).toContain("Furina test title");
+
+  await page.goto("/characters/Furina");
+  await page.waitForLoadState("networkidle");
+  await page.getByRole("tab", { name: "You", exact: true }).click();
+  const level = page.getByRole("textbox", { name: "Exact level" });
+  await level.fill("77");
+  await level.press("Enter");
+
+  const save = page.getByRole("button", { name: "Save", exact: true });
+  await expect(page.getByText("Unsaved changes")).toBeVisible();
+  await save.click();
+  await expect(save).toHaveCount(0);
+
+  await page.reload();
+  await page.waitForLoadState("networkidle");
+  await page.getByRole("tab", { name: "You", exact: true }).click();
+  await expect(level).toHaveValue("77");
+});
+
+/** Set Furina's level in the You tab of her own page. */
+async function setLevel(page: Page, level: string) {
+  const input = page.getByRole("textbox", { name: "Exact level" });
+  await input.fill(level);
+  await input.press("Enter");
+}
+
+/** Signed in, with roster reads and writes held until released. */
+async function holdRoster(page: Page) {
+  const held = { read: () => {}, write: () => {} };
+  const read = new Promise<void>((done) => (held.read = done));
+  const write = new Promise<void>((done) => (held.write = done));
+  await page.route("**/api/auth/get-session*", (route) =>
+    route.fulfill({
+      json: {
+        user: { id: "u1", name: "Test User", email: "test@example.com" },
+        session: { id: "s1", userId: "u1" },
+      },
+    }),
+  );
+  await page.route("**/api/calculator-goals", (route) =>
+    route.fulfill({ json: { account: "u1", rev: null, goals: null } }),
+  );
+  await page.route("**/api/roster", async (route) => {
+    await (route.request().method() === "GET" ? read : write);
+    await route.fulfill({
+      json: {
+        account: "u1",
+        rev: "2026-01-01T00:00:00.000Z",
+        roster: [
+          {
+            name_id: "Furina",
+            isOwned: true,
+            progress: {
+              level: 65,
+              ascension: 4,
+              constellation: 0,
+              talents: { normal: 1, skill: 1, burst: 1 },
+              weapon: null,
+            },
+          },
+        ],
+      },
+    });
+  });
+  return held;
+}
+
+for (const edit of ["newer", "undone", "saved"] as const) {
+  const asks = edit !== "saved";
+  test(`leaving during a save ${asks ? "asks" : "doesn't ask"} about ${edit} edits`, async ({
+    page,
+  }) => {
+    await mockFurina(page);
+    await page.addInitScript(() => localStorage.removeItem("charactersOwned"));
+    const held = await holdRoster(page);
+    await page.goto("/characters/Furina");
+    // The first click can land before the page is interactive.
+    const you = page.getByRole("tab", { name: "You", exact: true });
+    await expect(async () => {
+      await you.click();
+      await expect(you).toHaveAttribute("aria-selected", "true", {
+        timeout: 500,
+      });
+    }).toPass();
+    // Editing waits for the stored roster, which would replace the edit.
+    await expect(page.getByText("Loading roster…")).toBeVisible();
+    await expect(page.getByLabel("Exact level")).toHaveCount(0);
+    held.read();
+
+    const original = await page.getByLabel("Exact level").inputValue();
+    expect(original).not.toBe("77");
+    await setLevel(page, "77");
+    await page.getByRole("button", { name: "Save", exact: true }).click();
+    await expect(page.getByText("Saving...")).toBeVisible();
+    if (edit === "newer") await setLevel(page, "66");
+    if (edit === "undone") await setLevel(page, original);
+
+    let asked = false;
+    page.on("dialog", (dialog) => {
+      asked = true;
+      void dialog.dismiss();
+    });
+    await page
+      .getByRole("main")
+      .getByRole("link", { name: "Characters", exact: true })
+      .click();
+    if (asks) {
+      await expect.poll(() => asked).toBe(true);
+      await expect(page).toHaveURL(/\/characters\/Furina$/);
+    } else {
+      await expect(page).toHaveURL(/\/characters$/);
+      expect(asked).toBe(false);
+    }
+    held.write();
+  });
+}
+
+test("a save that nothing stored still counts as unsaved", async ({ page }) => {
+  await mockFurina(page);
+  await page.addInitScript(() => localStorage.removeItem("charactersOwned"));
+  const held = await holdRoster(page);
+  held.read();
+  await page.route("**/api/roster", (route) =>
+    route.request().method() === "GET"
+      ? route.fallback()
+      : route.fulfill({ status: 500, json: {} }),
+  );
+  await page.goto("/characters/Furina");
+  await page.waitForLoadState("networkidle");
+  await page.getByRole("tab", { name: "You", exact: true }).click();
+  await setLevel(page, "77");
+  await page.evaluate(() => {
+    Storage.prototype.setItem = () => {
+      throw new DOMException("full", "QuotaExceededError");
+    };
+  });
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(page.getByText(/Couldn't save — keep this tab/)).toBeVisible();
+  await expect(page.getByLabel("Exact level")).toHaveValue("77");
+  await expect(page.getByText("(1 changed)")).toBeVisible();
+
+  let asked = false;
+  page.on("dialog", (dialog) => {
+    asked = true;
+    void dialog.dismiss();
+  });
+  await page
+    .getByRole("main")
+    .getByRole("link", { name: "Characters", exact: true })
+    .click();
+  await expect.poll(() => asked).toBe(true);
+});
+
+for (const storage of ["works", "is full"] as const) {
+  const asks = storage === "is full";
+  test(`closing the tab during a save ${asks ? "asks" : "doesn't ask"} when storage ${storage}`, async ({
+    page,
+  }) => {
+    await mockFurina(page);
+    await page.addInitScript(() => localStorage.removeItem("charactersOwned"));
+    const held = await holdRoster(page);
+    held.read();
+    await page.goto("/characters/Furina");
+    await page.waitForLoadState("networkidle");
+    await page.getByRole("tab", { name: "You", exact: true }).click();
+    await setLevel(page, "77");
+    if (asks) {
+      await page.evaluate(() => {
+        Storage.prototype.setItem = () => {
+          throw new DOMException("full", "QuotaExceededError");
+        };
+      });
+    }
+    await page.getByRole("button", { name: "Save", exact: true }).click();
+    await expect(page.getByText("Saving...")).toBeVisible();
+
+    const prevented = await page.evaluate(
+      () => !dispatchEvent(new Event("beforeunload", { cancelable: true })),
+    );
+    expect(prevented).toBe(asks);
+    held.write();
+  });
+}
+
+test("moving between two characters' own pages asks about unsaved edits", async ({
+  page,
+}) => {
+  await mockFurina(page);
+  await page.goto("/characters/Yelan");
+  await page.waitForLoadState("networkidle");
+  const crumb = page
+    .getByRole("main")
+    .getByRole("link", { name: "Characters", exact: true });
+  await crumb.click();
+  await page.locator("#card-Furina").click();
+  await page.getByRole("link", { name: /full page/i }).click();
+  await expect(page).toHaveURL(/\/characters\/Furina$/);
+  await page.getByRole("tab", { name: "You", exact: true }).click();
+  await setLevel(page, "77");
+
+  let asked = false;
+  page.on("dialog", (dialog) => {
+    asked = true;
+    void dialog.dismiss();
+  });
+  await page.evaluate(() => void setTimeout(() => history.go(-3)));
+  await expect.poll(() => asked).toBe(true);
+  await expect(page).toHaveURL(/\/characters\/Furina$/);
+  await expect(page.getByLabel("Exact level")).toHaveValue("77");
+});

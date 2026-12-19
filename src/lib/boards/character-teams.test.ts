@@ -9,6 +9,7 @@ import {
   bestSimAtCost,
   dimmedKeysFromGoodKeys,
   handBuilds,
+  simBasesForCharacter,
   topSimTeamsForCharacter,
   topTeamsForCharacter,
   MIN_TEAM_CLEARS,
@@ -16,11 +17,16 @@ import {
 import type { AbyssTeam, StygianTeam } from "../definitions.ts";
 import type { InvestmentSim, InvestmentTeam } from "../types/investment.ts";
 
-function sim(cost: number, dps: number, keys: string[] = []): InvestmentSim {
+function sim(
+  cost: number,
+  dps: number,
+  keys: string[] = [],
+  kind: InvestmentSim["kind"] = "baseline",
+): InvestmentSim {
   return {
     state_key: `c${cost}-d${dps}`,
     label: `cost ${cost}`,
-    kind: "baseline",
+    kind,
     cost,
     dps,
     characters: keys.map((key) => ({
@@ -60,14 +66,15 @@ describe("bestSimAtCost", () => {
     assert.equal(best.cost, 4);
   });
 
-  it("ignores comparison sims, which don't represent the team", () => {
-    const comparison = (kind: InvestmentSim["kind"]) => ({
-      ...sim(4, 999),
-      kind,
-    });
+  it("skips sims with more talents or weapon levels than the rest", () => {
     const t = team(
       ["A"],
-      [comparison("artifact"), sim(4, 100), comparison("owned")],
+      [
+        sim(4, 100, [], "vertical"),
+        sim(4, 300, [], "talent"),
+        sim(4, 200, [], "weapon_level"),
+        sim(4, 400, [], "owned"),
+      ],
     );
     assert.equal(bestSimAtCost(t, 4)?.dps, 100);
   });
@@ -79,7 +86,7 @@ describe("topSimTeamsForCharacter", () => {
       team(["B", "C"], [sim(4, 100)]),
       team(["A", "B"], [sim(2, 200)]),
     ];
-    assert.deepEqual(topSimTeamsForCharacter(teams, "A", 4), []);
+    assert.deepEqual(topSimTeamsForCharacter(teams, "A", "4"), []);
   });
 
   it("filters to the character, ranks by DPS, and respects the limit", () => {
@@ -88,11 +95,39 @@ describe("topSimTeamsForCharacter", () => {
     const high = team(["A", "Z"], [sim(4, 300)]);
     const other = team(["B", "C"], [sim(4, 999)]);
 
-    const ranked = topSimTeamsForCharacter([low, other, high, mid], "A", 4, 2);
+    const ranked = topSimTeamsForCharacter(
+      [low, other, high, mid],
+      "A",
+      "4",
+      2,
+    );
     assert.equal(ranked.length, 2);
     assert.equal(ranked[0]!.dps, 300);
     assert.equal(ranked[0]!.team.team_key, "A-Z");
     assert.equal(ranked[1]!.dps, 200);
+  });
+
+  it("ranks baselines of different costs together", () => {
+    const cheap = team(["A", "X"], [sim(2, 150), sim(4, 900, [], "vertical")]);
+    const dear = team(["A", "Y"], [sim(4, 200)]);
+    const ranked = topSimTeamsForCharacter([cheap, dear], "A", "baseline");
+    assert.deepEqual(
+      ranked.map((row) => [row.sim.cost, row.dps]),
+      [
+        [4, 200],
+        [2, 150],
+      ],
+    );
+  });
+});
+
+describe("simBasesForCharacter", () => {
+  it("offers only costs the character's teams were simulated at", () => {
+    const teams = [
+      team(["A", "X"], [sim(2, 100), sim(3, 200, [], "vertical")]),
+      team(["B", "Y"], [sim(5, 100)]),
+    ];
+    assert.deepEqual(simBasesForCharacter(teams, "A"), ["baseline", "3"]);
   });
 });
 

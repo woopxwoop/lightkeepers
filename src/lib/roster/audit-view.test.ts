@@ -67,6 +67,7 @@ function row(
     sortName: nameId,
     grade: grade(bucket, opts.steps),
     progress: {} as AuditRow["progress"],
+    levelsKnown: true,
     weaponKey: null,
     builds: null,
     artifacts: opts.artifacts ?? null,
