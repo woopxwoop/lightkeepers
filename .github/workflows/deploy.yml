@@ -148,6 +148,8 @@ jobs:
           VALKEY_URL: ${{ secrets.VALKEY_URL }}
           PROMETHEUS_REMOTE_WRITE_PASSWORD: ${{ secrets.PROMETHEUS_REMOTE_WRITE_PASSWORD }}
           METRICS_TOKEN: ${{ secrets.METRICS_TOKEN }}
+          # Read when the server starts, so the image build-arg alone is not enough.
+          PUBLIC_SENTRY_DSN: ${{ secrets.SENTRY_DSN }}
         run: |
           python3 <<'PY'
           import os
@@ -163,6 +165,7 @@ jobs:
               "DISCORD_CLIENT_SECRET",
               "VALKEY_URL",
               "METRICS_TOKEN",
+              "PUBLIC_SENTRY_DSN",
           ]
           with open("vps.env", "w", encoding="utf-8") as f:
               for key in keys:

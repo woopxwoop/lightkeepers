@@ -1,9 +1,15 @@
 import * as Sentry from "@sentry/sveltekit";
 import { PUBLIC_SENTRY_DSN } from "$app/env/public";
+import { isLocalHost } from "#lib/local-host.js";
 
 // Optional — dynamic public so client builds succeed without PUBLIC_SENTRY_DSN.
-// Never report from vite/sveltekit dev (mirrors instrumentation.server.ts).
-if (PUBLIC_SENTRY_DSN && !import.meta.env.DEV) {
+// Never report from vite/sveltekit dev or a production build run locally
+// (mirrors instrumentation.server.ts).
+if (
+  PUBLIC_SENTRY_DSN &&
+  !import.meta.env.DEV &&
+  !isLocalHost(location.hostname)
+) {
   Sentry.init({
     dsn: PUBLIC_SENTRY_DSN,
     tracesSampleRate: 0.2,
