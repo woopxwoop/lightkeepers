@@ -109,6 +109,11 @@
         importError = "Account changed during import — import again.";
         return;
       }
+      const attachmentOmitted =
+        result.status === "sent" && result.attachmentOmitted === true;
+      // Even a refused save leaves the new roster in this tab, so its gear
+      // goes with it.
+      if (!attachmentOmitted) setRosterInventory(inventory);
       if (result.status === "local" && !result.stored) {
         importError = $rosterView.error ?? "Couldn't save to this browser.";
         importNote = "";
@@ -119,9 +124,6 @@
         importNote = "";
         return;
       }
-      const attachmentOmitted =
-        result.status === "sent" && result.attachmentOmitted === true;
-      if (!attachmentOmitted) setRosterInventory(inventory);
       importNote = attachmentOmitted
         ? `Imported ${countLabel} — weapons and artifacts were not saved on the server`
         : result.status === "unsent"

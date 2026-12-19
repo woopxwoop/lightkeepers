@@ -196,6 +196,13 @@ describe("audit-grades", () => {
       auditEmptyQueueMessage(mixed),
     );
     assert.equal(
+      auditEmptyQueueMessage([
+        row("A", "built_well"),
+        { ...row("C", "built_well"), levelsKnown: false },
+      ]),
+      "1 character meets their Builds targets.",
+    );
+    assert.equal(
       auditEmptyQueueMessage([row("A", "built_well"), row("B", "built_well")]),
       "Everyone meets their Builds targets.",
     );

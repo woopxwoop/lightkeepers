@@ -197,20 +197,20 @@ export function auditUngradedNote(
 
 /**
  * Empty build-next copy. A roster of only ungraded characters is missing
- * data, not a set of finished builds.
+ * data, not a set of finished builds, and skipped characters weren't checked.
  */
 export function auditEmptyQueueMessage(rows: readonly AuditRow[]): string {
   const note = auditUngradedNote(rows);
-  if (!note) {
+  if (!note && skippedRows(rows).length === 0) {
     return "Everyone meets their Builds targets.";
   }
   const built = onTrackRows(rows).length;
-  if (built === 0) return note;
+  if (note && built === 0) return note;
   const done =
     built === 1
       ? "1 character meets their Builds targets"
       : `${built} characters meet their Builds targets`;
-  return `${done}. ${note}`;
+  return note ? `${done}. ${note}` : `${done}.`;
 }
 
 /** Weapon steps are prefixed so "Lv 80 → Lv 90" can't read as the character. */

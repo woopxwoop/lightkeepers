@@ -372,6 +372,7 @@ test("a save that nothing stored still counts as unsaved", async ({ page }) => {
   await page.getByRole("button", { name: "Save", exact: true }).click();
   await expect(page.getByText(/Couldn't save — keep this tab/)).toBeVisible();
   await expect(page.getByLabel("Exact level")).toHaveValue("77");
+  await expect(page.getByText("(1 changed)")).toBeVisible();
 
   let asked = false;
   page.on("dialog", (dialog) => {
@@ -384,6 +385,37 @@ test("a save that nothing stored still counts as unsaved", async ({ page }) => {
     .click();
   await expect.poll(() => asked).toBe(true);
 });
+
+for (const storage of ["works", "is full"] as const) {
+  const asks = storage === "is full";
+  test(`closing the tab during a save ${asks ? "asks" : "doesn't ask"} when storage ${storage}`, async ({
+    page,
+  }) => {
+    await mockFurina(page);
+    await page.addInitScript(() => localStorage.removeItem("charactersOwned"));
+    const held = await holdRoster(page);
+    held.read();
+    await page.goto("/characters/Furina");
+    await page.waitForLoadState("networkidle");
+    await page.getByRole("tab", { name: "You", exact: true }).click();
+    await setLevel(page, "77");
+    if (asks) {
+      await page.evaluate(() => {
+        Storage.prototype.setItem = () => {
+          throw new DOMException("full", "QuotaExceededError");
+        };
+      });
+    }
+    await page.getByRole("button", { name: "Save", exact: true }).click();
+    await expect(page.getByText("Saving...")).toBeVisible();
+
+    const prevented = await page.evaluate(
+      () => !dispatchEvent(new Event("beforeunload", { cancelable: true })),
+    );
+    expect(prevented).toBe(asks);
+    held.write();
+  });
+}
 
 test("moving between two characters' own pages asks about unsaved edits", async ({
   page,

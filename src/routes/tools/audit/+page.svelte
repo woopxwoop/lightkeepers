@@ -115,6 +115,8 @@
   );
   /** Only marked as owned: nothing to compare with Builds. */
   let skipped = $derived(grades ? skippedRows(grades).length : 0);
+  /** From one grading pass, so a roster change can't mix old and new counts. */
+  let checked = $derived(grades ? grades.length - skipped : owned.length);
   let hasArtifacts = $derived(grades?.some((row) => row.artifacts) ?? false);
   let emptyQueueMessage = $derived(
     grades ? auditEmptyQueueMessage(grades) : "",
@@ -298,8 +300,8 @@
       <h1 class="page-title">Build Audit</h1>
       <p class="page-meta">
         {#if view !== "no_roster" && view !== "no_data"}
-          {owned.length - skipped} characters checked against Builds targets · ranked
-          by Stygian usage
+          {checked} characters checked against Builds targets · ranked by Stygian
+          usage
         {:else}
           {artifactChecks
             ? "See which characters need levels, talents or artifacts next"

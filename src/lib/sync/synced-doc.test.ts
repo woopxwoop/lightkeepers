@@ -291,6 +291,21 @@ describe("failures", () => {
     assert.deepEqual(view().data.items, ["memory-only"]);
   });
 
+  it("says when only this tab has the newest copy", async () => {
+    const { synced, signIn, storage, view } = setup();
+    signIn("alice");
+    await synced.refresh();
+    assert.equal(view().unstored, false);
+    storage.failWrites = true;
+    const saving = synced.commit(doc("edit"));
+    // Before the server answers: closing the tab now would lose it.
+    assert.equal(view().unstored, true);
+    await saving;
+    storage.failWrites = false;
+    await synced.commit(doc("edit", "more"));
+    assert.equal(view().unstored, false);
+  });
+
   it("a guest save storage refused is reported, not saved", async () => {
     const { synced, signIn, storage, view } = setup();
     storage.failWrites = true;

@@ -96,6 +96,11 @@ export type SyncView<T> = {
   status: SyncStatus;
   /** Stored edits the server has not accepted (also while `offline`). */
   dirty: boolean;
+  /**
+   * Signed in: browser storage refused the newest copy, so until the server
+   * has it, closing the tab loses it. A guest's refused write is in `error`.
+   */
+  unstored: boolean;
   error: string | null;
   /** While `status` is `ask`: the copy the user is choosing against. */
   remote: T | null;
@@ -339,6 +344,7 @@ export function createSyncedDoc<T>(
     data: spec.empty(),
     status: "loading",
     dirty: false,
+    unstored: false,
     error: null,
     remote: null,
     remoteSource: null,
@@ -479,6 +485,7 @@ export function createSyncedDoc<T>(
       data,
       status: statusOf(account),
       dirty: account !== null && slotOf(account).dirty,
+      unstored: unstored.has(slotKey(account)),
       error: state.error,
       remote: state.ask?.remote ?? null,
       remoteSource: state.ask?.source ?? null,

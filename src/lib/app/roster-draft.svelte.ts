@@ -36,6 +36,8 @@ export type RosterDraft = {
   readonly hasUnsavedChanges: boolean;
   /** There are edits that neither storage nor a running save has. */
   readonly leavingLosesEdits: boolean;
+  /** The same for closing the tab, which also ends a running save. */
+  readonly closingLosesEdits: boolean;
   /** Stored edits the server has not accepted (a failed upload): Save retries. */
   readonly unsent: boolean;
   readonly canSave: boolean;
@@ -143,6 +145,11 @@ export function useRosterDraft(characters: () => Character[]): RosterDraft {
     }
   }
 
+  // Undoing the edit a running save took looks unchanged until it lands,
+  // so during a save any edit since it started counts.
+  const leavingLosesEdits = () =>
+    roster.saving ? roster.revision !== submitted : hasUnsavedChanges;
+
   return {
     get draft() {
       return roster.draft;
@@ -160,9 +167,10 @@ export function useRosterDraft(characters: () => Character[]): RosterDraft {
       return hasUnsavedChanges;
     },
     get leavingLosesEdits() {
-      // Undoing the edit a running save took looks unchanged until it lands,
-      // so during a save any edit since it started counts.
-      return roster.saving ? roster.revision !== submitted : hasUnsavedChanges;
+      return leavingLosesEdits();
+    },
+    get closingLosesEdits() {
+      return leavingLosesEdits() || (roster.saving && roster.unstored);
     },
     get unsent() {
       return unsent;
