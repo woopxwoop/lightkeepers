@@ -1,9 +1,10 @@
 import { test, expect, type Page } from "@playwright/test";
+import { e2eTheaterSeasons } from "../src/lib/e2e/fixtures";
 import { installApiMocks, THEATER_NOW } from "./helpers";
 
 // Imaginarium Theater: cast, difficulty and season switches, acts on phones.
 
-test.beforeEach(({ page }) => page.clock.setFixedTime(THEATER_NOW));
+test.beforeEach(({ page }) => page.clock.install({ time: THEATER_NOW }));
 
 /** A saved guest roster: one ready Hydro, one Pyro to level, one Anemo. */
 async function openTheater(page: Page, path = "/tools/theater") {
@@ -88,22 +89,41 @@ test("next season has its own cast", async ({ page }) => {
   await expect(cast(page).getByRole("link", { name: /Furina/ })).toHaveCount(0);
 });
 
-test("a tab left open over the reset shows the new season", async ({
+test("a page left open over the reset moves to the new season", async ({
   page,
 }) => {
   await openTheater(page);
-  await expect(page.getByText(/days left$/)).toBeVisible();
   const season = page.getByRole("group", { name: "Season" });
   await expect(season.getByRole("button")).toHaveCount(2);
 
-  const nextMonth = new Date(THEATER_NOW);
-  nextMonth.setMonth(nextMonth.getMonth() + 1);
-  await page.clock.setFixedTime(nextMonth);
-  await page.evaluate(() =>
-    document.dispatchEvent(new Event("visibilitychange")),
-  );
+  await page.clock.fastForward(20 * 24 * 60 * 60 * 1000);
   await expect(season.getByRole("button")).toHaveCount(1);
   await expect(season.getByRole("button")).toContainText("Now");
+});
+
+test("coming back to the tab finds newly uploaded seasons", async ({
+  page,
+}) => {
+  await openTheater(page);
+  const season = page.getByRole("group", { name: "Season" });
+  await expect(season.getByRole("button")).toHaveCount(2);
+  const comeBack = () =>
+    page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
+
+  let status = 200;
+  await page.route("**/api/theater", (route) =>
+    route.fulfill({ status, json: e2eTheaterSeasons(THEATER_NOW).slice(0, 1) }),
+  );
+  await comeBack();
+  await expect(season.getByRole("button")).toHaveCount(1);
+
+  // A refresh that fails leaves the page as it was.
+  status = 502;
+  const failed = page.waitForResponse("**/api/theater");
+  await comeBack();
+  await failed;
+  await expect(season.getByRole("button")).toHaveCount(1);
+  await expect(page.getByRole("button", { name: "Try again" })).toHaveCount(0);
 });
 
 test("phones open an act's stages with a tap", async ({ page }) => {

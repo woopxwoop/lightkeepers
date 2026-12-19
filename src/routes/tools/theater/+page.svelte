@@ -46,10 +46,23 @@
       seasons = await loadTheaterSeasons();
     } catch (error) {
       console.error("[theater] load failed:", error);
-      failed = true;
+      // A failed refresh keeps what's already on screen.
+      failed = !seasons;
     }
   }
-  onMount(load);
+
+  // A page left open over a reset moves on to the new season.
+  onMount(() => {
+    void load();
+    const timer = setInterval(() => (now = new Date()), 60_000);
+    return () => clearInterval(timer);
+  });
+
+  function refresh() {
+    if (document.hidden) return;
+    now = new Date();
+    void load();
+  }
 
   const session = authClient.useSession();
   /** Same gate as Abyss and Stygian: the default roster isn't the player's. */
@@ -100,8 +113,7 @@
   );
 </script>
 
-<!-- A tab left open over a reset moves on to the new season. -->
-<svelte:document onvisibilitychange={() => (now = new Date())} />
+<svelte:document onvisibilitychange={refresh} />
 
 <PageShell class="gap-4">
   <header class="page-head">

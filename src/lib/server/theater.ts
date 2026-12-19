@@ -14,6 +14,20 @@ const cache = new LRUCache<TheaterSeason[]>(1, 15 * 60 * 1000, {
   redisNamespace: "theater",
 });
 
+/** Has the fields the page reads, down to each difficulty's acts. */
+function isSeason(value: unknown): value is TheaterSeason {
+  const season = value as Partial<TheaterSeason> | null;
+  return (
+    typeof season?.beginTime === "string" &&
+    typeof season.endTime === "string" &&
+    [season.elements, season.openers, season.guests].every(Array.isArray) &&
+    Array.isArray(season.difficulties) &&
+    season.difficulties.every(
+      (d) => Array.isArray(d?.acts) && Array.isArray(d.arcana),
+    )
+  );
+}
+
 export async function fetchTheaterSeasons(): Promise<TheaterSeason[]> {
   // `fetchWithTimeout` stops its own timer at the headers; this one also
   // bounds the body, so a stalled download can't hold the cache fill open.
@@ -23,8 +37,10 @@ export async function fetchTheaterSeasons(): Promise<TheaterSeason[]> {
   if (!res.ok) throw new Error(`theater CDN HTTP ${res.status}`);
   const seasons: unknown = await res.json();
   // Throwing keeps a malformed file out of the shared cache.
-  if (!Array.isArray(seasons)) throw new Error("theater CDN sent no seasons");
-  return seasons as TheaterSeason[];
+  if (!Array.isArray(seasons) || !seasons.every(isSeason)) {
+    throw new Error("theater CDN sent malformed seasons");
+  }
+  return seasons;
 }
 
 export async function getTheaterSeasons(): Promise<TheaterSeason[]> {
