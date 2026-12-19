@@ -900,9 +900,38 @@ describe("commit result", () => {
     server.failWrites = true;
     assert.deepEqual(await synced.commit(doc("x", "mine")), {
       status: "unsent",
+      stored: true,
       error: "offline",
       account: "a",
     });
+  });
+
+  it("a failed send says whether this device stored the save", async () => {
+    const { synced, signIn, server, storage, view } = setup();
+    server.put("a", ["x"]);
+    signIn("a");
+    await synced.idle();
+    server.failWrites = true;
+    storage.failWrites = true;
+    const refused = { status: "unsent", error: "offline", account: "a" };
+    assert.deepEqual(await synced.commit(doc("x", "mine")), {
+      ...refused,
+      stored: false,
+    });
+    // Still held by this tab, and still refused on a second try.
+    assert.deepEqual(await synced.commit(view().data), {
+      ...refused,
+      stored: false,
+    });
+    storage.failWrites = false;
+    assert.deepEqual(await synced.commit(view().data), {
+      ...refused,
+      stored: true,
+    });
+    storage.failWrites = true;
+    server.failWrites = false;
+    assert.equal((await synced.commit(view().data)).status, "sent");
+    assert.deepEqual(server.rows.get("a")?.items, ["x", "mine"]);
   });
 
   it("an account switch while a push is waiting resolves unsent", async () => {
@@ -914,6 +943,7 @@ describe("commit result", () => {
     signIn("b");
     assert.deepEqual(await pending, {
       status: "unsent",
+      stored: true,
       error: null,
       account: "a",
     });

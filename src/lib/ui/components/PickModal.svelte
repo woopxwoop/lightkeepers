@@ -158,7 +158,9 @@
     grid-template-columns: repeat(auto-fill, minmax(6.5rem, 1fr));
     gap: 0.5rem;
     align-content: start;
-    padding: 0.05rem 0.15rem 0.2rem 0;
+    /* Scrolling clips at the edge; leave room for a --focus-ring there. */
+    margin: -3px;
+    padding: 3px;
   }
 
   .pick-grid[data-art="square"] {

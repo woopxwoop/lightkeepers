@@ -199,8 +199,11 @@ export function useSyncedDraft<T, D = T>(
         ) {
           return { ...result, kept: false };
         }
-        if (result.status === "local" && !result.stored) {
-          // Browser storage refused the write, but the document holds this
+        if (
+          (result.status === "local" || result.status === "unsent") &&
+          !result.stored
+        ) {
+          // Neither browser storage nor a server has it, but the document holds this
           // payload in memory. The next save is based on it, so a retry is
           // not mistaken for another tab's change. `base` stays: the edit
           // still shows as unsaved and Save stays available.

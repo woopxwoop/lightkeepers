@@ -185,8 +185,9 @@
     padding: 0 0.25rem;
   }
 
+  /* Always dark: a light page background would brighten the art instead. */
   .dim {
-    background: color-mix(in srgb, var(--background-color) 55%, transparent);
+    background: rgba(8, 8, 10, 0.55);
   }
 
   .new-badge {

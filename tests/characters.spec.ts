@@ -350,6 +350,41 @@ for (const edit of ["newer", "undone", "saved"] as const) {
   });
 }
 
+test("a save that nothing stored still counts as unsaved", async ({ page }) => {
+  await mockFurina(page);
+  await page.addInitScript(() => localStorage.removeItem("charactersOwned"));
+  const held = await holdRoster(page);
+  held.read();
+  await page.route("**/api/roster", (route) =>
+    route.request().method() === "GET"
+      ? route.fallback()
+      : route.fulfill({ status: 500, json: {} }),
+  );
+  await page.goto("/characters/Furina");
+  await page.waitForLoadState("networkidle");
+  await page.getByRole("tab", { name: "You", exact: true }).click();
+  await setLevel(page, "77");
+  await page.evaluate(() => {
+    Storage.prototype.setItem = () => {
+      throw new DOMException("full", "QuotaExceededError");
+    };
+  });
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(page.getByText(/Couldn't save — keep this tab/)).toBeVisible();
+  await expect(page.getByLabel("Exact level")).toHaveValue("77");
+
+  let asked = false;
+  page.on("dialog", (dialog) => {
+    asked = true;
+    void dialog.dismiss();
+  });
+  await page
+    .getByRole("main")
+    .getByRole("link", { name: "Characters", exact: true })
+    .click();
+  await expect.poll(() => asked).toBe(true);
+});
+
 test("moving between two characters' own pages asks about unsaved edits", async ({
   page,
 }) => {

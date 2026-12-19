@@ -130,9 +130,11 @@ export function useRosterDraft(characters: () => Character[]): RosterDraft {
           if (isSaved(result)) flashSaved();
           break;
         case "unsent":
-          rosterError = result.error
-            ? `Saved on this device — not synced: ${result.error}`
-            : "Saved on this device — not synced";
+          rosterError = !result.stored
+            ? "Couldn't save — keep this tab open and try again"
+            : result.error
+              ? `Saved on this device — not synced: ${result.error}`
+              : "Saved on this device — not synced";
           break;
       }
     } catch (e) {

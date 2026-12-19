@@ -114,6 +114,11 @@
         importNote = "";
         return;
       }
+      if (result.status === "unsent" && !result.stored) {
+        importError = "Couldn't save the import — try again.";
+        importNote = "";
+        return;
+      }
       const attachmentOmitted =
         result.status === "sent" && result.attachmentOmitted === true;
       if (!attachmentOmitted) setRosterInventory(inventory);

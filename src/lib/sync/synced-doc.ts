@@ -123,8 +123,11 @@ export type CommitResult =
    * was stored and the attachment on that write was not.
    */
   | { status: "sent"; rev: string; attachmentOmitted?: boolean }
-  /** Stored here; the server did not accept it. */
-  | { status: "unsent"; error: string | null }
+  /**
+   * The server did not accept it. `stored` is false when browser storage
+   * refused it too: the edit lives in this tab only and is lost on reload.
+   */
+  | { status: "unsent"; stored: boolean; error: string | null }
   /** The spec asked the user; the popup takes over. */
   | { status: "ask" }
   /** Nothing to send. */
@@ -138,7 +141,8 @@ export type CommitOutcome = CommitResult & { account: string | null };
 
 /**
  * The save is kept somewhere that survives a reload: the server took it, or
- * (guest) browser storage did. `unsent` is on this device but not synced.
+ * (guest) browser storage did. `unsent` is not synced, whether or not this
+ * device stored it.
  */
 export function isSaved(result: CommitResult): boolean {
   return (
@@ -301,6 +305,12 @@ export function createSyncedDoc<T>(
     }
   }
 
+  const unsent = (account: string, error: string | null): CommitResult => ({
+    status: "unsent",
+    stored: !unstored.has(slotKey(account)),
+    error,
+  });
+
   /** A push ended without a write: already accepted, asking, or still unsent. */
   function settleIdle(account: string, tokens: Token[]): void {
     if (tokens.length === 0) return;
@@ -313,7 +323,7 @@ export function createSyncedDoc<T>(
       settle(tokens, { status: "sent", rev });
       return;
     }
-    settle(tokens, { status: "unsent", error: stateOf(account).error });
+    settle(tokens, unsent(account, stateOf(account).error));
   }
 
   /** Queue a push and resolve when that save's chain finishes. */
@@ -346,6 +356,8 @@ export function createSyncedDoc<T>(
 
   /** Stored JSON this tab last wrote or saw per slot key. */
   const lastSeen = new Map<string, string>();
+  /** Slots whose newest copy storage refused: they live in this tab only. */
+  const unstored = new Set<string>();
 
   /**
    * The slot every decision starts from. Another tab may have stored a newer
@@ -361,6 +373,7 @@ export function createSyncedDoc<T>(
     if (!slot || (json !== null && json !== lastSeen.get(key))) {
       slot = decodeSlot(raw);
       slots.set(key, slot);
+      unstored.delete(key);
       if (json !== null) lastSeen.set(key, json);
       rememberStored(account, slot);
     }
@@ -390,7 +403,12 @@ export function createSyncedDoc<T>(
     const key = slotKey(account);
     slots.set(key, slot);
     const stored = storage.write(key, slot);
-    if (stored) lastSeen.set(key, JSON.stringify(slot));
+    if (stored) {
+      unstored.delete(key);
+      lastSeen.set(key, JSON.stringify(slot));
+    } else {
+      unstored.add(key);
+    }
     publish(account);
     return stored;
   }
@@ -588,7 +606,7 @@ export function createSyncedDoc<T>(
     try {
       // Pushing needs this account's cookie. The slot stays dirty until then.
       if (account !== active) {
-        settle(tokens, { status: "unsent", error: null });
+        settle(tokens, unsent(account, null));
         return;
       }
       const slot = slotOf(account);
@@ -619,7 +637,7 @@ export function createSyncedDoc<T>(
           res.rev !== revOf(now.server)
         ) {
           emit({ account, step: "write", detail: "written: stale" });
-          settle(tokens, { status: "unsent", error: null });
+          settle(tokens, unsent(account, null));
           return;
         }
         // A commit during this write may have replaced the attachment.
@@ -649,10 +667,7 @@ export function createSyncedDoc<T>(
         if (attempt >= maxConflictRetries) {
           emit({ account, step: "write", detail: "conflict: gave up" });
           setState(account, { error: "Sync conflict — try again" });
-          settle(tokens, {
-            status: "unsent",
-            error: "Sync conflict — try again",
-          });
+          settle(tokens, unsent(account, "Sync conflict — try again"));
           return;
         }
         // Another tab moved the slot past the copy this rejection carries:
@@ -668,11 +683,11 @@ export function createSyncedDoc<T>(
       }
       emit({ account, step: "write", detail: `error: ${res.message}` });
       setState(account, { error: res.message });
-      settle(tokens, { status: "unsent", error: res.message });
+      settle(tokens, unsent(account, res.message));
     } catch (err) {
       const message = err instanceof Error ? err.message : "Sync failed";
       setState(account, { busy: null, error: message });
-      settle(tokens, { status: "unsent", error: message });
+      settle(tokens, unsent(account, message));
       throw err;
     }
   }
@@ -683,6 +698,7 @@ export function createSyncedDoc<T>(
     if (!key.startsWith(`lk:${spec.key}:`)) return;
     const slot = decodeSlot(value);
     slots.set(key, slot);
+    unstored.delete(key);
     if (value === null) lastSeen.delete(key);
     else lastSeen.set(key, JSON.stringify(value));
     if (active !== undefined && key === slotKey(active)) {
@@ -720,6 +736,7 @@ export function createSyncedDoc<T>(
     storage.remove(key);
     slots.delete(key);
     lastSeen.delete(key);
+    unstored.delete(key);
     transients.delete(key);
     attachments.delete(account);
   }

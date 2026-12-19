@@ -187,6 +187,14 @@ describe("audit-grades", () => {
       auditEmptyQueueMessage(mixed),
       "1 character meets their Builds targets. Couldn’t grade 1 character — Builds data is missing.",
     );
+    // Only owned, nothing checked: not a finished build.
+    assert.equal(
+      auditEmptyQueueMessage([
+        ...mixed,
+        { ...row("C", "built_well"), levelsKnown: false },
+      ]),
+      auditEmptyQueueMessage(mixed),
+    );
     assert.equal(
       auditEmptyQueueMessage([row("A", "built_well"), row("B", "built_well")]),
       "Everyone meets their Builds targets.",

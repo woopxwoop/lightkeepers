@@ -130,7 +130,12 @@
     if (loadError) return "error";
     if (loading || !grades) return "loading";
     if (!$tierListLoaded && !$tierListError) return "loading";
-    if (skipped > 0 && buildNext.length + onTrack.length === 0) {
+    // Someone with levels who couldn't be graded needs that explained instead.
+    if (
+      skipped > 0 &&
+      buildNext.length + onTrack.length === 0 &&
+      !grades.some((row) => row.levelsKnown)
+    ) {
       return "no_data";
     }
     return "ready";
@@ -387,7 +392,8 @@
             {/each}
           </ol>
         {/if}
-        {#if ungradedNote && filter !== "done"}
+        <!-- An empty Build next already says it. -->
+        {#if ungradedNote && filter !== "done" && (filter !== "next" || listRows.length > 0)}
           <p class="section-lede">{ungradedNote}</p>
         {/if}
         {#if skipped > 0 && filter !== "done"}

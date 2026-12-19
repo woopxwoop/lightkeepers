@@ -199,14 +199,12 @@ export function auditUngradedNote(
  * Empty build-next copy. A roster of only ungraded characters is missing
  * data, not a set of finished builds.
  */
-export function auditEmptyQueueMessage(
-  rows: readonly Pick<AuditRow, "grade">[],
-): string {
+export function auditEmptyQueueMessage(rows: readonly AuditRow[]): string {
   const note = auditUngradedNote(rows);
   if (!note) {
     return "Everyone meets their Builds targets.";
   }
-  const built = rows.filter((row) => row.grade.bucket === "built_well").length;
+  const built = onTrackRows(rows).length;
   if (built === 0) return note;
   const done =
     built === 1

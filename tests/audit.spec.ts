@@ -78,3 +78,14 @@ test("leaves out characters without levels, and artifacts nobody has", async ({
   await expect(page.getByRole("heading", { name: "Artifacts" })).toHaveCount(0);
   await expect(page.getByRole("button", { name: /^Artifacts/ })).toHaveCount(0);
 });
+
+test("says why a character with levels isn't graded", async ({ page }) => {
+  await openAudit(page, { Furina: 60 });
+  await page.route("**/api/character-index", (route) =>
+    route.fulfill({ json: { characters: { Bennett: summary("Bennett") } } }),
+  );
+  await page.reload({ waitUntil: "domcontentloaded" });
+  const queue = page.getByRole("region", { name: "Build next" });
+  await expect(queue.getByText(/Couldn’t grade/)).toHaveCount(1);
+  await expect(queue).toContainText("1 without levels.");
+});

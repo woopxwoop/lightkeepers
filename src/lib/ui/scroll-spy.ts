@@ -2,13 +2,29 @@
  * Scroll-spy for in-page section indexes (the character kit panel).
  *
  * The active section is the last one whose top has passed a reading line near
- * the top of the scroll area; at the very bottom it is the last section, which
+ * the top of the scroll area, or just below where a jump lands if that is
+ * lower; at the very bottom it is the last section, which
  * may be too short to ever reach the line. Works in the window or inside a
  * scrolling drawer (the nearest scrolling ancestor of `root`).
  */
 
 /** Reading line: this far below the top of the scroll area, at most 25% down. */
 const READING_LINE_PX = 160;
+
+/** Scrolling this far back from a jump still counts as its section. */
+const JUMP_SLACK_PX = 16;
+
+/**
+ * Distance of the reading line from the top of the scroll area. `jumpOffset`
+ * is the sections' `scroll-margin-top`: a line above it would hand a section
+ * just jumped to back to the one before it.
+ */
+export function readingLine(viewHeight: number, jumpOffset: number): number {
+  return Math.max(
+    Math.min(READING_LINE_PX, viewHeight * 0.25),
+    jumpOffset + JUMP_SLACK_PX,
+  );
+}
 
 /**
  * Pure choice of the active section. `tops` are the sections' top edges in
@@ -68,10 +84,15 @@ export function watchScrollSpy(opts: {
       ? scroller.scrollTop + scroller.clientHeight >= scroller.scrollHeight - 2
       : window.scrollY + window.innerHeight >=
         document.documentElement.scrollHeight - 2;
+    const sections = ids.map((id) => document.getElementById(id));
+    const first = sections.find((section) => section !== null);
+    const jumpOffset = first
+      ? parseFloat(getComputedStyle(first).scrollMarginTop) || 0
+      : 0;
     const active = pickActiveSection(
       ids,
-      ids.map((id) => document.getElementById(id)?.getBoundingClientRect().top),
-      viewTop + Math.min(READING_LINE_PX, viewHeight * 0.25),
+      sections.map((section) => section?.getBoundingClientRect().top),
+      viewTop + readingLine(viewHeight, jumpOffset),
       atBottom,
     );
     if (active) onActive(active);
