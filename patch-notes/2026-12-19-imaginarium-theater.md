@@ -13,7 +13,7 @@ There's a new [Theater page](https://lightkeepers.moe/tools/theater) under Endga
 - **The fights:** bosses, each act's enemies, and what the game says works well against them.
 - **Next season:** January's is already up, so you can plan ahead.
 
-Trial characters are counted for you. Borrowing from a friend is optional, so it isn't.
+There's a lot of variance in teams you will have to make for the theater and I haven't found a source for team usage data for the theater so there's no team recommendations currently.
 
 ## Characters
 
@@ -29,5 +29,3 @@ Trial characters are counted for you. Borrowing from a friend is optional, so it
 
 - The dark blue backgrounds are now a neutral charcoal.
 - Button outlines in popups no longer get cut off.
-
-If the Theater page gets something wrong, please let me know!
