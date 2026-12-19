@@ -345,8 +345,16 @@ describe("audit-grades", () => {
 
     // After an import, level 1 is the character's real level.
     const homa = { key: "Homa", level: 80, ascension: 6, refinement: 1 };
-    const imported = graded(untouched, { ...progress, weapon: homa });
-    assert.equal(imported[0]?.levelsKnown, true);
+    // One added by hand since then still has none.
+    const imported = graded(
+      { ...untouched, weapon: homa },
+      { ...progress, weapon: homa },
+      untouched,
+    );
+    assert.deepEqual(
+      imported.map((row) => row.levelsKnown),
+      [true, true, false],
+    );
 
     // A weapon without levels is graded on its own.
     const rows = graded({ ...untouched, weapon: homa });

@@ -45,8 +45,8 @@ function atStartingLevels({ level, ascension, talents }: RosterProgress) {
 
 /**
  * Which characters have levels and talents on record. Starting levels count
- * only in an imported roster, where they are real: someone in it has both
- * raised levels and a weapon, and weapons only come from imports.
+ * only for a character with a weapon, since weapons only come from imports, and
+ * only if that import had levels: someone with a weapon has raised ones.
  */
 export function levelsKnownIn(
   roster: readonly { progress?: RosterProgress | null }[],
@@ -55,7 +55,8 @@ export function levelsKnownIn(
     ({ progress }) => progress?.weapon && !atStartingLevels(progress),
   );
   return (progress) =>
-    progress != null && (imported || !atStartingLevels(progress));
+    progress != null &&
+    (!atStartingLevels(progress) || (imported && progress.weapon != null));
 }
 
 export function cloneRosterWeapon(
