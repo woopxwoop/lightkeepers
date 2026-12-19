@@ -4,11 +4,15 @@
  *
  * Opening Characters are left out. Everyone gets trial versions of them and
  * they start in the Principal Cast, so owning one fills no Alternate Cast slot.
+ * One character can be borrowed from a friend, and counts like your own.
  * Rules and their sources: `scripts/docs/imaginarium-theater.md`.
  */
 
 import type { CharacterOwned } from "#lib/definitions.js";
 import type { TheaterDifficulty, TheaterSeason } from "#lib/types/theater.js";
+
+/** Supporting Cast: one friend's character per run. */
+export const BORROWED = 1;
 
 type RosterCharacter = Pick<
   CharacterOwned,
@@ -18,12 +22,14 @@ type RosterCharacter = Pick<
 export type TheaterDifficultyReadiness<T> = {
   difficulty: number;
   minLevel: number;
+  /** Alternate Cast needed and allowed, both counting the borrowed character. */
   required: number;
+  limit: number;
   ready: T[];
   belowLevel: T[];
   /** Owned, but the roster has no level for them. Not counted as ready. */
   levelUnknown: T[];
-  /** How many more ready characters are needed; 0 when the cast is full. */
+  /** How many more of your own you need, after borrowing one. */
   missing: number;
   /** The part of `missing` that leveling owned characters can't cover. */
   missingUnowned: number;
@@ -32,26 +38,26 @@ export type TheaterDifficultyReadiness<T> = {
 export type TheaterReadiness<T> = {
   /** Owned characters the season allows, whatever their level. */
   eligible: T[];
-  /** Owned, but with no fixed element (the Traveler); the rule isn't known. */
-  unconfirmed: T[];
   difficulties: TheaterDifficultyReadiness<T>[];
 };
 
 function difficultyReadiness<T extends RosterCharacter>(
-  { difficulty, minLevel, minAlternates }: TheaterDifficulty,
+  { difficulty, minLevel, minAlternates, maxAlternates }: TheaterDifficulty,
   eligible: T[],
 ): TheaterDifficultyReadiness<T> {
   const level = (character: T) => character.progress?.level;
   const ready = eligible.filter((c) => (level(c) ?? 0) >= minLevel);
+  const ownNeeded = minAlternates - BORROWED;
   return {
     difficulty,
     minLevel,
     required: minAlternates,
+    limit: maxAlternates,
     ready,
     belowLevel: eligible.filter((c) => (level(c) ?? minLevel) < minLevel),
     levelUnknown: eligible.filter((c) => level(c) == null),
-    missing: Math.max(0, minAlternates - ready.length),
-    missingUnowned: Math.max(0, minAlternates - eligible.length),
+    missing: Math.max(0, ownNeeded - ready.length),
+    missingUnowned: Math.max(0, ownNeeded - eligible.length),
   };
 }
 
@@ -66,13 +72,13 @@ export function theaterReadiness<T extends RosterCharacter>(
   const candidates = roster.filter((c) => c.isOwned && !openers.has(c.game_id));
   const eligible = candidates.filter(
     (c) =>
-      guests.has(c.game_id) || (c.element != null && elements.has(c.element)),
+      guests.has(c.game_id) ||
+      // Only the Traveler has no element; they can use any the season allows.
+      c.element == null ||
+      elements.has(c.element),
   );
   return {
     eligible,
-    unconfirmed: candidates.filter(
-      (c) => c.element == null && !guests.has(c.game_id),
-    ),
     difficulties: season.difficulties.map((difficulty) =>
       difficultyReadiness(difficulty, eligible),
     ),

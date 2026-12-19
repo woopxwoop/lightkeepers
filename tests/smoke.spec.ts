@@ -19,6 +19,7 @@ const routes: Array<
   { path: "/", kind: "nav" },
   { path: "/tools/abyss", kind: "heading", name: "Spiral Abyss" },
   { path: "/tools/stygian", kind: "heading", name: "Stygian Onslaught" },
+  { path: "/tools/theater", kind: "heading", name: "Imaginarium Theater" },
   { path: "/tools/pulls", kind: "heading", name: "Pull Suggestions" },
   // Settings has a second <nav> for sections — assert the page title instead.
   { path: "/settings", kind: "heading", name: "Settings" },

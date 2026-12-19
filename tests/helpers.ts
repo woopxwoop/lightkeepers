@@ -18,8 +18,15 @@ import {
   E2E_STYGIAN_TEAM_MIDDLE,
   E2E_STYGIAN_TEAM_TOP,
   e2eStaticPayload,
+  e2eTheaterSeasons,
   e2eTierListPayload,
 } from "../src/lib/e2e/fixtures";
+
+/**
+ * When the mocked Theater seasons are "now" and "next". Mid-month: near its
+ * end, the game server may already be in the next one.
+ */
+export const THEATER_NOW = new Date(2026, 11, 15, 12);
 
 /** Abyss teams with no shared members — solver can fill both halves. */
 export const ABYSS_TEAM_TOP = E2E_ABYSS_TEAM_TOP;
@@ -136,6 +143,10 @@ export async function installApiMocks(
 
   await page.route("**/api/stygian-clear-videos", async (route: Route) => {
     await route.fulfill({ json: { clears: [] } });
+  });
+
+  await page.route("**/api/theater", async (route: Route) => {
+    await route.fulfill({ json: e2eTheaterSeasons(THEATER_NOW) });
   });
 
   const staticBase = e2eStaticPayload();
