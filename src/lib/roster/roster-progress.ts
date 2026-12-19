@@ -32,6 +32,32 @@ export const DEFAULT_ROSTER_PROGRESS: RosterProgress = {
   weapon: null,
 };
 
+/** Level 1 with no talents raised: also what editors save when levels weren't set. */
+function atStartingLevels({ level, ascension, talents }: RosterProgress) {
+  return (
+    level === 1 &&
+    ascension === 0 &&
+    talents.normal === 1 &&
+    talents.skill === 1 &&
+    talents.burst === 1
+  );
+}
+
+/**
+ * Which characters have levels and talents on record. Starting levels count
+ * only in an imported roster, where they are real: someone in it has both
+ * raised levels and a weapon, and weapons only come from imports.
+ */
+export function levelsKnownIn(
+  roster: readonly { progress?: RosterProgress | null }[],
+): (progress: RosterProgress | null | undefined) => boolean {
+  const imported = roster.some(
+    ({ progress }) => progress?.weapon && !atStartingLevels(progress),
+  );
+  return (progress) =>
+    progress != null && (imported || !atStartingLevels(progress));
+}
+
 export function cloneRosterWeapon(
   weapon: RosterWeapon | null | undefined,
 ): RosterWeapon | null {

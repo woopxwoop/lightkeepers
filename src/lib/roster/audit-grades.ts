@@ -21,6 +21,7 @@ import {
   auditArtifacts,
   type ArtifactAudit,
 } from "#lib/roster/artifact-audit.js";
+import { levelsKnownIn } from "#lib/roster/roster-progress.js";
 import { rosterBuildViewFromOwned } from "#lib/roster/roster-build-card.js";
 import type { CharacterIndex } from "#lib/types/investment.js";
 import { toGoodKey } from "#lib/utils.js";
@@ -30,6 +31,8 @@ export type AuditRow = {
   nameId: string;
   sortName: string;
   grade: AccountBuildGrade;
+  /** False when the roster has no levels for them; the grade skips those. */
+  levelsKnown: boolean;
   progress: RosterProgress;
   weaponKey: string | null;
   builds: CharacterIndex | null;
@@ -46,6 +49,7 @@ export function gradeAuditRoster(input: {
   summaryError: boolean;
   resolvers: AccountBuildNameResolvers;
 }): AuditRow[] {
+  const hasLevels = levelsKnownIn(input.roster);
   return input.roster
     .filter((c) => c.isOwned)
     .map((character) => {
@@ -56,8 +60,10 @@ export function gradeAuditRoster(input: {
       );
       const summaryKey = view.locationKey || toGoodKey(character.name) || "";
       const builds = summaryKey ? input.summaryFor(summaryKey) : null;
+      const known = hasLevels(character.progress);
       const grade = gradeOwnedBuild({
         view,
+        levelsKnown: known,
         builds,
         summaryError: input.summaryError,
         ...input.resolvers,
@@ -67,6 +73,7 @@ export function gradeAuditRoster(input: {
         nameId: character.name_id,
         sortName: character.name ?? character.name_id,
         grade,
+        levelsKnown: known,
         progress: view.progress,
         weaponKey: view.weapon?.key ?? null,
         builds,
@@ -137,11 +144,26 @@ export function buildNextRows(
     .sort((a, b) => compareGradeRows(a, b, null, usageByNameId));
 }
 
+/** Nothing to judge: no levels or artifacts, and no weapon step to take. */
+function hasNothingToCheck(row: AuditRow): boolean {
+  return (
+    row.grade.bucket === "built_well" && !row.levelsKnown && !row.artifacts
+  );
+}
+
 /** Graded characters with nothing to do, for the "on track" line. */
 export function onTrackRows(rows: readonly AuditRow[]): AuditRow[] {
   return rows.filter(
-    (r) => r.grade.bucket === "built_well" && !needsBuildWork(r),
+    (r) =>
+      r.grade.bucket === "built_well" &&
+      !needsBuildWork(r) &&
+      !hasNothingToCheck(r),
   );
+}
+
+/** Characters the audit leaves out because the roster only says they're owned. */
+export function skippedRows(rows: readonly AuditRow[]): AuditRow[] {
+  return rows.filter(hasNothingToCheck);
 }
 
 function characterCount(count: number): string {
