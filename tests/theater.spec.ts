@@ -3,6 +3,14 @@ import { installApiMocks } from "./helpers";
 
 // Imaginarium Theater: cast, difficulty and season switches, acts on phones.
 
+// The middle of the month: near its end, the game server may already be in the next.
+test.beforeEach(async ({ page }) => {
+  const now = new Date();
+  await page.clock.setFixedTime(
+    new Date(now.getFullYear(), now.getMonth(), 15, 12),
+  );
+});
+
 /** A saved guest roster: one ready Hydro, one Pyro to level, one Anemo. */
 async function openTheater(page: Page, path = "/tools/theater") {
   await installApiMocks(page);
@@ -84,6 +92,25 @@ test("next season has its own cast", async ({ page }) => {
   await cast(page).getByRole("button", { name: "See cast" }).click();
   await expect(cast(page).getByRole("link", { name: /Kazuha/ })).toBeVisible();
   await expect(cast(page).getByRole("link", { name: /Furina/ })).toHaveCount(0);
+});
+
+test("a tab left open over the reset shows the new season", async ({
+  page,
+}) => {
+  await openTheater(page);
+  await expect(page.getByText(/days left$/)).toBeVisible();
+  const season = page.getByRole("group", { name: "Season" });
+  await expect(season.getByRole("button")).toHaveCount(2);
+
+  const now = new Date();
+  await page.clock.setFixedTime(
+    new Date(now.getFullYear(), now.getMonth() + 1, 15, 12),
+  );
+  await page.evaluate(() =>
+    document.dispatchEvent(new Event("visibilitychange")),
+  );
+  await expect(season.getByRole("button")).toHaveCount(1);
+  await expect(season.getByRole("button")).toContainText("Now");
 });
 
 test("phones open an act's stages with a tap", async ({ page }) => {

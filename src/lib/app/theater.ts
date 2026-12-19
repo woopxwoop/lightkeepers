@@ -4,7 +4,7 @@ import type { TheaterSeason } from "#lib/types/theater.js";
 
 let pending: Promise<TheaterSeason[]> | null = null;
 
-/** One shared request; a failed load is forgotten so the next call retries. */
+/** Shares a request in flight; later calls fetch again, so a new season shows. */
 export function loadTheaterSeasons(): Promise<TheaterSeason[]> {
   pending ??= (async () => {
     const res = await fetch("/api/theater", {
@@ -12,9 +12,8 @@ export function loadTheaterSeasons(): Promise<TheaterSeason[]> {
     });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     return (await res.json()) as TheaterSeason[];
-  })().catch((err) => {
+  })().finally(() => {
     pending = null;
-    throw err;
   });
   return pending;
 }

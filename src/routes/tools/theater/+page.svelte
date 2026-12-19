@@ -13,13 +13,13 @@
     difficultyName,
     entrySteps,
     seasonPicks,
-    type SeasonPick,
   } from "#lib/roster/theater-view.js";
   import {
     charactersHydrated,
     charactersOwned,
     hasSavedRoster,
   } from "#lib/stores/roster.js";
+  import type { TheaterSeason } from "#lib/types/theater.js";
   import { rosterPath } from "#lib/ui/nav-links.js";
   import { replaceQuery } from "#lib/ui/url-pick.js";
   import Button from "#lib/ui/components/Button.svelte";
@@ -35,13 +35,15 @@
   import ElementEmblem from "./theater-view/ElementEmblem.svelte";
   import PickTabs from "./theater-view/PickTabs.svelte";
 
-  let picks = $state.raw<SeasonPick[] | null>(null);
+  let seasons = $state.raw<TheaterSeason[] | null>(null);
+  let now = $state.raw(new Date());
+  let picks = $derived(seasons && seasonPicks(seasons, now));
   let failed = $state(false);
 
   async function load() {
     failed = false;
     try {
-      picks = seasonPicks(await loadTheaterSeasons(), new Date());
+      seasons = await loadTheaterSeasons();
     } catch (error) {
       console.error("[theater] load failed:", error);
       failed = true;
@@ -97,6 +99,9 @@
     }),
   );
 </script>
+
+<!-- A tab left open over a reset moves on to the new season. -->
+<svelte:document onvisibilitychange={() => (now = new Date())} />
 
 <PageShell class="gap-4">
   <header class="page-head">
