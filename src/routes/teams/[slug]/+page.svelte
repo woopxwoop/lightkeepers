@@ -498,7 +498,7 @@
     gap: var(--space-2);
   }
 
-  /* Board hairlines are pure white — warm tones over blue mid mix to mud.
+  /* Board hairlines are pure white — warm tones over mid mix to mud.
      :global so tokens reach Surface's root (child-component scope). */
   :global(.board) {
     --border-subtle: rgba(255, 255, 255, 0.14);

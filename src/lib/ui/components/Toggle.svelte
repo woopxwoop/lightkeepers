@@ -84,7 +84,7 @@
       background-color 180ms var(--control-ease);
   }
 
-  /* Solid accent track — no translucent gold wash over blue mid */
+  /* Solid accent track — no translucent gold wash over mid */
   .toggle.is-on {
     background: var(--accent-1);
     border-color: var(--accent-1);

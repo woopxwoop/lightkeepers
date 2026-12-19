@@ -209,6 +209,11 @@
     cursor: pointer;
   }
 
+  /* Element-colored: a hairline is too thin to read as a highlight. */
+  .stat-chip.is-main {
+    border-width: 2px;
+  }
+
   .stat-chip.game-pick {
     border-style: dotted;
     border-color: var(--foreground-mid);
