@@ -8,7 +8,6 @@ import type {
   TheaterDifficultyReadiness,
   TheaterReadiness,
 } from "#lib/roster/theater-readiness.js";
-import { BORROWED } from "#lib/roster/theater-readiness.js";
 import type { CharacterOwned } from "#lib/definitions.js";
 import type { TheaterEnemy, TheaterSeason } from "#lib/types/theater.js";
 
@@ -91,35 +90,9 @@ export const DIFFICULTY_NAMES = [
 export const difficultyName = (difficulty: number) =>
   DIFFICULTY_NAMES[difficulty - 1] ?? `Difficulty ${difficulty}`;
 
-/** Cast numbers the way the game counts them: Opening Characters included. */
-export type CastCount = {
-  /** Trials, your ready ones and one from a friend, up to the maximum. */
-  have: number;
-  /** How many of your own ready characters fit in that. */
-  yours: number;
-  needed: number;
-  limit: number;
-  /** How many more of your own you need. */
-  missing: number;
-};
-
-export function castCount(
-  season: TheaterSeason,
-  difficulty: TheaterDifficultyReadiness<unknown>,
-): CastCount {
-  const trials = season.openers.length;
-  const yours = Math.min(difficulty.ready.length, difficulty.limit - BORROWED);
-  return {
-    have: trials + yours + BORROWED,
-    yours,
-    needed: trials + difficulty.required,
-    limit: trials + difficulty.limit,
-    missing: difficulty.missing,
-  };
-}
-
 /**
- * The hardest difficulty the roster can enter, else the easiest. Without any
+ * The hardest difficulty the roster can enter, alone or with a friend's
+ * character, else the easiest. Without any
  * levels to go by, the hardest there is.
  */
 export function defaultDifficulty(
@@ -129,7 +102,8 @@ export function defaultDifficulty(
   if (all.every((d) => d.ready.length + d.belowLevel.length === 0)) {
     return all.at(-1)!.difficulty;
   }
-  return (all.findLast((d) => d.missing === 0) ?? all[0]!).difficulty;
+  return (all.findLast((d) => d.missing === 0 || d.friendFills) ?? all[0]!)
+    .difficulty;
 }
 
 type Leveled = Pick<CharacterOwned, "progress">;

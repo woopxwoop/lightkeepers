@@ -4,7 +4,6 @@ import { describe, it } from "node:test";
 import type { TheaterSeason } from "../types/theater.ts";
 import type { TheaterDifficultyReadiness } from "./theater-readiness.ts";
 import {
-  castCount,
   defaultDifficulty,
   enemyIcons,
   entrySteps,
@@ -46,7 +45,8 @@ const readiness = (
   ready: Array(ready).fill(null),
   belowLevel: Array(belowLevel).fill(null),
   levelUnknown: [],
-  missing: Math.max(0, required - 1 - ready),
+  missing: Math.max(0, required - ready),
+  friendFills: required - ready === 1,
   missingUnowned: 0,
 });
 
@@ -92,28 +92,6 @@ describe("seasonPicks", () => {
   });
 });
 
-describe("castCount", () => {
-  it("counts the trials and one borrowed character, as the game does", () => {
-    // Lunar: 28 to enter, 32 at most.
-    assert.deepEqual(castCount(december, readiness(5, 18, 22)), {
-      have: 25,
-      yours: 18,
-      needed: 28,
-      limit: 32,
-      missing: 3,
-    });
-    const enough = castCount(december, readiness(5, 21, 22));
-    assert.equal(enough.have, enough.needed);
-    assert.equal(enough.missing, 0);
-  });
-
-  it("stops at the maximum however many are ready", () => {
-    const full = castCount(december, readiness(5, 60, 22));
-    assert.equal(full.have, full.limit);
-    assert.equal(full.yours, 25);
-  });
-});
-
 describe("defaultDifficulty", () => {
   it("opens on the hardest one you can enter", () => {
     const difficulties = [
@@ -122,6 +100,15 @@ describe("defaultDifficulty", () => {
       readiness(3, 8, 10),
     ];
     assert.equal(defaultDifficulty({ eligible: [], difficulties }), 2);
+  });
+
+  it("counts one a friend's character gets you into", () => {
+    const difficulties = [
+      readiness(3, 21, 10),
+      readiness(4, 21, 16),
+      readiness(5, 21, 22),
+    ];
+    assert.equal(defaultDifficulty({ eligible: [], difficulties }), 5);
   });
 
   it("opens on the easiest if you can't enter any", () => {

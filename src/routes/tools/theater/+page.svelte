@@ -8,7 +8,6 @@
   import { theaterReadiness } from "#lib/roster/theater-readiness.js";
   import {
     DIFFICULTY_NAMES,
-    castCount,
     defaultDifficulty,
     difficultyName,
     entrySteps,
@@ -97,19 +96,20 @@
     pick?.season.difficulties.find((d) => d.difficulty === tier),
   );
 
+  /** The game counts its trial characters in the cast, so the page does too. */
+  let trials = $derived(pick?.season.openers.length ?? 0);
   let modeOptions = $derived(
-    (readiness?.difficulties ?? []).map((d) => {
-      const count = castCount(pick!.season, d);
-      return {
-        value: difficultyName(d.difficulty).toLowerCase(),
-        label: difficultyName(d.difficulty),
-        note: rosterSetup
-          ? `${count.needed}`
-          : d.missing === 0
-            ? "✓"
-            : `${count.have}/${count.needed}`,
-      };
-    }),
+    (readiness?.difficulties ?? []).map((d) => ({
+      value: difficultyName(d.difficulty).toLowerCase(),
+      label: difficultyName(d.difficulty),
+      note: rosterSetup
+        ? `${trials + d.required}`
+        : d.missing === 0
+          ? "✓"
+          : d.friendFills
+            ? "+ friend"
+            : `${trials + d.ready.length}/${trials + d.required}`,
+    })),
   );
 </script>
 

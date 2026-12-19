@@ -13,7 +13,7 @@ There's a new [Theater page](https://lightkeepers.moe/tools/theater) under Endga
 - **The fights:** bosses, each act's enemies, and what the game says works well against them.
 - **Next season:** January's is already up, so you can plan ahead.
 
-Trial characters and one borrowed from a friend are counted for you.
+Trial characters are counted for you. Borrowing from a friend is optional, so it isn't.
 
 ## Characters
 

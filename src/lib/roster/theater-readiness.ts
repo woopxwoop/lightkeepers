@@ -4,15 +4,12 @@
  *
  * Opening Characters are left out. Everyone gets trial versions of them and
  * they start in the Principal Cast, so owning one fills no Alternate Cast slot.
- * One character can be borrowed from a friend, and counts like your own.
+ * A friend's character can fill one slot. That's optional, so it's never counted.
  * Rules and their sources: `scripts/docs/imaginarium-theater.md`.
  */
 
 import type { CharacterOwned } from "#lib/definitions.js";
 import type { TheaterDifficulty, TheaterSeason } from "#lib/types/theater.js";
-
-/** Supporting Cast: one friend's character per run. */
-export const BORROWED = 1;
 
 type RosterCharacter = Pick<
   CharacterOwned,
@@ -22,15 +19,17 @@ type RosterCharacter = Pick<
 export type TheaterDifficultyReadiness<T> = {
   difficulty: number;
   minLevel: number;
-  /** Alternate Cast needed and allowed, both counting the borrowed character. */
+  /** Fewest and most characters of your own, on top of the Opening Characters. */
   required: number;
   limit: number;
   ready: T[];
   belowLevel: T[];
   /** Owned, but the roster has no level for them. Not counted as ready. */
   levelUnknown: T[];
-  /** How many more of your own you need, after borrowing one. */
+  /** How many more you need. A friend's character could be one of them. */
   missing: number;
+  /** One short, so borrowing a friend's character is enough to enter. */
+  friendFills: boolean;
   /** The part of `missing` that leveling owned characters can't cover. */
   missingUnowned: number;
 };
@@ -47,7 +46,7 @@ function difficultyReadiness<T extends RosterCharacter>(
 ): TheaterDifficultyReadiness<T> {
   const level = (character: T) => character.progress?.level;
   const ready = eligible.filter((c) => (level(c) ?? 0) >= minLevel);
-  const ownNeeded = minAlternates - BORROWED;
+  const missing = Math.max(0, minAlternates - ready.length);
   return {
     difficulty,
     minLevel,
@@ -56,8 +55,9 @@ function difficultyReadiness<T extends RosterCharacter>(
     ready,
     belowLevel: eligible.filter((c) => (level(c) ?? minLevel) < minLevel),
     levelUnknown: eligible.filter((c) => level(c) == null),
-    missing: Math.max(0, ownNeeded - ready.length),
-    missingUnowned: Math.max(0, ownNeeded - eligible.length),
+    missing,
+    friendFills: missing === 1,
+    missingUnowned: Math.max(0, minAlternates - eligible.length),
   };
 }
 

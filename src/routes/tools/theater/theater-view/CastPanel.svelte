@@ -1,12 +1,8 @@
 <script lang="ts">
   /** Can you enter, what's the cheapest way in, and who your cast is. */
   import type { CharacterOwned } from "#lib/definitions.js";
+  import type { TheaterDifficultyReadiness } from "#lib/roster/theater-readiness.js";
   import {
-    BORROWED,
-    type TheaterDifficultyReadiness,
-  } from "#lib/roster/theater-readiness.js";
-  import {
-    castCount,
     difficultyName,
     levelOf,
     type EntrySteps,
@@ -14,6 +10,7 @@
   import type { TheaterSeason } from "#lib/types/theater.js";
   import Button from "#lib/ui/components/Button.svelte";
   import CharacterIcon from "#lib/ui/components/CharacterIcon.svelte";
+  import CastMeter from "./CastMeter.svelte";
   import CastTile from "./CastTile.svelte";
 
   let {
@@ -31,13 +28,9 @@
   /** Equally close characters to offer; never fewer than must be leveled. */
   const SHOWN_OPTIONS = 6;
 
-  /** More portraits than this wrap; one row would shrink them to dots. */
-  const ONE_ROW = 24;
-
   let expanded = $state(false);
-  let count = $derived(castCount(season, difficulty));
-  let room = $derived(count.limit - count.have);
   let guestIds = $derived(new Set(season.guests.map((c) => c.game_id)));
+  let trials = $derived(season.openers.length);
   const byLevel = (characters: CharacterOwned[]) =>
     characters.toSorted((a, b) => levelOf(b) - levelOf(a));
   let ready = $derived(byLevel(difficulty.ready));
@@ -52,32 +45,34 @@
 
 <section class="panel" aria-labelledby="cast-title">
   <div class="top">
-    <div>
+    <div class="count">
       <h2 class="section-title" id="cast-title">Your cast</h2>
-      <p class="count">
-        <strong>{count.have}</strong> <span>/ {count.needed}</span>
+      <p class="numbers">
+        <strong>{trials + ready.length}</strong> ready
+        {#if difficulty.friendFills}
+          <span class="status enough">Borrow 1 to enter</span>
+        {:else if difficulty.missing > 0}
+          <span class="status short">{difficulty.missing} more to enter</span>
+        {/if}
       </p>
-      {#if count.missing > 0}
-        <p class="status short">{count.missing} more to enter</p>
-      {:else}
-        <p class="status ok">
-          Ready&nbsp;· {room > 0 ? `room for ${room} more` : "full cast"}
-        </p>
-      {/if}
-      <ul class="makeup">
-        <li>
-          <strong>{count.yours}</strong>
-          {#if ready.length > count.yours}of {ready.length}{/if} yours
-        </li>
-        <li><strong>{season.openers.length}</strong> trial</li>
-        <li><strong>{BORROWED}</strong> friend's</li>
-      </ul>
+      <CastMeter
+        {trials}
+        ready={trials + ready.length}
+        required={trials + difficulty.required}
+        limit={trials + difficulty.limit}
+        friendFills={difficulty.friendFills}
+      />
+      <p class="meta-sub">
+        {trials} trial{#if ready.length < difficulty.limit && !difficulty.friendFills}&nbsp;·
+          1 can be borrowed{/if}
+      </p>
     </div>
 
     {#if steps.levelCount > 0}
       <div class="step">
         <h3>
-          Level up {steps.levelCount}{#if options.length > steps.levelCount}&nbsp;of
+          {difficulty.friendFills ? "Or level up" : "Level up"}
+          {steps.levelCount}{#if options.length > steps.levelCount}&nbsp;of
             these{/if}
         </h3>
         <ul class="options">
@@ -89,7 +84,13 @@
     {/if}
     {#if steps.newCharacters > 0}
       <div class="step">
-        <h3>{steps.levelCount > 0 ? "Then get" : "Get"}</h3>
+        <h3>
+          {steps.levelCount > 0
+            ? "Then get"
+            : difficulty.friendFills
+              ? "Or get"
+              : "Get"}
+        </h3>
         <p>
           <strong>{steps.newCharacters}</strong> new {steps.newCharacters === 1
             ? "character"
@@ -148,12 +149,8 @@
 
   <div class="foot">
     {#if !expanded}
-      <div
-        class="strip"
-        class:many={season.openers.length + ready.length > ONE_ROW}
-        aria-hidden="true"
-      >
-        {#each [...season.openers, ...ready] as character (character.game_id)}
+      <div class="strip" aria-hidden="true">
+        {#each [...ready, ...season.openers] as character (character.game_id)}
           <span
             ><CharacterIcon {character} iconStyle="enka" loading="lazy" /></span
           >
@@ -186,42 +183,36 @@
   }
 
   .count {
-    font-family: var(--font-display);
-    font-size: 1.25rem;
-    color: var(--foreground-mid);
+    flex: 1 1 18rem;
+    max-width: 36rem;
   }
 
-  .count strong {
+  .numbers {
+    display: flex;
+    align-items: baseline;
+    gap: var(--space-2);
+    margin-bottom: 0.4rem;
+    font-size: var(--text-md);
+    font-weight: 600;
+  }
+
+  .numbers strong {
+    font-family: var(--font-display);
     font-size: 2.6rem;
     font-weight: 600;
     line-height: 1.2;
-    color: var(--foreground-color);
   }
 
   .status {
-    font-size: var(--text-md);
-    font-weight: 600;
-    white-space: nowrap;
+    margin-left: auto;
+  }
+
+  .enough {
+    color: var(--gain-strong);
   }
 
   .short {
     color: var(--fix-strong);
-  }
-
-  .ok {
-    color: var(--gain-strong);
-  }
-
-  .makeup {
-    display: flex;
-    gap: var(--space-3);
-    margin-top: 0.4rem;
-    font-size: var(--text-sm);
-    color: var(--foreground-mid);
-  }
-
-  .makeup strong {
-    color: var(--foreground-color);
   }
 
   .step {
@@ -281,29 +272,24 @@
     gap: var(--space-3);
   }
 
-  /* One row on wide screens: a big cast shrinks to fit. Phones wrap. */
+  /* One row: portraits that don't fit wrap out of sight. */
   .strip {
+    --size: 2.5rem;
     display: flex;
     flex: 1;
+    flex-wrap: wrap;
     gap: 0.3rem;
     min-width: 0;
+    height: var(--size);
+    overflow: hidden;
   }
 
   .strip > span {
-    flex: 0 1 2.75rem;
-    aspect-ratio: 1;
-    min-width: 0;
+    flex: 0 0 var(--size);
+    height: var(--size);
     overflow: hidden;
     border-radius: var(--radius-md);
     background: var(--control-fill);
-  }
-
-  .strip.many {
-    flex-wrap: wrap;
-  }
-
-  .strip.many > span {
-    flex: 0 0 1.9rem;
   }
 
   /* The steps wrap here, which would strand their dividers. */
@@ -325,11 +311,6 @@
 
     .strip {
       flex-basis: 100%;
-      flex-wrap: wrap;
-    }
-
-    .strip > span {
-      flex: 0 0 1.9rem;
     }
 
     .foot > :global(.btn) {

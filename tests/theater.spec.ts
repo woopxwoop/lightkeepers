@@ -6,10 +6,16 @@ import { installApiMocks, THEATER_NOW } from "./helpers";
 
 test.beforeEach(({ page }) => page.clock.install({ time: THEATER_NOW }));
 
+const LEVELS = { Furina: 90, Hutao: 60, Kazuha: 80 };
+
 /** A saved guest roster: one ready Hydro, one Pyro to level, one Anemo. */
-async function openTheater(page: Page, path = "/tools/theater") {
+async function openTheater(
+  page: Page,
+  path = "/tools/theater",
+  levels: Record<string, number> = LEVELS,
+) {
   await installApiMocks(page);
-  await page.addInitScript(() => {
+  await page.addInitScript((owned) => {
     const progress = (level: number) => ({
       level,
       ascension: 4,
@@ -17,7 +23,6 @@ async function openTheater(page: Page, path = "/tools/theater") {
       talents: { normal: 1, skill: 1, burst: 1 },
       weapon: null,
     });
-    const owned: Record<string, number> = { Furina: 90, Hutao: 60, Kazuha: 80 };
     localStorage.setItem(
       "charactersOwned",
       JSON.stringify(
@@ -38,7 +43,7 @@ async function openTheater(page: Page, path = "/tools/theater") {
         })),
       ),
     );
-  });
+  }, levels);
   await page.goto(path, { waitUntil: "domcontentloaded" });
   await expect(page.getByRole("heading", { name: "Other acts" })).toBeVisible();
 }
@@ -57,13 +62,19 @@ test("shows who can join and who needs levels", async ({ page }) => {
     "aria-pressed",
     "true",
   );
-  await expect(cast(page)).toContainText("Ready");
+  await expect(cast(page)).toContainText("3 ready");
+  await expect(cast(page)).not.toContainText("more to enter");
+  // Under the maximum, so a friend's character still fits.
+  await expect(cast(page)).toContainText("1 can be borrowed");
 
   await difficulty(page, "Lunar").click();
   await expect(page).toHaveURL(/mode=lunar/);
-  // One trial, Furina and a borrowed character, of five.
-  await expect(cast(page)).toContainText("3 / 5");
-  await expect(cast(page)).toContainText("2 more to enter");
+  // One trial and Furina, of five. A friend's character is offered, not counted.
+  await expect(
+    cast(page).getByRole("img", { name: "2 ready, 5 to enter, 7 max" }),
+  ).toBeVisible();
+  await expect(cast(page)).toContainText("3 more to enter");
+  await expect(cast(page)).toContainText("1 can be borrowed");
   await expect(cast(page)).toContainText("60 → 70");
   // Two more could join, but the roster has no level for them.
   await expect(cast(page)).toContainText("2 without a level");
@@ -73,6 +84,17 @@ test("shows who can join and who needs levels", async ({ page }) => {
   await expect(
     page.getByRole("region", { name: "Arcana Challenges" }),
   ).toContainText("Geo bursts");
+});
+
+test("one short is enough with a friend's character", async ({ page }) => {
+  await openTheater(page, "/tools/theater?mode=easy", {
+    Furina: 90,
+    Hutao: 50,
+  });
+  await expect(difficulty(page, "Easy")).toContainText("+ friend");
+  await expect(cast(page)).toContainText("Borrow 1 to enter");
+  await expect(cast(page)).toContainText("Or level up 1");
+  await expect(cast(page)).not.toContainText("more to enter");
 });
 
 test("next season has its own cast", async ({ page }) => {
