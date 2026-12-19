@@ -1,15 +1,9 @@
 import { test, expect, type Page } from "@playwright/test";
-import { installApiMocks } from "./helpers";
+import { installApiMocks, THEATER_NOW } from "./helpers";
 
 // Imaginarium Theater: cast, difficulty and season switches, acts on phones.
 
-// The middle of the month: near its end, the game server may already be in the next.
-test.beforeEach(async ({ page }) => {
-  const now = new Date();
-  await page.clock.setFixedTime(
-    new Date(now.getFullYear(), now.getMonth(), 15, 12),
-  );
-});
+test.beforeEach(({ page }) => page.clock.setFixedTime(THEATER_NOW));
 
 /** A saved guest roster: one ready Hydro, one Pyro to level, one Anemo. */
 async function openTheater(page: Page, path = "/tools/theater") {
@@ -102,10 +96,9 @@ test("a tab left open over the reset shows the new season", async ({
   const season = page.getByRole("group", { name: "Season" });
   await expect(season.getByRole("button")).toHaveCount(2);
 
-  const now = new Date();
-  await page.clock.setFixedTime(
-    new Date(now.getFullYear(), now.getMonth() + 1, 15, 12),
-  );
+  const nextMonth = new Date(THEATER_NOW);
+  nextMonth.setMonth(nextMonth.getMonth() + 1);
+  await page.clock.setFixedTime(nextMonth);
   await page.evaluate(() =>
     document.dispatchEvent(new Event("visibilitychange")),
   );
