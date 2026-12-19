@@ -14,6 +14,7 @@
     auditUngradedNote,
     buildNextRows,
     onTrackRows,
+    skippedRows,
     type AuditRow,
   } from "#lib/roster/audit-grades.js";
   import {
@@ -48,7 +49,7 @@
   } from "#lib/roster/audit-view.js";
   import { addressUrl, readEnum } from "#lib/query-state.js";
   import type { UpgradeCostsCatalog } from "#lib/types/upgrade-costs.js";
-  import { rosterPath } from "#lib/ui/nav-links.js";
+  import { importPath, rosterPath } from "#lib/ui/nav-links.js";
   import { closePick, openPick, replaceQuery } from "#lib/ui/url-pick.js";
   import AuditQueueRow from "#lib/ui/components/AuditQueueRow.svelte";
   import ModalSheet from "#lib/ui/components/ModalSheet.svelte";
@@ -112,12 +113,15 @@
         )
       : [],
   );
+  /** Only marked as owned: nothing to compare with Builds. */
+  let skipped = $derived(grades ? skippedRows(grades).length : 0);
+  let hasArtifacts = $derived(grades?.some((row) => row.artifacts) ?? false);
   let emptyQueueMessage = $derived(
     grades ? auditEmptyQueueMessage(grades) : "",
   );
   let ungradedNote = $derived(grades ? auditUngradedNote(grades) : null);
 
-  type PageView = "loading" | "no_roster" | "error" | "ready";
+  type PageView = "loading" | "no_roster" | "error" | "no_data" | "ready";
 
   /** Wait for usage too so the ranking doesn't reshuffle; a usage failure just loses the ordering. */
   let view = $derived.by((): PageView => {
@@ -126,6 +130,9 @@
     if (loadError) return "error";
     if (loading || !grades) return "loading";
     if (!$tierListLoaded && !$tierListError) return "loading";
+    if (skipped > 0 && buildNext.length + onTrack.length === 0) {
+      return "no_data";
+    }
     return "ready";
   });
 
@@ -142,7 +149,7 @@
   /** Shallow navigations keep the address in `page.shallow`, not `page.url`. */
   let address = $derived(addressUrl(page));
   let filter = $derived(
-    readEnum(address, "show", auditFilters(artifactChecks), "next"),
+    readEnum(address, "show", auditFilters(hasArtifacts), "next"),
   );
   let requested = $derived(address.searchParams.get("c"));
   let counts = $derived(auditFilterCounts(buildNext, onTrack));
@@ -285,9 +292,9 @@
       <SectionTabs section="planner" />
       <h1 class="page-title">Build Audit</h1>
       <p class="page-meta">
-        {#if view !== "no_roster"}
-          {owned.length} characters checked against Builds targets · ranked by Stygian
-          usage
+        {#if view !== "no_roster" && view !== "no_data"}
+          {owned.length - skipped} characters checked against Builds targets · ranked
+          by Stygian usage
         {:else}
           {artifactChecks
             ? "See which characters need levels, talents or artifacts next"
@@ -324,6 +331,12 @@
         <a class="audit-cta" href={rosterPath}>Configure roster</a>
       {/snippet}
     </EmptyState>
+  {:else if view === "no_data"}
+    <EmptyState message="Add your levels to audit your builds.">
+      {#snippet action()}
+        <a class="audit-cta" href={importPath}>Import account</a>
+      {/snippet}
+    </EmptyState>
   {:else if view === "error"}
     <EmptyState message="Couldn’t load your builds right now.">
       {#snippet action()}
@@ -335,7 +348,12 @@
       <p class="planner-error" role="status">{plannerSyncError}</p>
     {/if}
 
-    <AuditFilterTiles {filter} {counts} {artifactChecks} onpick={pickFilter} />
+    <AuditFilterTiles
+      {filter}
+      {counts}
+      artifactChecks={hasArtifacts}
+      onpick={pickFilter}
+    />
 
     <div class="workspace">
       <section class="queue" aria-labelledby="audit-list-title">
@@ -372,6 +390,12 @@
         {#if ungradedNote && filter !== "done"}
           <p class="section-lede">{ungradedNote}</p>
         {/if}
+        {#if skipped > 0 && filter !== "done"}
+          <p class="section-lede">
+            {skipped} without levels.
+            <a class="text-link" href={importPath}>Import account</a>
+          </p>
+        {/if}
       </section>
 
       {#if !narrow.current && selectedRow}
@@ -384,7 +408,6 @@
             plannerState={rankOf(selectedRow) != null
               ? plannerStateFor(selectedRow)
               : "none"}
-            {artifactChecks}
             busy={plannerBusy}
             onAdd={() => selectedRow && addToPlanner([selectedRow])}
           />
@@ -421,7 +444,6 @@
         plannerState={rankOf(sheetRow) != null
           ? plannerStateFor(sheetRow)
           : "none"}
-        {artifactChecks}
         busy={plannerBusy}
         onAdd={() => sheetRow && addToPlanner([sheetRow])}
         titled={false}

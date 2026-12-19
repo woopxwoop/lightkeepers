@@ -16,7 +16,6 @@
   import { elementBg } from "#lib/characters/element-colors.js";
   import { useWeapon } from "#lib/equipment/equipment-data.svelte.js";
   import type { InvestmentBuildKitIcons } from "#lib/investment/investment-build-card.js";
-  import { importPath } from "#lib/ui/nav-links.js";
   import AuditArtifactDetail from "#lib/ui/components/AuditArtifactDetail.svelte";
   import AuditGearTiles from "./AuditGearTiles.svelte";
   import AuditMeter from "./AuditMeter.svelte";
@@ -31,7 +30,6 @@
     usage = null,
     href,
     plannerState,
-    artifactChecks,
     busy = false,
     onAdd,
     titled = true,
@@ -43,8 +41,6 @@
     usage?: string | null;
     href: string;
     plannerState: AuditPlannerState;
-    /** Shows the Artifacts section. */
-    artifactChecks: boolean;
     busy?: boolean;
     onAdd: () => void;
     /** False in the phone sheet, whose head already shows the name. */
@@ -57,11 +53,8 @@
   /** Every goal, met ones too; the bar alone says which are done. */
   let meters = $derived(row.grade.goals.map(auditStepMeter));
   let behind = $derived(meters.filter((meter) => !meter.reached).length);
-  /** Without artifacts, only a character still being built gets suggestions. */
   let gear = $derived(
-    row.builds && (row.artifacts || row.grade.bucket === "needs_work")
-      ? gearGoals(row.builds, row.artifacts)
-      : [],
+    row.builds && row.artifacts ? gearGoals(row.builds, row.artifacts) : [],
   );
   let kicker = $derived(rank != null ? `#${rank} in Build next` : "On track");
   let why = $derived.by(() => {
@@ -129,16 +122,20 @@
     </div>
   </header>
 
-  <section class="block" aria-labelledby="levels-{row.nameId}">
-    <div class="block-head">
-      <h3 class="block-title" id="levels-{row.nameId}">Levels &amp; talents</h3>
-      {#if behind > 0}
-        <span class="block-note">{behind} below target</span>
-      {:else if meters.length > 0}
-        <span class="block-done" role="img" aria-label="All goals met">✓</span>
-      {/if}
-    </div>
-    {#if meters.length > 0}
+  <!-- Each part shows only when the roster has data for it. -->
+  {#if meters.length > 0}
+    <section class="block" aria-labelledby="levels-{row.nameId}">
+      <div class="block-head">
+        <h3 class="block-title" id="levels-{row.nameId}">
+          {row.levelsKnown ? "Levels & talents" : "Weapon"}
+        </h3>
+        {#if behind > 0}
+          <span class="block-note">{behind} below target</span>
+        {:else}
+          <span class="block-done" role="img" aria-label="All goals met">✓</span
+          >
+        {/if}
+      </div>
       <ul class="meters">
         {#each meters as meter (meter.kind)}
           {@const icon = adviceStepIconSrc(
@@ -165,34 +162,21 @@
           </AuditMeter>
         {/each}
       </ul>
-    {:else if row.grade.bucket === "needs_work"}
-      <ul class="advice">
-        {#each row.grade.advice as line (line)}<li>{line}</li>{/each}
-      </ul>
-    {/if}
-  </section>
+    </section>
+  {/if}
 
-  {#if artifactChecks}
+  {#if row.artifacts}
     <section class="block" aria-labelledby="artifacts-{row.nameId}">
       <div class="block-head">
         <h3 class="block-title" id="artifacts-{row.nameId}">Artifacts</h3>
       </div>
-      {#if !row.artifacts}
-        <p class="block-empty">
-          No equipped artifacts to grade. <a class="text-link" href={importPath}
-            >Import them in Settings</a
-          >.{#if gear.length > 0}{" "}Aim for:{/if}
-        </p>
-      {/if}
       {#if gear.length > 0}
         <ul class="meters"><AuditGearTiles goals={gear} /></ul>
       {/if}
-      {#if row.artifacts}
-        <AuditArtifactDetail
-          audit={row.artifacts}
-          gain={row.builds?.artifact_importance?.mean_pct_gain ?? null}
-        />
-      {/if}
+      <AuditArtifactDetail
+        audit={row.artifacts}
+        gain={row.builds?.artifact_importance?.mean_pct_gain ?? null}
+      />
     </section>
   {/if}
 </article>
@@ -284,8 +268,7 @@
     color: var(--foreground-mid);
   }
 
-  .block-note,
-  .block-empty {
+  .block-note {
     margin: 0;
     font-size: var(--text-sm);
     color: var(--foreground-mid);
@@ -305,15 +288,6 @@
     font-size: var(--text-base);
     font-weight: 700;
     line-height: 1;
-  }
-
-  .advice {
-    margin: 0;
-    padding-left: 1.1rem;
-    display: flex;
-    flex-direction: column;
-    gap: 0.25rem;
-    font-size: var(--text-sm);
   }
 
   @media (max-width: 640px) {
