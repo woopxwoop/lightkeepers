@@ -12,10 +12,23 @@ import { BORROWED } from "#lib/roster/theater-readiness.js";
 import type { CharacterOwned } from "#lib/definitions.js";
 import type { TheaterEnemy, TheaterSeason } from "#lib/types/theater.js";
 
-const DAY_MS = 86_400_000;
+const HOUR_MS = 3_600_000;
+const DAY_MS = 24 * HOUR_MS;
 
-/** Season dates are server-local; the player's own clock is the best match. */
-const localTime = (stamp: string) => new Date(stamp.replace(" ", "T"));
+/** America, Europe, Asia. Game servers keep these all year. */
+const SERVER_UTC_OFFSETS = [-5, 1, 8];
+
+/**
+ * The game server closest to a UTC offset in hours. We don't know which server
+ * an account is on, and season dates are in its time, not the player's.
+ */
+export function nearestServerOffset(utcOffset: number): number {
+  return SERVER_UTC_OFFSETS.toSorted(
+    (a, b) => Math.abs(a - utcOffset) - Math.abs(b - utcOffset),
+  )[0]!;
+}
+
+const utcTime = (stamp: string) => new Date(`${stamp.replace(" ", "T")}Z`);
 
 export type SeasonPick = {
   when: "now" | "next";
@@ -26,19 +39,24 @@ export type SeasonPick = {
 };
 
 /** The running season, then the next one, if the game files have it yet. */
-export function seasonPicks(seasons: TheaterSeason[], now: Date): SeasonPick[] {
+export function seasonPicks(
+  seasons: TheaterSeason[],
+  now: Date,
+  utcOffset = -now.getTimezoneOffset() / 60,
+): SeasonPick[] {
+  const server = nearestServerOffset(utcOffset);
+  const at = (stamp: string) => utcTime(stamp).getTime() - server * HOUR_MS;
+  const time = now.getTime();
   const byStart = seasons.toSorted((a, b) =>
     a.beginTime.localeCompare(b.beginTime),
   );
   const running = byStart.find(
-    (s) => localTime(s.beginTime) <= now && now < localTime(s.endTime),
+    (s) => at(s.beginTime) <= time && time < at(s.endTime),
   );
-  const next = byStart.find((s) => localTime(s.beginTime) > now);
+  const next = byStart.find((s) => at(s.beginTime) > time);
 
   const days = (stamp: string) => {
-    const count = Math.ceil(
-      (localTime(stamp).getTime() - now.getTime()) / DAY_MS,
-    );
+    const count = Math.ceil((at(stamp) - time) / DAY_MS);
     return count === 1 ? "1 day" : `${count} days`;
   };
   const pick = (
@@ -49,8 +67,9 @@ export function seasonPicks(seasons: TheaterSeason[], now: Date): SeasonPick[] {
     when,
     season,
     countdown,
-    month: localTime(season.beginTime).toLocaleDateString("en-US", {
+    month: utcTime(season.beginTime).toLocaleDateString("en-US", {
       month: "long",
+      timeZone: "UTC",
     }),
   });
   return [
@@ -74,8 +93,10 @@ export const difficultyName = (difficulty: number) =>
 
 /** Cast numbers the way the game counts them: Opening Characters included. */
 export type CastCount = {
-  /** Trial characters, your ready ones and one borrowed from a friend. */
+  /** Trials, your ready ones and one from a friend, up to the maximum. */
   have: number;
+  /** How many of your own ready characters fit in that. */
+  yours: number;
   needed: number;
   limit: number;
   /** How many more of your own you need. */
@@ -87,8 +108,10 @@ export function castCount(
   difficulty: TheaterDifficultyReadiness<unknown>,
 ): CastCount {
   const trials = season.openers.length;
+  const yours = Math.min(difficulty.ready.length, difficulty.limit - BORROWED);
   return {
-    have: trials + difficulty.ready.length + BORROWED,
+    have: trials + yours + BORROWED,
+    yours,
     needed: trials + difficulty.required,
     limit: trials + difficulty.limit,
     missing: difficulty.missing,

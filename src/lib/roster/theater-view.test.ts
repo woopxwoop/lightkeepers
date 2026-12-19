@@ -8,6 +8,7 @@ import {
   defaultDifficulty,
   enemyIcons,
   entrySteps,
+  nearestServerOffset,
   seasonPicks,
   stageHint,
 } from "./theater-view.ts";
@@ -50,12 +51,13 @@ const readiness = (
 });
 
 describe("seasonPicks", () => {
-  const picksAt = (now: string, seasons = [january, november, december]) =>
-    seasonPicks(seasons, new Date(now)).map((p) => [
-      p.when,
-      p.month,
-      p.countdown,
-    ]);
+  /** `now` is the America server's clock unless it names an offset. */
+  const picksAt = (now: string, utcOffset = -5) =>
+    seasonPicks(
+      [january, november, december],
+      new Date(/[+-]\d\d:\d\d$/.test(now) ? now : `${now}-05:00`),
+      utcOffset,
+    ).map((p) => [p.when, p.month, p.countdown]);
 
   it("shows the running season, then the next", () => {
     assert.deepEqual(picksAt("2026-12-18T12:00:00"), [
@@ -75,6 +77,16 @@ describe("seasonPicks", () => {
     ]);
   });
 
+  it("uses the nearest game server's reset, not the player's clock", () => {
+    // Pacific time is 3 hours behind the America server.
+    assert.equal(picksAt("2027-01-01T01:30:00-08:00", -8)[0]![1], "January");
+    assert.equal(picksAt("2027-01-01T00:30:00-08:00", -8)[0]![1], "December");
+    assert.deepEqual(
+      [-8, -3, 0, 2, 5.5, 8, 10].map(nearestServerOffset),
+      [-5, -5, 1, 1, 8, 8, 8],
+    );
+  });
+
   it("shows nothing once every season is over", () => {
     assert.deepEqual(picksAt("2027-03-01T00:00:00"), []);
   });
@@ -85,6 +97,7 @@ describe("castCount", () => {
     // Lunar: 28 to enter, 32 at most.
     assert.deepEqual(castCount(december, readiness(5, 18, 22)), {
       have: 25,
+      yours: 18,
       needed: 28,
       limit: 32,
       missing: 3,
@@ -92,6 +105,12 @@ describe("castCount", () => {
     const enough = castCount(december, readiness(5, 21, 22));
     assert.equal(enough.have, enough.needed);
     assert.equal(enough.missing, 0);
+  });
+
+  it("stops at the maximum however many are ready", () => {
+    const full = castCount(december, readiness(5, 60, 22));
+    assert.equal(full.have, full.limit);
+    assert.equal(full.yours, 25);
   });
 });
 

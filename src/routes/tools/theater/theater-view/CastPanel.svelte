@@ -28,8 +28,11 @@
     onpick: (difficulty: number) => void;
   } = $props();
 
-  /** Who to level, before the cast shows the rest. */
+  /** Equally close characters to offer; never fewer than must be leveled. */
   const SHOWN_OPTIONS = 6;
+
+  /** More portraits than this wrap; one row would shrink them to dots. */
+  const ONE_ROW = 24;
 
   let expanded = $state(false);
   let count = $derived(castCount(season, difficulty));
@@ -38,6 +41,9 @@
   const byLevel = (characters: CharacterOwned[]) =>
     characters.toSorted((a, b) => levelOf(b) - levelOf(a));
   let ready = $derived(byLevel(difficulty.ready));
+  let options = $derived(
+    steps.levelOptions.slice(0, Math.max(SHOWN_OPTIONS, steps.levelCount)),
+  );
   const tagOf = (c: CharacterOwned) =>
     guestIds.has(c.game_id) ? "Guest" : undefined;
   const levelNote = (c: CharacterOwned) =>
@@ -55,11 +61,14 @@
         <p class="status short">{count.missing} more to enter</p>
       {:else}
         <p class="status ok">
-          Ready{#if room > 0}&nbsp;· room for {room} more{/if}
+          Ready&nbsp;· {room > 0 ? `room for ${room} more` : "full cast"}
         </p>
       {/if}
       <ul class="makeup">
-        <li><strong>{ready.length}</strong> yours</li>
+        <li>
+          <strong>{count.yours}</strong>
+          {#if ready.length > count.yours}of {ready.length}{/if} yours
+        </li>
         <li><strong>{season.openers.length}</strong> trial</li>
         <li><strong>{BORROWED}</strong> friend's</li>
       </ul>
@@ -68,11 +77,11 @@
     {#if steps.levelCount > 0}
       <div class="step">
         <h3>
-          Level up {steps.levelCount}{#if steps.levelOptions.length > steps.levelCount}&nbsp;of
+          Level up {steps.levelCount}{#if options.length > steps.levelCount}&nbsp;of
             these{/if}
         </h3>
         <ul class="options">
-          {#each steps.levelOptions.slice(0, SHOWN_OPTIONS) as character (character.game_id)}
+          {#each options as character (character.game_id)}
             <CastTile {character} note={levelNote(character)} />
           {/each}
         </ul>
@@ -139,7 +148,11 @@
 
   <div class="foot">
     {#if !expanded}
-      <div class="strip" aria-hidden="true">
+      <div
+        class="strip"
+        class:many={season.openers.length + ready.length > ONE_ROW}
+        aria-hidden="true"
+      >
         {#each [...season.openers, ...ready] as character (character.game_id)}
           <span
             ><CharacterIcon {character} iconStyle="enka" loading="lazy" /></span
@@ -283,6 +296,14 @@
     overflow: hidden;
     border-radius: var(--radius-md);
     background: var(--control-fill);
+  }
+
+  .strip.many {
+    flex-wrap: wrap;
+  }
+
+  .strip.many > span {
+    flex: 0 0 1.9rem;
   }
 
   /* The steps wrap here, which would strand their dividers. */
