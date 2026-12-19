@@ -62,6 +62,7 @@ Supabase
   │                             (upgrade-costs merges live+beta)
   ├─ GET  /api/character-analytics?nameId&mode → per-character usage series + top teams
   │                             (public meta, route-local L1/Valkey)
+  ├─ GET  /api/theater      → newest Imaginarium Theater seasons (public CDN JSON)
   ├─ GET  /api/stygian-enemy-teams?enemyId → historical top teams per boss
   ├─ POST /api/stygian-cheap-clears  → owned Stygian teams × clears, cost/time frontier
   ├─ POST /api/stygian-clear-videos  → clear videos for team×boss pairs
@@ -170,10 +171,11 @@ Server helpers: `server/rate-limit.ts` (`enforceApiRateLimit`), `server/validati
 Incremental work inside an existing lane is cheap; a second way to do something already solved is expensive forever. So before writing a route or page, name the lane and use its single entry point:
 
 - **Boards + versions that agree** → `ensureStaticBoards()`. Never re-derive SWR staleness or version rollover in a page.
+- **Imaginarium Theater** → `theaterReadiness()` for who can join, `theater-view.ts` for what the page shows (both in `roster/`). Season data comes from the pipeline's extractor; never hardcode a season or cast size.
 - **Predicted Abyss teams** (ADR-0024, Proposed) → `abyssForecastBoard`, filled from `/api/static` while a new Abyss has no usage data. Only the Abyss page reads it.
 - **Weapon / artifact data in UI** → `useWeapon()` / `useEquipmentData()`. Pages don't touch `weaponByKey` or `equipmentVersion`; "is an icon displayable" is `weaponIconSrc`.
 - **Roster-keyed DB read** → `require*` validation, then `cachedRosterRpc`.
-- **Public CDN JSON** (investment, character index/kit/summary, TCG cards, emotes, upgrade costs) → fetch + L1/Valkey in a `#lib/server/*` loader, then `loadFromCdn` in the route. No route-file fetching or hand-rolled error mapping; a 404 for a missing entry stays in the handler.
+- **Public CDN JSON** (investment, character index/kit/summary, TCG cards, emotes, upgrade costs, Theater seasons) → fetch + L1/Valkey in a `#lib/server/*` loader, then `loadFromCdn` in the route. No route-file fetching or hand-rolled error mapping; a 404 for a missing entry stays in the handler.
 - **Auth-scoped DB access** → `requireUser` + `assertNoDbError`; rows stay scoped to that id.
 - **Client roster save** → `rosterSync().commit(...)`; pages read `charactersOwned`. Calculator goals → `goalsSync()`.
 - **GOOD inventory slices** → `loadRosterWeapons()` / `loadRosterArtifacts()` (`roster-inventory.ts` client module), on demand from the pages that need them (never bootstrap). Bootstrap still only loads the characters roster. `/inventory` browses the bag read-only (equip UI later). Import POST may include `weapons` / `artifacts`; roster-only Save must omit those keys so other columns stay.

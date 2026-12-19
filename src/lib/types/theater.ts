@@ -13,17 +13,37 @@ export type TheaterCharacter = {
   element: string | null;
 };
 
-export type TheaterBoss = {
+export type TheaterEnemy = {
   name: string;
-  /** `UI_MonsterIcon_*`; null when the act's title matches no single enemy. */
-  icon: string | null;
+  /** `UI_MonsterIcon_*` */
+  icon: string;
+};
+
+/** One fight an act can draw. */
+export type TheaterStage = {
+  /** The game's title for a boss stage; other stages have none. */
+  boss: string | null;
+  /** The game calls these "Elite Assault". */
+  elite: boolean;
+  /** Kinds of enemies, not how many or in which wave. */
+  enemies: TheaterEnemy[];
+  /** The game's hints, e.g. "Shields have an advantage". */
+  hints: string[];
 };
 
 export type TheaterAct = {
   act: number;
   enemyLevel: number;
-  /** Set on boss acts. Other acts draw from several enemy groups. */
-  boss: TheaterBoss | null;
+  /** One of these is drawn during the run. Boss acts have only one. */
+  stages: TheaterStage[];
+};
+
+/** Lunar Mode's optional extra fights. */
+export type TheaterArcana = {
+  enemyLevel: number;
+  stage: TheaterStage;
+  /** Constant damage: an element whose bursts hit you, or "HP". */
+  hazard: string | null;
 };
 
 export type TheaterDifficulty = {
@@ -33,7 +53,11 @@ export type TheaterDifficulty = {
   minLevel: number;
   /** Alternate Cast members needed to start, on top of the Opening Characters. */
   minAlternates: number;
+  /** Most Alternate Cast members allowed. A friend's character is one of them. */
+  maxAlternates: number;
   acts: TheaterAct[];
+  /** Empty except in Lunar Mode. */
+  arcana: TheaterArcana[];
 };
 
 export type TheaterSeason = {
