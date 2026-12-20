@@ -64,17 +64,24 @@ export function rosterAfterCapture(
   return rosterDocOf(applyGoodRoster(owned, characters), stored);
 }
 
-/** Whether the stored inventory is already the captured one. */
+/**
+ * Whether the stored inventory at `rev` is already the captured one. Each
+ * column is its own read, so a save in between could pair one copy's roster
+ * with another's gear. That is no match: the write then conflicts and retries.
+ */
 async function inventoryMatches(
   table: RosterTable,
   userId: string,
   capture: Capture,
+  rev: BaseRev,
 ): Promise<{ matches: boolean; error: unknown }> {
   const weapons = await table.read(userId, "weapons");
   if (weapons.error) return { matches: false, error: weapons.error };
   const artifacts = await table.read(userId, "artifacts");
   return {
     matches:
+      weapons.rev === rev &&
+      artifacts.rev === rev &&
       isDeepStrictEqual(weapons.data, capture.weapons) &&
       isDeepStrictEqual(artifacts.data, capture.artifacts),
     error: artifacts.error,
@@ -99,7 +106,7 @@ export async function saveCapture(
     const roster = rosterAfterCapture(catalog, capture.characters, stored);
 
     if (current.rev !== null && isDeepStrictEqual(stored, roster)) {
-      const same = await inventoryMatches(table, userId, capture);
+      const same = await inventoryMatches(table, userId, capture, current.rev);
       if (same.error) return { changed: false, error: same.error };
       if (same.matches) return { changed: false, error: null };
     }

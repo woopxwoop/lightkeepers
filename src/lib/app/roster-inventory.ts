@@ -60,12 +60,12 @@ export function clearRosterInventory(): void {
 
 /**
  * The server's copy moved (another device or a companion app saved). Drops
- * the slices and restarts loads already running, which may have read the old
- * copy, so their callers get the new one instead of an empty bag.
+ * the slices and loads again any this tab had loaded or was loading, so a page
+ * that loads once and reads the cache later doesn't find an empty bag.
  */
 export function expireRosterInventory(): void {
-  const weapons = weaponsPending !== null;
-  const artifacts = artifactsPending !== null;
+  const weapons = weaponsCached !== null || weaponsPending !== null;
+  const artifacts = artifactsCached !== null || artifactsPending !== null;
   clearRosterInventory();
   if (weapons) void loadRosterWeapons().catch(() => {});
   if (artifacts) void loadRosterArtifacts().catch(() => {});

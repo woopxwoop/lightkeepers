@@ -122,4 +122,23 @@ describe("roster inventory fetch generations", () => {
     );
     assert.equal(getRosterWeaponsCached()?.[0]?.key, "New");
   });
+
+  it("expireRosterInventory loads again only what was loaded", async () => {
+    const urls: string[] = [];
+    mock.method(globalThis, "fetch", async (url: string) => {
+      urls.push(url);
+      const key = `Copy${urls.length}`;
+      return Response.json({ weapons: [{ key, location: "" }] });
+    });
+    expireRosterInventory();
+    assert.deepEqual(urls, []);
+
+    await loadRosterWeapons();
+    expireRosterInventory();
+    // Before anyone asks: the planner only reads the cache from here on.
+    assert.deepEqual(urls, ["/api/roster/weapons", "/api/roster/weapons"]);
+    await loadRosterWeapons();
+    assert.equal(getRosterWeaponsCached()?.[0]?.key, "Copy2");
+    assert.equal(getRosterArtifactsCached(), null);
+  });
 });

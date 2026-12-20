@@ -197,6 +197,31 @@ describe("saveCapture", () => {
     assert.equal(server.writes(), 1);
   });
 
+  it("doesn't mix two copies when a save lands between its reads", async () => {
+    for (const column of ["weapons", "artifacts"]) {
+      const server = fakeRow();
+      await upload(server.table, good(90));
+      // Another capture: same gear, different characters.
+      let raced = false;
+      const table: RosterTable = {
+        ...server.table,
+        async read(userId, col) {
+          if (col === column && !raced) {
+            raced = true;
+            await upload(server.table, good(70));
+          }
+          return server.table.read(userId, col);
+        },
+      };
+      assert.equal((await upload(table, good(90))).changed, true, column);
+      assert.equal(
+        entry(server.roster(), "Bennett")?.progress?.level,
+        90,
+        column,
+      );
+    }
+  });
+
   it("reports an error after losing every attempt", async () => {
     const server = fakeRow([]);
     const table: RosterTable = {
