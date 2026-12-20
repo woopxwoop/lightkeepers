@@ -8,12 +8,22 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { get } from "svelte/store";
 import type { Character } from "../definitions.ts";
+import { goalsDocSpec } from "../sync/goals-doc.ts";
 import { rosterDocSpec, type RosterDoc } from "../sync/roster-doc.ts";
 import { memorySlotStorage } from "../sync/storage.ts";
 import { createSyncedDoc } from "../sync/synced-doc.ts";
 import type { SyncTransport } from "../sync/transport.ts";
 import type { BaseRev } from "./account-doc.ts";
-import { saveCapture, type RosterTable } from "./capture-upload.ts";
+import {
+  saveCapture,
+  saveCaptureGoals,
+  type CaptureTable,
+} from "./capture-upload.ts";
+import {
+  createCharacterGoal,
+  parseGoalsState,
+  toggleGoalStarred,
+} from "../planner/calculator-goals.ts";
 import { requireCapture } from "./validation/capture.ts";
 
 const catalog = ["Albedo", "Bennett", "Zhongli"].map(
@@ -66,7 +76,7 @@ function fakeRow(initial: RosterDoc | null = null) {
   let writes = 0;
   let beforeWrite: (() => void) | undefined;
   const rev = () => (row ? `r${revN}` : null);
-  const table: RosterTable = {
+  const table: CaptureTable = {
     // Through JSON, as the database would return it.
     async read(_userId, column) {
       const data = row?.[column] ?? null;
@@ -101,7 +111,7 @@ function fakeRow(initial: RosterDoc | null = null) {
   };
 }
 
-const upload = (table: RosterTable, body: Record<string, unknown> = good()) =>
+const upload = (table: CaptureTable, body: Record<string, unknown> = good()) =>
   saveCapture(table, {
     userId: "u",
     catalog,
@@ -235,7 +245,7 @@ describe("saveCapture", () => {
       await upload(server.table, good(90));
       // Another capture: same gear, different characters.
       let raced = false;
-      const table: RosterTable = {
+      const table: CaptureTable = {
         ...server.table,
         async read(userId, col) {
           if (col === column && !raced) {
@@ -256,7 +266,7 @@ describe("saveCapture", () => {
 
   it("reports an error after losing every attempt", async () => {
     const server = fakeRow([]);
-    const table: RosterTable = {
+    const table: CaptureTable = {
       ...server.table,
       write: async () => ({ status: "conflict" }),
     };
@@ -391,5 +401,122 @@ describe("a site tab open during uploads", () => {
     await tab.refresh();
     assert.equal(get(tab.view).status, "ask");
     assert.equal(level(server.roster()), 90);
+  });
+});
+
+describe("saveCaptureGoals", () => {
+  /** A goals row with compare-and-swap writes. */
+  function goalsRow(goals: unknown[] | null) {
+    let data = goals;
+    let revN = 1;
+    let writes = 0;
+    let beforeWrite: (() => void) | undefined;
+    const table: CaptureTable = {
+      read: async () => ({
+        data: JSON.parse(JSON.stringify(data)),
+        rev: data && `r${revN}`,
+        error: null,
+      }),
+      async write(_userId, columns, baseRev) {
+        const hook = beforeWrite;
+        beforeWrite = undefined;
+        hook?.();
+        if (baseRev !== `r${revN}`) return { status: "conflict" };
+        data = columns.goals as unknown[];
+        revN += 1;
+        writes += 1;
+        return { status: "written", rev: `r${revN}` };
+      },
+    };
+    return {
+      table,
+      goals: () => parseGoalsState({ goals: data }).goals,
+      writes: () => writes,
+      onNextWrite: (hook: () => void) => (beforeWrite = hook),
+      put(next: unknown[]) {
+        data = next;
+        revN += 1;
+      },
+    };
+  }
+  const raise = (table: CaptureTable, level = 90) =>
+    saveCaptureGoals(table, {
+      userId: "u",
+      catalog,
+      capture: requireCapture(good(level), catalog),
+    });
+
+  it("raises goals once, then has nothing to write", async () => {
+    const row = goalsRow([
+      createCharacterGoal("Bennett"),
+      createCharacterGoal("Zhongli"),
+    ]);
+    assert.equal((await raise(row.table, 70)).changed, true);
+    assert.equal((await raise(row.table, 70)).changed, false);
+    assert.equal(row.writes(), 1);
+    assert.equal((await raise(row.table, 80)).changed, true);
+    assert.deepEqual(
+      row.goals().map((g) => g.start.level),
+      [80, 1],
+    );
+  });
+
+  it("writes nothing for a user without goals", async () => {
+    const row = goalsRow(null);
+    assert.deepEqual(await raise(row.table), { changed: false, error: null });
+    assert.equal(row.writes(), 0);
+  });
+
+  it("keeps a goal saved from the site in between", async () => {
+    const mine = createCharacterGoal("Bennett");
+    const added = createCharacterGoal("Zhongli");
+    const row = goalsRow([mine]);
+    row.onNextWrite(() => row.put([mine, added]));
+    assert.equal((await raise(row.table)).changed, true);
+    assert.deepEqual(
+      row.goals().map((g) => [g.id, g.start.level]),
+      [
+        [mine.id, 90],
+        [added.id, 1],
+      ],
+    );
+  });
+
+  it("an open planner keeps its own edits and takes the new levels", async () => {
+    const mine = createCharacterGoal("Bennett");
+    const other = createCharacterGoal("Zhongli");
+    const row = goalsRow([mine, other]);
+    const tab = createSyncedDoc(goalsDocSpec, {
+      storage: memorySlotStorage(),
+      transport: {
+        async read() {
+          const { data, rev } = await row.table.read("u", "goals");
+          return { status: "ok", wire: data, rev, account: "u" };
+        },
+        async write(wire, baseRev) {
+          const res = await row.table.write("u", { goals: wire }, baseRev);
+          if (res.status === "written")
+            return { status: "written", rev: res.rev };
+          const { data, rev } = await row.table.read("u", "goals");
+          return { status: "conflict", wire: data, rev };
+        },
+      },
+    });
+    tab.setAccount("u");
+    await tab.idle();
+
+    // Two rounds: the second save starts from what the first one left.
+    for (const level of [70, 80]) {
+      await raise(row.table, level);
+      const { data } = get(tab.view);
+      const starred = data.goals.map((g) =>
+        g.id === other.id ? toggleGoalStarred(g) : g,
+      );
+      const saved = await tab.commit({ ...data, goals: starred });
+      assert.equal(saved.status, "sent");
+      assert.equal(row.goals()[0]?.start.level, level);
+      assert.deepEqual(get(tab.view).data.goals, row.goals());
+      assert.equal(row.goals()[1]?.starred, level === 70 ? true : undefined);
+    }
   });
 });

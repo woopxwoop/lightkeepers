@@ -15,6 +15,8 @@ import {
   MAX_CALCULATOR_GOALS,
   parseGoalsState,
 } from "#lib/planner/calculator-goals.js";
+import { goalsAfterRoster } from "#lib/planner/goals-from-roster.js";
+import type { CharacterOwned } from "#lib/definitions.js";
 import {
   cancelGoalsSyncConflict,
   goalsSyncConflict,
@@ -187,6 +189,21 @@ export function goalsSync(): SyncedDoc<CalculatorGoalsState> {
     });
   }
   return instance;
+}
+
+/**
+ * Bring character goals up to an imported roster's levels. The companion app's
+ * upload does the same on the server (`saveCaptureGoals`). An open question
+ * about the goals is left for the user to answer first.
+ */
+export async function updateGoalsFromRoster(
+  roster: readonly CharacterOwned[],
+  sync = goalsSync(),
+): Promise<void> {
+  const view = get(sync.view);
+  if (!view.ready || view.status === "ask") return;
+  const raised = goalsAfterRoster(view.data, roster);
+  if (raised !== view.data) await sync.commit(raised);
 }
 
 /**

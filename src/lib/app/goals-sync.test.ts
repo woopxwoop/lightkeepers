@@ -5,7 +5,9 @@
  */
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { get } from "svelte/store";
+import { get, readable } from "svelte/store";
+import type { CharacterOwned } from "../definitions.ts";
+import type { CalculatorGoalsState } from "../types/calculator-goals.ts";
 import {
   createCharacterGoal,
   emptyGoalsState,
@@ -14,7 +16,12 @@ import {
 import { goalsDocSpec } from "../sync/goals-doc.ts";
 import { memorySlotStorage, retainUntilStored } from "../sync/storage.ts";
 import { createSyncedDoc } from "../sync/synced-doc.ts";
-import { clearLegacyGoalsKeys, migrateLegacyGoals } from "./goals-sync.ts";
+import {
+  clearLegacyGoalsKeys,
+  migrateLegacyGoals,
+  updateGoalsFromRoster,
+  type goalsSync,
+} from "./goals-sync.ts";
 
 const legacy = {
   ...emptyGoalsState(),
@@ -230,5 +237,47 @@ describe("migrateLegacyGoals", () => {
     const storage = memorySlotStorage();
     migrateLegacyGoals(storage);
     assert.equal(storage.entries.size, 0);
+  });
+});
+
+describe("updateGoalsFromRoster", () => {
+  const progress = {
+    level: 80,
+    ascension: 5,
+    constellation: 0,
+    talents: { normal: 1, skill: 8, burst: 8 },
+    weapon: null,
+  };
+  const roster = [
+    { name_id: "Bennett", name: "Bennett", isOwned: true, progress },
+  ] as CharacterOwned[];
+
+  const setup = (status: string) => {
+    const data = {
+      version: 1 as const,
+      goals: [createCharacterGoal("Bennett")],
+      selectedId: null,
+    };
+    const commits: CalculatorGoalsState[] = [];
+    const sync = {
+      view: readable({ ready: true, status, data }),
+      commit: async (next: CalculatorGoalsState) => void commits.push(next),
+    } as unknown as ReturnType<typeof goalsSync>;
+    return { sync, commits, data };
+  };
+
+  it("saves raised goals", async () => {
+    const { sync, commits } = setup("synced");
+    await updateGoalsFromRoster(roster, sync);
+    assert.equal(commits[0]?.goals[0]?.start.level, 80);
+  });
+
+  it("doesn't save when nothing rises, or while a question is open", async () => {
+    const synced = setup("synced");
+    await updateGoalsFromRoster([], synced.sync);
+    assert.equal(synced.commits.length, 0);
+    const asking = setup("ask");
+    await updateGoalsFromRoster(roster, asking.sync);
+    assert.equal(asking.commits.length, 0);
   });
 });

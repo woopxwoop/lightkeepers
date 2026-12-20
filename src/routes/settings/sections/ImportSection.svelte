@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { updateGoalsFromRoster } from "#lib/app/goals-sync.js";
   import {
     getRosterArtifactsCached,
     getRosterWeaponsCached,
@@ -124,6 +125,7 @@
         importNote = "";
         return;
       }
+      if (result.status !== "ask") await updateGoalsFromRoster(next);
       importNote = attachmentOmitted
         ? `Imported ${countLabel} — weapons and artifacts were not saved on the server`
         : result.status === "unsent"
