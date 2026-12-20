@@ -1,0 +1,40 @@
+{
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "^(apply_patch|Edit|Write)$",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "git -c \"alias.agent-hook=!sh agent-hooks/run.sh\" agent-hook guard-generated-types.mjs",
+            "timeout": 15
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "^(apply_patch|Edit|Write)$",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "git -c \"alias.agent-hook=!sh agent-hooks/run.sh\" agent-hook format.mjs",
+            "timeout": 30
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "git -c \"alias.agent-hook=!sh agent-hooks/run.sh\" agent-hook typecheck.mjs",
+            "timeout": 300,
+            "statusMessage": "Typechecking"
+          }
+        ]
+      }
+    ]
+  }
+}
