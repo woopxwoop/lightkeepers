@@ -12,6 +12,29 @@ function char(name: string, name_id: string, isOwned: boolean): CharacterOwned {
 }
 
 describe("parseGoodRoster", () => {
+  it("gives the Traveler the weapon located at plain Traveler", () => {
+    const parsed = parseGoodRoster({
+      format: "GOOD",
+      characters: [
+        { key: "TravelerPyro", level: 80, constellation: 6 },
+        { key: "TravelerAnemo", level: 80, constellation: 4 },
+      ],
+      weapons: [{ key: "FavoniusSword", level: 80, location: "Traveler" }],
+    });
+    assert.ok(parsed.ok);
+    assert.deepEqual(
+      [...parsed.characters.keys()],
+      ["TravelerPyro", "TravelerAnemo"],
+    );
+    const [traveler] = applyGoodRoster(
+      [char("Traveler", "PlayerBoy", false)],
+      parsed.characters,
+    );
+    assert.equal(traveler.progress?.level, 80);
+    assert.equal(traveler.progress?.constellation, 6);
+    assert.equal(traveler.progress?.weapon?.key, "FavoniusSword");
+  });
+
   it("reads IGOOD characters and equipped weapons from any source", () => {
     const parsed = parseGoodRoster({
       format: "GOOD",

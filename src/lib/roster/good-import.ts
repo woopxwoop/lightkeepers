@@ -219,6 +219,22 @@ function parseGoodCharacter(row: unknown): GoodCharacterRecord | null {
   };
 }
 
+/**
+ * Characters wearing gear at a GOOD `location`. Files key the Traveler by
+ * element (`TravelerPyro`) but locate their gear at plain `Traveler`, and every
+ * element shares that gear.
+ */
+function recordsAtLocation(
+  characters: ReadonlyMap<string, GoodCharacterRecord>,
+  location: string,
+): GoodCharacterRecord[] {
+  const exact = characters.get(location);
+  if (exact) return [exact];
+  const travelerKeys = goodKeysForRosterName("Traveler");
+  if (!travelerKeys.includes(location)) return [];
+  return travelerKeys.flatMap((key) => characters.get(key) ?? []);
+}
+
 /** Pull character, weapon, and artifact records from any GOOD-shaped JSON. */
 export function parseGoodRoster(value: unknown): GoodParseResult {
   if (!isRecord(value)) {
@@ -253,17 +269,17 @@ export function parseGoodRoster(value: unknown): GoodParseResult {
       weapons.push(cloneInventoryWeapon(weapon));
       const location = weapon.location;
       if (!location) continue;
-      let owner = characters.get(location);
-      if (!owner) {
-        owner = {
+      const owners = recordsAtLocation(characters, location);
+      if (owners.length === 0) {
+        characters.set(location, {
           key: location,
           ...DEFAULT_ROSTER_PROGRESS,
           talents: { ...DEFAULT_ROSTER_PROGRESS.talents },
           weapon: inventoryWeaponToRoster(weapon),
-        };
-        characters.set(location, owner);
-      } else if (!owner.weapon) {
-        owner.weapon = inventoryWeaponToRoster(weapon);
+        });
+      }
+      for (const owner of owners) {
+        owner.weapon ??= inventoryWeaponToRoster(weapon);
       }
     }
   }
