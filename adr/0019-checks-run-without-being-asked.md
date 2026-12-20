@@ -17,8 +17,9 @@ and leave `database.types.ts` alone, but nothing made them.
   `main`, and every deploy job needs it to pass.
 - **Agent hooks:** plain Node scripts in `agent-hooks/` hold the logic. They
   refuse edits to the generated types, format each edited file, and typecheck
-  before the agent finishes. `.claude/settings.json` only wires them up, so
-  another agent tool needs new wiring, not new scripts.
+  before the agent finishes. `.claude/settings.json` and `.codex/hooks.json`
+  only wire them up. `lib.mjs` reads the different ways the tools name edited
+  files, so another agent tool needs wiring and at most a new case there.
 - CI is the gate. Hooks give earlier feedback and cover only file-edit tools,
   not files changed through a shell.
 

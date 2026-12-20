@@ -40,3 +40,4 @@ page, and add it to the table.
 | [0026](0026-one-character-view.md)                      | One character view, in the drawer and on its page      | Proposed |
 | [0027](0027-game-recommended-artifacts.md)              | The game's recommended artifacts follow our sims       | Proposed |
 | [0028](0028-sync-keys.md)                               | Companion apps upload with a sync key                  | Proposed |
+| [0029](0029-parallel-agent-work.md)                     | Agents work in parallel from written briefs            | Proposed |

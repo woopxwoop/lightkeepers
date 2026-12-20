@@ -1,10 +1,14 @@
-// After a file edit: format that file. `.prettierignore` still applies.
+// After a file edit: format the files it touched. `.prettierignore` still applies.
 import { spawnSync } from "node:child_process";
+import { existsSync } from "node:fs";
 import { join } from "node:path";
-import { readPayload, repoPath, root } from "./lib.mjs";
+import { editedPaths, readPayload, root } from "./lib.mjs";
 
-const path = repoPath(readPayload().tool_input?.file_path);
-if (path) {
+// A patch can also delete or move files.
+const paths = editedPaths(readPayload()).filter((path) =>
+  existsSync(join(root, path)),
+);
+if (paths.length > 0) {
   const result = spawnSync(
     process.execPath,
     [
@@ -15,13 +19,15 @@ if (path) {
       "--end-of-line=auto",
       "--log-level=error",
       "--",
-      path,
+      ...paths,
     ],
     { cwd: root, encoding: "utf8" },
   );
   if (result.status !== 0) {
     // Usually a syntax error in the edit. Exit 2 shows it to the agent.
-    console.error(`Prettier could not format ${path}:\n${result.stderr}`);
+    console.error(
+      `Prettier could not format ${paths.join(", ")}:\n${result.stderr}`,
+    );
     process.exit(2);
   }
 }

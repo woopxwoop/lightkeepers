@@ -33,8 +33,14 @@ scripts/archive
 DOCKER.md
 .claude/settings.local.json
 .cursor
-/docs
+/docs/design
 # worktree:end
+
+# Other docs stay local, except these shared ones.
+/docs/*
+!/docs/server.md
+!/docs/ui.md
+!/docs/tasks/
 
 # Claude Code: local settings stay untracked; project settings and skills are
 # shared.
@@ -58,4 +64,3 @@ DOCKER.md
 /Me_*.json
 
 /scripts/
-/docs
