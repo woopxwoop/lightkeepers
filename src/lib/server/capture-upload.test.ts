@@ -125,8 +125,28 @@ describe("requireCapture", () => {
     refused({ ...good(), characters: [] });
     refused({ ...good(), characters: [{ level: 90 }] });
     refused({ ...good(), weapons: [], characters: [{ key: "Nobody" }] });
+    // A held weapon must not stand in for a known character.
+    refused({ ...good(), characters: [{ key: "Nobody" }] });
     refused({ ...good(), artifacts: [{ setKey: "X", slotKey: "hat" }] });
     refused({ ...good(), weapons: [{ level: 90 }] });
+  });
+
+  it("reads values that aren't numbers as missing, without throwing", () => {
+    const bad = { toString: null };
+    const capture = requireCapture(
+      {
+        ...good(),
+        characters: [{ ...bennett(90), level: bad }],
+        weapons: [{ ...weapon, level: bad }],
+        artifacts: [
+          { ...artifact, level: bad, substats: [{ key: "hp", value: bad }] },
+        ],
+      },
+      catalog,
+    );
+    assert.equal(capture.characters.get("Bennett")?.level, 1);
+    assert.equal(capture.weapons[0]?.level, 1);
+    assert.deepEqual(capture.artifacts[0]?.substats, []);
   });
 
   it("refuses more items than the site stores", () => {
@@ -250,9 +270,13 @@ describe("a site tab open during uploads", () => {
         const { data, rev } = await server.table.read("u", "roster");
         return { status: "ok", wire: data, rev, account: "u" };
       },
-      async write(wire, baseRev) {
+      async write(wire, baseRev, _account, attach) {
         if (!online) return { status: "error", message: "offline" };
-        const res = await server.table.write("u", { roster: wire }, baseRev);
+        const res = await server.table.write(
+          "u",
+          { roster: wire, ...attach },
+          baseRev,
+        );
         if (res.status === "written")
           return { status: "written", rev: res.rev };
         const { data, rev } = await server.table.read("u", "roster");
@@ -319,6 +343,24 @@ describe("a site tab open during uploads", () => {
       assert.equal(level(server.roster()), next);
       assert.deepEqual(server.row()!.artifacts, [gear]);
     }
+  });
+
+  it("an import carrying its own gear asks before replacing an upload's", async () => {
+    const server = fakeRow();
+    await upload(server.table, good(70));
+    const { tab } = openTab(server);
+    await tab.idle();
+    const gear = { ...artifact, level: 12 };
+    await upload(server.table, { ...good(70), artifacts: [gear] });
+
+    const attach = { weapons: [], artifacts: [] };
+    const next = edit(get(tab.view).data, 71);
+    assert.equal((await tab.commit(next, { attach })).status, "ask");
+    assert.deepEqual(server.row()!.artifacts, [gear]);
+
+    assert.equal((await tab.resolve("local")).status, "sent");
+    assert.deepEqual(server.row()!.artifacts, []);
+    assert.equal(level(server.roster()), 71);
   });
 
   it("an unsent edit asks on the next read, and an idle upload doesn't", async () => {

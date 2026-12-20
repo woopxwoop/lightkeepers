@@ -233,5 +233,15 @@ describe("watchInventoryRevision", () => {
     view.set({ ...base, account: "other", rev: "r9" });
     assert.equal(cached(), true, "the layout clears on account change");
     stop();
+
+    // A tab opened with unsent edits still notices the first move.
+    const opened = writable({ ...base, dirty: true });
+    const stopOpened = watchInventoryRevision(opened);
+    fill();
+    opened.set({ ...base, rev: "r2", dirty: true });
+    assert.equal(cached(), true);
+    opened.set({ ...base, rev: "r2" });
+    assert.equal(cached(), false, "moved while the edits were unsent");
+    stopOpened();
   });
 });

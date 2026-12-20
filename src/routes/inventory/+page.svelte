@@ -71,7 +71,10 @@
     void refresh();
   });
 
+  /** Only the newest refresh may show its rows. */
+  let latest = 0;
   async function refresh() {
+    const run = ++latest;
     loading = true;
     loadError = "";
     try {
@@ -80,6 +83,7 @@
           loadRosterWeapons(),
           loadRosterArtifacts(),
         ]);
+        if (run !== latest) return;
         weapons = nextWeapons;
         artifacts = nextArtifacts;
       } else {
@@ -87,12 +91,13 @@
         artifacts = getRosterArtifactsCached() ?? [];
       }
     } catch (err) {
+      if (run !== latest) return;
       console.error("Inventory load failed:", err);
       loadError = "Could not load inventory.";
       weapons = getRosterWeaponsCached() ?? [];
       artifacts = getRosterArtifactsCached() ?? [];
     } finally {
-      loading = false;
+      if (run === latest) loading = false;
     }
   }
 

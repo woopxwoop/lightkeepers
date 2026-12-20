@@ -31,9 +31,13 @@ export function requireCapture(
     if (!Array.isArray(body[list])) throw error(400, `${list} must be a list.`);
   }
   // The import adds a level 1 character for a weapon whose holder isn't
-  // listed, so a file with no characters is refused before weapons count.
+  // listed, so the characters are checked before weapons count.
   const listed = parseGoodRoster({ ...body, weapons: [], artifacts: [] });
   if (!listed.ok) throw error(400, listed.message);
+  const known = rosterAfterCapture(catalog, listed.characters, []);
+  if (!known.some((entry) => entry.isOwned)) {
+    throw error(400, "No known characters.");
+  }
   const parsed = parseGoodRoster(body);
   if (!parsed.ok) throw error(400, parsed.message);
 
@@ -42,11 +46,7 @@ export function requireCapture(
       throw error(400, `No readable ${list}.`);
     }
   }
-  const roster = rosterAfterCapture(catalog, parsed.characters, []);
-  if (!roster.some((entry) => entry.isOwned)) {
-    throw error(400, "No known characters.");
-  }
-  requireRosterEntries(roster);
+  requireRosterEntries(rosterAfterCapture(catalog, parsed.characters, []));
   return {
     characters: parsed.characters,
     weapons: requireInventoryWeapons(parsed.weapons),

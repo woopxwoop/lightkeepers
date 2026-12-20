@@ -155,10 +155,16 @@ export function watchInventoryRevision(
 ): () => void {
   let seen: { account: string | null; rev: string | null } | null = null;
   return view.subscribe(({ ready, account, rev, dirty }) => {
-    if (!ready || dirty) return;
-    const moved = seen?.account === account && seen.rev !== rev;
+    if (!ready) return;
+    // The first copy seen is the baseline even when unsent, or a tab opened
+    // with unsent edits would miss the first move.
+    if (seen?.account !== account) {
+      seen = { account, rev };
+      return;
+    }
+    if (dirty || seen.rev === rev) return;
     seen = { account, rev };
-    if (moved) expireRosterInventory();
+    expireRosterInventory();
   });
 }
 

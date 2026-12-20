@@ -97,13 +97,19 @@ function isGoodFile(value: unknown): value is IGOOD {
   return isRecord(value) && value.format === "GOOD";
 }
 
+/** Numbers and numeric text. `Number()` throws on some objects. */
+function toNumber(value: unknown): number {
+  if (typeof value === "number") return value;
+  return typeof value === "string" ? Number(value) : NaN;
+}
+
 function clampInt(
   value: unknown,
   min: number,
   max: number,
   fallback: number,
 ): number {
-  const n = typeof value === "number" ? value : Number(value);
+  const n = toNumber(value);
   if (!Number.isFinite(n)) return fallback;
   const rounded = Math.trunc(n);
   if (rounded < min) return min;
@@ -143,7 +149,7 @@ function parseSubstat(row: unknown): InventorySubstat | null {
   if (!isRecord(row)) return null;
   const key = parseKey(row.key, MAX_STAT_KEY_LENGTH);
   if (!key) return null;
-  const value = typeof row.value === "number" ? row.value : Number(row.value);
+  const value = toNumber(row.value);
   if (!Number.isFinite(value)) return null;
   const stat: InventorySubstat = { key, value };
   if (

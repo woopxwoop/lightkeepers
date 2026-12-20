@@ -34,18 +34,25 @@ export function useRosterInventory(): RosterInventory {
     artifacts = getRosterArtifactsCached() ?? [];
   }
 
+  /** Only the newest refresh may show its rows. */
+  let latest = 0;
   async function refresh(signedIn: boolean) {
+    const run = ++latest;
     try {
       if (signedIn) {
         // Cached slices still win inside loadRosterWeapons / loadRosterArtifacts.
-        [weapons, artifacts] = await Promise.all([
+        const [nextWeapons, nextArtifacts] = await Promise.all([
           loadRosterWeapons(),
           loadRosterArtifacts(),
         ]);
+        if (run !== latest) return;
+        weapons = nextWeapons;
+        artifacts = nextArtifacts;
       } else {
         useCached();
       }
     } catch (err) {
+      if (run !== latest) return;
       console.error("Roster inventory load failed:", err);
       useCached();
     }

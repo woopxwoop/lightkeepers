@@ -9,6 +9,7 @@
  * Merge: any conflict asks the user ("Use cloud" / "Upload this device").
  * A server copy that moved without changing the roster is not a conflict: the
  * row also holds weapons and artifacts, which a companion app updates often.
+ * An import waiting to send its own gear still asks: it would replace theirs.
  */
 
 import type {
@@ -123,6 +124,8 @@ export const rosterDocSpec = defineSyncedDocSpec<RosterDoc>({
   toWire: (doc) => doc,
   fromWire: (wire) => parseRosterDoc(wire),
   equal: sameRoster,
-  merge: (base, local, remote) =>
-    base !== null && sameRoster(base, remote) ? local : "ask",
+  merge: (base, local, remote, attachmentPending) =>
+    !attachmentPending && base !== null && sameRoster(base, remote)
+      ? local
+      : "ask",
 });

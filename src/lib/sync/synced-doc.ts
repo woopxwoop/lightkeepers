@@ -64,8 +64,15 @@ export type SyncedDocSpec<T> = {
   /**
    * Three-way merge after the server copy moved. `base` is the last copy
    * both sides agreed on, or null when the server never had one.
+   * `attachmentPending`: sending the result also replaces what an attachment
+   * covers, which `remote` doesn't show.
    */
-  merge(base: T | null, local: T, remote: T): MergeResult<T>;
+  merge(
+    base: T | null,
+    local: T,
+    remote: T,
+    attachmentPending?: boolean,
+  ): MergeResult<T>;
   /**
    * Save during `ask` keeps this device's copy and sends it. The default.
    * Set false when that replacement must wait for `resolve` (goals over the

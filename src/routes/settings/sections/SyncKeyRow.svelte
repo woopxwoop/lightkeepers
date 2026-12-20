@@ -63,6 +63,7 @@
     try {
       await navigator.clipboard.writeText(key);
       copied = true;
+      error = "";
     } catch {
       error = "Couldn’t copy. Select the key instead.";
     }

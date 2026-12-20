@@ -141,4 +141,20 @@ describe("roster inventory fetch generations", () => {
     assert.equal(getRosterWeaponsCached()?.[0]?.key, "Copy2");
     assert.equal(getRosterArtifactsCached(), null);
   });
+
+  it("expireRosterInventory retries a slice whose last reload failed", async () => {
+    let calls = 0;
+    mock.method(globalThis, "fetch", async () => {
+      calls += 1;
+      if (calls === 2) return new Response(null, { status: 500 });
+      return Response.json({ weapons: [{ key: "Back", location: "" }] });
+    });
+    await loadRosterWeapons();
+    expireRosterInventory();
+    await assert.rejects(loadRosterWeapons());
+    expireRosterInventory();
+    assert.equal(calls, 3);
+    await loadRosterWeapons();
+    assert.equal(getRosterWeaponsCached()?.[0]?.key, "Back");
+  });
 });

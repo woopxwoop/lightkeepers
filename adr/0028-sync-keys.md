@@ -28,12 +28,13 @@ revoking deletes it.
 - It writes through the account document's compare-and-swap, so every upload
   that changes something moves `rev`. A tab with no unsaved edits takes the new
   copy on its next read; a tab with unsaved edits asks which to keep, unless
-  only gear moved. An upload that changes nothing writes nothing.
+  only gear moved and the tab has no gear of its own to send. An upload that changes nothing writes nothing.
 
 ## Consequences
 
 - A leaked key lets someone overwrite one roster until it is revoked. It
-  can't read data or sign in.
+  can't read data or sign in. Revoking refuses every later request; an upload
+  already accepted at that moment still finishes.
 - One key per account: a second computer uses the same key, or replaces it.
 - Levels set by hand on the site for characters in the game are replaced by the
   next upload. That is intended: the game is right about them.
