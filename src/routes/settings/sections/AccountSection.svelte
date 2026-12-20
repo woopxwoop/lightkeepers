@@ -9,6 +9,7 @@
   import IconGoogle from "#lib/ui/icons/IconGoogle.svelte";
   import { settingsPath } from "#lib/ui/nav-links.js";
   import SettingsSection from "./SettingsSection.svelte";
+  import SyncKeyRow from "./SyncKeyRow.svelte";
   import SyncRow from "./SyncRow.svelte";
 
   const session = authClient.useSession();
@@ -44,6 +45,9 @@
         sync={goalsSync()}
         onchoose={revealGoalsConflict}
       />
+      {#key $session.data.user.id}
+        <SyncKeyRow account={$session.data.user.id} />
+      {/key}
     </div>
   {:else}
     <div class="providers">

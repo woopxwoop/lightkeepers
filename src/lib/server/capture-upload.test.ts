@@ -1,0 +1,316 @@
+/**
+ * Companion app uploads: what a capture replaces, what it keeps, and what an
+ * open tab sees afterwards.
+ *
+ * Run: pnpm exec tsx --test src/lib/server/capture-upload.test.ts
+ */
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
+import { get } from "svelte/store";
+import type { Character } from "../definitions.ts";
+import { rosterDocSpec, type RosterDoc } from "../sync/roster-doc.ts";
+import { memorySlotStorage } from "../sync/storage.ts";
+import { createSyncedDoc } from "../sync/synced-doc.ts";
+import type { SyncTransport } from "../sync/transport.ts";
+import type { BaseRev } from "./account-doc.ts";
+import { saveCapture, type RosterTable } from "./capture-upload.ts";
+import { requireCapture } from "./validation/capture.ts";
+
+const catalog = ["Albedo", "Bennett", "Zhongli"].map(
+  (name) =>
+    ({
+      name_id: name,
+      name,
+      released_at: "2020-09-28",
+    }) as unknown as Character,
+);
+
+const weapon = {
+  key: "FavoniusSword",
+  level: 90,
+  ascension: 6,
+  refinement: 3,
+  location: "Bennett",
+  lock: true,
+};
+const artifact = {
+  setKey: "NoblesseOblige",
+  slotKey: "flower",
+  level: 20,
+  rarity: 5,
+  mainStatKey: "hp",
+  location: "Bennett",
+  lock: true,
+  substats: [{ key: "critRate_", value: 3.9 }],
+};
+const bennett = (level: number) => ({
+  key: "Bennett",
+  level,
+  constellation: 6,
+  ascension: 6,
+  talent: { auto: 1, skill: 9, burst: 10 },
+});
+const good = (level = 90) => ({
+  format: "GOOD",
+  version: 3,
+  source: "Test",
+  characters: [bennett(level)],
+  weapons: [weapon],
+  artifacts: [artifact],
+});
+
+/** One roster row with compare-and-swap writes. */
+function fakeRow(initial: RosterDoc | null = null) {
+  let row: Record<string, unknown> | null = initial && { roster: initial };
+  let revN = initial ? 1 : 0;
+  let writes = 0;
+  let beforeWrite: (() => void) | undefined;
+  const rev = () => (row ? `r${revN}` : null);
+  const table: RosterTable = {
+    // Through JSON, as the database would return it.
+    async read(_userId, column) {
+      const data = row?.[column] ?? null;
+      return {
+        data: JSON.parse(JSON.stringify(data)),
+        rev: rev(),
+        error: null,
+      };
+    },
+    async write(_userId, columns, baseRev: BaseRev) {
+      const hook = beforeWrite;
+      beforeWrite = undefined;
+      hook?.();
+      if (baseRev !== rev()) return { status: "conflict" };
+      row = { ...row, ...columns };
+      revN += 1;
+      writes += 1;
+      return { status: "written", rev: rev()! };
+    },
+  };
+  return {
+    table,
+    roster: () => (row?.roster ?? []) as RosterDoc,
+    row: () => row,
+    rev,
+    writes: () => writes,
+    onNextWrite: (hook: () => void) => (beforeWrite = hook),
+    put(roster: RosterDoc) {
+      row = { ...row, roster };
+      revN += 1;
+    },
+  };
+}
+
+const upload = (table: RosterTable, body: Record<string, unknown> = good()) =>
+  saveCapture(table, {
+    userId: "u",
+    catalog,
+    capture: requireCapture(body, catalog),
+  });
+
+const entry = (doc: RosterDoc, id: string) => doc.find((e) => e.name_id === id);
+
+const refused = (body: Record<string, unknown>) =>
+  assert.throws(
+    () => requireCapture(body, catalog),
+    (err: { status?: number }) => err.status === 400,
+  );
+
+describe("requireCapture", () => {
+  it("refuses a file that would clear what is stored", () => {
+    refused({ ...good(), format: "other" });
+    refused({ ...good(), weapons: undefined });
+    refused({ ...good(), artifacts: undefined });
+    refused({ ...good(), characters: undefined });
+    refused({ ...good(), characters: [] });
+    refused({ ...good(), characters: [{ level: 90 }] });
+    refused({ ...good(), weapons: [], characters: [{ key: "Nobody" }] });
+    refused({ ...good(), artifacts: [{ setKey: "X", slotKey: "hat" }] });
+    refused({ ...good(), weapons: [{ level: 90 }] });
+  });
+
+  it("refuses more items than the site stores", () => {
+    refused({ ...good(), weapons: Array(2049).fill(weapon) });
+  });
+});
+
+describe("saveCapture", () => {
+  it("creates the first copy and owns only what was captured", async () => {
+    const server = fakeRow();
+    assert.deepEqual(await upload(server.table), {
+      changed: true,
+      error: null,
+    });
+    const doc = server.roster();
+    assert.equal(entry(doc, "Bennett")?.isOwned, true);
+    assert.equal(entry(doc, "Bennett")?.progress?.talents.burst, 10);
+    assert.equal(entry(doc, "Bennett")?.progress?.weapon?.refinement, 3);
+    assert.equal(entry(doc, "Zhongli")?.isOwned, false);
+  });
+
+  it("stores the three lists and nothing else from the file", async () => {
+    const server = fakeRow();
+    await upload(server.table, {
+      ...good(),
+      gi_profile: { uid: "800000000" },
+      gi_achievements: [1],
+      weapons: [{ ...weapon, gi_guid: "secret" }],
+    });
+    assert.deepEqual(Object.keys(server.row()!).sort(), [
+      "artifacts",
+      "roster",
+      "weapons",
+    ]);
+    const stored = JSON.stringify(server.row());
+    assert.ok(!/gi_|800000000|secret/.test(stored));
+  });
+
+  it("the game wins over saved levels, and unlisted characters stay", async () => {
+    const unlisted = { name_id: "Unlisted", isOwned: true, progress: null };
+    const server = fakeRow([
+      { name_id: "Albedo", isOwned: true, progress: null },
+      { name_id: "Bennett", isOwned: false, progress: null },
+      unlisted,
+    ]);
+    await upload(server.table);
+    assert.equal(entry(server.roster(), "Albedo")?.isOwned, false);
+    assert.equal(entry(server.roster(), "Bennett")?.progress?.level, 90);
+    assert.deepEqual(entry(server.roster(), "Unlisted"), unlisted);
+  });
+
+  it("writes nothing when nothing changed", async () => {
+    const server = fakeRow();
+    await upload(server.table);
+    const rev = server.rev();
+    assert.equal((await upload(server.table)).changed, false);
+    assert.equal(server.rev(), rev);
+    const moved = { ...good(), artifacts: [{ ...artifact, level: 16 }] };
+    assert.equal((await upload(server.table, moved)).changed, true);
+  });
+
+  it("starts again from a save that landed in between", async () => {
+    const unlisted = { name_id: "Unlisted", isOwned: true, progress: null };
+    const server = fakeRow([]);
+    server.onNextWrite(() => server.put([unlisted]));
+    assert.equal((await upload(server.table)).changed, true);
+    assert.deepEqual(entry(server.roster(), "Unlisted"), unlisted);
+    assert.equal(server.writes(), 1);
+  });
+
+  it("reports an error after losing every attempt", async () => {
+    const server = fakeRow([]);
+    const table: RosterTable = {
+      ...server.table,
+      write: async () => ({ status: "conflict" }),
+    };
+    const saved = await upload(table);
+    assert.equal(saved.changed, false);
+    assert.ok(saved.error);
+  });
+});
+
+describe("a site tab open during uploads", () => {
+  const edit = (doc: RosterDoc, level: number): RosterDoc =>
+    doc.map((e) =>
+      e.name_id === "Bennett" && e.progress
+        ? { ...e, progress: { ...e.progress, level } }
+        : e,
+    );
+
+  /** The real sync engine over the same row the upload writes. */
+  function openTab(server: ReturnType<typeof fakeRow>) {
+    let online = true;
+    const transport: SyncTransport = {
+      async read() {
+        const { data, rev } = await server.table.read("u", "roster");
+        return { status: "ok", wire: data, rev, account: "u" };
+      },
+      async write(wire, baseRev) {
+        if (!online) return { status: "error", message: "offline" };
+        const res = await server.table.write("u", { roster: wire }, baseRev);
+        if (res.status === "written")
+          return { status: "written", rev: res.rev };
+        const { data, rev } = await server.table.read("u", "roster");
+        return { status: "conflict", wire: data, rev };
+      },
+    };
+    const tab = createSyncedDoc(rosterDocSpec, {
+      storage: memorySlotStorage(),
+      transport,
+    });
+    tab.setAccount("u");
+    return { tab, online: (value: boolean) => (online = value) };
+  }
+  const level = (doc: RosterDoc) => entry(doc, "Bennett")?.progress?.level;
+
+  it("with nothing unsaved, it takes each upload on its next read", async () => {
+    const server = fakeRow();
+    await upload(server.table, good(70));
+    const { tab } = openTab(server);
+    await tab.idle();
+    for (const next of [80, 90]) {
+      const before = get(tab.view).rev;
+      await upload(server.table, good(next));
+      await tab.refresh();
+      const view = get(tab.view);
+      assert.equal(view.status, "synced");
+      assert.equal(level(view.data), next);
+      assert.notEqual(view.rev, before);
+    }
+  });
+
+  it("a save made from the old copy asks instead of undoing the upload", async () => {
+    const server = fakeRow();
+    await upload(server.table, good(70));
+    const { tab } = openTab(server);
+    await tab.idle();
+    await upload(server.table, good(90));
+
+    const result = await tab.commit(edit(get(tab.view).data, 71));
+    assert.equal(result.status, "ask");
+    assert.equal(level(server.roster()), 90);
+
+    await tab.resolve("remote");
+    assert.equal(level(get(tab.view).data), 90);
+    // The next save starts from the upload, so it goes through.
+    const next = await tab.commit(edit(get(tab.view).data, 72));
+    assert.equal(next.status, "sent");
+    assert.equal(level(server.roster()), 72);
+  });
+
+  it("an upload that only moved gear doesn't interrupt a save", async () => {
+    const server = fakeRow();
+    await upload(server.table, good(70));
+    const { tab } = openTab(server);
+    await tab.idle();
+    for (const next of [71, 72]) {
+      const gear = { ...artifact, level: next - 60 };
+      await upload(server.table, {
+        ...good(next === 71 ? 70 : 71),
+        artifacts: [gear],
+      });
+      const result = await tab.commit(edit(get(tab.view).data, next));
+      assert.equal(result.status, "sent");
+      assert.equal(level(server.roster()), next);
+      assert.deepEqual(server.row()!.artifacts, [gear]);
+    }
+  });
+
+  it("an unsent edit asks on the next read, and an idle upload doesn't", async () => {
+    const server = fakeRow();
+    await upload(server.table, good(70));
+    const { tab, online } = openTab(server);
+    await tab.idle();
+    online(false);
+    await tab.commit(edit(get(tab.view).data, 71));
+
+    await upload(server.table, good(70));
+    await tab.refresh();
+    assert.equal(get(tab.view).status, "dirty", "same capture, no question");
+
+    await upload(server.table, good(90));
+    await tab.refresh();
+    assert.equal(get(tab.view).status, "ask");
+    assert.equal(level(server.roster()), 90);
+  });
+});

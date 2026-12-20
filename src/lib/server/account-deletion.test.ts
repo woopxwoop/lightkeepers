@@ -246,7 +246,11 @@ describe("deleteAccountRows", () => {
     assert.equal(queries[0], "BEGIN");
     assert.equal(queries.at(-1), "COMMIT");
     assert.match(queries.at(-2)!, /DELETE FROM "user"/);
-    for (const table of ["user_rosters", "user_calculator_goals"]) {
+    for (const table of [
+      "user_rosters",
+      "user_calculator_goals",
+      "sync_keys",
+    ]) {
       assert.ok(
         queries.some((sql) => sql.includes(table)),
         table,

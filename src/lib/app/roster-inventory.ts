@@ -5,6 +5,7 @@
  * `loadRosterArtifacts()`. Not part of layout bootstrap.
  */
 
+import { writable, type Readable } from "svelte/store";
 import type { InventoryArtifact, InventoryWeapon } from "#lib/definitions.js";
 import {
   cloneInventoryArtifact,
@@ -18,6 +19,10 @@ let artifactsPending: Promise<InventoryArtifact[]> | null = null;
 /** Bumped on clear/seed so in-flight fetches cannot overwrite fresher state. */
 let weaponsGeneration = 0;
 let artifactsGeneration = 0;
+
+const version = writable(0);
+/** Changes when the slices should be loaded again (`expireRosterInventory`). */
+export const rosterInventoryVersion: Readable<number> = version;
 
 export function getRosterWeaponsCached(): InventoryWeapon[] | null {
   return weaponsCached;
@@ -53,6 +58,20 @@ export function clearRosterInventory(): void {
   artifactsPending = null;
 }
 
+/**
+ * The server's copy moved (another device or a companion app saved). Drops
+ * the slices and restarts loads already running, which may have read the old
+ * copy, so their callers get the new one instead of an empty bag.
+ */
+export function expireRosterInventory(): void {
+  const weapons = weaponsPending !== null;
+  const artifacts = artifactsPending !== null;
+  clearRosterInventory();
+  if (weapons) void loadRosterWeapons().catch(() => {});
+  if (artifacts) void loadRosterArtifacts().catch(() => {});
+  version.update((n) => n + 1);
+}
+
 async function fetchSlice<T>(
   url: string,
   key: "weapons" | "artifacts",
@@ -73,7 +92,7 @@ export function loadRosterWeapons(): Promise<InventoryWeapon[]> {
   const request = fetchSlice<InventoryWeapon>("/api/roster/weapons", "weapons")
     .then((result) => {
       if (generation !== weaponsGeneration) {
-        return weaponsCached ?? [];
+        return weaponsCached ?? weaponsPending ?? [];
       }
       if (result.unauthorized) return [];
       weaponsCached = result.rows.map(cloneInventoryWeapon);
@@ -98,7 +117,7 @@ export function loadRosterArtifacts(): Promise<InventoryArtifact[]> {
   )
     .then((result) => {
       if (generation !== artifactsGeneration) {
-        return artifactsCached ?? [];
+        return artifactsCached ?? artifactsPending ?? [];
       }
       if (result.unauthorized) return [];
       artifactsCached = result.rows.map(cloneInventoryArtifact);

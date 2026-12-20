@@ -198,6 +198,8 @@ async function gotoSignedIn(
     deletes: 0,
     rosterWrites: 0,
     confirmedAccount: "",
+    hasSyncKey: false,
+    syncKeyChanges: [] as [string, unknown][],
   };
   await page.route("**/api/auth/get-session*", (route) =>
     route.fulfill({
@@ -238,6 +240,20 @@ async function gotoSignedIn(
         account: state.user.id,
         rev: "2026-01-01T00:00:00.000Z",
         roster: [{ name_id: "bennett", isOwned: true, progress: null }],
+      },
+    });
+  });
+  await page.route("**/api/sync/key", (route) => {
+    const method = route.request().method();
+    const info = { createdAt: "2026-01-01T00:00:00.000Z", lastUsedAt: null };
+    if (method !== "GET") {
+      state.syncKeyChanges.push([method, route.request().postDataJSON()]);
+      state.hasSyncKey = method === "POST";
+    }
+    return route.fulfill({
+      json: {
+        info: state.hasSyncKey ? info : null,
+        ...(method === "POST" ? { key: `lksync_${"a".repeat(43)}` } : {}),
       },
     });
   });
@@ -409,4 +425,41 @@ test("deleting says so when this browser can't keep the account's copy", async (
   // The waiting copy was not replaced, and the account's was not dropped.
   expect(await storedRoster(page, "guest")).toContain("xiangling");
   expect(await storedRoster(page, "u1")).toContain("bennett");
+});
+
+test("a sync key is shown once and can be revoked", async ({ page }) => {
+  const state = await gotoSignedIn(page, { status: 200, body: {} });
+
+  await page.getByRole("button", { name: "Create", exact: true }).click();
+  const key = page.getByLabel("New sync key");
+  await expect(key).toHaveValue(/^lksync_/);
+  await expect(page.getByText("Not used yet")).toBeVisible();
+
+  await page.reload({ waitUntil: "domcontentloaded" });
+  const revoke = page.getByRole("button", { name: "Revoke" });
+  await expect(revoke).toBeVisible();
+  await expect(key).toHaveCount(0);
+
+  await revoke.click();
+  await expect(
+    page.getByRole("button", { name: "Create", exact: true }),
+  ).toBeVisible();
+  expect(state.syncKeyChanges).toEqual([
+    ["POST", { account: "u1" }],
+    ["DELETE", { account: "u1" }],
+  ]);
+});
+
+test("signed out, there is no sync key and uploads are refused", async ({
+  page,
+  request,
+}) => {
+  await gotoSettings(page);
+  await expect(page.getByText("Sync key")).toHaveCount(0);
+  const upload = await request.post("/api/sync/upload", {
+    data: { format: "GOOD" },
+  });
+  expect(upload.status()).toBe(401);
+  const key = await request.post("/api/sync/key", { data: { account: "u1" } });
+  expect(key.status()).toBe(401);
 });

@@ -64,6 +64,8 @@ Postgres (Supabase)
   ├─ GET  /api/tierlist    → tier list
   ├─ /api/roster, /api/roster/{weapons,artifacts}, /api/calculator-goals
   │                        → sign-in-gated account data
+  ├─ /api/sync/key         → the signed-in user's sync key (create, revoke)
+  ├─ POST /api/sync/upload → a companion app's capture, gated by that key (ADR-0028)
   └─ /api/auth/*           → Better Auth
 
 CDN (api.lightkeepers.moe) → kits, builds, investment sims, images

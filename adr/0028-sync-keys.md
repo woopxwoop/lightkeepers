@@ -1,0 +1,43 @@
+# ADR-0028: Companion apps upload with a sync key
+
+- **Status:** Proposed
+- **Decider:** repo owner
+- **Enforced by:** review only; `sync-keys.test.ts` and `capture-upload.test.ts`
+  cover the behavior
+
+## Context
+
+A desktop app that reads the game's data needs to update a player's roster
+while they play. The site only knows browser sessions (Google / Discord), and a
+session can do everything the player can, including deleting the account.
+
+## Decision
+
+A signed-in player creates one **sync key** in Settings. It is shown once and
+only its SHA-256 is stored (`sync_keys`). Creating another replaces it;
+revoking deletes it.
+
+- A key is accepted by `POST /api/sync/upload` and nothing else. It never
+  becomes a session and reads nothing back.
+- The body is a GOOD file with `characters`, `weapons` and `artifacts`, all
+  three required. Every other key in it is ignored and never stored.
+- The upload is a full capture, so it runs the same import as the site: what
+  the game knows (ownership, levels, talents, constellations, gear) replaces
+  the stored copy. Characters the site doesn't list keep their stored entry.
+  Planner goals are not touched.
+- It writes through the account document's compare-and-swap, so every upload
+  that changes something moves `rev`. A tab with no unsaved edits takes the new
+  copy on its next read; a tab with unsaved edits asks which to keep, unless
+  only gear moved. An upload that changes nothing writes nothing.
+
+## Consequences
+
+- A leaked key lets someone overwrite one roster until it is revoked. It
+  can't read data or sign in.
+- One key per account: a second computer uses the same key, or replaces it.
+- Levels set by hand on the site for characters in the game are replaced by the
+  next upload. That is intended: the game is right about them.
+- Two game accounts uploading to one Lightkeepers account overwrite each other.
+- Production accepts request bodies up to 10 MB (`BODY_SIZE_LIMIT`), matching
+  the GOOD import's own limit. The default of 512 KB is smaller than a large
+  inventory.

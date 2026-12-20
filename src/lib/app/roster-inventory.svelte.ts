@@ -13,6 +13,7 @@ import {
   getRosterWeaponsCached,
   loadRosterArtifacts,
   loadRosterWeapons,
+  rosterInventoryVersion,
 } from "#lib/app/roster-inventory.js";
 import type { InventoryArtifact, InventoryWeapon } from "#lib/definitions.js";
 import { fromStore } from "svelte/store";
@@ -24,6 +25,7 @@ export type RosterInventory = {
 
 export function useRosterInventory(): RosterInventory {
   const session = fromStore(authClient.useSession());
+  const version = fromStore(rosterInventoryVersion);
   let weapons = $state<InventoryWeapon[]>(getRosterWeaponsCached() ?? []);
   let artifacts = $state<InventoryArtifact[]>(getRosterArtifactsCached() ?? []);
 
@@ -50,6 +52,7 @@ export function useRosterInventory(): RosterInventory {
   }
 
   $effect(() => {
+    void version.current;
     const signedIn = !!session.current.data;
     const cachedW = getRosterWeaponsCached();
     const cachedA = getRosterArtifactsCached();

@@ -93,6 +93,8 @@ export type SyncView<T> = {
   /** Account this view's slot belongs to. `null` is the guest slot. */
   account: string | null;
   data: T;
+  /** The server revision this copy was last in step with, if any. */
+  rev: string | null;
   status: SyncStatus;
   /** Stored edits the server has not accepted (also while `offline`). */
   dirty: boolean;
@@ -342,6 +344,7 @@ export function createSyncedDoc<T>(
     ready: false,
     account: null,
     data: spec.empty(),
+    rev: null,
     status: "loading",
     dirty: false,
     unstored: false,
@@ -483,6 +486,7 @@ export function createSyncedDoc<T>(
       ready: true,
       account,
       data,
+      rev: revOf(slotOf(account).server),
       status: statusOf(account),
       dirty: account !== null && slotOf(account).dirty,
       unstored: unstored.has(slotKey(account)),

@@ -38,5 +38,7 @@ RUN npm install -g pm2
 
 EXPOSE 3000
 ENV NODE_ENV=production
+# Matches MAX_GOOD_FILE_BYTES: the adapter's 512K default refuses a large inventory.
+ENV BODY_SIZE_LIMIT=10M
 
 CMD ["pm2-runtime", "build/index.js", "-i", "max"]
