@@ -57,22 +57,71 @@ export const OMITTED_DEV_ENV_KEYS = ["CF_API_TOKEN", "TUNNEL_TOKEN"];
 /** Keep development env lines while omitting production-only assignments. */
 export function devEnvText(text) {
   const omitted = [];
-  const output = text
-    .split(/(?<=\n)/)
-    .filter((part) => {
-      const line = part.replace(/\r?\n$/, "");
-      const key = envKey(line);
-      if (
-        !key ||
-        (!key.startsWith("PROD_") && !OMITTED_DEV_ENV_KEYS.includes(key))
-      ) {
-        return true;
+  const lines = text.match(/[^\n]*\n|[^\n]+$/g) ?? [];
+  const output = [];
+
+  for (let index = 0; index < lines.length; index += 1) {
+    const firstLine = lines[index].replace(/\r?\n$/, "");
+    const key = envKey(firstLine);
+    let assignment = lines[index];
+    let end = index;
+
+    if (key) {
+      const equal = firstLine.indexOf("=");
+      const value = firstLine.slice(equal + 1).trimStart();
+      const quote = value[0];
+      if (quote === '"' || quote === "'") {
+        let closed = false;
+        for (
+          let cursor =
+            equal +
+            1 +
+            (firstLine.slice(equal + 1).length -
+              firstLine.slice(equal + 1).trimStart().length) +
+            1;
+          cursor < firstLine.length;
+          cursor += 1
+        ) {
+          if (
+            firstLine[cursor] === quote &&
+            (quote !== '"' || firstLine[cursor - 1] !== "\\")
+          ) {
+            closed = true;
+            break;
+          }
+        }
+
+        while (!closed && end + 1 < lines.length) {
+          end += 1;
+          const continuation = lines[end].replace(/\r?\n$/, "");
+          assignment += lines[end];
+          let escaped = false;
+          for (const character of continuation) {
+            if (quote === '"' && character === "\\" && !escaped) {
+              escaped = true;
+              continue;
+            }
+            if (character === quote && !escaped) {
+              closed = true;
+              break;
+            }
+            escaped = false;
+          }
+        }
       }
+    }
+
+    const shouldOmit =
+      key && (key.startsWith("PROD_") || OMITTED_DEV_ENV_KEYS.includes(key));
+    if (shouldOmit) {
       if (!omitted.includes(key)) omitted.push(key);
-      return false;
-    })
-    .join("");
-  return { text: output, omitted };
+    } else {
+      output.push(assignment);
+    }
+    index = end;
+  }
+
+  return { text: output.join(""), omitted };
 }
 
 /** Build/cache output that is never worth warning about on remove. */
@@ -536,7 +585,19 @@ function copyDevEnv() {
   }
 
   const { text, omitted } = devEnvText(readFileSync(source, "utf8"));
-  writeFileSync(destination, text, "utf8");
+  try {
+    writeFileSync(destination, text, {
+      encoding: "utf8",
+      mode: 0o600,
+      flag: "wx",
+    });
+  } catch (error) {
+    if (error.code === "EEXIST") {
+      console.error("This worktree already has a .env. Delete it first.");
+      process.exit(1);
+    }
+    throw error;
+  }
   console.log("Copied .env");
   if (omitted.length) console.log(`Omitted keys: ${omitted.join(", ")}`);
 }
