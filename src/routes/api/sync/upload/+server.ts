@@ -5,11 +5,12 @@
  * `Authorization: Bearer <sync key>` names the user; a session is not used.
  * Body: { format: "GOOD", characters, weapons, artifacts }, other keys ignored
  * → 200 { ok, changed }. `changed` is false when nothing differed.
+ * Character goals in the planner start from the new levels.
  * Rate limit: 60 requests / minute / IP (shared).
  */
 import type { RequestHandler } from "./$types";
-import { rosterDoc } from "#lib/server/account-doc-tables.js";
-import { saveCapture } from "#lib/server/capture-upload.js";
+import { goalsDoc, rosterDoc } from "#lib/server/account-doc-tables.js";
+import { saveCapture, saveCaptureGoals } from "#lib/server/capture-upload.js";
 import { loadCharacters } from "#lib/server/characters.js";
 import { enforceApiRateLimit } from "#lib/server/rate-limit.js";
 import { requireSyncKeyUser } from "#lib/server/sync-key-auth.js";
@@ -26,7 +27,10 @@ export const POST: RequestHandler = async ({ request, getClientAddress }) => {
   const catalog = await loadCharacters();
   const capture = requireCapture(body, catalog);
 
-  const saved = await saveCapture(rosterDoc, { userId, catalog, capture });
+  const input = { userId, catalog, capture };
+  const saved = await saveCapture(rosterDoc, input);
   assertNoDbError("POST /api/sync/upload", saved.error);
-  return Response.json({ ok: true, changed: saved.changed });
+  const goals = await saveCaptureGoals(goalsDoc, input);
+  assertNoDbError("POST /api/sync/upload goals", goals.error);
+  return Response.json({ ok: true, changed: saved.changed || goals.changed });
 };

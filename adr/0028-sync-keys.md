@@ -25,7 +25,9 @@ revoking deletes it.
 - The upload is a full capture, so it runs the same import as the site: what
   the game knows (ownership, levels, talents, constellations, gear) replaces
   the stored copy. Characters the site doesn't list keep their stored entry.
-  Planner goals are not touched.
+  Character goals in the planner start from the new levels: starts only go
+  up, and a target moves only when the level has passed it. Reached goals stay
+  until the player clears them. An import in Settings does the same.
 - It writes through the account document's compare-and-swap, so every upload
   that changes something moves `rev`. A tab with no unsaved edits takes the new
   copy on its next read; a tab with unsaved edits asks which to keep, unless

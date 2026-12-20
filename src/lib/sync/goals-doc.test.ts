@@ -62,6 +62,45 @@ describe("mergeGoals", () => {
     assert.deepEqual(result.goals, [mine]);
   });
 
+  it("combines edits to different parts of the same goal", () => {
+    const at = (level: number, ascension: number) => ({
+      level,
+      ascension,
+      talents: { normal: 1, skill: 1, burst: 1 },
+    });
+    const base = { ...a, start: at(70, 4), target: at(80, 5) } as typeof a;
+    // An upload raised it to 90 meanwhile.
+    const raised = { ...base, start: at(90, 6), target: at(90, 6) } as typeof a;
+
+    const starred = merged(list([base]), list([edited(base)]), list([raised]));
+    assert.deepEqual(starred.goals, [edited(raised)]);
+
+    // A target picked here that the new level has passed moves up to it.
+    const lower = { ...base, target: at(85, 6) } as typeof a;
+    const retargeted = merged(list([base]), list([lower]), list([raised]));
+    assert.deepEqual(retargeted.goals, [raised]);
+
+    // A start set here by hand is the latest change.
+    const byHand = { ...base, start: at(75, 5) } as typeof a;
+    const mine = merged(list([base]), list([byHand]), list([raised]));
+    assert.equal(mine.goals[0]?.start.level, 75);
+
+    // Taking the star off here counts as a change too.
+    const off = merged(
+      list([edited(base)]),
+      list([base]),
+      list([edited(raised)]),
+    );
+    assert.deepEqual(off.goals, [raised]);
+
+    // Another character here: the old one's levels don't apply.
+    const swapped = { ...b, id: "a" };
+    assert.deepEqual(
+      merged(list([base]), list([swapped]), list([raised])).goals,
+      [swapped],
+    );
+  });
+
   it("a removal on one side wins when the other side left the goal alone", () => {
     const base = list([a, b]);
     assert.deepEqual(ids(merged(base, list([a]), list([a, b]))), ["a"]);

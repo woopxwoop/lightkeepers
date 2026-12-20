@@ -17,6 +17,8 @@ import {
   applyGoodRoster,
   type GoodCharacterRecord,
 } from "#lib/roster/good-import.js";
+import { parseGoalsState } from "#lib/planner/calculator-goals.js";
+import { goalsAfterRoster } from "#lib/planner/goals-from-roster.js";
 import type {
   AccountDocRead,
   AccountDocWrite,
@@ -36,7 +38,7 @@ export type Capture = {
 };
 
 /** The part of `accountDocTable(...)` this module uses. */
-export type RosterTable = {
+export type CaptureTable = {
   read(userId: string, column: string): Promise<AccountDocRead>;
   write(
     userId: string,
@@ -70,7 +72,7 @@ export function rosterAfterCapture(
  * with another's gear. That is no match: the write then conflicts and retries.
  */
 async function inventoryMatches(
-  table: RosterTable,
+  table: CaptureTable,
   userId: string,
   capture: Capture,
   rev: BaseRev,
@@ -95,7 +97,7 @@ async function inventoryMatches(
  * unsaved edits ask about a copy that hasn't changed.
  */
 export async function saveCapture(
-  table: RosterTable,
+  table: CaptureTable,
   input: { userId: string; catalog: Character[]; capture: Capture },
 ): Promise<CaptureSave> {
   const { userId, catalog, capture } = input;
@@ -125,5 +127,39 @@ export async function saveCapture(
   return {
     changed: false,
     error: new Error("capture upload kept losing to other saves"),
+  };
+}
+
+/**
+ * Bring the user's character goals up to the captured levels. Runs on every
+ * upload, also when the roster already matched, so a try that failed here is
+ * made up for by the next one.
+ */
+export async function saveCaptureGoals(
+  table: CaptureTable,
+  input: { userId: string; catalog: Character[]; capture: Capture },
+): Promise<CaptureSave> {
+  const { userId, catalog, capture } = input;
+  const roster = applyGoodRoster(
+    rosterOwnedFrom(catalog, []),
+    capture.characters,
+  );
+  for (let attempt = 0; attempt < WRITE_ATTEMPTS; attempt++) {
+    const current = await table.read(userId, "goals");
+    if (current.error) return { changed: false, error: current.error };
+    const stored = parseGoalsState({ goals: current.data });
+    const raised = goalsAfterRoster(stored, roster);
+    if (raised === stored) return { changed: false, error: null };
+
+    const { goals } = raised;
+    const result = await table.write(userId, { goals }, current.rev);
+    if (result.status === "written") return { changed: true, error: null };
+    if (result.status === "error") {
+      return { changed: false, error: result.error };
+    }
+  }
+  return {
+    changed: false,
+    error: new Error("capture goals kept losing to other saves"),
   };
 }

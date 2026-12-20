@@ -259,6 +259,26 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"sync_keys": {
+                  Row: {
+                    "created_at": string,"key_hash": string,"last_used_at": string | null,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"key_hash": string,"last_used_at"?: string | null,"user_id": string
+                  }
+                  Update: {
+                    "created_at"?: string,"key_hash"?: string,"last_used_at"?: string | null,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "sync_keys_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: true
+      referencedRelation: "user"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"team_characters": {
                   Row: {
                     "character_id": number,"team_key": string

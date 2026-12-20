@@ -142,6 +142,23 @@ test("the emote pack turns on, and your own pick joins it", async ({
 test("a GOOD file imports from the page, and a bad one says why", async ({
   page,
 }) => {
+  await page.addInitScript(() => {
+    const config = (level: number, ascension: number, talent: number) => ({
+      level,
+      ascension,
+      talents: { normal: talent, skill: talent, burst: talent },
+    });
+    const goal = {
+      id: "g1",
+      kind: "character",
+      name_id: "Bennett",
+      start: config(1, 0, 1),
+      target: config(90, 6, 9),
+    };
+    const data = { version: 1, goals: [goal], selectedId: "g1" };
+    const slot = { v: 1, data, dirty: false, server: { state: "unseen" } };
+    localStorage.setItem("lk:goals:guest", JSON.stringify(slot));
+  });
   await gotoSettings(page);
   const input = page.locator('#import input[type="file"]');
   const pick = (body: string) =>
@@ -172,6 +189,17 @@ test("a GOOD file imports from the page, and a bad one says why", async ({
   );
   await expect(page.getByText(/^Imported \d+ owned character/)).toBeVisible();
   await expect(page.getByRole("alert")).toHaveCount(0);
+  // The planner goal now starts from the imported levels.
+  const goal = await page.evaluate(
+    () => JSON.parse(localStorage.getItem("lk:goals:guest")!).data.goals[0],
+  );
+  expect(goal.start).toEqual({
+    level: 80,
+    ascension: 6,
+    talents: { normal: 1, skill: 8, burst: 10 },
+  });
+  expect(goal.target.level).toBe(90);
+  expect(goal.target.talents).toEqual({ normal: 9, skill: 9, burst: 10 });
 });
 
 /**
