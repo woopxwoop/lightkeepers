@@ -3,6 +3,7 @@
  * bring them up to date with what the game says.
  */
 
+import { characterTargetAtLeastStart as highest } from "#lib/planner/upgrade-costs.js";
 import {
   progressToCharacterStart,
   rosterProgressForNameId,
@@ -13,22 +14,6 @@ import type {
   CalculatorGoalsState,
 } from "#lib/types/calculator-goals.js";
 import type { CharacterUpgradeConfig } from "#lib/types/upgrade-costs.js";
-
-/** Higher of each part. Two valid level + ascension pairs give a valid one. */
-function highest(
-  a: CharacterUpgradeConfig,
-  b: CharacterUpgradeConfig,
-): CharacterUpgradeConfig {
-  return {
-    level: Math.max(a.level, b.level),
-    ascension: Math.max(a.ascension, b.ascension),
-    talents: {
-      normal: Math.max(a.talents.normal, b.talents.normal),
-      skill: Math.max(a.talents.skill, b.talents.skill),
-      burst: Math.max(a.talents.burst, b.talents.burst),
-    },
-  };
-}
 
 const same = (a: CharacterUpgradeConfig, b: CharacterUpgradeConfig) =>
   JSON.stringify(highest(a, a)) === JSON.stringify(highest(b, b));

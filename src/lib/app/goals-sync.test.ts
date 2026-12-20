@@ -7,11 +7,12 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { get, readable } from "svelte/store";
 import type { CharacterOwned } from "../definitions.ts";
-import type { CalculatorGoalsState } from "../types/calculator-goals.ts";
+import type { CalculatorGoal } from "../types/calculator-goals.ts";
 import {
   createCharacterGoal,
   emptyGoalsState,
   MAX_CALCULATOR_GOALS,
+  parseGoalsState,
 } from "../planner/calculator-goals.ts";
 import { goalsDocSpec } from "../sync/goals-doc.ts";
 import { memorySlotStorage, retainUntilStored } from "../sync/storage.ts";
@@ -252,32 +253,85 @@ describe("updateGoalsFromRoster", () => {
     { name_id: "Bennett", name: "Bennett", isOwned: true, progress },
   ] as CharacterOwned[];
 
-  const setup = (status: string) => {
+  /** Account "u" on a server whose first read waits for `answer`. */
+  function slowServer(goals: CalculatorGoal[]) {
+    let wire: unknown = goals;
+    let revN = 1;
+    let writes = 0;
+    let answer = () => {};
+    const gate = new Promise<void>((open) => (answer = open));
+    const sync = createSyncedDoc(goalsDocSpec, {
+      storage: memorySlotStorage(),
+      transport: {
+        async read() {
+          await gate;
+          return { status: "ok", wire, rev: `r${revN}`, account: "u" };
+        },
+        async write(next, baseRev) {
+          if (baseRev !== `r${revN}`)
+            return { status: "conflict", wire, rev: `r${revN}` };
+          wire = next;
+          writes += 1;
+          return { status: "written", rev: `r${++revN}` };
+        },
+      },
+    });
+    return {
+      sync,
+      answer: () => answer(),
+      writes: () => writes,
+      put(next: CalculatorGoal[]) {
+        wire = next;
+        revN += 1;
+      },
+      levels: () =>
+        parseGoalsState({ goals: wire }).goals.map((g) => g.start.level),
+    };
+  }
+
+  it("waits for goals that are still loading", async () => {
+    const server = slowServer([createCharacterGoal("Bennett")]);
+    server.sync.setAccount("u");
+    const done = updateGoalsFromRoster(roster, server.sync);
+    server.answer();
+    await done;
+    assert.deepEqual(server.levels(), [80]);
+  });
+
+  it("includes a goal another device added, and then has nothing to save", async () => {
+    const server = slowServer([]);
+    server.answer();
+    server.sync.setAccount("u");
+    await server.sync.idle();
+    server.put([createCharacterGoal("Bennett"), createCharacterGoal("Xiao")]);
+    await updateGoalsFromRoster(roster, server.sync);
+    assert.deepEqual(server.levels(), [80, 1]);
+    await updateGoalsFromRoster(roster, server.sync);
+    assert.equal(server.writes(), 1);
+  });
+
+  it("leaves the next account's goals alone after a switch", async () => {
+    const server = slowServer([createCharacterGoal("Bennett")]);
+    server.sync.setAccount("u");
+    const done = updateGoalsFromRoster(roster, server.sync);
+    server.sync.setAccount(null);
+    server.answer();
+    await done;
+    assert.equal(server.writes(), 0);
+  });
+
+  it("doesn't save while a question is open", async () => {
     const data = {
       version: 1 as const,
       goals: [createCharacterGoal("Bennett")],
       selectedId: null,
     };
-    const commits: CalculatorGoalsState[] = [];
-    const sync = {
-      view: readable({ ready: true, status, data }),
-      commit: async (next: CalculatorGoalsState) => void commits.push(next),
-    } as unknown as ReturnType<typeof goalsSync>;
-    return { sync, commits, data };
-  };
-
-  it("saves raised goals", async () => {
-    const { sync, commits } = setup("synced");
-    await updateGoalsFromRoster(roster, sync);
-    assert.equal(commits[0]?.goals[0]?.start.level, 80);
-  });
-
-  it("doesn't save when nothing rises, or while a question is open", async () => {
-    const synced = setup("synced");
-    await updateGoalsFromRoster([], synced.sync);
-    assert.equal(synced.commits.length, 0);
-    const asking = setup("ask");
-    await updateGoalsFromRoster(roster, asking.sync);
-    assert.equal(asking.commits.length, 0);
+    let commits = 0;
+    await updateGoalsFromRoster(roster, {
+      view: readable({ ready: true, account: "u", status: "ask", data }),
+      refresh: async () => {},
+      commit: async () => void commits++,
+    } as unknown as ReturnType<typeof goalsSync>);
+    assert.equal(commits, 0);
   });
 });

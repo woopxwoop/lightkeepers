@@ -239,7 +239,7 @@ export function gateWeaponConfig(
 }
 
 /** Raise each target axis so it is not behind start. */
-function characterTargetAtLeastStart(
+export function characterTargetAtLeastStart(
   start: CharacterUpgradeConfig,
   target: CharacterUpgradeConfig,
 ): CharacterUpgradeConfig {
@@ -255,7 +255,7 @@ function characterTargetAtLeastStart(
 }
 
 /** Raise each target axis so it is not behind start. */
-function weaponTargetAtLeastStart(
+export function weaponTargetAtLeastStart(
   start: WeaponUpgradeConfig,
   target: WeaponUpgradeConfig,
 ): WeaponUpgradeConfig {

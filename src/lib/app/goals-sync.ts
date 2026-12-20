@@ -193,15 +193,19 @@ export function goalsSync(): SyncedDoc<CalculatorGoalsState> {
 
 /**
  * Bring character goals up to an imported roster's levels. The companion app's
- * upload does the same on the server (`saveCaptureGoals`). An open question
- * about the goals is left for the user to answer first.
+ * upload does the same on the server (`saveCaptureGoals`). Reads the server's
+ * goals first: this tab's may still be loading, or old. An open question about
+ * the goals is left for the user to answer first.
  */
 export async function updateGoalsFromRoster(
   roster: readonly CharacterOwned[],
   sync = goalsSync(),
 ): Promise<void> {
+  const { ready, account } = get(sync.view);
+  if (!ready) return;
+  await sync.refresh();
   const view = get(sync.view);
-  if (!view.ready || view.status === "ask") return;
+  if (view.account !== account || view.status === "ask") return;
   const raised = goalsAfterRoster(view.data, roster);
   if (raised !== view.data) await sync.commit(raised);
 }

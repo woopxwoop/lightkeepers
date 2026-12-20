@@ -509,14 +509,16 @@ describe("saveCaptureGoals", () => {
     for (const level of [70, 80]) {
       await raise(row.table, level);
       const { data } = get(tab.view);
-      const starred = data.goals.map((g) =>
-        g.id === other.id ? toggleGoalStarred(g) : g,
-      );
+      const starred = data.goals.map(toggleGoalStarred);
       const saved = await tab.commit({ ...data, goals: starred });
       assert.equal(saved.status, "sent");
       assert.equal(row.goals()[0]?.start.level, level);
       assert.deepEqual(get(tab.view).data.goals, row.goals());
-      assert.equal(row.goals()[1]?.starred, level === 70 ? true : undefined);
+      const star = level === 70 ? true : undefined;
+      assert.deepEqual(
+        row.goals().map((g) => g.starred),
+        [star, star],
+      );
     }
   });
 });

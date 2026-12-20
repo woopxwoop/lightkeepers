@@ -9,7 +9,8 @@
  *   edits as a guest, and signs back in (the guest-vs-cloud question);
  * - an old tab from before the cap was raised (shows 64, sends no limit),
  *   on another device so it has its own storage;
- * - another device writing straight to the server.
+ * - another device writing straight to the server;
+ * - companion app uploads, which raise every goal's start on the server.
  *
  * The fake server applies the route's rule (`goalsForClientWrite`).
  *
@@ -17,12 +18,15 @@
  * unless some actor deliberately deleted it (removed it, or answered a
  * question for the other side). Checked after a final round in which every
  * tab refreshes and saves twice: two saves in a row, since a bug can hide
- * behind a first save that works.
+ * behind a first save that works. An uploaded level also stays, since no
+ * actor here edits levels (answering a question may drop it).
  *
  * Then the account is deleted and the person signs in again as a new one: what
  * this browser showed must all reach the new account.
  *
- * Known gap, not modelled: an old and a current tab on the SAME device share
+ * Known gaps, not modelled: the old tab really keeps its whole copy of a goal
+ * both sides changed, so starring there can undo an uploaded level until the
+ * next upload. And an old and a current tab on the SAME device share
  * storage, and the old tab can store its cut-down list there.
  *
  * Replay: `FUZZ_SEED=<seed> pnpm exec tsx --test src/lib/sync/goals.fuzz.test.ts`.
@@ -176,6 +180,10 @@ async function run(seed: number): Promise<void> {
     createCharacterGoal("Hutao", { id: `${owner}${++idN}` });
   /** Goals some actor meant to delete. Losing any other is a bug. */
   const deleted = new Set<string>();
+  /** Levels uploads gave goals. */
+  const uploaded = new Map<string, number>();
+  /** Starring in an old tab may undo a level (known gap above). */
+  const oldStarred = new Set<string>();
 
   const server = goalsServer();
   // Start near either limit so both boundaries get crossed.
@@ -232,6 +240,7 @@ async function run(seed: number): Promise<void> {
       const goal = v.data.goals.length ? rng.pick(v.data.goals) : null;
       if (!goal) continue;
       log.push(`${where} star ${goal.id}`);
+      if (actor === old) oldStarred.add(goal.id);
       await save(actor, replaceGoal(v.data, toggleGoalStarred(goal)));
     } else if (roll < 62) {
       log.push(`${where} save unchanged`);
@@ -270,10 +279,22 @@ async function run(seed: number): Promise<void> {
         if (!keep.has(goal.id)) deleted.add(goal.id);
       }
       log.push(`${where} answer ${choice}`);
+      uploaded.clear();
       await actor.doc.resolve(choice);
       await actor.doc.idle();
+    } else {
+      // Every goal here is for one character, so an upload raises them all.
+      const goals = server.goals();
+      if (!goals.length) continue;
+      const level = 2 + step;
+      log.push(`upload raises goals to ${level}`);
+      for (const goal of goals) uploaded.set(goal.id, level);
+      server.put(
+        goals.map((g) =>
+          g.kind === "character" ? { ...g, start: { ...g.start, level } } : g,
+        ),
+      );
     }
-    // else: nothing this step
   }
 
   // ── Final round: signed in, every tab refreshes and saves twice ──────
@@ -293,6 +314,14 @@ async function run(seed: number): Promise<void> {
     if (!deleted.has(id) && !onServer.has(id)) {
       fail(`lost ${id}, which no one deleted (server has ${onServer.size})`);
     }
+  }
+
+  for (const goal of server.goals()) {
+    // Deleted elsewhere, then edited here: it returns as this tab knew it.
+    if (deleted.has(goal.id) || oldStarred.has(goal.id)) continue;
+    const level = uploaded.get(goal.id) ?? 0;
+    if (goal.start.level < level)
+      fail(`${goal.id} went back to ${goal.start.level} from ${level}`);
   }
 
   // ── The account is deleted, then the person signs in as a new one ────
