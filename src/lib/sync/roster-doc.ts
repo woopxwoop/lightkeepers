@@ -7,6 +7,9 @@
  * change never rewrites the user's data.
  *
  * Merge: any conflict asks the user ("Use cloud" / "Upload this device").
+ * A server copy that moved without changing the roster is not a conflict: the
+ * row also holds weapons and artifacts, which a companion app updates often.
+ * An import waiting to send its own gear still asks: it would replace theirs.
  */
 
 import type {
@@ -105,6 +108,12 @@ export function rosterOwnedFrom(
   });
 }
 
+function sameRoster(a: RosterDoc, b: RosterDoc): boolean {
+  return (
+    JSON.stringify(parseRosterDoc(a)) === JSON.stringify(parseRosterDoc(b))
+  );
+}
+
 export const rosterDocSpec = defineSyncedDocSpec<RosterDoc>({
   key: "roster",
   endpoint: "/api/roster",
@@ -114,7 +123,9 @@ export const rosterDocSpec = defineSyncedDocSpec<RosterDoc>({
   parse: parseRosterDoc,
   toWire: (doc) => doc,
   fromWire: (wire) => parseRosterDoc(wire),
-  equal: (a, b) =>
-    JSON.stringify(parseRosterDoc(a)) === JSON.stringify(parseRosterDoc(b)),
-  merge: () => "ask",
+  equal: sameRoster,
+  merge: (base, local, remote, attachmentPending) =>
+    !attachmentPending && base !== null && sameRoster(base, remote)
+      ? local
+      : "ask",
 });

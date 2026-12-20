@@ -64,8 +64,15 @@ export type SyncedDocSpec<T> = {
   /**
    * Three-way merge after the server copy moved. `base` is the last copy
    * both sides agreed on, or null when the server never had one.
+   * `attachmentPending`: sending the result also replaces what an attachment
+   * covers, which `remote` doesn't show.
    */
-  merge(base: T | null, local: T, remote: T): MergeResult<T>;
+  merge(
+    base: T | null,
+    local: T,
+    remote: T,
+    attachmentPending?: boolean,
+  ): MergeResult<T>;
   /**
    * Save during `ask` keeps this device's copy and sends it. The default.
    * Set false when that replacement must wait for `resolve` (goals over the
@@ -93,6 +100,8 @@ export type SyncView<T> = {
   /** Account this view's slot belongs to. `null` is the guest slot. */
   account: string | null;
   data: T;
+  /** The server revision this copy was last in step with, if any. */
+  rev: string | null;
   status: SyncStatus;
   /** Stored edits the server has not accepted (also while `offline`). */
   dirty: boolean;
@@ -342,6 +351,7 @@ export function createSyncedDoc<T>(
     ready: false,
     account: null,
     data: spec.empty(),
+    rev: null,
     status: "loading",
     dirty: false,
     unstored: false,
@@ -483,6 +493,7 @@ export function createSyncedDoc<T>(
       ready: true,
       account,
       data,
+      rev: revOf(slotOf(account).server),
       status: statusOf(account),
       dirty: account !== null && slotOf(account).dirty,
       unstored: unstored.has(slotKey(account)),

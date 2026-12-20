@@ -44,7 +44,10 @@ import {
   promptRosterSyncConflict,
   rosterSyncConflict,
 } from "#lib/app/roster-sync-conflict.js";
-import { clearRosterInventory } from "#lib/app/roster-inventory.js";
+import {
+  clearRosterInventory,
+  expireRosterInventory,
+} from "#lib/app/roster-inventory.js";
 
 /** Keys from before per-account slots. Read once, then removed. */
 const LEGACY_ROSTER_KEY = "charactersOwned";
@@ -142,6 +145,29 @@ const offlineTransport: SyncTransport = {
   write: async () => ({ status: "error", message: "unavailable" }),
 };
 
+/**
+ * Weapons and artifacts share the roster's server row but are cached apart
+ * from it, so load them again whenever that row moves. Unsent edits keep the
+ * bag they came with until they are sent or answered.
+ */
+export function watchInventoryRevision(
+  view: SyncedDoc<RosterDoc>["view"],
+): () => void {
+  let seen: { account: string | null; rev: string | null } | null = null;
+  return view.subscribe(({ ready, account, rev, dirty }) => {
+    if (!ready) return;
+    // The first copy seen is the baseline even when unsent, or a tab opened
+    // with unsent edits would miss the first move.
+    if (seen?.account !== account) {
+      seen = { account, rev };
+      return;
+    }
+    if (dirty || seen.rev === rev) return;
+    seen = { account, rev };
+    expireRosterInventory();
+  });
+}
+
 let instance: SyncedDoc<RosterDoc> | null = null;
 
 /** This tab's roster document. Server renders get a fresh, inert one. */
@@ -167,6 +193,7 @@ export function rosterSync(): SyncedDoc<RosterDoc> {
         rosterWriteReport,
       ),
     });
+    watchInventoryRevision(instance.view);
   }
   return instance;
 }

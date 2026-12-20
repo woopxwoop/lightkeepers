@@ -189,6 +189,7 @@
     configuring = false;
     picking = kind;
     pickQuery = "";
+    void loadRosterWeapons().catch(() => {});
   }
 
   function cancelPick() {

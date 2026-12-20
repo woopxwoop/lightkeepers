@@ -6,7 +6,7 @@
  */
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { get } from "svelte/store";
+import { get, writable } from "svelte/store";
 import type { Character, CharacterOwned } from "../definitions.ts";
 import { memorySlotStorage, retainUntilStored } from "../sync/storage.ts";
 import {
@@ -16,7 +16,15 @@ import {
   rosterOwnedFrom,
 } from "../sync/roster-doc.ts";
 import { createSyncedDoc } from "../sync/synced-doc.ts";
-import { migrateLegacyRoster, clearLegacyRosterKeys } from "./roster-sync.ts";
+import {
+  getRosterWeaponsCached,
+  setRosterInventory,
+} from "./roster-inventory.ts";
+import {
+  clearLegacyRosterKeys,
+  migrateLegacyRoster,
+  watchInventoryRevision,
+} from "./roster-sync.ts";
 
 const character = (name_id: string, released_at = "2020-09-28") =>
   ({ name_id, name: name_id, released_at }) as unknown as Character;
@@ -191,5 +199,49 @@ describe("migrateLegacyRoster", () => {
     migrateLegacyRoster(storage);
     assert.deepEqual((storage.read("lk:roster:guest") as Slot).data, []);
     doc.dispose();
+  });
+});
+
+describe("watchInventoryRevision", () => {
+  it("drops the cached bag only when a clean copy moves", () => {
+    const base = {
+      ready: true,
+      account: "u" as string | null,
+      data: [],
+      rev: "r1" as string | null,
+      status: "synced" as const,
+      dirty: false,
+      unstored: false,
+      error: null,
+      remote: null,
+      remoteSource: null,
+    };
+    const view = writable(base);
+    const stop = watchInventoryRevision(view);
+    const cached = () => getRosterWeaponsCached() !== null;
+    const fill = () => setRosterInventory({ weapons: [] });
+
+    fill();
+    view.set({ ...base });
+    assert.equal(cached(), true, "same revision");
+    view.set({ ...base, rev: "r2", dirty: true });
+    assert.equal(cached(), true, "unsent edits keep their bag");
+    view.set({ ...base, rev: "r2" });
+    assert.equal(cached(), false, "the row moved");
+
+    fill();
+    view.set({ ...base, account: "other", rev: "r9" });
+    assert.equal(cached(), true, "the layout clears on account change");
+    stop();
+
+    // A tab opened with unsent edits still notices the first move.
+    const opened = writable({ ...base, dirty: true });
+    const stopOpened = watchInventoryRevision(opened);
+    fill();
+    opened.set({ ...base, rev: "r2", dirty: true });
+    assert.equal(cached(), true);
+    opened.set({ ...base, rev: "r2" });
+    assert.equal(cached(), false, "moved while the edits were unsent");
+    stopOpened();
   });
 });

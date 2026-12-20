@@ -6,7 +6,10 @@
   import { MediaQuery } from "svelte/reactivity";
   import { get } from "svelte/store";
   import { loadAuditGrades } from "#lib/app/audit-grades.js";
-  import { getRosterWeaponsCached } from "#lib/app/roster-inventory.js";
+  import {
+    getRosterWeaponsCached,
+    rosterInventoryVersion,
+  } from "#lib/app/roster-inventory.js";
   import { loadUpgradeCosts } from "#lib/app/upgrade-costs.js";
   import {
     auditEmptyQueueMessage,
@@ -273,6 +276,7 @@
     if (!browser || !$charactersHydrated) return;
     void ownedFingerprint;
     void gradeRetry;
+    void $rosterInventoryVersion;
     const roster = untrack(() => owned);
     let cancelled = false;
     loading = true;

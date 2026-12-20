@@ -14,6 +14,7 @@
     getRosterWeaponsCached,
     loadRosterArtifacts,
     loadRosterWeapons,
+    rosterInventoryVersion,
   } from "#lib/app/roster-inventory.js";
   import type { InventoryArtifact, InventoryWeapon } from "#lib/definitions.js";
   import { weaponStars, weaponTypeOf } from "#lib/equipment/equipment-data.js";
@@ -60,6 +61,7 @@
   $effect(() => {
     // Cache reread + network load after session resolves / auth changes.
     void $session.data;
+    void $rosterInventoryVersion;
     const pending = $session.isPending;
     const cachedW = getRosterWeaponsCached();
     const cachedA = getRosterArtifactsCached();
@@ -69,7 +71,10 @@
     void refresh();
   });
 
+  /** Only the newest refresh may show its rows. */
+  let latest = 0;
   async function refresh() {
+    const run = ++latest;
     loading = true;
     loadError = "";
     try {
@@ -78,6 +83,7 @@
           loadRosterWeapons(),
           loadRosterArtifacts(),
         ]);
+        if (run !== latest) return;
         weapons = nextWeapons;
         artifacts = nextArtifacts;
       } else {
@@ -85,12 +91,13 @@
         artifacts = getRosterArtifactsCached() ?? [];
       }
     } catch (err) {
+      if (run !== latest) return;
       console.error("Inventory load failed:", err);
       loadError = "Could not load inventory.";
       weapons = getRosterWeaponsCached() ?? [];
       artifacts = getRosterArtifactsCached() ?? [];
     } finally {
-      loading = false;
+      if (run === latest) loading = false;
     }
   }
 
