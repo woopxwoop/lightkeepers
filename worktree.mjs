@@ -42,10 +42,38 @@ import { fileURLToPath } from "node:url";
  *   plus worktree entries whose folders are gone. Dry run by default; --yes
  *   runs `git worktree prune` and then `git branch -d` on each one, so git
  *   still refuses anything that turns out not to be merged.
+ *
+ * pnpm worktree env
+ *   Copies the main worktree's .env into this linked worktree, omitting
+ *   production-only keys. This is opt-in and refuses to overwrite .env.
  */
 
 const CARRY_START = "# worktree:carry";
 const CARRY_END = "# worktree:end";
+
+/** Exact env keys omitted when an owner copies .env into a worktree. */
+export const OMITTED_DEV_ENV_KEYS = ["CF_API_TOKEN", "TUNNEL_TOKEN"];
+
+/** Keep development env lines while omitting production-only assignments. */
+export function devEnvText(text) {
+  const omitted = [];
+  const output = text
+    .split(/(?<=\n)/)
+    .filter((part) => {
+      const line = part.replace(/\r?\n$/, "");
+      const key = envKey(line);
+      if (
+        !key ||
+        (!key.startsWith("PROD_") && !OMITTED_DEV_ENV_KEYS.includes(key))
+      ) {
+        return true;
+      }
+      if (!omitted.includes(key)) omitted.push(key);
+      return false;
+    })
+    .join("");
+  return { text: output, omitted };
+}
 
 /** Build/cache output that is never worth warning about on remove. */
 const NOISE_SEGMENTS = new Set([
@@ -67,6 +95,7 @@ const NOISE_SEGMENTS = new Set([
 const USAGE = `Usage: pnpm worktree <name>
        pnpm worktree remove <name>
        pnpm worktree prune [--yes]
+       pnpm worktree env
 
 Creates ../lightkeepers-<name> on a new branch from develop and copies .env plus the paths in the "# worktree:carry" block of .gitignore.
 
@@ -487,6 +516,31 @@ function createWorktree(name) {
   console.log(dest);
 }
 
+function copyDevEnv() {
+  const cwd = process.cwd();
+  const mainRoot = mainRootFrom(cwd);
+  if (realpathSync(cwd) === realpathSync(mainRoot)) {
+    console.error("Run pnpm worktree env from a linked worktree.");
+    process.exit(1);
+  }
+
+  const source = join(mainRoot, ".env");
+  const destination = join(cwd, ".env");
+  if (!existsSync(source)) {
+    console.error("The main worktree has no .env to copy.");
+    process.exit(1);
+  }
+  if (existsSync(destination)) {
+    console.error("This worktree already has a .env. Delete it first.");
+    process.exit(1);
+  }
+
+  const { text, omitted } = devEnvText(readFileSync(source, "utf8"));
+  writeFileSync(destination, text, "utf8");
+  console.log("Copied .env");
+  if (omitted.length) console.log(`Omitted keys: ${omitted.join(", ")}`);
+}
+
 function removeWorktree(name) {
   assertName(name);
   const cwd = process.cwd();
@@ -634,6 +688,15 @@ function main() {
       process.exit(1);
     }
     removeWorktree(name);
+    return;
+  }
+
+  if (args[0] === "env") {
+    if (args.length !== 1) {
+      console.error(USAGE);
+      process.exit(1);
+    }
+    copyDevEnv();
     return;
   }
 

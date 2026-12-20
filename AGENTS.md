@@ -69,7 +69,7 @@ Required (see `.env.example`):
 
 Optional: `VALKEY_URL` / `REDIS_URL`, `PUBLIC_SENTRY_DSN`, Grafana OTLP vars, `METRICS_TOKEN` (Bearer for `/metrics`; Prometheus credentials_file).
 
-Never commit, print or log a secret, and never copy `.env` into a worktree unless the owner asks.
+Never commit, print or log a secret. The owner can copy `.env` into a worktree with the "Copy .env" action (`pnpm worktree env`, production keys left out); agents never run it unless the owner asks.
 
 ## Hard rules
 

@@ -9,6 +9,12 @@
       "icon": "configure",
       "runOnWorktreeCreate": true,
       "async": false
+    },
+    {
+      "name": "Copy .env",
+      "command": "pnpm worktree env",
+      "icon": "configure",
+      "runOnWorktreeCreate": false
     }
   ]
 }
