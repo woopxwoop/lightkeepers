@@ -18,6 +18,46 @@ import {
 
 const LISTS = ["characters", "weapons", "artifacts"] as const;
 
+const NUMBERS = {
+  characters: ["level", "constellation", "ascension"],
+  weapons: ["level", "ascension", "refinement"],
+  artifacts: ["level", "rarity"],
+} as const;
+
+function requireNumbers(row: unknown, keys: readonly string[], name: string) {
+  const values = (row ?? {}) as Record<string, unknown>;
+  for (const key of keys) {
+    if (!Number.isFinite(values[key])) {
+      throw error(400, `${name}: ${key} must be a number.`);
+    }
+  }
+}
+
+/**
+ * The import reads a bad or missing number as the lowest value. That suits a
+ * file a player picks, but here it would replace real levels unseen.
+ */
+function requireCaptureNumbers(
+  body: Record<string, unknown>,
+  list: (typeof LISTS)[number],
+): void {
+  for (const row of body[list] as (Record<string, unknown> | null)[]) {
+    requireNumbers(row, NUMBERS[list], list);
+    if (list === "characters") {
+      const talent = row?.talent as Record<string, unknown> | undefined;
+      const auto = talent?.auto ?? talent?.normal;
+      requireNumbers({ ...talent, auto }, ["auto", "skill", "burst"], "talent");
+    }
+    if (list === "artifacts") {
+      for (const key of ["substats", "unactivatedSubstats"]) {
+        const stats = row?.[key];
+        if (!Array.isArray(stats)) continue;
+        for (const stat of stats) requireNumbers(stat, ["value"], key);
+      }
+    }
+  }
+}
+
 /**
  * Require all three lists: a missing or unreadable one would otherwise clear
  * what is stored. The catalog check does the same for characters, since a file
@@ -29,6 +69,7 @@ export function requireCapture(
 ): Capture {
   for (const list of LISTS) {
     if (!Array.isArray(body[list])) throw error(400, `${list} must be a list.`);
+    requireCaptureNumbers(body, list);
   }
   // The import adds a level 1 character for a weapon whose holder isn't
   // listed, so the characters are checked before weapons count.

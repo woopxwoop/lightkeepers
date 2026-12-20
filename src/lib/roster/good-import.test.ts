@@ -12,6 +12,15 @@ function char(name: string, name_id: string, isOwned: boolean): CharacterOwned {
 }
 
 describe("parseGoodRoster", () => {
+  it("reads a value it can't convert as the lowest, without throwing", () => {
+    const parsed = parseGoodRoster({
+      format: "GOOD",
+      characters: [{ key: "Bennett", level: { toString: null } }],
+    });
+    assert.ok(parsed.ok);
+    assert.equal(parsed.characters.get("Bennett")?.level, 1);
+  });
+
   it("gives the Traveler the weapon located at plain Traveler", () => {
     const parsed = parseGoodRoster({
       format: "GOOD",

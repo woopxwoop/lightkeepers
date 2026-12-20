@@ -123,30 +123,42 @@ describe("requireCapture", () => {
     refused({ ...good(), artifacts: undefined });
     refused({ ...good(), characters: undefined });
     refused({ ...good(), characters: [] });
-    refused({ ...good(), characters: [{ level: 90 }] });
-    refused({ ...good(), weapons: [], characters: [{ key: "Nobody" }] });
+    refused({ ...good(), characters: [{ ...bennett(90), key: undefined }] });
+    refused({
+      ...good(),
+      weapons: [],
+      characters: [{ ...bennett(90), key: "Nobody" }],
+    });
     // A held weapon must not stand in for a known character.
-    refused({ ...good(), characters: [{ key: "Nobody" }] });
-    refused({ ...good(), artifacts: [{ setKey: "X", slotKey: "hat" }] });
-    refused({ ...good(), weapons: [{ level: 90 }] });
+    refused({ ...good(), characters: [{ ...bennett(90), key: "Nobody" }] });
+    refused({ ...good(), artifacts: [{ ...artifact, slotKey: "hat" }] });
+    refused({ ...good(), weapons: [{ ...weapon, key: undefined }] });
   });
 
-  it("reads values that aren't numbers as missing, without throwing", () => {
-    const bad = { toString: null };
-    const capture = requireCapture(
-      {
-        ...good(),
-        characters: [{ ...bennett(90), level: bad }],
-        weapons: [{ ...weapon, level: bad }],
-        artifacts: [
-          { ...artifact, level: bad, substats: [{ key: "hp", value: bad }] },
-        ],
-      },
-      catalog,
-    );
-    assert.equal(capture.characters.get("Bennett")?.level, 1);
-    assert.equal(capture.weapons[0]?.level, 1);
-    assert.deepEqual(capture.artifacts[0]?.substats, []);
+  it("refuses a number it can't read, and saves nothing", async () => {
+    const server = fakeRow();
+    await upload(server.table);
+    const before = server.rev();
+    for (const bad of [{ toString: null }, "x", null, undefined]) {
+      const bodies = [
+        { ...good(), characters: [{ ...bennett(90), level: bad }] },
+        { ...good(), characters: [{ ...bennett(90), talent: { auto: bad } }] },
+        { ...good(), characters: [{ ...bennett(90), talent: bad }] },
+        { ...good(), weapons: [{ ...weapon, refinement: bad }] },
+        { ...good(), artifacts: [{ ...artifact, level: bad }] },
+        {
+          ...good(),
+          artifacts: [{ ...artifact, substats: [{ key: "hp", value: bad }] }],
+        },
+      ];
+      for (const body of bodies) {
+        await assert.rejects(
+          async () => upload(server.table, body),
+          (err: { status?: number }) => err.status === 400,
+        );
+      }
+    }
+    assert.equal(server.rev(), before);
   });
 
   it("refuses more items than the site stores", () => {

@@ -20,7 +20,8 @@ revoking deletes it.
 - A key is accepted by `POST /api/sync/upload` and nothing else. It never
   becomes a session and reads nothing back.
 - The body is a GOOD file with `characters`, `weapons` and `artifacts`, all
-  three required. Every other key in it is ignored and never stored.
+  three required, and a number it can't read refuses the upload rather than
+  saving a default over real levels. Every other key in it is ignored and never stored.
 - The upload is a full capture, so it runs the same import as the site: what
   the game knows (ownership, levels, talents, constellations, gear) replaces
   the stored copy. Characters the site doesn't list keep their stored entry.
