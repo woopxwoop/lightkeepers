@@ -33,7 +33,11 @@
   let trials = $derived(season.openers.length);
   const byLevel = (characters: CharacterOwned[]) =>
     characters.toSorted((a, b) => levelOf(b) - levelOf(a));
-  let ready = $derived(byLevel(difficulty.ready));
+  let unset = $derived(new Set(difficulty.levelUnknown));
+  let leveled = $derived(
+    byLevel(difficulty.ready.filter((c) => !unset.has(c))),
+  );
+  let ready = $derived([...leveled, ...difficulty.levelUnknown]);
   let options = $derived(
     steps.levelOptions.slice(0, Math.max(SHOWN_OPTIONS, steps.levelCount)),
   );
@@ -116,7 +120,7 @@
       {#each season.openers as character (character.game_id)}
         <CastTile {character} tag="Trial" />
       {/each}
-      {#each ready as character (character.game_id)}
+      {#each leveled as character (character.game_id)}
         <CastTile
           {character}
           tag={tagOf(character)}
@@ -124,6 +128,14 @@
         />
       {/each}
     </ul>
+    {#if difficulty.levelUnknown.length > 0}
+      <h3>Level not set</h3>
+      <ul class="tiles">
+        {#each difficulty.levelUnknown as character (character.game_id)}
+          <CastTile {character} tag={tagOf(character)} />
+        {/each}
+      </ul>
+    {/if}
     {#if difficulty.belowLevel.length > 0}
       <h3>Level to {difficulty.minLevel}</h3>
       <ul class="tiles">
@@ -134,14 +146,6 @@
             note={levelNote(character)}
             muted
           />
-        {/each}
-      </ul>
-    {/if}
-    {#if difficulty.levelUnknown.length > 0}
-      <h3>Level not set</h3>
-      <ul class="tiles">
-        {#each difficulty.levelUnknown as character (character.game_id)}
-          <CastTile {character} tag={tagOf(character)} muted />
         {/each}
       </ul>
     {/if}
@@ -158,7 +162,7 @@
       </div>
       {#if difficulty.levelUnknown.length > 0}
         <span class="meta-sub"
-          >{difficulty.levelUnknown.length} without a level</span
+          >{difficulty.levelUnknown.length} assumed leveled</span
         >
       {/if}
     {/if}

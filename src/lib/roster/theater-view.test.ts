@@ -116,7 +116,7 @@ describe("defaultDifficulty", () => {
     assert.equal(defaultDifficulty({ eligible: [], difficulties }), 1);
   });
 
-  it("opens on the hardest without levels to go by", () => {
+  it("opens on the hardest with no one to count", () => {
     const difficulties = [readiness(1, 0, 2), readiness(2, 0, 6)];
     assert.equal(defaultDifficulty({ eligible: [], difficulties }), 2);
   });

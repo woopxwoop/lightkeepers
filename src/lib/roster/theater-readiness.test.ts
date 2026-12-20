@@ -5,6 +5,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import type { RosterProgress } from "../definitions.ts";
 import type { TheaterCharacter, TheaterSeason } from "../types/theater.ts";
+import { DEFAULT_ROSTER_PROGRESS } from "./roster-progress.ts";
 import { theaterReadiness } from "./theater-readiness.ts";
 
 const named = (name: string, game_id: number, element: string) =>
@@ -94,14 +95,40 @@ describe("theaterReadiness", () => {
     assert.equal(hard!.missingUnowned, 1);
   });
 
-  it("never counts a character with no known level as ready", () => {
-    const easy = theaterReadiness(season, [owned(10, "Xiangling", "Pyro")])
-      .difficulties[0]!;
-    assert.deepEqual(names(easy.levelUnknown), ["Xiangling"]);
-    assert.deepEqual(easy.ready, []);
-    assert.deepEqual(easy.belowLevel, []);
-    assert.equal(easy.missing, 2);
-    assert.equal(easy.missingUnowned, 1);
+  it("assumes a character whose level isn't set is ready", () => {
+    const untouched = {
+      ...owned(13, "Barbara", "Hydro"),
+      progress: { ...DEFAULT_ROSTER_PROGRESS, constellation: 6 },
+    };
+    const { difficulties } = theaterReadiness(season, [
+      owned(10, "Xiangling", "Pyro"),
+      untouched,
+      owned(14, "Noelle", "Geo", 20),
+    ]);
+    for (const tier of difficulties) {
+      assert.deepEqual(names(tier.ready), ["Xiangling", "Barbara"]);
+      assert.deepEqual(names(tier.levelUnknown), ["Xiangling", "Barbara"]);
+      assert.deepEqual(names(tier.belowLevel), ["Noelle"]);
+    }
+    assert.deepEqual(
+      difficulties.map((d) => d.missing),
+      [0, 2],
+    );
+  });
+
+  it("trusts level 1 from an import", () => {
+    const weapon = { key: "Deathmatch", level: 1, ascension: 0, refinement: 1 };
+    const { difficulties } = theaterReadiness(season, [
+      {
+        ...owned(10, "Xiangling", "Pyro"),
+        progress: { ...DEFAULT_ROSTER_PROGRESS, level: 90, weapon },
+      },
+      {
+        ...owned(13, "Barbara", "Hydro"),
+        progress: { ...DEFAULT_ROSTER_PROGRESS, weapon },
+      },
+    ]);
+    assert.deepEqual(names(difficulties[0]!.belowLevel), ["Barbara"]);
   });
 
   it("allows the Traveler, who can use any of the season's elements", () => {
