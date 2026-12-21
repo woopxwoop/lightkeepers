@@ -457,7 +457,12 @@ test("deleting says so when this browser can't keep the account's copy", async (
 
 test("a sync key is shown once and can be revoked", async ({ page }) => {
   const state = await gotoSignedIn(page, { status: 200, body: {} });
+  const warning = page.getByText(
+    "Unofficial. HoYoverse doesn't allow third-party tools. Use at your own risk.",
+    { exact: true },
+  );
 
+  await expect(warning).toBeVisible();
   await page.getByRole("button", { name: "Create", exact: true }).click();
   const key = page.getByLabel("New sync key");
   await expect(key).toHaveValue(/^lksync_/);
@@ -466,6 +471,7 @@ test("a sync key is shown once and can be revoked", async ({ page }) => {
   await page.reload({ waitUntil: "domcontentloaded" });
   const revoke = page.getByRole("button", { name: "Revoke" });
   await expect(revoke).toBeVisible();
+  await expect(warning).toBeVisible();
   await expect(key).toHaveCount(0);
 
   await revoke.click();

@@ -1,4 +1,4 @@
-# ADR-0028: Companion apps upload with a sync key
+# ADR-0028: Companion apps use a sync key to upload and read game data
 
 - **Status:** Proposed
 - **Decider:** repo owner
@@ -17,8 +17,12 @@ A signed-in player creates one **sync key** in Settings. It is shown once and
 only its SHA-256 is stored (`sync_keys`). Creating another replaces it;
 revoking deletes it.
 
-- A key is accepted by `POST /api/sync/upload` and nothing else. It never
-  becomes a session and reads nothing back.
+- A key is accepted only under `/api/sync/`: `POST /api/sync/upload`, and
+  `GET` routes that return that player's game data (roster, planner goals and
+  materials). It never becomes a session, returns no account details such as
+  an email or sign-in provider, and changes nothing except through the upload.
+  No read route exists yet; [ADR-0031](0031-planner-overlay.md) proposes the
+  first.
 - The body is a GOOD file with `characters`, `weapons` and `artifacts`, all
   three required, and a number it can't read refuses the upload rather than
   saving a default over real levels. Every other key in it is ignored and never stored.
@@ -35,9 +39,10 @@ revoking deletes it.
 
 ## Consequences
 
-- A leaked key lets someone overwrite one roster until it is revoked. It
-  can't read data or sign in. Revoking refuses every later request; an upload
-  already accepted at that moment still finishes.
+- A leaked key lets someone read one player's game data and overwrite their
+  roster until it is revoked. It can't sign in or show whose account it is.
+  Revoking refuses every later request; an upload already accepted at that
+  moment still finishes.
 - One key per account: a second computer uses the same key, or replaces it.
 - Levels set by hand on the site for characters in the game are replaced by the
   next upload. That is intended: the game is right about them.

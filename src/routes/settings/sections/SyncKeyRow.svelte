@@ -82,6 +82,9 @@
     <Button disabled={busy} onclick={() => void create()}>Create</Button>
   {/if}
 </SettingsRow>
+<p class="key-note">
+  Unofficial. HoYoverse doesn't allow third-party tools. Use at your own risk.
+</p>
 
 {#if key}
   <div class="key">
