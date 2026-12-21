@@ -63,7 +63,7 @@ async function openInventory(page: Page): Promise<void> {
   await installApiMocks(page);
   await page.goto("/settings", { waitUntil: "domcontentloaded" });
   await page.waitForLoadState("networkidle");
-  await page.locator('#import input[type="file"]').setInputFiles({
+  await page.getByLabel("GOOD file", { exact: true }).setInputFiles({
     name: "good.json",
     mimeType: "application/json",
     buffer: Buffer.from(JSON.stringify(GOOD)),
