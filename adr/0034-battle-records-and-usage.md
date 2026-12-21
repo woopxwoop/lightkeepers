@@ -1,0 +1,97 @@
+# ADR-0034: Battle records and Lightkeepers usage
+
+- **Status:** Proposed
+- **Decider:** repo owner
+- **Enforced by:** review only
+
+## Context
+
+Players can export their Abyss, Theater and solo Stygian teams from HoYoLAB's
+Battle Chronicle. They want to see their own past teams, and the site wants
+usage data.
+
+Abyss and Stygian usage already comes from YSHelper, as players who used a team
+divided by players who own all its characters. There is no Theater source.
+Battle Chronicle says who used a team, not who owns its characters.
+
+## Decision
+
+**Records**
+
+1. `user_battle_records` holds one row per player, game server, mode and
+   season. Importing a season again replaces its record. Seasons missing from an
+   import stay. The server says where a record came from; the UID is never
+   stored, because it identifies the player in game.
+2. The player sees the exact payload before importing it. The server validates
+   it again and stores only those fields.
+3. For Abyss and Stygian, an import also stores the character ids in the
+   player's saved roster, if the season is open or closed at most 7 days ago.
+   Later imports keep the list already stored, or none. If the roster lacks a
+   character the record used, it is out of date or from another game account, so
+   no list is stored.
+4. Both twins are stored as the site's one Traveler (`10000005`). Theater and
+   Stygian fights also store the Traveler's element. Abyss doesn't report it.
+
+**Sharing**
+
+5. Players opt in separately from importing (`battle_usage_opt_ins`). It is off
+   by default, and the opt-in says what is shared: teams, including rare ones,
+   and which characters they own.
+6. A pipeline job reads opted-in rows and writes the results to one CDN file,
+   without account ids. Pages read that file, never the records.
+7. The results are labelled "Lightkeepers players". They are never merged with
+   YSHelper's and never feed the solver, forecast or tier list.
+
+**Theater: teams known to work**
+
+8. Theater has no usage rate. Players don't choose freely who they field, and
+   most of the cast gets used anyway. We list the teams that earned the Stella
+   on each stage, with how many players did.
+9. An act draws one of several stages, so a team belongs to the stage, not the
+   act: season, difficulty, act or Arcana Challenge, and enemies. The record
+   keeps the enemy names to tell which stage it was.
+10. Trial and borrowed characters count. Past seasons count, whenever they are
+    imported. One clear is enough to list a team. Teams whose Traveler has a
+    different element are listed separately.
+
+**Abyss and Stygian: usage rates**
+
+11. Rate = players who used the team and own all its characters, divided by
+    players who own all its characters. Rows without a character list don't
+    count. A player's records on two servers count as two players, each with its
+    own list.
+12. Each rate covers one group: full-star Floor 12, or one Stygian difficulty.
+13. The job leaves out rates with fewer than 100 owners and teams used by fewer
+    than 5 players, before writing the public file.
+
+Build order: personal history, then Theater teams, then Abyss and Stygian next
+to YSHelper.
+
+## Consequences
+
+- Our players see our recommendations, so our usage leans towards them. Rule 7
+  stops the solver learning from its own advice.
+- A login has one saved roster, and it doesn't say which server it is from.
+  Someone with two game accounts must sync each before importing its records.
+  Rule 3 catches most mix-ups, but not one where the other account also owns
+  every character used. Saving the server with the roster would close that gap.
+- YSHelper may include some of the same players, so the two can't be added up.
+- Theater is useful from the first few players. Abyss and Stygian rates stay
+  empty until enough opt in, and at 100 owners are only good to about ±10
+  points.
+- A Theater team that worked may have relied on investment or blessings we
+  don't record.
+- We haven't checked whether HoYoLAB reports the Traveler's element during the
+  fight or their current one.
+- Enemy names follow the player's HoYoLAB language. Only English names match
+  the site's stages so far.
+- Most past Abyss and Stygian seasons show in personal history only.
+- Opting out or deleting an account takes effect in the public file at the
+  job's next run.
+- One player with two Lightkeepers logins counts twice. We don't collect the
+  UID to prevent it.
+- Both tables need their deletes in `deleteAccountRows()`, in a release that
+  follows the migration.
+- Records are already separate per server, as profiles would be
+  ([ADR-0032](0032-game-account-profiles.md)). Two game accounts on one server
+  still replace each other's records.
