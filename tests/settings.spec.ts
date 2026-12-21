@@ -160,7 +160,7 @@ test("a GOOD file imports from the page, and a bad one says why", async ({
     localStorage.setItem("lk:goals:guest", JSON.stringify(slot));
   });
   await gotoSettings(page);
-  const input = page.locator('#import input[type="file"]');
+  const input = page.getByLabel("GOOD file", { exact: true });
   const pick = (body: string) =>
     input.setInputFiles({
       name: "good.json",

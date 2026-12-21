@@ -67,4 +67,7 @@ DOCKER.md
 # Local GOOD exports (personal inventory dumps)
 /Me_*.json
 
+# Local Battle Chronicle refreshes (personal records)
+/battle-chronicle*.json
+
 /scripts/
