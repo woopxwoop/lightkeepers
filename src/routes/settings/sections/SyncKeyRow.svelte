@@ -21,11 +21,11 @@
   let loaded = $state(false);
   let error = $state("");
 
-  const hint = $derived(
-    info
-      ? syncKeyUse(info)
-      : "Lets a companion app update your roster and read planner goals",
-  );
+  // A key made before goals could be read gained that access, so say what a
+  // key can do whether or not one exists.
+  const access =
+    "Lets a companion app update your roster and read planner goals";
+  const hint = $derived(info ? `${access} · ${syncKeyUse(info)}` : access);
 
   async function run(failure: string, action: () => Promise<void>) {
     busy = true;
