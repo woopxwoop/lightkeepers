@@ -30,9 +30,17 @@ export function goalRowSummary(
           ?.promotes ?? [])
       : (catalog?.weapons.find((w) => w.id === goal.weapon_id)?.promotes ?? []);
   const cap = (ascension: number) => maxLevelForAscension(promotes, ascension);
-  const lv = `Lv ${goal.start.level}/${cap(goal.start.ascension)} → ${goal.target.level}/${cap(goal.target.ascension)}`;
-  if (goal.kind !== "character") return lv;
-  const s = goal.start.talents;
-  const t = goal.target.talents;
-  return `${lv}, ${s.normal}/${s.skill}/${s.burst} → ${t.normal}/${t.skill}/${t.burst}`;
+  const from = `${goal.start.level}/${cap(goal.start.ascension)}`;
+  const to = `${goal.target.level}/${cap(goal.target.ascension)}`;
+  const parts: string[] = [];
+  if (from !== to) parts.push(`Lv ${from} → ${to}`);
+  if (goal.kind === "character") {
+    const s = goal.start.talents;
+    const t = goal.target.talents;
+    const before = `${s.normal}/${s.skill}/${s.burst}`;
+    const after = `${t.normal}/${t.skill}/${t.burst}`;
+    if (before !== after) parts.push(`${before} → ${after}`);
+  }
+  // A goal with nothing to raise still says where it is.
+  return parts.join(", ") || `Lv ${from}`;
 }
