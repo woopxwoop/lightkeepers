@@ -39,8 +39,9 @@ Battle Chronicle says who used a team, not who owns its characters.
    and which characters they own.
 6. A pipeline job reads opted-in rows and writes the results to one CDN file,
    without account ids. Pages read that file, never the records.
-7. The results are labelled "Lightkeepers players". They are never merged with
-   YSHelper's and never feed the solver, forecast or tier list.
+7. The results are labelled "Lightkeepers players" and kept separate from
+   YSHelper's. Whether they later feed the solver, forecast or tier list is left
+   open. The records keep every team, so that can be decided from real data.
 
 **Theater: teams known to work**
 
@@ -69,8 +70,8 @@ to YSHelper.
 
 ## Consequences
 
-- Our players see our recommendations, so our usage leans towards them. Rule 7
-  stops the solver learning from its own advice.
+- Our players see our recommendations, so our usage leans towards them. A solver
+  that used these results would need to allow for that.
 - A login has one saved roster, and it doesn't say which server it is from.
   Someone with two game accounts must sync each before importing its records.
   Rule 3 catches most mix-ups, but not one where the other account also owns
