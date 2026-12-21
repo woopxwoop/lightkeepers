@@ -96,8 +96,7 @@ export async function saveBattleRecords(
       owned_character_ids: ownedForRecord({
         battle,
         roster,
-        closes:
-          closes.get(`${battle.mode}:${battle.scheduleId}`) ?? null,
+        closes: closes.get(`${battle.mode}:${battle.scheduleId}`) ?? null,
         stored: stored.get(battleRecordKey(battle)) ?? null,
         now,
       }),
