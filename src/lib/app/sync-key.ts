@@ -35,11 +35,12 @@ export async function revokeSyncKey(account: string): Promise<void> {
   await request(change("DELETE", account));
 }
 
-/** "Not used yet", or the day a companion app last sent something. */
+/** "Not used yet", or when a companion app last sent something. */
 export function syncKeyUse(info: SyncKeyInfo, locale?: string): string {
   if (!info.lastUsedAt) return "Not used yet";
-  const day = new Date(info.lastUsedAt).toLocaleDateString(locale, {
+  const time = new Date(info.lastUsedAt).toLocaleString(locale, {
     dateStyle: "medium",
+    timeStyle: "medium",
   });
-  return `Last used ${day}`;
+  return `Last used ${time}`;
 }

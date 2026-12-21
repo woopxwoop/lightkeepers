@@ -43,3 +43,4 @@ page, and add it to the table.
 | [0029](0029-parallel-agent-work.md)                     | Agents work in parallel from written briefs            | Proposed |
 | [0030](0030-companion-distribution.md)                  | Distribute the companion app                           | Proposed |
 | [0031](0031-planner-overlay.md)                         | The companion shows planner progress over the game     | Proposed |
+| [0032](0032-game-account-profiles.md)                   | One profile per server                                 | Proposed |
