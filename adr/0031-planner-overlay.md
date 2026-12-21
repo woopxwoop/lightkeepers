@@ -1,0 +1,59 @@
+# ADR-0031: The companion shows planner progress over the game
+
+- **Status:** Proposed
+- **Decider:** repo owner
+- **Enforced by:** review only
+
+## Context
+
+The planner totals what a player's goals cost: Mora, EXP and materials. It
+doesn't know what the player owns. The companion reads that from the game,
+including changes while playing, but keeps only characters, weapons and
+artifacts and uploads once per login ([ADR-0028](0028-sync-keys.md)). Putting
+the two together shows "112 of 168" while the player farms.
+
+## Decision
+
+1. The companion gets an **overlay**: a frameless, click-through window on top
+   of the game that **shows nothing by default**. It never injects into the game
+   or sends it anything, and the tray can turn it off altogether.
+2. Picking up something a **starred** goal still needs shows a small card at the
+   top centre with what the player holds and needs. It fades after about three
+   seconds, further pickups of the same material update it, and reaching the
+   target is announced once. **F8** opens and closes the full list of unfinished
+   materials, most recent pickups first. Starred goals are combined, because
+   goals that share a material would otherwise each count the same stack.
+   The app window shows the same goals and materials.
+3. **The site does the planner maths.** `GET /api/sync/goals`, with a sync key,
+   returns the starred goals' totals: Mora; each material's id, name and
+   amount; and the EXP needed with what each EXP item is worth. It uses the
+   planner's own `aggregateGoalCosts`. The app only subtracts and displays.
+4. **Counts stay in the app.** They come from the game and update at once, with
+   no upload. Materials are matched by name, as characters and weapons are.
+   The app doesn't log or save the counts or the site's answer.
+5. The app asks the site again when the game starts, after each upload, and
+   every few minutes so that goal edits show up.
+
+## Order of work
+
+1. Upload again when the roster changes during play, after it settles and only
+   if the upload differs. Without this, levelling up spends materials while
+   the goal still asks for them.
+2. Keep material counts in the app.
+3. Add the read route, and update the key's text in Settings and the lane in
+   `AGENTS.md`.
+4. Build the overlay. First check that it shows over the game in every display
+   mode, and that it clears the game's own pickup messages.
+
+## Consequences
+
+- A leaked sync key can read goals as well as overwrite the roster.
+- The counts are complete only if the app was running at login. Changes are
+  recognised by their shape, so a game patch can break some until the next
+  login.
+- Uploads move character goals forward but not weapon goals. A levelled weapon
+  keeps its old need until the player edits the goal.
+- The companion now displays site data as well as reading and uploading. Goal
+  logic stays on the site.
+- Not included: saving counts on the site for the web planner (needs a new
+  table), and counting what lower-tier materials could be crafted into.
