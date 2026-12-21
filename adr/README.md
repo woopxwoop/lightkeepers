@@ -44,4 +44,4 @@ page, and add it to the table.
 | [0030](0030-companion-distribution.md)                  | Distribute the companion app                           | Proposed |
 | [0031](0031-planner-overlay.md)                         | The companion shows planner progress over the game     | Proposed |
 | [0032](0032-game-account-profiles.md)                   | One profile per server                                 | Proposed |
-| [0034](0034-battle-records-and-usage.md)                | Battle records and Lightkeepers usage                  | Proposed |
+| [0034](0034-battle-records-and-usage.md)                | Battle records and Lightkeepers usage                  | Accepted |

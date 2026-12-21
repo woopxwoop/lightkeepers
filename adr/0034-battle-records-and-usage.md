@@ -1,6 +1,6 @@
 # ADR-0034: Battle records and Lightkeepers usage
 
-- **Status:** Proposed
+- **Status:** Accepted (2026-12-21)
 - **Decider:** repo owner
 - **Enforced by:** review only
 
