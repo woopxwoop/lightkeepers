@@ -20,6 +20,7 @@
   import Button from "#lib/ui/components/Button.svelte";
   import GoodImportModal from "#lib/ui/components/GoodImportModal.svelte";
   import IconCloudUp from "#lib/ui/icons/IconCloudUp.svelte";
+  import BattleChroniclePreview from "./BattleChroniclePreview.svelte";
   import SettingsRow from "./SettingsRow.svelte";
   import SettingsSection from "./SettingsSection.svelte";
 
@@ -211,6 +212,7 @@
       bind:this={fileInput}
       type="file"
       accept=".json,application/json"
+      aria-label="GOOD file"
       hidden
       onchange={chooseFile}
     />
@@ -226,6 +228,7 @@
       >Download</Button
     >
   </SettingsRow>
+  <BattleChroniclePreview />
 </SettingsSection>
 
 <GoodImportModal
