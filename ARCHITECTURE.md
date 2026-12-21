@@ -218,6 +218,7 @@ Supabase
   ├─ GET/POST/DELETE /api/sync/key → auth-gated sync key for a companion app (ADR-0028, Proposed)
   ├─ POST /api/sync/upload → whole-account GOOD capture; gated by the sync key, never a session
   ├─ GET /api/sync/goals   → planner goals and scoped totals, gated by the sync key (ADR-0031)
+  ├─ POST /api/battle-records → auth-gated Battle Chronicle import
   ├─ GET/POST/DELETE /api/calculator-goals → auth-gated upgrade-goal sync (mirrors /api/roster)
   ├─ GET  /api/asset-proxy?u= → same-origin image proxy (allowlisted host) for html-to-image
   ├─ GET/POST /api/research → dev only (404 in production)
@@ -307,7 +308,7 @@ Incremental work inside an existing lane is cheap; a second way to do something 
 - **Auth-scoped DB access** → `requireUser` + `assertNoDbError`; rows stay scoped to that id.
 - **Client roster save** → `rosterSync().commit(...)`; pages read `charactersOwned`. Calculator goals → `goalsSync()`. An import updates character goals through `goalsAfterRoster()` (`planner/goals-from-roster.ts`).
 - **GOOD inventory slices** → `loadRosterWeapons()` / `loadRosterArtifacts()` (`roster-inventory.ts` client module), on demand from the pages that need them (never bootstrap). Bootstrap still only loads the characters roster. `/inventory` browses the bag read-only (equip UI later). Import POST may include `weapons` / `artifacts`; roster-only Save must omit those keys so other columns stay.
-- **Battle Chronicle records** → `boards/battle-chronicle.ts`: the only decoder for HoYoLAB responses and the only list of fields an import may contain. `refresh-battle-chronicle.ts` reads them on the player's PC; Settings previews the file. See [`BATTLE-CHRONICLE.md`](BATTLE-CHRONICLE.md).
+- **Battle Chronicle records** → `boards/battle-chronicle.ts`: the only decoder for HoYoLAB responses and the only list of fields an import may contain. `refresh-battle-chronicle.ts` reads them on the player's PC; Settings previews the file, then `POST /api/battle-records` saves it for the signed-in account (`server/battle-records.ts`). No page shows them yet. See [`BATTLE-CHRONICLE.md`](BATTLE-CHRONICLE.md).
 - **Companion app upload** (ADR-0028, Proposed) → `POST /api/sync/upload`: `requireSyncKeyUser`, `requireCapture`, then `saveCapture()` and `saveCaptureGoals()` (`server/capture-upload.ts`).
 - **Companion planner read** (ADR-0031, Proposed) → `GET /api/sync/goals`: `requireSyncKeyUser`, `goalsDoc.read`, then `syncGoals()` with the planner catalog. Only upload and this read accept sync keys.
 - **Recommended artifact sets** → `recommendedSets()` in `characters/character-builds.ts` (sets compared within each team, no default set; 2pc + 2pc pairs list every interchangeable set; ADR-0025, Proposed). Don't read `builds.sets` in UI or audit code.
