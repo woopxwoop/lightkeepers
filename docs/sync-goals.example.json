@@ -1,0 +1,32 @@
+{
+  "goals": [
+    {
+      "id": "goal-1",
+      "name": "Furina",
+      "kind": "character",
+      "starred": true
+    }
+  ],
+  "mora": 1673100,
+  "materials": [
+    {
+      "id": "sweet-flower",
+      "name": "Sweet Flower",
+      "amount": 168,
+      "icon": "https://api.lightkeepers.moe/genshin/ui/UI_ItemIcon_100058.png"
+    }
+  ],
+  "exp": [
+    {
+      "kind": "character",
+      "amount": 7000000,
+      "items": [
+        {
+          "name": "Hero's Wit",
+          "value": 20000,
+          "icon": "https://api.lightkeepers.moe/genshin/ui/UI_ItemIcon_104003.png"
+        }
+      ]
+    }
+  ]
+}

@@ -17,16 +17,17 @@ the two together shows "112 of 168" while the player farms.
 1. The companion gets an **overlay**: a frameless, click-through window on top
    of the game that **shows nothing by default**. It never injects into the game
    or sends it anything, and the tray can turn it off altogether.
-2. Picking up something a **starred** goal still needs shows a small card at the
+2. The player chooses **starred goals** (default), **all goals** or **one goal**
+   in the app. Picking up a needed material shows a small card at the
    top centre with what the player holds and needs. It fades after about three
    seconds, further pickups of the same material update it, and reaching the
    target is announced once. **F8** opens and closes the full list of unfinished
-   materials, most recent pickups first. Starred goals are combined, because
+   materials, most recent pickups first. Tracked goals are combined, because
    goals that share a material would otherwise each count the same stack.
    The app window shows the same goals and materials.
 3. **The site does the planner maths.** `GET /api/sync/goals`, with a sync key,
-   returns the starred goals' totals: Mora; each material's id, name and
-   amount; and the EXP needed with what each EXP item is worth. It uses the
+   lists every saved goal so the player can choose. It totals Mora, materials
+   and EXP for the chosen scope and gives each EXP item's value. It uses the
    planner's own `aggregateGoalCosts`. The app only subtracts and displays.
 4. **Counts stay in the app.** They come from the game and update at once, with
    no upload. Materials are matched by name, as characters and weapons are.

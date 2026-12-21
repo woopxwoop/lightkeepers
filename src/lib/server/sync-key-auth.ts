@@ -1,6 +1,6 @@
 /**
  * Sync keys bound to the service-role client, and the one gate that accepts
- * them. Only `POST /api/sync/upload` may call `requireSyncKeyUser` (ADR-0028):
+ * them. Only companion uploads and planner goal reads accept keys (ADR-0028/0031):
  * a key never stands in for a session.
  */
 

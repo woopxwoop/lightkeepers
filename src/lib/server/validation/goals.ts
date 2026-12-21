@@ -1,5 +1,5 @@
 /**
- * Validator for the `/api/calculator-goals` payload: character and weapon
+ * Validators for companion scopes and the `/api/calculator-goals` payload: character and weapon
  * upgrade goals with bounded start/target configs and unique ids.
  */
 import { error } from "@sveltejs/kit";
@@ -176,4 +176,16 @@ export function requireCalculatorGoals(value: unknown): CalculatorGoal[] {
 
     throw error(400, "Invalid calculator goals payload");
   });
+}
+
+export type SyncGoalScope =
+  { scope: "starred" | "all" } | { scope: "goal"; goal: string };
+
+export function requireSyncGoalScope(params: URLSearchParams): SyncGoalScope {
+  const scope = params.get("scope") ?? "starred";
+  if (scope === "all" || scope === "starred") return { scope };
+  if (scope !== "goal") throw error(400, "Invalid goal scope");
+  const goal = params.get("goal");
+  if (!goal?.trim()) throw error(400, "Missing goal id");
+  return { scope, goal };
 }

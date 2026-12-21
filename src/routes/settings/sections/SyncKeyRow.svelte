@@ -1,5 +1,5 @@
 <script lang="ts">
-  /** Create, copy once, or revoke the key a companion app uploads with. */
+  /** Create, copy once, or revoke the key for a companion app. */
   import { onMount } from "svelte";
   import {
     createSyncKey,
@@ -22,7 +22,9 @@
   let error = $state("");
 
   const hint = $derived(
-    info ? syncKeyUse(info) : "Lets a companion app update your roster",
+    info
+      ? syncKeyUse(info)
+      : "Lets a companion app update your roster and read planner goals",
   );
 
   async function run(failure: string, action: () => Promise<void>) {
