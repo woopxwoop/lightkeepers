@@ -249,6 +249,7 @@ describe("deleteAccountRows", () => {
     for (const table of [
       "user_rosters",
       "user_calculator_goals",
+      "user_achievements",
       "sync_keys",
     ]) {
       assert.ok(

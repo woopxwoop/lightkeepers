@@ -52,5 +52,23 @@
         }
       ]
     }
-  ]
+  ],
+  "achievements": {
+    "finished": [
+      {
+        "id": 80001
+      },
+      {
+        "id": 80002,
+        "finishedAt": 1650000001
+      }
+    ],
+    "inProgress": [
+      {
+        "id": 81006,
+        "progress": 5,
+        "total": 65
+      }
+    ]
+  }
 }

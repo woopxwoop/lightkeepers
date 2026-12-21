@@ -3,7 +3,8 @@
  *
  * A companion app sends the whole account as a GOOD file (ADR-0028).
  * `Authorization: Bearer <sync key>` names the user; a session is not used.
- * Body: { format: "GOOD", characters, weapons, artifacts }, other keys ignored
+ * Body: { format: "GOOD", characters, weapons, artifacts, achievements? }, other
+ * keys ignored
  * → 200 { ok, changed }. `changed` is false when nothing differed.
  * Character goals in the planner start from the new levels.
  * Rate limit: 60 requests / minute / IP (shared).
@@ -14,6 +15,7 @@ import { saveCapture, saveCaptureGoals } from "#lib/server/capture-upload.js";
 import { loadCharacters } from "#lib/server/characters.js";
 import { enforceApiRateLimit } from "#lib/server/rate-limit.js";
 import { requireSyncKeyUser } from "#lib/server/sync-key-auth.js";
+import { userAchievements } from "#lib/server/user-achievements-table.js";
 import { requireCapture } from "#lib/server/validation/capture.js";
 import {
   assertNoDbError,
@@ -32,5 +34,11 @@ export const POST: RequestHandler = async ({ request, getClientAddress }) => {
   assertNoDbError("POST /api/sync/upload", saved.error);
   const goals = await saveCaptureGoals(goalsDoc, input);
   assertNoDbError("POST /api/sync/upload goals", goals.error);
-  return Response.json({ ok: true, changed: saved.changed || goals.changed });
+  const achievements = await userAchievements.save(
+    userId,
+    capture.achievements,
+  );
+  assertNoDbError("POST /api/sync/upload achievements", achievements.error);
+  const changed = saved.changed || goals.changed || achievements.changed;
+  return Response.json({ ok: true, changed });
 };

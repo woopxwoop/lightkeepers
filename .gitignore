@@ -41,6 +41,7 @@ DOCKER.md
 !/docs/server.md
 !/docs/sync-upload.md
 !/docs/sync-upload.example.json
+!/docs/sync-upload.v1.example.json
 !/docs/sync-goals.md
 !/docs/sync-goals.example.json
 !/docs/ui.md
