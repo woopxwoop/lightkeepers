@@ -9,7 +9,7 @@ import { chromium, type Page, type Response } from "@playwright/test";
 import {
   battleChronicleImportPayload,
   battleChronicleModes,
-  chronicleRequestServer,
+  chronicleRequestAccount,
   decodeObservedBattleChronicle,
 } from "#lib/boards/battle-chronicle.js";
 import { openChronicleProxy } from "#lib/server/battle-chronicle-proxy.js";
@@ -122,10 +122,10 @@ async function refreshThroughProxy(output: string, proxyUrl: string) {
     ],
   });
   const records = new Map<Decoded["mode"], Decoded>();
-  const abyssCycles: Partial<
+  let abyssCycles: Partial<
     Record<"1" | "2", Extract<Decoded, { mode: "abyss" }>["seasons"]>
   > = {};
-  const servers = new Set<ReturnType<typeof chronicleRequestServer>>();
+  let account: ReturnType<typeof chronicleRequestAccount>;
   const received = {
     abyss: Promise.withResolvers<void>(),
     theater: Promise.withResolvers<void>(),
@@ -140,7 +140,20 @@ async function refreshThroughProxy(output: string, proxyUrl: string) {
     if (!isChronicleResponse(response)) return;
     const payload: unknown = await response.json().catch(() => null);
     let result = decodeObservedBattleChronicle(payload);
-    if (!result || records.has(result.mode)) return;
+    const source = chronicleRequestAccount(response.url());
+    // Once every mode is in, the file is being written.
+    if (!result || !source || records.size === battleChronicleModes.length)
+      return;
+
+    if (account?.uid !== source.uid || account.server !== source.server) {
+      if (account) {
+        console.log("The Genshin account changed. Starting over for this one.");
+      }
+      account = source;
+      records.clear();
+      abyssCycles = {};
+    }
+    if (records.has(result.mode)) return;
 
     if (result.mode === "abyss") {
       // The page loads the current and previous cycles separately.
@@ -153,7 +166,6 @@ async function refreshThroughProxy(output: string, proxyUrl: string) {
     }
 
     records.set(result.mode, result);
-    servers.add(chronicleRequestServer(response.url()));
     received[result.mode].resolve();
     console.log(`Read ${titles[result.mode]}.`);
     if (records.size === battleChronicleModes.length) complete.resolve();
@@ -202,16 +214,8 @@ async function refreshThroughProxy(output: string, proxyUrl: string) {
         `No detailed response received for ${missing.map((mode) => titles[mode]).join(", ")}.`,
       );
     }
-    const [server] = servers;
-    if (!server || servers.size > 1) {
-      throw new Error(
-        servers.size > 1
-          ? "The records came from more than one game server. Refresh again without switching accounts."
-          : "HoYoLAB did not say which game server the records came from.",
-      );
-    }
     const result = battleChronicleImportPayload({
-      server,
+      server: account?.server,
       ...Object.fromEntries(
         battleChronicleModes.map((mode) => [mode, records.get(mode)]),
       ),

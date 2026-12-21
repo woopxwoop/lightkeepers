@@ -3,7 +3,7 @@ import { test } from "node:test";
 
 import {
   battleChronicleImportPayload,
-  chronicleRequestServer,
+  chronicleRequestAccount,
   decodeBattleChronicle,
   decodeObservedBattleChronicle,
 } from "#lib/boards/battle-chronicle.js";
@@ -143,14 +143,15 @@ test("stores both twins as one Traveler, with the element when reported", () => 
   assert.deepEqual(stygian(13, "Pyro"), { monsterId: 1, team: [12, 13] });
 });
 
-test("reads only a known server from a Chronicle request address", () => {
+test("reads the account from a Chronicle request to a known server", () => {
   const api = "https://sg-public-api.hoyolab.com/game_record/genshin/api/x";
-  assert.equal(
-    chronicleRequestServer(`${api}?role_id=800000001&server=os_asia`),
-    "os_asia",
+  assert.deepEqual(
+    chronicleRequestAccount(`${api}?role_id=800000001&server=os_asia`),
+    { server: "os_asia", uid: "800000001" },
   );
-  assert.equal(chronicleRequestServer(`${api}?server=800000001`), undefined);
-  assert.equal(chronicleRequestServer(api), undefined);
+  for (const query of ["", "?server=os_asia", "?role_id=1&server=other"]) {
+    assert.equal(chronicleRequestAccount(api + query), undefined, query);
+  }
 });
 
 test("retains only normalized records from responses containing unrelated data", () => {

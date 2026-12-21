@@ -27,6 +27,8 @@ if (!statSync(browserExecutable, { throwIfNoEntry: false })?.isFile()) {
     "Install the pinned Chromium with pnpm exec playwright install chromium first.",
   );
 }
+mkdirSync(dirname(output), { recursive: true });
+// Not recursive: this fails when the directory already exists.
 mkdirSync(output);
 
 execFileSync(

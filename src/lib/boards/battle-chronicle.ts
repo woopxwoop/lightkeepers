@@ -13,12 +13,14 @@ function gameServer(value: unknown) {
 }
 
 /**
- * The game server a Chronicle request asked about. The same address carries
- * the player's UID, so callers keep only this result.
+ * The game account a Chronicle request asked about, or undefined. `uid` only
+ * tells accounts apart during a refresh; it must never be saved or logged.
  */
-export function chronicleRequestServer(requestUrl: string) {
-  const server = new URL(requestUrl).searchParams.get("server");
-  return gameServers.find((code) => code === server);
+export function chronicleRequestAccount(requestUrl: string) {
+  const query = new URL(requestUrl).searchParams;
+  const server = gameServers.find((code) => code === query.get("server"));
+  const uid = query.get("role_id");
+  return server && uid ? { server, uid } : undefined;
 }
 
 function object(value: unknown, path: string): Record<string, unknown> {

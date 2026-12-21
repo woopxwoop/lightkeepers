@@ -5,7 +5,8 @@ Chromium keeps the local session so the next refresh can reuse it. The helper
 reads response bodies from the Genshin game-record API and writes a new JSON
 file containing the game server, schedule IDs, results, enemy names, and
 character IDs. It takes the server from the request address, which also carries
-the UID, and never saves the UID. It does not read browser cookies or request
+the UID, and never saves the UID. It compares UIDs in memory so that switching
+accounts partway starts over instead of mixing records. It does not read browser cookies or request
 headers. Sign out in the HoYoLAB window to end the
 session.
 
