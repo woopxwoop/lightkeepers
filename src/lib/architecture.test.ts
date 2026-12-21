@@ -100,13 +100,17 @@ describe("rule 1: static data lane", () => {
     assert.equal(violations.length, 2);
   });
 
-  it("lets only its server module read game-builds.json", () => {
-    const read = 'import builds from "#lib/data/game-builds.json";';
-    const owner = "src/lib/server/game-builds.ts";
-    assert.deepEqual(staticDataLane([file(owner, read)]), []);
-    assert.equal(staticDataLane([file("src/lib/x.ts", read)]).length, 1);
-    const bases = read.replace("game-builds", "weapon-bases");
-    assert.equal(staticDataLane([file(owner, bases)]).length, 1);
+  it("lets only their owners read the other data files", () => {
+    for (const [name, owner] of [
+      ["game-builds", "src/lib/server/game-builds.ts"],
+      ["achievements", "src/lib/roster/achievement-catalog.ts"],
+    ]) {
+      const read = `import data from "#lib/data/${name}.json";`;
+      assert.deepEqual(staticDataLane([file(owner, read)]), []);
+      assert.equal(staticDataLane([file("src/lib/x.ts", read)]).length, 1);
+      const bases = read.replace(name, "weapon-bases");
+      assert.equal(staticDataLane([file(owner, bases)]).length, 1);
+    }
   });
 });
 

@@ -9,6 +9,7 @@
 
 import { isDeepStrictEqual } from "node:util";
 import type {
+  Achievements,
   Character,
   InventoryArtifact,
   InventoryWeapon,
@@ -24,7 +25,6 @@ import type {
   AccountDocWrite,
   BaseRev,
 } from "#lib/server/account-doc.js";
-import type { Achievements } from "#lib/server/user-achievements.js";
 import {
   parseRosterDoc,
   rosterDocOf,

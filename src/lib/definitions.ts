@@ -17,6 +17,16 @@ export type RosterWeapon = {
 };
 
 /**
+ * In-game achievements as stored on `user_achievements.achievements`. Both
+ * lists are in order of id, and an id is in only one of them.
+ */
+export type Achievements = {
+  /** `finishedAt` is Unix seconds, missing when the game sent no date. */
+  finished: { id: number; finishedAt?: number }[];
+  inProgress: { id: number; progress: number; total: number }[];
+};
+
+/**
  * GOOD `IWeapon` as stored on `user_rosters.weapons` (owner adds the column).
  * Keys stay strings so unknown/new weapons still persist.
  */

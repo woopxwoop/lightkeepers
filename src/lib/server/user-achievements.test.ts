@@ -102,6 +102,17 @@ describe("achievementsTable", () => {
     assert.deepEqual(rows.get("b")?.achievements, first);
   });
 
+  it("loads what was saved, and null before the first upload", async () => {
+    const { db, fail } = fakeDb();
+    const table = achievementsTable(db);
+    const stored = requireAchievements(sent());
+    await table.save("a", stored);
+    assert.deepEqual(await table.load("a"), { data: stored, error: null });
+    assert.deepEqual(await table.load("b"), { data: null, error: null });
+    fail.read = new Error("database is down");
+    assert.deepEqual(await table.load("a"), { data: null, error: fail.read });
+  });
+
   it("an older companion's upload leaves the stored ones alone", async () => {
     const { db, rows, writes } = fakeDb();
     const table = achievementsTable(db);
