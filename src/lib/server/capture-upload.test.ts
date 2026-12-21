@@ -5,6 +5,7 @@
  * Run: pnpm exec tsx --test src/lib/server/capture-upload.test.ts
  */
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { describe, it } from "node:test";
 import { get } from "svelte/store";
 import type { Character } from "../definitions.ts";
@@ -127,6 +128,49 @@ const refused = (body: Record<string, unknown>) =>
   );
 
 describe("requireCapture", () => {
+  it("accepts the documented upload and retains its account fields", () => {
+    const body = JSON.parse(
+      readFileSync(
+        new URL("../../../docs/sync-upload.example.json", import.meta.url),
+        "utf8",
+      ),
+    );
+    assert.deepEqual(requireCapture(body, catalog), {
+      characters: new Map([
+        [
+          "Bennett",
+          {
+            key: "Bennett",
+            level: 90,
+            constellation: 6,
+            ascension: 6,
+            talents: { normal: 1, skill: 9, burst: 10 },
+            weapon: {
+              key: "FavoniusSword",
+              level: 90,
+              ascension: 6,
+              refinement: 3,
+            },
+          },
+        ],
+      ]),
+      weapons: [weapon],
+      artifacts: [
+        {
+          ...artifact,
+          level: 4,
+          substats: [{ key: "critRate_", value: 3.5, initialValue: 3.5 }],
+          totalRolls: 4,
+          astralMark: false,
+          elixirCrafted: true,
+          unactivatedSubstats: [
+            { key: "enerRech_", value: 5.5, initialValue: 5.5 },
+          ],
+        },
+      ],
+    });
+  });
+
   it("refuses a file that would clear what is stored", () => {
     refused({ ...good(), format: "other" });
     refused({ ...good(), weapons: undefined });
