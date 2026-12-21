@@ -1,0 +1,218 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { it } from "node:test";
+import {
+  createCharacterGoal,
+  createWeaponGoal,
+} from "#lib/planner/calculator-goals.js";
+import type { UpgradeCostsCatalog } from "#lib/types/upgrade-costs.js";
+import { syncGoals } from "./sync-goals.ts";
+
+const track = { proudSkillGroupId: 1, levels: [] };
+const promotes = [
+  {
+    promoteLevel: 1,
+    mora: 5000,
+    unlockMaxLevel: 40,
+    items: [{ id: 100058, count: 3 }],
+  },
+];
+const catalog: UpgradeCostsCatalog = {
+  characters: [
+    {
+      name_id: "test",
+      game_id: 1,
+      name: "Furina",
+      element: "Pyro",
+      avatarPromoteId: 1,
+      promotes,
+      talents: { normal: track, skill: track, burst: track },
+    },
+  ],
+  weapons: [
+    {
+      id: 1,
+      name: "Sword",
+      icon: "",
+      rankLevel: 4,
+      weaponPromoteId: 1,
+      promotes,
+    },
+  ],
+  materials: {
+    "100058": {
+      id: 100058,
+      name: "Sweet Flower",
+      icon: "UI_ItemIcon_100058",
+      rankLevel: 1,
+    },
+    "104003": {
+      id: 104003,
+      name: "Hero's Wit",
+      icon: "UI_ItemIcon_104003",
+      rankLevel: 4,
+    },
+    "104013": {
+      id: 104013,
+      name: "Mystic Enhancement Ore",
+      icon: "",
+      rankLevel: 3,
+    },
+  },
+  curves: {
+    avatarLevelExp: [0, 1000],
+    weaponLevelExpByRarity: { "4": [0, 400] },
+    avatarExpItems: [{ id: 104003, count: 1, exp: 20000 }],
+    weaponExpItems: [{ id: 104013, count: 1, exp: 10000 }],
+  },
+};
+const character = createCharacterGoal("test", { id: "goal-1", starred: true });
+const weapon = createWeaponGoal(1, { id: "b", starred: true });
+const ignored = createWeaponGoal(1, { id: "c" });
+
+const portrait =
+  "https://api.lightkeepers.moe/genshin/ui/UI_AvatarIcon_test.webp";
+const summaries = [
+  {
+    id: "goal-1",
+    name: "Furina",
+    kind: "character",
+    starred: true,
+    icon: portrait,
+  },
+  { id: "b", name: "Sword", kind: "weapon", starred: true },
+  { id: "c", name: "Sword", kind: "weapon", starred: false },
+];
+
+it("combines shared materials and Mora from stars and keeps EXP pools separate", async () => {
+  assert.deepEqual(
+    await syncGoals([character, weapon, ignored], async () => catalog),
+    {
+      goals: summaries,
+      mora: 10000,
+      materials: [
+        {
+          id: "100058",
+          name: "Sweet Flower",
+          amount: 6,
+          icon: "https://api.lightkeepers.moe/genshin/ui/UI_ItemIcon_100058.webp",
+        },
+      ],
+      exp: [
+        {
+          kind: "character",
+          amount: 1000,
+          items: [
+            {
+              name: "Hero's Wit",
+              value: 20000,
+              icon: "https://api.lightkeepers.moe/genshin/ui/UI_ItemIcon_104003.webp",
+            },
+          ],
+        },
+        {
+          kind: "weapon",
+          amount: 400,
+          items: [{ name: "Mystic Enhancement Ore", value: 10000 }],
+        },
+      ],
+    },
+  );
+});
+it("returns empty totals without loading costs when no goals exist", async () => {
+  for (const data of [null, []])
+    assert.deepEqual(await syncGoals(data, async () => assert.fail()), {
+      goals: [],
+      mora: 0,
+      materials: [],
+      exp: [],
+    });
+});
+it("matches the documented response shape and omits zero EXP", async () => {
+  const example = JSON.parse(
+    readFileSync(
+      new URL("../../../docs/sync-goals.example.json", import.meta.url),
+      "utf8",
+    ),
+  );
+  const result = await syncGoals([character], async () => catalog);
+  assert.deepEqual(result, {
+    ...example,
+    goals: [{ ...example.goals[0], icon: portrait }],
+    mora: 5000,
+    materials: [
+      {
+        ...example.materials[0],
+        id: "100058",
+        amount: 3,
+        icon: example.materials[0].icon.replace(".png", ".webp"),
+      },
+    ],
+    exp: [
+      {
+        ...example.exp[0],
+        amount: 1000,
+        items: [
+          {
+            ...example.exp[0].items[0],
+            icon: example.exp[0].items[0].icon.replace(".png", ".webp"),
+          },
+        ],
+      },
+    ],
+  });
+});
+
+it("names a material the catalog lacks instead of failing", async () => {
+  const goals = await syncGoals([character], async () => ({
+    ...catalog,
+    materials: {
+      "104003": catalog.materials["104003"],
+    },
+  }));
+  assert.deepEqual(goals.materials, [
+    { id: "100058", name: "Material 100058", amount: 3 },
+  ]);
+});
+
+it("lists all goals for every scope, including a deleted selection", async () => {
+  const data = [character, weapon, ignored];
+  const load = async () => catalog;
+  const all = await syncGoals(data, load, { scope: "all" });
+  assert.deepEqual(all.goals, summaries);
+  assert.equal(all.mora, 15000);
+  assert.equal(all.materials[0].amount, 9);
+  const selected = await syncGoals(data, load, {
+    scope: "goal",
+    goal: ignored.id,
+  });
+  assert.deepEqual(selected.goals, summaries);
+  assert.equal(selected.mora, 5000);
+  assert.deepEqual(
+    selected.exp.map((e) => e.kind),
+    ["weapon"],
+  );
+  assert.deepEqual(
+    await syncGoals(data, load, { scope: "goal", goal: "gone" }),
+    { goals: summaries, mora: 0, materials: [], exp: [] },
+  );
+  assert.deepEqual(await syncGoals([ignored], load), {
+    goals: [summaries[2]],
+    mora: 0,
+    materials: [],
+    exp: [],
+  });
+});
+
+it("keeps goals without catalog rows selectable", async () => {
+  const result = await syncGoals([character, weapon], async () => ({
+    ...catalog,
+    characters: [],
+    weapons: [],
+  }));
+  assert.deepEqual(
+    result.goals.map((g) => g.name),
+    ["test", "Weapon 1"],
+  );
+  assert.equal(result.mora, 0);
+});

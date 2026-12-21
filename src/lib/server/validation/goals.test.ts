@@ -1,6 +1,10 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { requireCalculatorGoals, requireClientGoalLimit } from "./goals.ts";
+import {
+  requireSyncGoalScope,
+  requireCalculatorGoals,
+  requireClientGoalLimit,
+} from "./goals.ts";
 import {
   LEGACY_MAX_CALCULATOR_GOALS,
   MAX_CALCULATOR_GOALS,
@@ -184,4 +188,29 @@ describe("requireClientGoalLimit", () => {
     );
     assert.throws(() => requireClientGoalLimit("100"), isBadRequest);
   });
+});
+
+it("validates the companion goal scope and preserves opaque ids", () => {
+  for (const query of ["", "scope=starred", "scope=all"]) {
+    const params = new URLSearchParams(query);
+    assert.deepEqual(requireSyncGoalScope(params), {
+      scope: params.get("scope") ?? "starred",
+    });
+  }
+  assert.deepEqual(
+    requireSyncGoalScope(new URLSearchParams("scope=goal&goal=a%2Bb")),
+    { scope: "goal", goal: "a+b" },
+  );
+  for (const query of [
+    "scope=",
+    "scope=selected",
+    "scope=goal",
+    "scope=goal&goal=",
+    "scope=goal&goal=+",
+  ]) {
+    assert.throws(
+      () => requireSyncGoalScope(new URLSearchParams(query)),
+      isBadRequest,
+    );
+  }
 });

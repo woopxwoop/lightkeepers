@@ -484,7 +484,7 @@ test("a sync key is shown once and can be revoked", async ({ page }) => {
   ]);
 });
 
-test("signed out, there is no sync key and uploads are refused", async ({
+test("signed out, there is no sync key and companion requests are refused", async ({
   page,
   request,
 }) => {
@@ -494,6 +494,16 @@ test("signed out, there is no sync key and uploads are refused", async ({
     data: { format: "GOOD" },
   });
   expect(upload.status()).toBe(401);
+  for (const authorization of ["", "Bearer bad-key"]) {
+    const goals = await request.get("/api/sync/goals", {
+      headers: {
+        Accept: "application/json",
+        ...(authorization ? { authorization } : {}),
+      },
+    });
+    expect(goals.status()).toBe(401);
+    expect(await goals.json()).toMatchObject({ message: "Unauthorized" });
+  }
   const key = await request.post("/api/sync/key", { data: { account: "u1" } });
   expect(key.status()).toBe(401);
 });
