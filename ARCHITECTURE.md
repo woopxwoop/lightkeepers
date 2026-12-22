@@ -328,7 +328,7 @@ A change that adds a _second_ path for boards, equipment, inventory slices, or a
 
 When a feature feels novel, first ask whether it's another board mode, another investment list, another equipment leaf, or another roster-keyed RPC — if so, extend that module. If it genuinely needs a new boundary, extract the named helper _in the same change_; don't leave the one-off in the page and don't record it here as an exception.
 
-Features needing new columns / RPCs stop at the type gate: the migration and `pnpm update-types` are the owner's steps. Until generated types land, model the shape in `definitions.ts` or a narrow local type — never hand-edit `database.types.ts`.
+Features needing new columns / RPCs stop at the type gate: `pnpm update-types` is the owner's step. Migrations in `migrations/` run in CI: on staging when `develop` is pushed, and on production in the deploy from `main`, before the new version goes live. Never apply one by hand. Until generated types land, model the shape in `definitions.ts` or a narrow local type — never hand-edit `database.types.ts`.
 
 ## What's enforced automatically
 
