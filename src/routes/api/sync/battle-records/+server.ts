@@ -5,16 +5,18 @@
  * (ADR-0034).
  * `Authorization: Bearer <sync key>` names the user; a session is not used.
  * `version: 2` in the body means teams (docs/sync-battle-records.md).
- * → 200 { ok, saved }, plus `unknownSeasons` and `unknownCharacters` for version 2. `saved` is how many
- * seasons were stored.
+ * → 200 { ok, saved }, where `saved` is how many seasons were stored. Version 2
+ * adds `unknownSeasons`, `unknownCharacters` and `notSaved`.
  * Rate limit: 60 requests / minute / IP (shared).
  */
 import type { RequestHandler } from "./$types";
+import { winsNotSaved } from "#lib/boards/battle-teams.js";
 import { writeBattleRecords } from "#lib/server/battle-records-store.js";
 import { writeBattleTeams } from "#lib/server/battle-teams-store.js";
 import { getPool } from "#lib/server/pool.js";
 import { enforceApiRateLimit } from "#lib/server/rate-limit.js";
 import { requireSyncKeyUser } from "#lib/server/sync-key-auth.js";
+import { theaterSeasonsOrNone } from "#lib/server/theater.js";
 import {
   requireBattleRefresh,
   requireBattleTeams,
@@ -26,7 +28,8 @@ export const POST: RequestHandler = async ({ request, getClientAddress }) => {
   const userId = await requireSyncKeyUser(request);
   const body = await requireJsonObject(request);
   if (body.version === 2) {
-    const upload = requireBattleTeams(body);
+    const seasons = body.theater ? await theaterSeasonsOrNone() : [];
+    const upload = requireBattleTeams(body, seasons);
     const { saved, unknownCharacters } = await writeBattleTeams(
       getPool(),
       userId,
@@ -38,6 +41,7 @@ export const POST: RequestHandler = async ({ request, getClientAddress }) => {
       saved,
       unknownSeasons,
       unknownCharacters,
+      notSaved: winsNotSaved(upload, unknownCharacters),
     });
   }
   const refresh = requireBattleRefresh(body);

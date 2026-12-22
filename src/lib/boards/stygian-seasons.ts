@@ -4,6 +4,7 @@
  * uploads skip a season missing here, and the companion sends it again later.
  */
 import type { GameServer } from "#lib/boards/battle-chronicle.js";
+import { serverTime } from "#lib/boards/server-time.js";
 
 /** Last day by season id. Seasons end at 10:00 server time. */
 const LAST_DAY: Record<string, string> = {
@@ -23,14 +24,6 @@ const LAST_DAY: Record<string, string> = {
   "5269014": "2027-02-03",
 };
 
-/** Servers keep one offset all year. */
-const UTC_OFFSET: Record<GameServer, string> = {
-  os_usa: "-05:00",
-  os_euro: "+01:00",
-  os_asia: "+08:00",
-  os_cht: "+08:00",
-};
-
 /** ISO time the season ends on that server, or undefined if it isn't known. */
 export function stygianSeasonCloses(
   scheduleId: string,
@@ -39,5 +32,5 @@ export function stygianSeasonCloses(
   const day = Object.hasOwn(LAST_DAY, scheduleId)
     ? LAST_DAY[scheduleId]
     : undefined;
-  return day && new Date(`${day}T10:00:00${UTC_OFFSET[server]}`).toISOString();
+  return day && serverTime(`${day}T10:00:00`, server);
 }

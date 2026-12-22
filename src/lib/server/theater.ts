@@ -27,6 +27,8 @@ type Check = (value: unknown) => boolean;
 const isString: Check = (value) => typeof value === "string";
 const isNumber: Check = (value) => Number.isFinite(value);
 const isBoolean: Check = (value) => typeof value === "boolean";
+const isOptionalNumber: Check = (value) =>
+  value === undefined || isNumber(value);
 const orNull =
   (check: Check): Check =>
   (value) =>
@@ -52,12 +54,14 @@ const isCharacter = shape<TheaterCharacter>({
   element: orNull(isString),
 });
 const isStage = shape<TheaterStage>({
+  id: isOptionalNumber,
   boss: orNull(isString),
   elite: isBoolean,
   enemies: listOf(shape<TheaterEnemy>({ name: isString, icon: isString })),
   hints: listOf(isString),
 });
 const isDifficulty = shape<TheaterDifficulty>({
+  difficultyId: isOptionalNumber,
   difficulty: isNumber,
   minLevel: isNumber,
   minAlternates: isNumber,
@@ -104,4 +108,14 @@ export async function fetchTheaterSeasons(): Promise<TheaterSeason[]> {
 
 export async function getTheaterSeasons(): Promise<TheaterSeason[]> {
   return cache.getOrSet("seasons", fetchTheaterSeasons);
+}
+
+/** None when the file can't be loaded, so other modes' teams still save. */
+export async function theaterSeasonsOrNone(): Promise<TheaterSeason[]> {
+  try {
+    return await getTheaterSeasons();
+  } catch (err) {
+    console.error("theaterSeasonsOrNone:", err);
+    return [];
+  }
 }

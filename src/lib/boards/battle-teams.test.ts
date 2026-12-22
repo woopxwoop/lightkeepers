@@ -1,9 +1,11 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { it } from "node:test";
-import { battleTeamsUpload } from "#lib/boards/battle-teams.js";
+import { battleTeamsUpload as readUpload } from "#lib/boards/battle-teams.js";
 import { stygianSeasonCloses } from "#lib/boards/stygian-seasons.js";
 import { prng } from "#lib/testing/prng.js";
+
+const battleTeamsUpload = (upload: unknown) => readUpload(upload, []);
 
 type Fight = {
   fight: number;

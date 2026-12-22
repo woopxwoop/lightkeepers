@@ -1,5 +1,5 @@
 /**
- * Writes `user_battle_teams` and each season's owned characters (ADR-0034),
+ * Writes `user_battle_teams` and each season's owned characters (ADR-0036),
  * always for one user.
  *
  * No `$env` imports: the route passes the real pool, tests a fake.
@@ -95,18 +95,26 @@ export async function writeBattleTeams(
     await client.query(
       `INSERT INTO public.user_battle_teams
          (user_id, server, mode, schedule_id, difficulty, stage, part,
-          team_key, traveler_element, best_seconds)
+          team_key, traveler_element, best_result, best_seconds)
        SELECT $1, $2, t.mode, t.schedule_id, t.difficulty, t.stage, t.part,
-              t.team_key, t.traveler_element, t.best_seconds
+              t.team_key, t.traveler_element, t.best_result, t.best_seconds
        FROM jsonb_to_recordset($3::jsonb) AS t(
          mode text, schedule_id bigint, difficulty integer, stage integer,
          part smallint, team_key text, traveler_element text,
-         best_seconds integer
+         best_result smallint, best_seconds integer
        )
        ON CONFLICT (user_id, server, mode, schedule_id, difficulty, stage,
                     part, team_key, traveler_element)
-       DO UPDATE SET best_seconds = excluded.best_seconds, updated_at = now()
-       WHERE excluded.best_seconds
+       -- greatest and least skip nulls.
+       DO UPDATE SET
+         best_result = greatest(user_battle_teams.best_result,
+                                excluded.best_result),
+         best_seconds = least(user_battle_teams.best_seconds,
+                              excluded.best_seconds),
+         updated_at = now()
+       WHERE excluded.best_result
+             > coalesce(user_battle_teams.best_result, -1)
+          OR excluded.best_seconds
              < coalesce(user_battle_teams.best_seconds, 2147483647)`,
       [
         userId,
@@ -120,6 +128,7 @@ export async function writeBattleTeams(
             part: t.part,
             team_key: teamKey(t.team),
             traveler_element: t.travelerElement,
+            best_result: t.result,
             best_seconds: t.seconds,
           })),
         ),
@@ -136,6 +145,7 @@ export async function writeBattleTeams(
     const stored = await storedSeasons(client, userId);
     const used = await charactersInTeams(client, userId);
     const lists = seasons.flatMap(({ mode, scheduleId, closes }) => {
+      if (closes === null) return [];
       const key = battleRecordKey({ server, mode, scheduleId });
       const { record = null, owned: before = null } = stored.get(key) ?? {};
       const after = ownedForSeason({

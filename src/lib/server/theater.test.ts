@@ -31,6 +31,8 @@ describe("fetchTheaterSeasons", () => {
       broken((d) => Object.assign(d.acts[0], { stages: undefined })),
       broken((d) => Object.assign(d.acts[0], { stages: [] })),
       broken((d) => Object.assign(d.acts[0].stages[0], { hints: undefined })),
+      broken((d) => Object.assign(d.acts[0].stages[0], { id: "943" })),
+      broken((d) => Object.assign(d, { difficultyId: null })),
       broken((d) => Object.assign(d.acts[0].stages[0], { enemies: [{}] })),
       broken((d) => Object.assign(d.arcana[0], { stage: undefined })),
     ]) {
