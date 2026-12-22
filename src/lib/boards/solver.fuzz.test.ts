@@ -4,7 +4,7 @@
  * Each solver takes shortcuts, so its board need not have the best score. But:
  *
  * - whenever a full board exists, it returns a full board;
- * - no board repeats a character, seats a team where it isn't viable, or
+ * - no board repeats a character, seats a team where it can't sit, or
  *   moves a pin.
  *
  * The oracle (`fullBoardExists`) tries every seating and shares no code with
@@ -90,28 +90,48 @@ function randomCase(seed: number, slots: readonly Slot[]): Case {
   return { teams, pins };
 }
 
-/** One clear per team and boss, each a random time. */
+/**
+ * A random clear time per team and boss. Some pairs have no clear, and some
+ * only one that costs more than the limit of 0.
+ */
 function clearRows(seed: number, teams: Team[]): StygianCheapClearRow[] {
   const rng = prng(seed + 1_000_000);
   return teams.flatMap((team) =>
-    Object.values(ENEMIES).map((enemy_id) => ({
-      ...team,
-      enemy_id,
-      frontier: [{ c: 0, t: 30 + rng.int(200) }],
-    })),
+    Object.values(ENEMIES).flatMap((enemy_id) => {
+      const kind = rng.next();
+      const point = { c: kind < 0.3 ? 1 : 0, t: 30 + rng.int(200) };
+      return kind < 0.15 ? [] : [{ ...team, enemy_id, frontier: [point] }];
+    }),
   );
 }
 
-const viable = (team: Team, slot: Slot) => (team[FIELD[slot]] ?? 0) >= 10;
+type CanSeat = (team: Team, slot: Slot) => boolean;
 
-function fullBoardExists({ teams, pins }: Case, slots: readonly Slot[]) {
+const viable: CanSeat = (team, slot) => (team[FIELD[slot]] ?? 0) >= 10;
+
+/** Viable, and with a clear of that boss within the cost limit. */
+function cleared(seed: number, teams: Team[]): CanSeat {
+  const affordable = new Set(
+    clearRows(seed, teams)
+      .filter((row) => (row.frontier as { c: number }[])[0].c === 0)
+      .map((row) => `${row.team_key}|${row.enemy_id}`),
+  );
+  return (team, slot) =>
+    viable(team, slot) && affordable.has(`${team.team_key}|${ENEMIES[slot]}`);
+}
+
+function fullBoardExists(
+  { teams, pins }: Case,
+  slots: readonly Slot[],
+  canSeat: CanSeat,
+) {
   const seat = (at: number, used: string[]): boolean => {
     if (at === slots.length) return true;
     const slot = slots[at];
     return teams.some(
       (team) =>
         (pins?.[slot] ?? team.team_key) === team.team_key &&
-        viable(team, slot) &&
+        canSeat(team, slot) &&
         !team.members.some((member) => used.includes(member)) &&
         seat(at + 1, [...used, ...team.members]),
     );
@@ -123,13 +143,14 @@ function broken(
   boards: Board[],
   input: Case,
   slots: readonly Slot[],
+  canSeat: CanSeat,
 ): string | null {
   for (const { assignments, unfilled } of boards) {
     const seats = assignments as { team: Team; slot: Slot }[];
     const members = seats.flatMap((seat) => seat.team.members);
     if (new Set(members).size !== members.length) return "repeats a character";
-    if (seats.some((seat) => !viable(seat.team, seat.slot))) {
-      return "seats a team where it isn't viable";
+    if (seats.some((seat) => !canSeat(seat.team, seat.slot))) {
+      return "seats a team where it can't sit";
     }
     const accounted = [...seats.map((seat) => seat.slot), ...unfilled];
     if (accounted.sort().join() !== [...slots].sort().join()) {
@@ -142,7 +163,8 @@ function broken(
     }
   }
   const full = boards.length > 0 && boards[0].unfilled.length === 0;
-  if (!full && fullBoardExists(input, slots)) return "misses a full board";
+  if (!full && fullBoardExists(input, slots, canSeat))
+    return "misses a full board";
   return null;
 }
 
@@ -151,6 +173,8 @@ const solvers: {
   name: string;
   slots: readonly Slot[];
   solve: (input: Case, seed: number) => Board[];
+  /** Where a team may sit, when that is more than `viable`. */
+  canSeat?: (seed: number, teams: Team[]) => CanSeat;
 }[] = [
   {
     name: "solveAbyss",
@@ -188,6 +212,7 @@ const solvers: {
   {
     name: "solveStygianCheapClears",
     slots: STYGIAN,
+    canSeat: cleared,
     solve: ({ teams, pins }, seed) =>
       solveStygianCheapClears(
         clearRows(seed, teams),
@@ -202,16 +227,17 @@ const solvers: {
 ];
 
 describe("board solvers against an exhaustive search", () => {
-  for (const { name, slots, solve } of solvers) {
+  for (const { name, slots, solve, canSeat } of solvers) {
     it(`${name} keeps the rules and finds a full board if one exists`, () => {
       let failures = 0;
       let full = 0;
       for (const seed of SEEDS) {
         const input = randomCase(seed, slots);
-        const problem = broken(solve(input, seed), input, slots);
+        const allowed = canSeat?.(seed, input.teams) ?? viable;
+        const problem = broken(solve(input, seed), input, slots, allowed);
         if (process.env.FUZZ_COUNT) {
           if (problem) failures++;
-          if (fullBoardExists(input, slots)) full++;
+          if (fullBoardExists(input, slots, allowed)) full++;
         } else if (problem) {
           assert.fail(`seed ${seed}: ${name} ${problem}`);
         }
