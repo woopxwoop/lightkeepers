@@ -7,7 +7,7 @@ const upload = (
   change: Partial<BattleTeamsUpload> = {},
 ): BattleTeamsUpload => ({
   server: "os_usa",
-  readAt: "2026-12-11T00:00:00.000Z",
+  readAt: "2026-12-09T00:00:00.000Z",
   owned: [11, 12],
   teams: [
     {
@@ -27,7 +27,9 @@ const upload = (
   ...change,
 });
 
-function fakePool(options: { owned?: number[] | null; teams?: number } = {}) {
+function fakePool(
+  options: { owned?: number[] | null; teams?: number; used?: number[] } = {},
+) {
   const log: string[] = [];
   let lists: { owned_character_ids: number[] | null }[] | undefined;
   return {
@@ -42,6 +44,17 @@ function fakePool(options: { owned?: number[] | null; teams?: number } = {}) {
           lists = JSON.parse(String(values![2]));
         if (sql.includes("count(*)"))
           return { rows: [{ teams: options.teams ?? 1 }] };
+        if (sql.includes("array_agg"))
+          return {
+            rows: [
+              {
+                server: "os_usa",
+                mode: "stygian",
+                schedule_id: "1",
+                characters: options.used ?? [11],
+              },
+            ],
+          };
         if (sql.includes("FROM public.user_battle_records"))
           return {
             rows:
@@ -73,6 +86,7 @@ it("adds teams and the season's owned characters in one transaction", async () =
     "INSERT INTO public.user_battle_teams",
     "SELECT",
     "SELECT",
+    "SELECT",
     "INSERT INTO public.user_battle_records",
     "COMMIT",
     "release",
@@ -101,6 +115,12 @@ it("drops a list that lacks a character used", async () => {
   const pool = fakePool({ owned: [99] });
   await writeBattleTeams(pool, "u1", upload({ owned: [12] }));
   assert.deepEqual(pool.lists()![0]!.owned_character_ids, null);
+});
+
+it("keeps the stored list when the new one lacks an earlier team's character", async () => {
+  const pool = fakePool({ owned: [11, 12, 13], used: [11, 13] });
+  await writeBattleTeams(pool, "u1", upload({ owned: [11, 12] }));
+  assert.equal(pool.lists(), undefined);
 });
 
 it("undoes the upload past the limit", async () => {

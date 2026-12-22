@@ -71,12 +71,9 @@ function charactersUsed(battle: BattleRecord): number[] {
   }
 }
 
-const OWNED_GRACE_MS = 7 * 24 * 60 * 60 * 1000;
-
 /**
- * The owned characters to store with a season (ADR-0034, rule 3): the list
- * just read if that was while the season was open or up to 7 days after, else
- * what an earlier upload stored. Null when that lacks a character used, because
+ * The owned characters to store with a season (ADR-0036, rule 6): the list just
+ * read if that was before the season ended, else what an earlier upload stored. Null when that lacks a character used, because
  * it can't be this account's list for that season.
  */
 export function ownedForSeason(input: {
@@ -91,8 +88,8 @@ export function ownedForSeason(input: {
   const covers = (list: number[] | null) =>
     list !== null && used.every((id) => list.includes(id));
 
-  const recent = Date.parse(readAt) <= Date.parse(closes) + OWNED_GRACE_MS;
-  if (recent && covers(owned)) return owned;
+  const open = Date.parse(readAt) < Date.parse(closes);
+  if (open && covers(owned)) return owned;
   return covers(stored) ? stored : null;
 }
 
@@ -103,11 +100,13 @@ export function ownedForRecord(input: {
   owned: number[];
   refreshedAt: string;
   stored: number[] | null;
+  /** Characters in this season's `user_battle_teams`. */
+  usedInTeams?: number[];
 }): number[] | null {
-  const { battle, owned, refreshedAt, stored } = input;
+  const { battle, owned, refreshedAt, stored, usedInTeams = [] } = input;
   if (battle.mode === "theater") return null;
   return ownedForSeason({
-    used: charactersUsed(battle),
+    used: [...charactersUsed(battle), ...usedInTeams],
     closes: battle.record.closes,
     owned,
     readAt: refreshedAt,

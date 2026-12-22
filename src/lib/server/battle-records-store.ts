@@ -33,6 +33,35 @@ export async function lockBattleRecords(
   );
 }
 
+/**
+ * Every character in the user's saved teams, by `battleRecordKey`. A season's
+ * owned list has to cover them all, not just the ones in one upload.
+ */
+export async function charactersInTeams(
+  client: Awaited<ReturnType<BattleRecordsPool["connect"]>>,
+  userId: string,
+): Promise<Map<string, number[]>> {
+  const { rows } = await client.query(
+    `SELECT server, mode, schedule_id, array_agg(DISTINCT character) AS characters
+     FROM public.user_battle_teams, unnest(team) AS character
+     WHERE user_id = $1 GROUP BY server, mode, schedule_id`,
+    [userId],
+  );
+  return new Map(
+    (
+      rows as {
+        server: string;
+        mode: string;
+        schedule_id: string | number;
+        characters: number[];
+      }[]
+    ).map((row) => [
+      battleRecordKey({ ...row, scheduleId: String(row.schedule_id) }),
+      row.characters,
+    ]),
+  );
+}
+
 type SavedRow = {
   server: string;
   mode: string;
@@ -77,6 +106,7 @@ export async function writeBattleRecords(
     const keys = new Set([...stored.keys(), ...records.map(battleRecordKey)]);
     if (keys.size > MAX_RECORDS) throw error(400, "Too many battle records.");
 
+    const used = await charactersInTeams(client, userId);
     const rows = records.map((battle) => ({
       server: battle.server,
       mode: battle.mode,
@@ -87,6 +117,7 @@ export async function writeBattleRecords(
         owned,
         refreshedAt,
         stored: stored.get(battleRecordKey(battle)) ?? null,
+        usedInTeams: used.get(battleRecordKey(battle)),
       }),
     }));
     await client.query(

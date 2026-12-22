@@ -5,9 +5,10 @@
  * No `$env` imports: the route passes the real pool, tests a fake.
  */
 import { error } from "@sveltejs/kit";
-import { ownedForSeason } from "#lib/boards/battle-records.js";
+import { battleRecordKey, ownedForSeason } from "#lib/boards/battle-records.js";
 import type { BattleTeamsUpload } from "#lib/boards/battle-teams.js";
 import {
+  charactersInTeams,
   lockBattleRecords,
   type BattleRecordsPool,
 } from "#lib/server/battle-records-store.js";
@@ -80,12 +81,11 @@ export async function writeBattleTeams(
         row.owned_character_ids,
       ]),
     );
+    const used = await charactersInTeams(client, userId);
     const lists = seasons.flatMap(({ mode, scheduleId, closes }) => {
       const before = stored.get(`${mode}:${scheduleId}`) ?? null;
       const after = ownedForSeason({
-        used: teams
-          .filter((t) => t.scheduleId === scheduleId && t.mode === mode)
-          .flatMap((t) => t.team),
+        used: used.get(battleRecordKey({ server, mode, scheduleId })) ?? [],
         closes,
         owned,
         readAt,

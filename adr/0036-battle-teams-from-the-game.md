@@ -16,8 +16,8 @@ lose the earlier ones.
 
 ## Decision
 
-This replaces ADR-0034's rules 1 and 2 for teams the companion reads from the
-game. Its other rules stay.
+For teams the companion reads from the game, this replaces ADR-0034's rules 1
+and 2. Rule 6 below replaces its 7-day limit everywhere. Its other rules stay.
 
 1. `user_battle_teams` has one row per team that has beaten a stage, for each
    player, server, mode, season, difficulty, stage and Traveler element. Uploads
@@ -29,8 +29,9 @@ game. Its other rules stay.
 4. Only wins are sent. Restarts and lost fights aren't.
 5. The companion asks once, saying what it reads, then uploads without asking
    again. It only uploads for the game account the player confirmed.
-6. The owned characters stay one list per season in `user_battle_records`, under
-   ADR-0034's rule 3.
+6. The owned characters stay one list per season in `user_battle_records`. A
+   list is saved only if it was read before the season ended, because players
+   get new characters later. The last list read during the season is kept.
 
 Battle Chronicle imports keep their own format and records, as a check on what
 the companion reads.
@@ -43,7 +44,11 @@ the companion reads.
   rates.
 - Someone who gets a character on a season's last day counts as owning it all
   season.
-- New seasons must be added to `stygian-seasons.ts` each game version.
+- The site keeps a list of season end dates (`stygian-seasons.ts`). New seasons
+  must be added each game version. Until then their teams are skipped and sent
+  again later, but a list read meanwhile isn't kept.
+- Someone who first uploads after a season ends has teams for it, but doesn't
+  count towards its rates.
 - Two game accounts on one server have their teams mixed together, instead of
   replacing each other's.
 - Theater and Abyss will use the same table. Only Stygian is accepted so far.

@@ -67,14 +67,14 @@ describe("ownedForRecord", () => {
     ownedForRecord({
       battle: stygian,
       owned: [11, 12, 13],
-      refreshedAt: after(7 * day),
+      refreshedAt: after(-1),
       stored: null,
       ...over,
     });
 
-  it("takes the refresh's list until 7 days after the season closes", () => {
+  it("takes the refresh's list until the season closes", () => {
     assert.deepEqual(owned({}), [11, 12, 13]);
-    assert.equal(owned({ refreshedAt: after(7 * day + 1) }), null);
+    assert.equal(owned({ refreshedAt: after(0) }), null);
   });
 
   it("keeps an earlier list when the new one is too late or doesn't fit", () => {

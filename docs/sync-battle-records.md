@@ -71,7 +71,7 @@ season, and a character once per team of up to 4.
 | 500    | Nothing was saved. Sending the same refresh again is safe.                                                             |
 
 The owned characters are kept only as
-[ADR-0034](../adr/0034-battle-records-and-usage.md) rule 3 allows; the response
+[ADR-0036](../adr/0036-battle-teams-from-the-game.md) rule 6 allows; the response
 doesn't say whether they were.
 
 ## Compatibility
