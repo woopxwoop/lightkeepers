@@ -39,6 +39,26 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"battle_usage_opt_ins": {
+                  Row: {
+                    "created_at": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"user_id": string
+                  }
+                  Update: {
+                    "created_at"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "battle_usage_opt_ins_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: true
+      referencedRelation: "user"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"character_stats_abyss": {
                   Row: {
                     "character_id": number,"created_at": string,"ownership": number | null,"ownership_rate": number | null,"usage": number | null,"usage_rate": number | null,"version_number": number
@@ -384,6 +404,26 @@ isOneToOne: false
                   }
                   Relationships: [
                     
+                  ]
+                },"user_battle_records": {
+                  Row: {
+                    "created_at": string,"mode": string,"owned_character_ids": (number)[] | null,"record": NonNullable<Json>,"schedule_id": number,"server": string,"updated_at": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"mode": string,"owned_character_ids"?: (number)[] | null,"record": NonNullable<Json>,"schedule_id": number,"server": string,"updated_at"?: string,"user_id": string
+                  }
+                  Update: {
+                    "created_at"?: string,"mode"?: string,"owned_character_ids"?: (number)[] | null,"record"?: NonNullable<Json>,"schedule_id"?: number,"server"?: string,"updated_at"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "user_battle_records_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "user"
+      referencedColumns: ["id"]
+    }
                   ]
                 },"user_calculator_goals": {
                   Row: {

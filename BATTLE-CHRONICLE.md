@@ -52,13 +52,13 @@ elevated capture process and keep its profile per user.
 
 ## Account import
 
-Not built yet. [ADR-0034](adr/0034-battle-records-and-usage.md)
-decides what an import stores and how community usage is counted;
-`migrations/0006_battle_records.sql` adds the tables. The site owner applies the
-migration and generates `database.types.ts` before the site writes that data.
+Settings shows the file first and sends nothing. **Import battles** then sends
+the reviewed fields to `POST /api/battle-records` with the account the page
+showed. The server refuses another account, keeps only the allowed fields again
+and saves one row per server, mode and season in `user_battle_records`.
+Importing a season again replaces its record. No page shows them yet, and the
+Settings row is dev-only until the companion app is released.
 
-Preview should keep the reviewed payload in memory until the user confirms. The
-import request should bind that confirmation to the signed-in Lightkeepers
-account, validate and project the same fields again on the server, and write
-only that account's records. They stay outside the roster and inventory sync
-contract.
+[ADR-0034](adr/0034-battle-records-and-usage.md) decides what an import stores
+and how community usage is counted. Nothing is shared or counted yet. The
+records stay outside the roster and inventory sync contract.
