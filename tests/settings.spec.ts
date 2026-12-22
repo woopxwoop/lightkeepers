@@ -1,5 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
-import { installApiMocks, PRODUCTION_BUILD } from "./helpers";
+import { installApiMocks } from "./helpers";
 
 async function gotoSettings(page: Page, path = "/settings"): Promise<void> {
   await installApiMocks(page);
@@ -456,7 +456,6 @@ test("deleting says so when this browser can't keep the account's copy", async (
 });
 
 test("a sync key is shown once and can be revoked", async ({ page }) => {
-  test.skip(PRODUCTION_BUILD, "dev only");
   const state = await gotoSignedIn(page, { status: 200, body: {} });
   const warning = page.getByText(
     "Unofficial. HoYoverse doesn't allow third-party tools. Use at your own risk.",
