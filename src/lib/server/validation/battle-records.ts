@@ -6,6 +6,7 @@ import {
 } from "#lib/boards/battle-chronicle.js";
 import { battleRecords } from "#lib/boards/battle-records.js";
 import { battleTeamsUpload } from "#lib/boards/battle-teams.js";
+import type { TheaterSeason } from "#lib/types/theater.js";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 /** Longer than the longest season and the gap after it, either way from now. */
@@ -84,9 +85,12 @@ export function requireBattleRefresh(value: unknown, now = Date.now()) {
 }
 
 /** The teams to save from a version 2 upload, or a 400. */
-export function requireBattleTeams(value: unknown) {
+export function requireBattleTeams(
+  value: unknown,
+  theaterSeasons: TheaterSeason[],
+) {
   try {
-    return battleTeamsUpload(value);
+    return battleTeamsUpload(value, theaterSeasons);
   } catch {
     throw error(400, "Invalid battle records.");
   }

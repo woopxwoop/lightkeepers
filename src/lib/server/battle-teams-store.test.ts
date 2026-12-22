@@ -22,6 +22,7 @@ const upload = (
       part: 0,
       team: [11],
       travelerElement: "",
+      result: null,
       seconds: 74,
     },
   ],
@@ -29,6 +30,7 @@ const upload = (
     { mode: "stygian", scheduleId: "1", closes: "2026-12-10T00:00:00.000Z" },
   ],
   unknownSeasons: [],
+  wins: { theater: [], abyss: [] },
   ...change,
 });
 
@@ -201,6 +203,18 @@ it("keeps the stored list when the new one lacks a Battle Chronicle character", 
     record: { bosses: [{ monsterId: 1, enemy: "Boss", team: [13] }] },
   });
   await writeBattleTeams(pool, "u1", upload());
+  assert.equal(pool.lists(), undefined);
+});
+
+it("saves Theater teams without a list of owned characters", async () => {
+  const [team] = upload().teams;
+  const pool = fakePool();
+  const theater = upload({
+    teams: [{ ...team!, mode: "theater", result: 1 }],
+    seasons: [{ mode: "theater", scheduleId: "1", closes: null }],
+  });
+  assert.equal((await writeBattleTeams(pool, "u1", theater)).saved, 1);
+  assert.equal(pool.teams().length, 1);
   assert.equal(pool.lists(), undefined);
 });
 

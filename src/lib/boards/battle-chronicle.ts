@@ -59,7 +59,7 @@ export function integer(value: unknown, path: string, min = 0) {
   return value;
 }
 
-function flag(value: unknown, path: string) {
+export function flag(value: unknown, path: string) {
   if (typeof value !== "boolean")
     throw new Error(`Expected a boolean at ${path}.`);
   return value;
