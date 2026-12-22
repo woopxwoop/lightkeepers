@@ -1,0 +1,55 @@
+# ADR-0036: Battle teams read from the game
+
+- **Status:** Proposed
+- **Decider:** repo owner
+- **Enforced by:** review only
+
+## Context
+
+[ADR-0034](0034-battle-records-and-usage.md) stores one record per season from
+HoYoLAB's Battle Chronicle, and importing a season again replaces it. The
+companion can read teams from the game instead. Opening the Stygian menu sends
+every past season, and fights can be read as they are played.
+
+Players replay these modes with other teams. Replacing a season's record would
+lose the earlier ones.
+
+## Decision
+
+For teams the companion reads from the game, this replaces ADR-0034's rules 1
+and 2. Rule 6 below replaces its 7-day limit everywhere. Its other rules stay.
+
+1. `user_battle_teams` has one row per team that has beaten a stage, for each
+   player, server, mode, season, difficulty, stage and Traveler element. Uploads
+   only add rows, or raise a row's best result. We don't count attempts.
+2. The companion sends what the game said. The site works out the rest, such as
+   when a season ends.
+3. Any season the site knows can be uploaded, however old. Unknown ones are
+   skipped and named in the answer, so the companion can send them again.
+4. Only wins are sent. Restarts and lost fights aren't.
+5. The companion asks once, saying what it reads, then uploads without asking
+   again. It only uploads for the game account the player confirmed.
+6. The owned characters stay one list per season in `user_battle_records`. A
+   list is saved only if it was read before the season ended, because players
+   get new characters later. The last list read during the season is kept, whichever
+   arrives first.
+
+Battle Chronicle imports keep their own format and records, as a check on what
+the companion reads.
+
+## Consequences
+
+- We know that a player used a team, not how often. Rates and the Theater list
+  count players, so that is enough.
+- Most past seasons have teams but no owned list, so they don't count towards
+  rates.
+- Someone who gets a character on a season's last day counts as owning it all
+  season.
+- The site keeps a list of season end dates (`stygian-seasons.ts`). New seasons
+  must be added each game version. Until then their teams are skipped and sent
+  again later, but a list read meanwhile isn't kept.
+- Someone who first uploads after a season ends has teams for it, but doesn't
+  count towards its rates.
+- Two game accounts on one server have their teams mixed together, instead of
+  replacing each other's.
+- Theater and Abyss will use the same table. Only Stygian is accepted so far.

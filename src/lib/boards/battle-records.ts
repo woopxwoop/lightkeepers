@@ -56,7 +56,7 @@ export function battleRecords(payload: BattleChroniclePayload): BattleRecord[] {
   return records;
 }
 
-function charactersUsed(battle: BattleRecord): number[] {
+export function charactersUsed(battle: BattleRecord): number[] {
   switch (battle.mode) {
     case "abyss":
       return battle.record.floors.flatMap((floor) =>
@@ -71,29 +71,51 @@ function charactersUsed(battle: BattleRecord): number[] {
   }
 }
 
-const OWNED_GRACE_MS = 7 * 24 * 60 * 60 * 1000;
+/** Characters owned, and when that was read. Null for lists saved without it. */
+export type OwnedList = { characters: number[]; readAt: string | null };
 
 /**
- * The owned characters to store with a record (ADR-0034, rule 3): the
- * refresh's list if it was read while the season was open or up to 7 days
- * after, else what an earlier import stored. Null when that lacks a character
- * the record used, because it can't be this account's list for that season.
+ * The owned characters to store with a season (ADR-0036, rule 6): the last list
+ * read before the season ended, whichever arrives first. A list that lacks a
+ * character used can't be this account's for that season, so it never counts.
  */
+export function ownedForSeason(input: {
+  used: number[];
+  closes: string;
+  /** The account's characters at `readAt`, or null when they weren't read. */
+  owned: number[] | null;
+  readAt: string;
+  stored: OwnedList | null;
+}): OwnedList | null {
+  const { used, closes, owned, readAt } = input;
+  const covers = (list: number[]) => used.every((id) => list.includes(id));
+
+  const stored =
+    input.stored && covers(input.stored.characters) ? input.stored : null;
+  const open = Date.parse(readAt) < Date.parse(closes);
+  if (!open || !owned || !covers(owned)) return stored;
+  const newer =
+    stored?.readAt && Date.parse(stored.readAt) > Date.parse(readAt);
+  return newer ? stored : { characters: owned, readAt };
+}
+
+/** `ownedForSeason` for an import. Theater has no usage rate, so no list. */
 export function ownedForRecord(input: {
   battle: BattleRecord;
   /** The account's characters when it was refreshed. */
   owned: number[];
   refreshedAt: string;
-  stored: number[] | null;
-}): number[] | null {
-  const { battle, owned, refreshedAt, stored } = input;
+  stored: OwnedList | null;
+  /** Characters in this season's `user_battle_teams`. */
+  usedInTeams?: number[];
+}): OwnedList | null {
+  const { battle, owned, refreshedAt, stored, usedInTeams = [] } = input;
   if (battle.mode === "theater") return null;
-  const used = charactersUsed(battle);
-  const covers = (list: number[]) => used.every((id) => list.includes(id));
-
-  const recent =
-    Date.parse(refreshedAt) <=
-    Date.parse(battle.record.closes) + OWNED_GRACE_MS;
-  if (recent && covers(owned)) return owned;
-  return stored && covers(stored) ? stored : null;
+  return ownedForSeason({
+    used: [...charactersUsed(battle), ...usedInTeams],
+    closes: battle.record.closes,
+    owned,
+    readAt: refreshedAt,
+    stored,
+  });
 }

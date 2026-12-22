@@ -1,10 +1,13 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import type { BattleChroniclePayload } from "#lib/boards/battle-chronicle.js";
+import { prng } from "#lib/testing/prng.js";
 import {
   battleRecords,
   ownedForRecord,
+  ownedForSeason,
   type BattleRecord,
+  type OwnedList,
 } from "#lib/boards/battle-records.js";
 
 const closes = "2026-12-15T04:00:00.000Z";
@@ -63,33 +66,70 @@ describe("ownedForRecord", () => {
     BattleRecord,
     BattleRecord,
   ];
+  const at = (characters: number[], readAt: string | null = null) => ({
+    characters,
+    readAt,
+  });
   const owned = (over: Partial<Parameters<typeof ownedForRecord>[0]>) =>
     ownedForRecord({
       battle: stygian,
       owned: [11, 12, 13],
-      refreshedAt: after(7 * day),
+      refreshedAt: after(-1),
       stored: null,
       ...over,
-    });
+    })?.characters ?? null;
 
-  it("takes the refresh's list until 7 days after the season closes", () => {
+  it("takes the refresh's list until the season closes", () => {
     assert.deepEqual(owned({}), [11, 12, 13]);
-    assert.equal(owned({ refreshedAt: after(7 * day + 1) }), null);
+    assert.equal(owned({ refreshedAt: after(0) }), null);
   });
 
   it("keeps an earlier list when the new one is too late or doesn't fit", () => {
-    const stored = [11, 12];
-    assert.deepEqual(owned({ stored, refreshedAt: after(30 * day) }), stored);
-    assert.deepEqual(owned({ stored, owned: [11] }), stored);
+    const stored = at([11, 12]);
+    assert.deepEqual(owned({ stored, refreshedAt: after(30 * day) }), [11, 12]);
+    assert.deepEqual(owned({ stored, owned: [11] }), [11, 12]);
     assert.deepEqual(owned({ stored }), [11, 12, 13]);
   });
 
   it("stores nothing when a character used isn't owned", () => {
     assert.equal(owned({ owned: [11] }), null);
-    assert.equal(owned({ owned: [13], stored: [12] }), null);
+    assert.equal(owned({ owned: [13], stored: at([12]) }), null);
+  });
+
+  it("keeps the last fitting list read in the season, in any order (random)", () => {
+    for (let seed = 1; seed <= 2000; seed++) {
+      const { int } = prng(seed);
+      const some = () => [11, 12, 13, 14].filter(() => int(4) > 0);
+      const used = [11, 12, 13, 14].filter(() => int(4) === 0);
+      // Read times differ, and about a third are after the season.
+      const reads = Array.from({ length: 1 + int(6) }, (_, i) => ({
+        characters: some(),
+        readAt: after((int(12) - 8) * day + i),
+      }));
+      // Half are imports, whose own team uses 11 and 12.
+      const imported = int(2) === 0;
+      const needed = imported ? [...used, 11, 12] : used;
+      const [expected = null] = reads
+        .filter((r) => r.readAt < closes)
+        .filter((r) => !needed.some((id) => !r.characters.includes(id)))
+        .sort((a, b) => b.readAt.localeCompare(a.readAt));
+
+      let stored: OwnedList | null = null;
+      for (const { characters, readAt } of reads)
+        stored = imported
+          ? ownedForRecord({
+              battle: stygian,
+              owned: characters,
+              refreshedAt: readAt,
+              stored,
+              usedInTeams: used,
+            })
+          : ownedForSeason({ used, closes, owned: characters, readAt, stored });
+      assert.deepEqual(stored, expected, `seed ${seed}`);
+    }
   });
 
   it("never stores a list for Theater", () => {
-    assert.equal(owned({ battle: theater, stored: [11] }), null);
+    assert.equal(owned({ battle: theater, stored: at([11]) }), null);
   });
 });

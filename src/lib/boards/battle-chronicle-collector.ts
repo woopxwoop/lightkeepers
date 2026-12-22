@@ -98,7 +98,7 @@ export function battleChronicleCollector() {
     result() {
       return battleChronicleImportPayload({
         server: account?.server,
-        // The 7-day rule is about when the characters were read.
+        // Whether the list counts depends on when the characters were read.
         refreshedAt: owned?.readAt.toISOString(),
         ownedCharacterIds: hasCharacters() ? owned?.ids : undefined,
         ...Object.fromEntries(records),

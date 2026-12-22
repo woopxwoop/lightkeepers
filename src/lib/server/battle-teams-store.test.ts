@@ -1,0 +1,166 @@
+import assert from "node:assert/strict";
+import { it } from "node:test";
+import type { BattleTeamsUpload } from "#lib/boards/battle-teams.js";
+import { MAX_TEAMS, writeBattleTeams } from "#lib/server/battle-teams-store.js";
+
+const upload = (
+  change: Partial<BattleTeamsUpload> = {},
+): BattleTeamsUpload => ({
+  server: "os_usa",
+  readAt: "2026-12-09T00:00:00.000Z",
+  owned: [11, 12],
+  teams: [
+    {
+      mode: "stygian",
+      scheduleId: "1",
+      difficulty: 5,
+      stage: 1,
+      part: 0,
+      team: [11],
+      travelerElement: "",
+    },
+  ],
+  seasons: [
+    { mode: "stygian", scheduleId: "1", closes: "2026-12-10T00:00:00.000Z" },
+  ],
+  unknownSeasons: [],
+  ...change,
+});
+
+function fakePool(
+  options: {
+    owned?: number[] | null;
+    readAt?: string;
+    record?: object;
+    teams?: number;
+    used?: number[];
+  } = {},
+) {
+  const log: string[] = [];
+  let lists: { owned_character_ids: number[] | null }[] | undefined;
+  return {
+    log,
+    /** The owned lists written, or undefined when none were. */
+    lists: () => lists,
+    connect: async () => ({
+      async query(text: string, values?: unknown[]) {
+        const sql = text.trim();
+        log.push(/^INSERT INTO \S+|^\w+/.exec(sql)![0]);
+        if (sql.startsWith("INSERT INTO public.user_battle_records"))
+          lists = JSON.parse(String(values![2]));
+        if (sql.includes("count(*)"))
+          return { rows: [{ teams: options.teams ?? 1 }] };
+        if (sql.includes("array_agg"))
+          return {
+            rows: [
+              {
+                server: "os_usa",
+                mode: "stygian",
+                schedule_id: "1",
+                characters: options.used ?? [11],
+              },
+            ],
+          };
+        if (sql.includes("FROM public.user_battle_records"))
+          return {
+            rows:
+              options.owned === undefined
+                ? []
+                : [
+                    {
+                      server: "os_usa",
+                      mode: "stygian",
+                      // `pg` returns bigint as text.
+                      schedule_id: "1",
+                      record: options.record ?? {},
+                      owned_character_ids: options.owned,
+                      owned_read_at: options.readAt
+                        ? new Date(options.readAt)
+                        : null,
+                    },
+                  ],
+          };
+        return { rows: [] };
+      },
+      release: () => log.push("release"),
+    }),
+  };
+}
+
+it("adds teams and the season's owned characters in one transaction", async () => {
+  const pool = fakePool();
+  await writeBattleTeams(pool, "u1", upload());
+  assert.deepEqual(pool.log, [
+    "BEGIN",
+    "SET",
+    "SELECT",
+    "INSERT INTO public.user_battle_teams",
+    "SELECT",
+    "SELECT",
+    "SELECT",
+    "INSERT INTO public.user_battle_records",
+    "COMMIT",
+    "release",
+  ]);
+  assert.deepEqual(pool.lists()![0]!.owned_character_ids, [11, 12]);
+});
+
+it("leaves an old season's owned characters alone", async () => {
+  const old = { readAt: "2026-12-30T00:00:00.000Z" };
+  const stored = fakePool({ owned: [11, 99] });
+  await writeBattleTeams(stored, "u1", upload(old));
+  assert.equal(stored.lists(), undefined);
+
+  const none = fakePool();
+  await writeBattleTeams(none, "u1", upload(old));
+  assert.equal(none.lists(), undefined);
+});
+
+it("keeps the stored list when none was sent", async () => {
+  const pool = fakePool({ owned: [11, 99] });
+  await writeBattleTeams(pool, "u1", upload({ owned: null }));
+  assert.equal(pool.lists(), undefined);
+});
+
+it("drops a list that lacks a character used", async () => {
+  const pool = fakePool({ owned: [99] });
+  await writeBattleTeams(pool, "u1", upload({ owned: [12] }));
+  assert.deepEqual(pool.lists()![0]!.owned_character_ids, null);
+});
+
+it("keeps the stored list when the new one lacks an earlier team's character", async () => {
+  const pool = fakePool({ owned: [11, 12, 13], used: [11, 13] });
+  await writeBattleTeams(pool, "u1", upload({ owned: [11, 12] }));
+  assert.equal(pool.lists(), undefined);
+});
+
+it("keeps a list read later than one that arrives late", async () => {
+  const pool = fakePool({ owned: [11, 99], readAt: "2026-12-09T12:00:00Z" });
+  await writeBattleTeams(pool, "u1", upload());
+  assert.equal(pool.lists(), undefined);
+});
+
+it("keeps the stored list when the new one lacks a Battle Chronicle character", async () => {
+  const pool = fakePool({
+    owned: [11, 12, 13],
+    record: { bosses: [{ monsterId: 1, enemy: "Boss", team: [13] }] },
+  });
+  await writeBattleTeams(pool, "u1", upload());
+  assert.equal(pool.lists(), undefined);
+});
+
+it("undoes the upload past the limit", async () => {
+  await writeBattleTeams(fakePool({ teams: MAX_TEAMS }), "u1", upload());
+  const pool = fakePool({ teams: MAX_TEAMS + 1 });
+  await assert.rejects(
+    writeBattleTeams(pool, "u1", upload()),
+    (err: { status?: number }) => err.status === 400,
+  );
+  assert.deepEqual(pool.log.slice(-2), ["ROLLBACK", "release"]);
+});
+
+it("does nothing when every season is unknown", async () => {
+  const pool = fakePool();
+  await writeBattleTeams(pool, "u1", upload({ teams: [], seasons: [] }));
+  assert.deepEqual(pool.log, []);
+});
