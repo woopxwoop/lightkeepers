@@ -54,8 +54,8 @@ elevated capture process and keep its profile per user.
 
 Not built yet. [ADR-0034](adr/0034-battle-records-and-usage.md)
 decides what an import stores and how community usage is counted;
-`migrations/0006_battle_records.sql` adds the tables. The site owner applies the
-migration and generates `database.types.ts` before the site writes that data.
+`migrations/0006_battle_records.sql` adds the tables. CI applies the
+migration; the site owner generates `database.types.ts` before the site writes that data.
 
 Preview should keep the reviewed payload in memory until the user confirms. The
 import request should bind that confirmation to the signed-in Lightkeepers
