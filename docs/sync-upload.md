@@ -8,6 +8,7 @@ underscores or hyphens. The key identifies the destination site user.
 The route does not use a login session or a game UID.
 
 [Example upload](sync-upload.example.json) uses made-up account data.
+The [first format](sync-upload.v1.example.json) had no `achievements`.
 
 ## Request fields
 
@@ -24,6 +25,7 @@ zero and clamps to that range. Key strings are trimmed before length checks
 | `characters` | Required array of character objects | Must list at least one catalog character before applying weapons. The resulting catalog roster is limited to 256 entries with IDs up to 64 code units. |
 | `weapons` | Required array of weapon objects | Replaces the weapon inventory. Up to 2,048 readable rows. Empty clears it. |
 | `artifacts` | Required array of artifact objects | Replaces the artifact inventory. Up to 8,192 readable rows. Empty clears it. |
+| `achievements` | Optional object | Replaces the stored achievements. Missing means unknown and leaves them as they are. |
 
 Unrecognized keys at any level are ignored, including UID, profile, materials,
 other account data, and producer item identifiers or experience. The companion
@@ -88,15 +90,34 @@ number. Retained `value` and `initialValue` must be within
 rows with unreadable keys can be skipped, but the required-number checks run
 first. A nonempty weapon or artifact array with no readable rows is rejected.
 
+### Achievements
+
+Leave `achievements` out if the game never sent the list, or if nothing is
+finished. Unlike the lists above, anything invalid here refuses the whole
+upload, and numbers must be integers within range.
+
+| Field | Type and requirement | Site behavior |
+| --- | --- | --- |
+| `finished` | Required array, not empty | Finished achievements, whether or not the reward is claimed. |
+| `finished[].id` | Required, 1–1,000,000 | The game's achievement ID. |
+| `finished[].finishedAt` | Optional, 1–4,294,967,295 | Unix seconds. Left out when the game has no date. |
+| `inProgress` | Required array, can be empty | Unfinished achievements that count toward a total. |
+| `inProgress[].id` | Required, 1–1,000,000 | The game's achievement ID. |
+| `inProgress[].progress` | Required, 0–4,294,967,295 | Current count. |
+| `inProgress[].total` | Required, 1–4,294,967,295 | Count needed. |
+
+An ID can appear only once across both arrays, which hold at most 5,000 rows
+together.
+
 ## Responses and limits
 
 | Status | Response |
 | --- | --- |
-| 200 | `{"ok":true,"changed":true}` if the roster, inventory or planner goals changed. Otherwise `changed` is false. Character goals are brought up to the captured progress even if the roster already matches. |
-| 400 | JSON `message` for an unreadable body or rejected snapshot, such as missing arrays, missing required numbers or no known listed character. |
+| 200 | `{"ok":true,"changed":true}` if the roster, inventory, planner goals or achievements changed. Otherwise `changed` is false. Character goals are brought up to the captured progress even if the roster already matches. |
+| 400 | JSON `message` for an unreadable body or rejected snapshot, such as missing arrays, missing required numbers, invalid achievements or no known listed character. |
 | 401 | JSON `message` of `Unauthorized` for a missing, malformed or unrecognized key, including a revoked key. |
 | 429 | JSON `message` when the shared API budget is exhausted. |
-| 500 | Internal failure, including a failed key lookup, character catalog load or roster/goals save. The roster and goals are saved separately, so a goals failure can follow a successful roster save. |
+| 500 | Internal failure, including a failed key lookup, character catalog load or save. The roster, goals and achievements are saved separately in that order, so a later one can fail after an earlier one was saved. Sending the same upload again is safe. |
 
 The route checks the shared API budget before authentication: 60 requests per
 minute per client IP, with Valkey counters when available and an in-process

@@ -26,6 +26,7 @@ export type DeletionPool = {
 const ACCOUNT_ROWS = [
   `DELETE FROM user_rosters WHERE user_id = $1`,
   `DELETE FROM user_calculator_goals WHERE user_id = $1`,
+  `DELETE FROM user_achievements WHERE user_id = $1`,
   `DELETE FROM sync_keys WHERE user_id = $1`,
   `DELETE FROM "session" WHERE "userId" = $1`,
   `DELETE FROM "account" WHERE "userId" = $1`,

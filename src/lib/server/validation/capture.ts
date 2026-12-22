@@ -1,7 +1,7 @@
 /**
  * Validator for `POST /api/sync/upload`: a GOOD file holding the whole
- * account. Keys other than the three lists are ignored, so profile, progress
- * or account data in the file is never kept.
+ * account, and optionally the player's achievements. Other keys are ignored, so
+ * profile or account data in the file is never kept.
  */
 import { error } from "@sveltejs/kit";
 import type { Character } from "#lib/definitions.js";
@@ -10,6 +10,7 @@ import {
   rosterAfterCapture,
   type Capture,
 } from "#lib/server/capture-upload.js";
+import { requireAchievements } from "#lib/server/validation/achievements.js";
 import {
   requireInventoryArtifacts,
   requireInventoryWeapons,
@@ -92,5 +93,6 @@ export function requireCapture(
     characters: parsed.characters,
     weapons: requireInventoryWeapons(parsed.weapons),
     artifacts: requireInventoryArtifacts(parsed.artifacts),
+    achievements: requireAchievements(body.achievements),
   };
 }

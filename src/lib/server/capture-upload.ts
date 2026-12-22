@@ -24,6 +24,7 @@ import type {
   AccountDocWrite,
   BaseRev,
 } from "#lib/server/account-doc.js";
+import type { Achievements } from "#lib/server/user-achievements.js";
 import {
   parseRosterDoc,
   rosterDocOf,
@@ -35,6 +36,8 @@ export type Capture = {
   characters: ReadonlyMap<string, GoodCharacterRecord>;
   weapons: InventoryWeapon[];
   artifacts: InventoryArtifact[];
+  /** Null when the capture had none, which leaves the stored ones alone. */
+  achievements: Achievements | null;
 };
 
 /** The part of `accountDocTable(...)` this module uses. */

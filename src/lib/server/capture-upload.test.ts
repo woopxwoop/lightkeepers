@@ -128,14 +128,30 @@ const refused = (body: Record<string, unknown>) =>
   );
 
 describe("requireCapture", () => {
-  it("accepts the documented upload and retains its account fields", () => {
-    const body = JSON.parse(
-      readFileSync(
-        new URL("../../../docs/sync-upload.example.json", import.meta.url),
-        "utf8",
-      ),
+  const example = (name: string) =>
+    JSON.parse(
+      readFileSync(new URL(`../../../docs/${name}`, import.meta.url), "utf8"),
     );
+
+  it("still accepts the first format, which has no achievements", () => {
+    const { achievements, ...current } = requireCapture(
+      example("sync-upload.example.json"),
+      catalog,
+    );
+    assert.ok(achievements);
+    assert.deepEqual(
+      requireCapture(example("sync-upload.v1.example.json"), catalog),
+      { ...current, achievements: null },
+    );
+  });
+
+  it("accepts the documented upload and retains its account fields", () => {
+    const body = example("sync-upload.example.json");
     assert.deepEqual(requireCapture(body, catalog), {
+      achievements: {
+        finished: [{ id: 80001 }, { id: 80002, finishedAt: 1650000001 }],
+        inProgress: [{ id: 81006, progress: 5, total: 65 }],
+      },
       characters: new Map([
         [
           "Bennett",
