@@ -1,3 +1,4 @@
+import { dev } from "$app/env";
 import { resolve } from "$app/paths";
 
 export const homePath = resolve("/");
@@ -49,11 +50,12 @@ export const navSections: NavSection[] = [
   {
     id: "account",
     label: "Account",
-    hint: "Characters, inventory and achievements",
+    hint: "Characters and inventory",
     links: [
       { label: "Characters", path: charactersPath },
       { label: "Inventory", path: inventoryPath },
-      { label: "Achievements", path: achievementsPath },
+      // Dev only until the companion app is released, like its page.
+      ...(dev ? [{ label: "Achievements", path: achievementsPath }] : []),
     ],
   },
   {

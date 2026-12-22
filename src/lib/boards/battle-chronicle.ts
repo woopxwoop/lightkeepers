@@ -54,8 +54,16 @@ function flag(value: unknown, path: string) {
 }
 
 function scheduleId(value: unknown) {
-  if (typeof value === "string" && /^[1-9]\d{0,14}$/.test(value)) return value;
-  return String(integer(value, "schedule_id", 1));
+  const id =
+    typeof value === "string"
+      ? value
+      : String(integer(value, "schedule_id", 1));
+  if (!/^[1-9]\d{0,14}$/.test(id)) {
+    throw new Error(
+      "Expected a season id of at most 15 digits at schedule_id.",
+    );
+  }
+  return id;
 }
 
 /** Aether's id, which the site uses for both twins, and Lumine's. */

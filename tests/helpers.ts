@@ -23,6 +23,12 @@ import {
 } from "../src/lib/e2e/fixtures";
 
 /**
+ * CI tests a production build, which leaves out what needs the unreleased
+ * companion app (`companion.spec.ts` checks that).
+ */
+export const PRODUCTION_BUILD = !!process.env.CI;
+
+/**
  * When the mocked Theater seasons are "now" and "next". Mid-month: near its
  * end, the game server may already be in the next one.
  */

@@ -56,7 +56,8 @@ Settings shows the file first and sends nothing. **Import battles** then sends
 the reviewed fields to `POST /api/battle-records` with the account the page
 showed. The server refuses another account, keeps only the allowed fields again
 and saves one row per server, mode and season in `user_battle_records`.
-Importing a season again replaces its record. No page shows them yet.
+Importing a season again replaces its record. No page shows them yet, and the
+Settings row is dev-only until the companion app is released.
 
 [ADR-0034](adr/0034-battle-records-and-usage.md) decides what an import stores
 and how community usage is counted. Nothing is shared or counted yet. The

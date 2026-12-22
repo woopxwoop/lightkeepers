@@ -79,6 +79,14 @@ test("the preview projects a saved refresh onto the allowed import fields", () =
       /Unknown game server/,
     );
   }
+  // The server reads the id back as text, so both forms have the same limit.
+  for (const scheduleId of [1e15, "1000000000000000"]) {
+    const abyss = { mode: "abyss", seasons: [{ scheduleId, floors: [] }] };
+    assert.throws(
+      () => battleChronicleImportPayload({ ...result, abyss }),
+      /at most 15 digits/,
+    );
+  }
 });
 
 test("stores both twins as one Traveler, with the element when reported", () => {

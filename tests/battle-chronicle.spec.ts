@@ -1,5 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
-import { installApiMocks } from "./helpers";
+import { installApiMocks, PRODUCTION_BUILD } from "./helpers";
+
+test.skip(PRODUCTION_BUILD, "dev only");
 
 test("Battle Chronicle file review keeps the allowed records in the page", async ({
   page,

@@ -1,18 +1,17 @@
 import {
   BETTER_AUTH_SECRET,
   BETTER_AUTH_URL,
-  DATABASE_URL,
   DISCORD_CLIENT_ID,
   DISCORD_CLIENT_SECRET,
   GOOGLE_CLIENT_ID,
   GOOGLE_CLIENT_SECRET,
 } from "$app/env/private";
 import { betterAuth } from "better-auth";
-import { Pool } from "pg";
 import {
   accountDeletion,
   deleteAccountRows,
 } from "#lib/server/account-deletion.js";
+import { getPool } from "#lib/server/pool.js";
 
 function required(name: string, value: string | undefined): string {
   if (!value) throw new Error(`Missing required env: ${name}`);
@@ -20,15 +19,7 @@ function required(name: string, value: string | undefined): string {
 }
 
 function createAuth() {
-  const pool = new Pool({
-    connectionString: required("DATABASE_URL", DATABASE_URL),
-    max: 10,
-    idleTimeoutMillis: 30_000,
-  });
-  pool.on("error", (err) => {
-    console.error("[auth] idle pg client error:", err);
-  });
-
+  const pool = getPool();
   const baseURL = required("BETTER_AUTH_URL", BETTER_AUTH_URL);
   return betterAuth({
     database: pool,

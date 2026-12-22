@@ -12,6 +12,7 @@
 
 import { APIError } from "better-auth/api";
 import { CONFIRMED_ACCOUNT_HEADER } from "#lib/account-header.js";
+import { inTransaction } from "#lib/server/transaction.js";
 
 /** The parts of a `pg` pool this needs. */
 export type DeletionPool = {
@@ -40,26 +41,13 @@ export async function deleteAccountRows(
   pool: DeletionPool,
   userId: string,
 ): Promise<void> {
-  const client = await pool.connect();
-  let broken: Error | undefined;
   try {
-    await client.query("BEGIN");
-    await client.query("SET LOCAL statement_timeout = '20s'");
-    for (const sql of ACCOUNT_ROWS) await client.query(sql, [userId]);
-    await client.query("COMMIT");
+    await inTransaction(pool, async (client) => {
+      for (const sql of ACCOUNT_ROWS) await client.query(sql, [userId]);
+    });
   } catch (err) {
     console.error("[auth] account deletion rolled back:", err);
-    // A connection that can't roll back must not go back to the pool with
-    // the transaction still open; closing it rolls back on the server.
-    await client.query("ROLLBACK").catch((rollbackError: unknown) => {
-      broken =
-        rollbackError instanceof Error
-          ? rollbackError
-          : new Error("rollback failed");
-    });
     throw err;
-  } finally {
-    client.release(broken);
   }
 }
 
