@@ -56,7 +56,7 @@ export function battleRecords(payload: BattleChroniclePayload): BattleRecord[] {
   return records;
 }
 
-function charactersUsed(battle: BattleRecord): number[] {
+export function charactersUsed(battle: BattleRecord): number[] {
   switch (battle.mode) {
     case "abyss":
       return battle.record.floors.flatMap((floor) =>
@@ -71,10 +71,13 @@ function charactersUsed(battle: BattleRecord): number[] {
   }
 }
 
+/** Characters owned, and when that was read. Null for lists saved without it. */
+export type OwnedList = { characters: number[]; readAt: string | null };
+
 /**
- * The owned characters to store with a season (ADR-0036, rule 6): the list just
- * read if that was before the season ended, else what an earlier upload stored. Null when that lacks a character used, because
- * it can't be this account's list for that season.
+ * The owned characters to store with a season (ADR-0036, rule 6): the last list
+ * read before the season ended, whichever arrives first. A list that lacks a
+ * character used can't be this account's for that season, so it never counts.
  */
 export function ownedForSeason(input: {
   used: number[];
@@ -82,15 +85,18 @@ export function ownedForSeason(input: {
   /** The account's characters at `readAt`, or null when they weren't read. */
   owned: number[] | null;
   readAt: string;
-  stored: number[] | null;
-}): number[] | null {
-  const { used, closes, owned, readAt, stored } = input;
-  const covers = (list: number[] | null) =>
-    list !== null && used.every((id) => list.includes(id));
+  stored: OwnedList | null;
+}): OwnedList | null {
+  const { used, closes, owned, readAt } = input;
+  const covers = (list: number[]) => used.every((id) => list.includes(id));
 
+  const stored =
+    input.stored && covers(input.stored.characters) ? input.stored : null;
   const open = Date.parse(readAt) < Date.parse(closes);
-  if (open && covers(owned)) return owned;
-  return covers(stored) ? stored : null;
+  if (!open || !owned || !covers(owned)) return stored;
+  const newer =
+    stored?.readAt && Date.parse(stored.readAt) > Date.parse(readAt);
+  return newer ? stored : { characters: owned, readAt };
 }
 
 /** `ownedForSeason` for an import. Theater has no usage rate, so no list. */
@@ -99,10 +105,10 @@ export function ownedForRecord(input: {
   /** The account's characters when it was refreshed. */
   owned: number[];
   refreshedAt: string;
-  stored: number[] | null;
+  stored: OwnedList | null;
   /** Characters in this season's `user_battle_teams`. */
   usedInTeams?: number[];
-}): number[] | null {
+}): OwnedList | null {
   const { battle, owned, refreshedAt, stored, usedInTeams = [] } = input;
   if (battle.mode === "theater") return null;
   return ownedForSeason({

@@ -5,11 +5,16 @@
  * No `$env` imports: the route passes the real pool, tests a fake.
  */
 import { error } from "@sveltejs/kit";
-import { battleRecordKey, ownedForSeason } from "#lib/boards/battle-records.js";
+import {
+  battleRecordKey,
+  charactersUsed,
+  ownedForSeason,
+} from "#lib/boards/battle-records.js";
 import type { BattleTeamsUpload } from "#lib/boards/battle-teams.js";
 import {
   charactersInTeams,
   lockBattleRecords,
+  storedSeasons,
   type BattleRecordsPool,
 } from "#lib/server/battle-records-store.js";
 import { inTransaction } from "#lib/server/transaction.js";
@@ -64,28 +69,17 @@ export async function writeBattleTeams(
     if ((counted[0] as { teams: number }).teams > MAX_TEAMS)
       throw error(400, "Too many battle teams.");
 
-    const { rows: saved } = await client.query(
-      `SELECT mode, schedule_id, owned_character_ids
-       FROM public.user_battle_records WHERE user_id = $1 AND server = $2`,
-      [userId, server],
-    );
-    const stored = new Map(
-      (
-        saved as {
-          mode: string;
-          schedule_id: string | number;
-          owned_character_ids: number[] | null;
-        }[]
-      ).map((row) => [
-        `${row.mode}:${row.schedule_id}`,
-        row.owned_character_ids,
-      ]),
-    );
+    const stored = await storedSeasons(client, userId);
     const used = await charactersInTeams(client, userId);
     const lists = seasons.flatMap(({ mode, scheduleId, closes }) => {
-      const before = stored.get(`${mode}:${scheduleId}`) ?? null;
+      const key = battleRecordKey({ server, mode, scheduleId });
+      const { record = null, owned: before = null } = stored.get(key) ?? {};
       const after = ownedForSeason({
-        used: used.get(battleRecordKey({ server, mode, scheduleId })) ?? [],
+        // The Battle Chronicle record stays, so the list has to fit it too.
+        used: [
+          ...(used.get(key) ?? []),
+          ...(record ? charactersUsed(record) : []),
+        ],
         closes,
         owned,
         readAt,
@@ -97,7 +91,8 @@ export async function writeBattleTeams(
             {
               mode,
               schedule_id: Number(scheduleId),
-              owned_character_ids: after,
+              owned_character_ids: after?.characters ?? null,
+              owned_read_at: after?.readAt ?? null,
             },
           ];
     });
@@ -105,13 +100,17 @@ export async function writeBattleTeams(
     // `record` is a Battle Chronicle import's; it stays as it is.
     await client.query(
       `INSERT INTO public.user_battle_records
-         (user_id, server, mode, schedule_id, record, owned_character_ids)
-       SELECT $1, $2, s.mode, s.schedule_id, '{}'::jsonb, s.owned_character_ids
+         (user_id, server, mode, schedule_id, record, owned_character_ids,
+          owned_read_at)
+       SELECT $1, $2, s.mode, s.schedule_id, '{}'::jsonb,
+              s.owned_character_ids, s.owned_read_at
        FROM jsonb_to_recordset($3::jsonb) AS s(
-         mode text, schedule_id bigint, owned_character_ids integer[]
+         mode text, schedule_id bigint, owned_character_ids integer[],
+         owned_read_at timestamptz
        )
        ON CONFLICT (user_id, server, mode, schedule_id) DO UPDATE SET
          owned_character_ids = excluded.owned_character_ids,
+         owned_read_at = excluded.owned_read_at,
          updated_at = now()`,
       [userId, server, JSON.stringify(lists)],
     );

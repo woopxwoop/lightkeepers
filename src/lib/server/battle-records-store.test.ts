@@ -21,12 +21,17 @@ const savedRow = (id: number, owned: number[] | null = null) => ({
   mode: "stygian",
   // `pg` returns bigint as text.
   schedule_id: String(id),
+  record: {},
   owned_character_ids: owned,
+  owned_read_at: null as Date | null,
 });
 
 function fakePool(saved: unknown[], used: number[] = []) {
   const log: string[] = [];
-  let written: { owned_character_ids: number[] | null }[] = [];
+  let written: {
+    owned_character_ids: number[] | null;
+    owned_read_at: string | null;
+  }[] = [];
   return {
     log,
     written: () => written,
@@ -90,11 +95,28 @@ it("keeps a stored list the season's saved teams need", async () => {
   assert.deepEqual(pool.written()[0]!.owned_character_ids, [11, 12, 13]);
 });
 
+it("keeps a list read after this refresh", async () => {
+  const newer = {
+    ...savedRow(1, [11, 99]),
+    owned_read_at: new Date("2026-12-09T12:00Z"),
+  };
+  const pool = fakePool([newer]);
+  await writeBattleRecords(pool, input([season("1")]));
+  const [row] = pool.written();
+  assert.deepEqual(row!.owned_character_ids, [11, 99]);
+  assert.equal(row!.owned_read_at, "2026-12-09T12:00:00.000Z");
+});
+
 it("replaces a season at the limit but adds none", async () => {
   const full = Array.from({ length: MAX_RECORDS }, (_, i) => savedRow(i + 1));
   const pool = fakePool(full);
   await writeBattleRecords(pool, input([season("1")]));
   assert.equal(pool.written().length, 1);
+
+  // Team uploads can take an account past it.
+  const past = fakePool([...full, savedRow(MAX_RECORDS + 1)]);
+  await writeBattleRecords(past, input([season("1")]));
+  assert.equal(past.written().length, 1);
 
   const refused = fakePool(full);
   await assert.rejects(

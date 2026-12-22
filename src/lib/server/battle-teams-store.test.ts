@@ -28,7 +28,13 @@ const upload = (
 });
 
 function fakePool(
-  options: { owned?: number[] | null; teams?: number; used?: number[] } = {},
+  options: {
+    owned?: number[] | null;
+    readAt?: string;
+    record?: object;
+    teams?: number;
+    used?: number[];
+  } = {},
 ) {
   const log: string[] = [];
   let lists: { owned_character_ids: number[] | null }[] | undefined;
@@ -62,10 +68,15 @@ function fakePool(
                 ? []
                 : [
                     {
+                      server: "os_usa",
                       mode: "stygian",
                       // `pg` returns bigint as text.
                       schedule_id: "1",
+                      record: options.record ?? {},
                       owned_character_ids: options.owned,
+                      owned_read_at: options.readAt
+                        ? new Date(options.readAt)
+                        : null,
                     },
                   ],
           };
@@ -120,6 +131,21 @@ it("drops a list that lacks a character used", async () => {
 it("keeps the stored list when the new one lacks an earlier team's character", async () => {
   const pool = fakePool({ owned: [11, 12, 13], used: [11, 13] });
   await writeBattleTeams(pool, "u1", upload({ owned: [11, 12] }));
+  assert.equal(pool.lists(), undefined);
+});
+
+it("keeps a list read later than one that arrives late", async () => {
+  const pool = fakePool({ owned: [11, 99], readAt: "2026-12-09T12:00:00Z" });
+  await writeBattleTeams(pool, "u1", upload());
+  assert.equal(pool.lists(), undefined);
+});
+
+it("keeps the stored list when the new one lacks a Battle Chronicle character", async () => {
+  const pool = fakePool({
+    owned: [11, 12, 13],
+    record: { bosses: [{ monsterId: 1, enemy: "Boss", team: [13] }] },
+  });
+  await writeBattleTeams(pool, "u1", upload());
   assert.equal(pool.lists(), undefined);
 });
 

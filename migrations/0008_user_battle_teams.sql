@@ -2,7 +2,8 @@
 -- (ADR-0034). One row per team and stage, however often it won, so a replay
 -- with another team adds a row and the same upload twice changes nothing.
 --
--- The characters owned in a season stay in user_battle_records.
+-- The characters owned in a season stay in user_battle_records, now with when
+-- they were read.
 --
 -- RLS is on with no policies, so anon and authenticated are denied; the app
 -- uses the service role.
@@ -39,6 +40,11 @@ ALTER TABLE public.user_battle_teams ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON TABLE public.user_battle_teams FROM PUBLIC, anon, authenticated;
 GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE public.user_battle_teams
   TO service_role;
+
+-- When owned_character_ids was read, so an older list that arrives late can't
+-- replace a newer one. Null for lists saved before this, which count as older.
+ALTER TABLE public.user_battle_records
+  ADD COLUMN IF NOT EXISTS owned_read_at timestamptz;
 
 -- PostgREST finds the new table without a restart.
 NOTIFY pgrst, 'reload schema';

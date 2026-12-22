@@ -31,7 +31,8 @@ and 2. Rule 6 below replaces its 7-day limit everywhere. Its other rules stay.
    again. It only uploads for the game account the player confirmed.
 6. The owned characters stay one list per season in `user_battle_records`. A
    list is saved only if it was read before the season ended, because players
-   get new characters later. The last list read during the season is kept.
+   get new characters later. The last list read during the season is kept, whichever
+   arrives first.
 
 Battle Chronicle imports keep their own format and records, as a check on what
 the companion reads.
