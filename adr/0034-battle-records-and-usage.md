@@ -75,6 +75,9 @@ to YSHelper.
 
 - Our players see our recommendations, so our usage leans towards them. A solver
   that used these results would need to allow for that.
+- The file comes from the player's PC, so the server can't prove HoYoLAB sent it.
+  Rule 13's minimums limit what one edited file can do to a rate, but under
+  rule 10 it could add a Theater team.
 - Lists stored before 2026-12-22 came from the saved roster. The import
   was dev-only then.
 - YSHelper may include some of the same players, so the two can't be added up.

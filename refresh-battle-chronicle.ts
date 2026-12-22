@@ -131,6 +131,7 @@ async function refreshThroughProxy(output: string, proxyUrl: string) {
       url: response.url(),
       request: response.request().postData(),
       payload,
+      receivedAt: new Date(),
     });
     if (restarted) {
       console.log("The Genshin account changed. Starting over for this one.");
@@ -190,7 +191,7 @@ async function refreshThroughProxy(output: string, proxyUrl: string) {
     if (!collected.hasCharacters()) {
       throw new Error("No complete character list received. Refresh again.");
     }
-    const result = collected.result(new Date());
+    const result = collected.result();
     await writeFile(output, `${JSON.stringify(result, null, 2)}\n`, {
       flag: "wx",
     });

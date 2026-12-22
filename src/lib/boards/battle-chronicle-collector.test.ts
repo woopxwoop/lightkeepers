@@ -3,6 +3,7 @@ import { it } from "node:test";
 import { battleChronicleCollector } from "#lib/boards/battle-chronicle-collector.js";
 
 const API = "https://sg-public-api.hoyolab.com/event/game_record/genshin/api";
+const receivedAt = new Date("2026-12-22T00:00:00Z");
 const ok = (data: unknown) => ({ retcode: 0, data });
 
 /** What the page loads for one game account. */
@@ -10,6 +11,7 @@ function responses(uid: string) {
   const get = (path: string, data: unknown, query = "") => ({
     url: `${API}/${path}?server=os_usa&role_id=${uid}${query}`,
     request: null,
+    receivedAt,
     payload: ok(data),
   });
   return {
@@ -18,6 +20,7 @@ function responses(uid: string) {
     list: (...ids: number[]) => ({
       url: `${API}/character/list`,
       request: JSON.stringify({ server: "os_usa", role_id: uid }),
+      receivedAt,
       payload: ok({ list: ids.map((id) => ({ id })) }),
     }),
     abyss: (cycle: 1 | 2) =>
@@ -60,6 +63,12 @@ it("waits past a filtered list, and keeps the full one after it", () => {
   assert.equal(refresh.add(one.list(11, 12)).read, "characters");
   refresh.add(one.list(11));
   assert.equal(refresh.hasCharacters(), true);
+
+  // The same when the count comes last.
+  const late = battleChronicleCollector();
+  late.add(one.list(11, 12));
+  late.add(one.list(11));
+  assert.equal(late.add(one.count(2)).read, "characters");
 });
 
 it("completes only with both Abyss cycles, every mode and the characters", () => {
@@ -76,13 +85,15 @@ it("completes only with both Abyss cycles, every mode and the characters", () =>
     assert.equal(refresh.isComplete(), false);
   }
   assert.deepEqual(refresh.missing(), []);
-  assert.throws(() => refresh.result(new Date(0)), /character list/);
-  refresh.add(one.list(11));
+  assert.throws(() => refresh.result(), /refreshedAt/);
+  const readAt = new Date("2026-12-21T00:00:00Z");
+  refresh.add({ ...one.list(11), receivedAt: readAt });
   assert.equal(refresh.isComplete(), true);
 
   // Later responses can't change what is being saved.
   assert.deepEqual(refresh.add(two.count(5)), { restarted: false });
-  const result = refresh.result(new Date(0));
+  const result = refresh.result();
+  assert.equal(result.refreshedAt, readAt.toISOString());
   assert.deepEqual(result.ownedCharacterIds, [11]);
   assert.deepEqual(
     result.abyss.seasons.map((season) => season.scheduleId),

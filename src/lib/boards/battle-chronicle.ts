@@ -83,6 +83,8 @@ const LUMINE_ID = 10000007;
 
 function characterId(value: unknown, path: string) {
   const id = integer(value, path, 1);
+  // They are stored as Postgres integers.
+  if (id > 2 ** 31 - 1) throw new Error(`Invalid character at ${path}.`);
   return id === LUMINE_ID ? TRAVELER_ID : id;
 }
 

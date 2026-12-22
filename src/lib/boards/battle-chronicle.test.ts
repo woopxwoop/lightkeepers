@@ -210,6 +210,7 @@ test("reads only the ids of owned characters, and how many there should be", () 
   );
   assert.equal(decodeOwnedCharacters(list()), undefined);
   assert.equal(decodeOwnedCharacters(list(1, 1)), undefined);
+  assert.equal(decodeOwnedCharacters(list(2 ** 31)), undefined);
   assert.equal(decodeOwnedCharacters({ retcode: 1, data: null }), undefined);
 
   const index = { retcode: 0, data: { stats: { avatar_number: 88 } } };

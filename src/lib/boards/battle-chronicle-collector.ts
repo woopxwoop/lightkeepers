@@ -19,15 +19,15 @@ export type Collected = { restarted: boolean; read?: Mode | "characters" };
 
 export function battleChronicleCollector() {
   let account: ReturnType<typeof chronicleRequestAccount>;
-  let owned: number[] | undefined;
+  /** The longest list so far: the page can also show a filtered one. */
+  let owned: { ids: number[]; readAt: Date } | undefined;
   let ownedCount: number | undefined;
   let abyssCycles: Partial<
     Record<"1" | "2", Extract<Decoded, { mode: "abyss" }>["seasons"]>
   > = {};
   const records = new Map<Mode, Decoded>();
 
-  // The page can show a filtered list, so only a full one counts.
-  const hasCharacters = () => !!owned && owned.length === ownedCount;
+  const hasCharacters = () => !!owned && owned.ids.length === ownedCount;
   const missing = () => battleChronicleModes.filter((m) => !records.has(m));
   const isComplete = () => hasCharacters() && missing().length === 0;
 
@@ -58,8 +58,9 @@ export function battleChronicleCollector() {
       /** The request's own body, for a POST. */
       request: string | null;
       payload: unknown;
+      receivedAt: Date;
     }): Collected {
-      const { payload } = response;
+      const { payload, receivedAt } = response;
       const url = new URL(response.url);
       const source = chronicleRequestAccount(response.url, response.request);
       const decoded = decodeObservedBattleChronicle(payload);
@@ -80,22 +81,26 @@ export function battleChronicleCollector() {
         account = source;
         records.clear();
         abyssCycles = {};
-        owned = ownedCount = undefined;
+        owned = undefined;
+        ownedCount = undefined;
       }
 
       if (decoded) return { restarted, read: addMode(decoded, url) };
       if (hasCharacters()) return { restarted };
-      owned = list ?? owned;
+      if (list && list.length > (owned?.ids.length ?? 0)) {
+        owned = { ids: list, readAt: receivedAt };
+      }
       ownedCount = count ?? ownedCount;
       return { restarted, read: hasCharacters() ? "characters" : undefined };
     },
 
     /** The refresh file. Throws unless it is complete. */
-    result(refreshedAt: Date) {
+    result() {
       return battleChronicleImportPayload({
         server: account?.server,
-        refreshedAt: refreshedAt.toISOString(),
-        ownedCharacterIds: hasCharacters() ? owned : undefined,
+        // The 7-day rule is about when the characters were read.
+        refreshedAt: owned?.readAt.toISOString(),
+        ownedCharacterIds: hasCharacters() ? owned?.ids : undefined,
         ...Object.fromEntries(records),
       });
     },
