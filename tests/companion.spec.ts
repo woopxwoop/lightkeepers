@@ -19,6 +19,8 @@ test("a production build shows the sync key but no other companion feature", asy
   );
 
   expect((await page.goto("/achievements"))?.status()).toBe(404);
+  expect((await page.goto("/app"))?.status()).toBe(404);
+  expect((await page.request.get("/app/download")).status()).toBe(404);
 
   await page.goto("/inventory");
   await expect(
