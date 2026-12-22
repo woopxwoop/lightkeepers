@@ -6,14 +6,8 @@ import { setTimeout as delay } from "node:timers/promises";
 
 import { chromium, type Page, type Response } from "@playwright/test";
 
-import {
-  battleChronicleImportPayload,
-  battleChronicleModes,
-  chronicleRequestAccount,
-  decodeObservedBattleChronicle,
-  decodeOwnedCharacters,
-  decodeOwnedCount,
-} from "#lib/boards/battle-chronicle.js";
+import { battleChronicleCollector } from "#lib/boards/battle-chronicle-collector.js";
+import { battleChronicleModes } from "#lib/boards/battle-chronicle.js";
 import { openChronicleProxy } from "#lib/server/battle-chronicle-proxy.js";
 
 const chronicleUrl =
@@ -28,7 +22,7 @@ const titles = {
   theater: "Imaginarium Theater",
   stygian: "Stygian Onslaught",
 };
-type Decoded = NonNullable<ReturnType<typeof decodeObservedBattleChronicle>>;
+type Mode = (typeof battleChronicleModes)[number];
 
 function isChronicleResponse(response: Response) {
   if (!response.ok()) return false;
@@ -41,11 +35,7 @@ function isChronicleResponse(response: Response) {
   );
 }
 
-async function openMode(
-  page: Page,
-  mode: Decoded["mode"],
-  overviewUrl: string,
-) {
+async function openMode(page: Page, mode: Mode, overviewUrl: string) {
   if (mode === "stygian") {
     // Details open only from a cycle with a record: the current one, else the
     // previous. Either way the response covers both.
@@ -123,16 +113,7 @@ async function refreshThroughProxy(output: string, proxyUrl: string) {
       "--force-webrtc-ip-handling-policy=disable_non_proxied_udp",
     ],
   });
-  const records = new Map<Decoded["mode"], Decoded>();
-  let abyssCycles: Partial<
-    Record<"1" | "2", Extract<Decoded, { mode: "abyss" }>["seasons"]>
-  > = {};
-  let account: ReturnType<typeof chronicleRequestAccount>;
-  let owned: number[] | undefined;
-  let ownedCount: number | undefined;
-  // The page can show a filtered list, so only a full one counts.
-  const hasOwned = () => !!owned && owned.length === ownedCount;
-  let done = false;
+  const collected = battleChronicleCollector();
   const received = {
     abyss: Promise.withResolvers<void>(),
     theater: Promise.withResolvers<void>(),
@@ -146,56 +127,21 @@ async function refreshThroughProxy(output: string, proxyUrl: string) {
   context.on("response", async (response) => {
     if (!isChronicleResponse(response)) return;
     const payload: unknown = await response.json().catch(() => null);
-    let result = decodeObservedBattleChronicle(payload);
-    const request = response.request();
-    const path = new URL(response.url()).pathname;
-    const list = path.endsWith("/api/character/list")
-      ? decodeOwnedCharacters(payload)
-      : undefined;
-    const count = path.endsWith("/api/index")
-      ? decodeOwnedCount(payload)
-      : undefined;
-    const source = chronicleRequestAccount(response.url(), request.postData());
-    // Once everything is in, the file is being written.
-    if (!source || done || !(result || list || count)) return;
-
-    if (account?.uid !== source.uid || account.server !== source.server) {
-      if (account) {
-        console.log("The Genshin account changed. Starting over for this one.");
-      }
-      account = source;
-      records.clear();
-      abyssCycles = {};
-      owned = ownedCount = undefined;
+    const { restarted, read } = collected.add({
+      url: response.url(),
+      request: response.request().postData(),
+      payload,
+    });
+    if (restarted) {
+      console.log("The Genshin account changed. Starting over for this one.");
     }
-    const finish = () => {
-      if (records.size < battleChronicleModes.length || !hasOwned()) return;
-      done = true;
-      complete.resolve();
-    };
-    if (list || count) {
-      const had = hasOwned();
-      if (list && !had) owned = list;
-      ownedCount = count ?? ownedCount;
-      if (!had && hasOwned()) console.log("Read your characters.");
-      finish();
+    if (read === "characters") {
+      console.log("Read your characters.");
+    } else if (read) {
+      received[read].resolve();
+      console.log(`Read ${titles[read]}.`);
     }
-    if (!result || records.has(result.mode)) return;
-
-    if (result.mode === "abyss") {
-      // The page loads the current and previous cycles separately.
-      const cycle = new URL(response.url()).searchParams.get("schedule_type");
-      if (cycle !== "1" && cycle !== "2") return;
-      abyssCycles[cycle] = result.seasons;
-      const { 1: current, 2: previous } = abyssCycles;
-      if (!current || !previous) return;
-      result = { mode: "abyss", seasons: [...current, ...previous] };
-    }
-
-    records.set(result.mode, result);
-    received[result.mode].resolve();
-    console.log(`Read ${titles[result.mode]}.`);
-    finish();
+    if (collected.isComplete()) complete.resolve();
   });
 
   try {
@@ -219,7 +165,7 @@ async function refreshThroughProxy(output: string, proxyUrl: string) {
       const overviewUrl = page.url();
       for (const mode of ["abyss", "stygian", "theater"] as const) {
         if (page.isClosed()) break;
-        if (!records.has(mode) && (await openMode(page, mode, overviewUrl))) {
+        if (!collected.has(mode) && (await openMode(page, mode, overviewUrl))) {
           await Promise.race([
             received[mode].promise,
             delay(4_000, undefined, { signal: deadline.signal }),
@@ -235,23 +181,16 @@ async function refreshThroughProxy(output: string, proxyUrl: string) {
       navigation.then(() => complete.promise),
     ]);
 
-    const missing = battleChronicleModes.filter((mode) => !records.has(mode));
+    const missing = collected.missing();
     if (missing.length) {
       throw new Error(
         `No detailed response received for ${missing.map((mode) => titles[mode]).join(", ")}.`,
       );
     }
-    if (!hasOwned()) {
+    if (!collected.hasCharacters()) {
       throw new Error("No complete character list received. Refresh again.");
     }
-    const result = battleChronicleImportPayload({
-      server: account?.server,
-      refreshedAt: new Date().toISOString(),
-      ownedCharacterIds: owned,
-      ...Object.fromEntries(
-        battleChronicleModes.map((mode) => [mode, records.get(mode)]),
-      ),
-    });
+    const result = collected.result(new Date());
     await writeFile(output, `${JSON.stringify(result, null, 2)}\n`, {
       flag: "wx",
     });
