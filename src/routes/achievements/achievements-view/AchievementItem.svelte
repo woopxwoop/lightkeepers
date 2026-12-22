@@ -113,7 +113,7 @@
 
   .description {
     margin-top: 0.15rem;
-    color: var(--foreground-mid);
+    color: var(--foreground-color);
     font-size: var(--text-md);
     text-wrap: pretty;
   }
@@ -129,7 +129,7 @@
     display: flex;
     flex-direction: column;
     gap: 0.4rem;
-    color: var(--foreground-mid);
+    color: var(--foreground-color);
     font-size: var(--text-sm);
     text-align: right;
   }
