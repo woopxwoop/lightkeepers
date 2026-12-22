@@ -291,7 +291,7 @@
   }
 
   .total-of {
-    color: var(--foreground-mid);
+    color: var(--foreground-color);
     font-size: var(--text-lg);
     font-weight: 500;
   }
@@ -300,7 +300,7 @@
     display: flex;
     align-items: center;
     gap: 0.35rem;
-    color: var(--foreground-mid);
+    color: var(--foreground-color);
     font-size: var(--text-md);
   }
 
@@ -308,8 +308,11 @@
     flex: 0 0 100%;
     height: 6px;
     border-radius: var(--radius-pill);
-    background: linear-gradient(var(--foreground-mid), var(--foreground-mid)) 0
-      0 / calc(var(--part) * 100%) 100% no-repeat var(--control-fill-hover);
+    background: linear-gradient(
+        var(--foreground-color),
+        var(--foreground-color)
+      )
+      0 0 / calc(var(--part) * 100%) 100% no-repeat var(--control-fill-hover);
   }
 
   .stale {
@@ -317,7 +320,7 @@
     flex-wrap: wrap;
     align-items: center;
     gap: var(--space-2) var(--space-3);
-    color: var(--foreground-mid);
+    color: var(--foreground-color);
     font-size: var(--text-sm);
   }
 
@@ -353,7 +356,7 @@
     min-height: 2.35rem;
     padding: 0 1rem;
     border-radius: calc(var(--radius-md) - 2px);
-    color: var(--foreground-mid);
+    color: var(--foreground-color);
     font-family: var(--font-display);
     font-size: var(--text-md);
     font-weight: 600;

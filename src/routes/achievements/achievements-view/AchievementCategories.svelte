@@ -86,7 +86,7 @@
   .count {
     grid-column: 3;
     align-self: end;
-    color: var(--foreground-mid);
+    color: var(--foreground-color);
     font-size: var(--text-xs);
     font-variant-numeric: tabular-nums;
   }
