@@ -84,7 +84,10 @@ export async function saveBattleRecords(
     ]),
   );
   const keys = new Set([...stored.keys(), ...records.map(battleRecordKey)]);
-  if (keys.size > MAX_RECORDS) throw error(400, "Too many battle records.");
+  // Parallel imports can pass the limit slightly; replacing must still work.
+  if (keys.size > MAX_RECORDS && keys.size > stored.size) {
+    throw error(400, "Too many battle records.");
+  }
 
   const { error: err } = await serverDb.from("user_battle_records").upsert(
     records.map((battle) => ({
