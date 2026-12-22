@@ -8,6 +8,7 @@ import { error } from "@sveltejs/kit";
 import {
   APP_KEY_PREFIX,
   appKeyTable,
+  refusePastedKey,
   type AppKeyDb,
 } from "#lib/server/app-keys.js";
 import { serverDb } from "#lib/server/supabaseServer.js";
@@ -20,6 +21,15 @@ import { assertNoDbError } from "#lib/server/validation/core.js";
 
 export const syncKeys = syncKeyTable(serverDb as unknown as SyncKeyDb);
 export const appKeys = appKeyTable(serverDb as unknown as AppKeyDb);
+
+/**
+ * As `requireSyncKeyUser`, for what only a connected app may do (ADR-0037):
+ * a pasted key gets 403.
+ */
+export async function requireAppKeyUser(request: Request): Promise<string> {
+  refusePastedKey(request);
+  return requireSyncKeyUser(request);
+}
 
 /**
  * The user id behind the request's key, pasted or connected; 401 without a
