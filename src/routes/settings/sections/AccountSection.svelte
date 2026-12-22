@@ -1,5 +1,4 @@
 <script lang="ts">
-  import { dev } from "$app/env";
   import { goalsSync, revealGoalsConflict } from "#lib/app/goals-sync.js";
   import { rosterSync } from "#lib/app/roster-sync.js";
   import { authClient } from "#lib/auth-client.js";
@@ -46,12 +45,9 @@
         sync={goalsSync()}
         onchoose={revealGoalsConflict}
       />
-      <!-- Dev only until the companion app, which uses the key, is released. -->
-      {#if dev}
-        {#key $session.data.user.id}
-          <SyncKeyRow account={$session.data.user.id} />
-        {/key}
-      {/if}
+      {#key $session.data.user.id}
+        <SyncKeyRow account={$session.data.user.id} />
+      {/key}
     </div>
   {:else}
     <div class="providers">
