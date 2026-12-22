@@ -26,11 +26,17 @@ companion compares them with local inventory. No inventory is uploaded.
 | `goals[].name` | Character or weapon name, falling back to its identifier if missing from the catalog. |
 | `goals[].kind` | `character` or `weapon`. |
 | `goals[].starred` | Boolean indicating whether the player starred the goal. |
+| `goals[].summary` | What the goal raises, worded as on the planner. A character's talents are attack, skill, burst. |
 | `goals[].icon` | Optional absolute URL on `https://api.lightkeepers.moe`. |
 | `mora` | Number of Mora required, including zero. |
 | `materials` | Array of positive material totals, excluding Mora and EXP items. |
 | `materials[].id` | Opaque string identifying the material on the site. Current IDs are numeric strings. |
 | `materials[].amount` | Number of units required. |
+| `groups` | Where to get the `materials`, in display order. Every material is in exactly one group. |
+| `groups[].kind` | `domain`, `weekly` (boss), `boss` (world), `enemy`, or `other` when the site knows no place. |
+| `groups[].name` | The place or enemy. For `other`, the material's name. |
+| `groups[].days` | Optional weekdays a domain is open, such as `["Mon", "Thu", "Sun"]`. Days start at 4 AM server time. |
+| `groups[].materials` | IDs from `materials[].id`, with ranks of one material together, lowest first. |
 | `exp` | Array of positive EXP totals, one per kind. |
 | `exp[].kind` | `character` or `weapon`. |
 | `exp[].amount` | EXP points required. |
@@ -43,7 +49,7 @@ keeping ASCII letters and digits and lowercasing them. Treat icon URLs as
 opaque. The site currently serves WebP.
 
 If no goals match, including when a selected goal was deleted, `mora` is 0
-and `materials` and `exp` are empty. The full `goals` list is still returned.
+and `materials`, `groups` and `exp` are empty. The full `goals` list is still returned.
 
 ## Responses and limits
 

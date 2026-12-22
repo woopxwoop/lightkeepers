@@ -27,7 +27,8 @@ the two together shows "112 of 168" while the player farms.
    The app window shows the same goals and materials.
 3. **The site does the planner maths.** `GET /api/sync/goals`, with a sync key,
    lists every saved goal so the player can choose. It totals Mora, materials
-   and EXP for the chosen scope and gives each EXP item's value. It uses the
+   and EXP for the chosen scope and gives each EXP item's value. It also words
+   each goal and groups the materials by where to get them. It uses the
    planner's own `aggregateGoalCosts`. The app only subtracts and displays.
 4. **Counts stay in the app.** They come from the game and update at once, with
    no upload. Materials are matched by name, as characters and weapons are.
