@@ -39,7 +39,14 @@ test("the preview projects a saved refresh onto the allowed import fields", () =
         {
           scheduleId: "201",
           difficulty: 5,
-          bosses: [{ monsterId: 1, team: [12], nickname: "synthetic-cookie" }],
+          bosses: [
+            {
+              monsterId: 1,
+              enemy: "Boss",
+              team: [12],
+              nickname: "synthetic-cookie",
+            },
+          ],
         },
       ],
     },
@@ -48,7 +55,7 @@ test("the preview projects a saved refresh onto the allowed import fields", () =
     {
       scheduleId: "201",
       difficulty: 5,
-      bosses: [{ monsterId: 1, team: [12] }],
+      bosses: [{ monsterId: 1, enemy: "Boss", team: [12] }],
     },
   ]);
   assert.deepEqual(result.theater.seasons[0].fights, [
@@ -72,6 +79,14 @@ test("the preview projects a saved refresh onto the allowed import fields", () =
       /Unknown game server/,
     );
   }
+  // The server reads the id back as text, so both forms have the same limit.
+  for (const scheduleId of [1e15, "1000000000000000"]) {
+    const abyss = { mode: "abyss", seasons: [{ scheduleId, floors: [] }] };
+    assert.throws(
+      () => battleChronicleImportPayload({ ...result, abyss }),
+      /at most 15 digits/,
+    );
+  }
 });
 
 test("stores both twins as one Traveler, with the element when reported", () => {
@@ -87,7 +102,7 @@ test("stores both twins as one Traveler, with the element when reported", () => 
               best: { difficulty: 5 },
               challenge: [
                 {
-                  monster: { monster_id: 1 },
+                  monster: { monster_id: 1, name: "Boss" },
                   teams: [
                     { avatar_id: 12, element: "Cryo" },
                     { avatar_id: id, element },
@@ -133,14 +148,24 @@ test("stores both twins as one Traveler, with the element when reported", () => 
     return saved.stygian.seasons[0].bosses[0];
   };
 
-  const pyro = { monsterId: 1, team: [12, 10000005], travelerElement: "Pyro" };
+  const pyro = {
+    monsterId: 1,
+    enemy: "Boss",
+    team: [12, 10000005],
+    travelerElement: "Pyro",
+  };
   assert.deepEqual(stygian(10000007, "Pyro"), pyro);
   assert.deepEqual(stygian(10000005, "Pyro"), pyro);
   assert.deepEqual(stygian(10000005, "None"), {
     monsterId: 1,
+    enemy: "Boss",
     team: [12, 10000005],
   });
-  assert.deepEqual(stygian(13, "Pyro"), { monsterId: 1, team: [12, 13] });
+  assert.deepEqual(stygian(13, "Pyro"), {
+    monsterId: 1,
+    enemy: "Boss",
+    team: [12, 13],
+  });
 });
 
 test("reads the account from a Chronicle request to a known server", () => {
@@ -249,7 +274,7 @@ test("waits past the Stygian summary, which has bosses but no teams", () => {
             has_data: true,
             best: { difficulty: 5 },
             challenge: teams.map((team, index) => ({
-              monster: { monster_id: index + 1 },
+              monster: { monster_id: index + 1, name: "Boss" },
               teams: team,
             })),
           },
@@ -267,7 +292,7 @@ test("waits past the Stygian summary, which has bosses but no teams", () => {
         {
           scheduleId: "201",
           difficulty: 5,
-          bosses: [{ monsterId: 1, team: [11] }],
+          bosses: [{ monsterId: 1, enemy: "Boss", team: [11] }],
         },
       ],
     },
@@ -425,17 +450,17 @@ test("decodes solo Stygian teams by boss and skips seasons with no solo record",
               best: { difficulty: 5, second: 321 },
               challenge: [
                 {
-                  monster: { monster_id: 103 },
+                  monster: { monster_id: 103, name: "Boss" },
                   second: 120,
                   teams: [{ avatar_id: 11 }],
                 },
                 {
-                  monster: { monster_id: 101 },
+                  monster: { monster_id: 101, name: "Boss" },
                   second: 88,
                   teams: [{ avatar_id: 12 }],
                 },
                 {
-                  monster: { monster_id: 105 },
+                  monster: { monster_id: 105, name: "Boss" },
                   second: 113,
                   teams: [{ avatar_id: 13 }],
                 },
@@ -452,9 +477,9 @@ test("decodes solo Stygian teams by boss and skips seasons with no solo record",
           scheduleId: "5269013",
           difficulty: 5,
           bosses: [
-            { monsterId: 103, team: [11] },
-            { monsterId: 101, team: [12] },
-            { monsterId: 105, team: [13] },
+            { monsterId: 103, enemy: "Boss", team: [11] },
+            { monsterId: 101, enemy: "Boss", team: [12] },
+            { monsterId: 105, enemy: "Boss", team: [13] },
           ],
         },
       ],
@@ -470,6 +495,6 @@ test("rejects an error response or payload from a different mode", () => {
   assert.throws(
     () =>
       decodeBattleChronicle("theater", { retcode: 0, data: { floors: [] } }),
-    /Expected an array at data\.data/,
+    /Expected a list at data\.data/,
   );
 });

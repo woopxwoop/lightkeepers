@@ -31,7 +31,8 @@ function object(value: unknown, path: string): Record<string, unknown> {
 }
 
 function rows(value: unknown, path: string) {
-  if (!Array.isArray(value)) throw new Error(`Expected an array at ${path}.`);
+  if (!Array.isArray(value) || value.length > 100)
+    throw new Error(`Expected a list at ${path}.`);
   return value.map((row, index) => object(row, `${path}[${index}]`));
 }
 
@@ -53,8 +54,16 @@ function flag(value: unknown, path: string) {
 }
 
 function scheduleId(value: unknown) {
-  if (typeof value === "string" && /^[1-9]\d*$/.test(value)) return value;
-  return String(integer(value, "schedule_id", 1));
+  const id =
+    typeof value === "string"
+      ? value
+      : String(integer(value, "schedule_id", 1));
+  if (!/^[1-9]\d{0,14}$/.test(id)) {
+    throw new Error(
+      "Expected a season id of at most 15 digits at schedule_id.",
+    );
+  }
+  return id;
 }
 
 /** Aether's id, which the site uses for both twins, and Lumine's. */
@@ -90,15 +99,17 @@ function teamWithElement(value: unknown, list: string) {
   };
 }
 
+function enemyName(value: unknown) {
+  if (typeof value !== "string" || !value || value.length > 100)
+    throw new Error("Invalid enemy name.");
+  return value;
+}
+
 /** Enemy names, which identify the stage an act drew. */
 function enemyNames(value: unknown) {
   if (!Array.isArray(value) || value.length > 30)
     throw new Error("Invalid enemy list.");
-  return value.map((name) => {
-    if (typeof name !== "string" || !name || name.length > 100)
-      throw new Error("Invalid enemy name.");
-    return name;
-  });
+  return value.map(enemyName);
 }
 
 function decodeAbyss(data: Record<string, unknown>) {
@@ -169,6 +180,7 @@ function decodeStygian(data: Record<string, unknown>) {
             "monster_id",
             1,
           ),
+          enemy: enemyName(object(fight.monster, "monster").name),
           ...teamWithElement(fight.teams, "teams"),
         }))
         .filter((boss) => boss.team.length > 0);
@@ -263,6 +275,10 @@ function savedTeam(fight: Record<string, unknown>) {
   };
 }
 
+export type BattleChroniclePayload = ReturnType<
+  typeof battleChronicleImportPayload
+>;
+
 /** Construct the exact allowed payload from a locally saved refresh file. */
 export function battleChronicleImportPayload(value: unknown) {
   const root = object(value, "refresh");
@@ -320,6 +336,7 @@ export function battleChronicleImportPayload(value: unknown) {
           if (!saved.team.length) throw new Error("Missing Stygian team.");
           return {
             monsterId: integer(boss.monsterId, "monsterId", 1),
+            enemy: enemyName(boss.enemy),
             ...saved,
           };
         }),
