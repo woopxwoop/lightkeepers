@@ -1,6 +1,6 @@
 # ADR-0035: Logic changes are proved by tests that can fail
 
-- **Status:** Proposed
+- **Status:** Accepted (2026-12-21)
 - **Decider:** repo owner
 - **Enforced by:** review only; the solver rules by
   `src/lib/boards/solver.fuzz.test.ts`
