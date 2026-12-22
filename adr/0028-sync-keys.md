@@ -25,7 +25,12 @@ revoking deletes it.
   first.
 - The body is a GOOD file with `characters`, `weapons` and `artifacts`, all
   three required, and a number it can't read refuses the upload rather than
-  saving a default over real levels. Every other key in it is ignored and never stored.
+  saving a default over real levels. It can also hold `achievements`: which are
+  finished, when, and progress on the rest. Without them the stored ones stay,
+  because a missing list means the game didn't send it. Every other key is
+  ignored and never stored.
+- Achievements have their own table, `user_achievements`. Only the upload writes
+  it, so the newest upload replaces the row without a revision check.
 - The upload is a full capture, so it runs the same import as the site: what
   the game knows (ownership, levels, talents, constellations, gear) replaces
   the stored copy. Characters the site doesn't list keep their stored entry.
