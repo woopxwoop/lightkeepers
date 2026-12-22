@@ -68,6 +68,7 @@ Postgres (Supabase)
   │                        → sign-in-gated account data
   ├─ GET /api/achievements → in-game achievements from the companion app, sign-in-gated
   ├─ /api/sync/key         → the signed-in user's sync key (create, revoke)
+  ├─ /api/sync/apps, /api/sync/app → connect the companion app from `/connect`, one key per computer (ADR-0037)
   ├─ POST /api/sync/upload → a companion app's capture, gated by that key (ADR-0028)
   ├─ POST /api/sync/battle-records → teams read from the game, or a Battle Chronicle refresh, gated by the sync key (ADR-0034, 0036)
   ├─ GET /api/sync/goals   → planner goals and scoped totals, gated by the sync key (ADR-0031)
@@ -221,6 +222,8 @@ Supabase
   ├─ GET  /api/roster/weapons   → auth-gated GOOD weapons (lazy)
   ├─ GET  /api/roster/artifacts → auth-gated GOOD artifacts (lazy)
   ├─ GET/POST/DELETE /api/sync/key → auth-gated sync key for a companion app (ADR-0028, Proposed)
+  ├─ GET/POST/DELETE /api/sync/apps → auth-gated connected computers; POST returns a one-time code (ADR-0037)
+  ├─ POST/DELETE /api/sync/app → the app trades that code for its key, or ends its key; no session
   ├─ POST /api/sync/upload → whole-account GOOD capture; gated by the sync key, never a session
   ├─ POST /api/sync/battle-records → teams read from the game, or a Battle Chronicle refresh, gated by the sync key (ADR-0034, 0036)
   ├─ GET /api/sync/goals   → planner goals and scoped totals, gated by the sync key (ADR-0031)
@@ -318,6 +321,7 @@ Incremental work inside an existing lane is cheap; a second way to do something 
 - **Achievements** → `loadAchievements()` (`app/achievements.ts`) for the player's, `achievementCatalog()` (`roster/achievement-catalog.ts`) for names and rewards, `roster/achievements-view.ts` for what the page shows. Only the companion upload writes them. `achievements.json` comes from the pipeline's `extract-achievements.ts`; rerun it after a game update.
 - **Companion app upload** (ADR-0028, Proposed) → `POST /api/sync/upload`: `requireSyncKeyUser`, `requireCapture`, then `saveCapture()` and `saveCaptureGoals()` (`server/capture-upload.ts`), then `userAchievements.save()` (`server/user-achievements.ts`).
 - **Companion planner read** (ADR-0031, Proposed) → `GET /api/sync/goals`: `requireSyncKeyUser`, `goalsDoc.read`, then `syncGoals()` with the planner catalog. Only the two uploads and this read accept sync keys.
+- **Connecting the companion app** (ADR-0037) → `/connect` and `app/app-connect.ts` in the browser, `appKeys` (`server/app-keys.ts`) on the server. `requireSyncKeyUser` accepts both kinds of key. See `docs/sync-connect.md`.
 - **Recommended artifact sets** → `recommendedSets()` in `characters/character-builds.ts` (sets compared within each team, no default set; 2pc + 2pc pairs list every interchangeable set; ADR-0025, Proposed). Don't read `builds.sets` in UI or audit code.
 - **Recommended main stats** → `mainStatOptions()` in the same module (either crit circlet, unless CRIT Rate is for a Favonius weapon or the set already grants it). Don't read `builds.main_stats` for what passes or what to show.
 - **The game's own recommended artifacts** → already in `recommendedSets()` / `mainStatOptions()` and `substatOptions()` (ADR-0027, Proposed): after ours, marked `inGame`. The data is `game-builds.json`, attached as `game_build` by `withGameBuild()` (`server/game-builds.ts`) and written only by the pipeline. It may pass gear in the audit, never fail it.

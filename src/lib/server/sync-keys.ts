@@ -10,8 +10,8 @@
 import { createHash, randomBytes } from "node:crypto";
 
 const KEY_PREFIX = "lksync_";
-/** 32 bytes in base64url is 43 characters. */
-const BEARER = /^Bearer (lksync_[\w-]{43})$/i;
+/** 32 bytes in base64url is 43 characters. App keys are ADR-0037's. */
+const BEARER = /^Bearer (lk(?:sync|app)_[\w-]{43})$/i;
 
 export type SyncKeyInfo = { createdAt: string; lastUsedAt: string | null };
 
@@ -52,7 +52,7 @@ export function hashSyncKey(key: string): string {
   return createHash("sha256").update(key).digest("hex");
 }
 
-/** The sync key in a request's `Authorization` header, or null. */
+/** The sync key or app key in a request's `Authorization` header, or null. */
 export function bearerSyncKey(request: Request): string | null {
   const header = request.headers.get("authorization") ?? "";
   return BEARER.exec(header)?.[1] ?? null;

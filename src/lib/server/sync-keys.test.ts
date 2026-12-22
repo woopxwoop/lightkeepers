@@ -89,6 +89,8 @@ describe("bearerSyncKey", () => {
   it("reads only a whole, well-formed key", () => {
     const key = `lksync_${"a".repeat(43)}`;
     assert.equal(bearerSyncKey(request(`Bearer ${key}`)), key);
+    const app = `lkapp_${"a".repeat(43)}`;
+    assert.equal(bearerSyncKey(request(`Bearer ${app}`)), app);
     for (const header of [
       undefined,
       key,
