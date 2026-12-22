@@ -24,7 +24,9 @@ const payload = (...ids: string[]): BattleChroniclePayload => ({
   },
   theater: {
     mode: "theater",
-    seasons: [{ scheduleId: "32", difficultyId: 5, stellas: 0, fights: [] }],
+    seasons: [
+      { scheduleId: "32", closes, difficultyId: 5, stellas: 0, fights: [] },
+    ],
   },
   stygian: { mode: "stygian", seasons: ids.map(season) },
 });

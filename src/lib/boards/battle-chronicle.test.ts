@@ -25,6 +25,7 @@ test("the preview projects a saved refresh onto the allowed import fields", () =
       seasons: [
         {
           scheduleId: "32",
+          closes,
           difficultyId: 5,
           stellas: 1,
           fights: [
@@ -414,7 +415,7 @@ test("keeps separate Theater fights that share an act, including Tarot bouts", (
           { has_detail_data: false, detail: null },
           {
             has_detail_data: true,
-            schedule: { schedule_id: 32 },
+            schedule: { schedule_id: 32, end_time: END },
             detail: {
               detail_stat: { difficulty_id: 5, medal_num: 2 },
               rounds_data: [
@@ -452,6 +453,7 @@ test("keeps separate Theater fights that share an act, including Tarot bouts", (
       seasons: [
         {
           scheduleId: "32",
+          closes,
           difficultyId: 5,
           stellas: 2,
           fights: [

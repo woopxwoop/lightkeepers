@@ -1,6 +1,6 @@
 # ADR-0034: Battle records and Lightkeepers usage
 
-- **Status:** Accepted (2026-12-21; rule 3 changed 2026-12-22)
+- **Status:** Accepted (2026-12-21; rules 2 and 3 changed 2026-12-22)
 - **Decider:** repo owner
 - **Enforced by:** review only
 
@@ -23,8 +23,12 @@ ones it owned in a past season.
    season. Importing a season again replaces its record. Seasons missing from an
    import stay. The server says where a record came from; the UID is never
    stored, because it identifies the player in game.
-2. The player sees the exact payload before importing it. The server validates
-   it again and stores only those fields.
+2. An import comes from a file in Settings, which shows the exact payload first,
+   or from the companion, which uploads with the sync key when the player asks
+   it to refresh. The companion says what it reads before the first time. The
+   server validates both the same way and stores only the listed fields. It
+   refuses more than two seasons per mode, seasons that aren't recent, and more
+   fights than a real run has.
 3. For Abyss and Stygian, an import also stores the character ids HoYoLAB lists
    for that game account, if they were read while the season was open or at most
    7 days after it closed, by HoYoLAB's dates. Later imports keep the list
