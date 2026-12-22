@@ -8,18 +8,21 @@
 import { error } from "@sveltejs/kit";
 import type { RequestHandler } from "./$types";
 import { battleChronicleImportPayload } from "#lib/boards/battle-chronicle.js";
-import {
-  battleRecords,
-  type BattleRecord,
-} from "#lib/boards/battle-records.js";
-import { saveBattleRecords } from "#lib/server/battle-records.js";
+import { battleRecords } from "#lib/boards/battle-records.js";
+import { writeBattleRecords } from "#lib/server/battle-records-store.js";
+import { getPool } from "#lib/server/pool.js";
 import { enforceApiRateLimit } from "#lib/server/rate-limit.js";
 import { requireJsonObject, requireUser } from "#lib/server/validation/core.js";
 import { requireMatchingAccount } from "#lib/server/validation/roster.js";
 
-function requireBattleRecords(value: unknown): BattleRecord[] {
+function requireRefresh(value: unknown) {
   try {
-    return battleRecords(battleChronicleImportPayload(value));
+    const refresh = battleChronicleImportPayload(value);
+    return {
+      records: battleRecords(refresh),
+      owned: refresh.ownedCharacterIds,
+      refreshedAt: refresh.refreshedAt,
+    };
   } catch {
     throw error(400, "Invalid battle records.");
   }
@@ -35,7 +38,7 @@ export const POST: RequestHandler = async ({
   const body = await requireJsonObject(request);
   requireMatchingAccount(body.account, user.id);
 
-  const records = requireBattleRecords(body.refresh);
-  await saveBattleRecords(user.id, records);
-  return Response.json({ saved: records.length });
+  const refresh = requireRefresh(body.refresh);
+  await writeBattleRecords(getPool(), { userId: user.id, ...refresh });
+  return Response.json({ saved: refresh.records.length });
 };

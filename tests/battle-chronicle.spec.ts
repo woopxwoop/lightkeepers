@@ -25,6 +25,8 @@ test("Battle Chronicle file review keeps the allowed records in the page", async
       JSON.stringify({
         cookie: marker,
         server: "os_usa",
+        refreshedAt: "2026-12-15T00:00:00.000Z",
+        ownedCharacterIds: [12],
         abyss: { mode: "abyss", seasons: [] },
         theater: { mode: "theater", seasons: [] },
         stygian: {
@@ -32,6 +34,7 @@ test("Battle Chronicle file review keeps the allowed records in the page", async
           seasons: [
             {
               scheduleId: "201",
+              closes: "2026-12-15T08:59:59.000Z",
               difficulty: 5,
               token: marker,
               bosses: [
@@ -84,6 +87,8 @@ test("a signed-in import sends only the reviewed records", async ({ page }) => {
 
   const refresh = {
     server: "os_usa",
+    refreshedAt: "2026-12-15T00:00:00.000Z",
+    ownedCharacterIds: [12],
     abyss: { mode: "abyss", seasons: [] },
     theater: { mode: "theater", seasons: [] },
     stygian: {
@@ -91,6 +96,7 @@ test("a signed-in import sends only the reviewed records", async ({ page }) => {
       seasons: [
         {
           scheduleId: "201",
+          closes: "2026-12-15T08:59:59.000Z",
           difficulty: 5,
           bosses: [{ monsterId: 1, enemy: "Boss", team: [12] }],
         },

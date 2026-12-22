@@ -3,8 +3,9 @@
 Windows refresh uses a dedicated Chromium profile for normal HoYoLAB sign-in.
 Chromium keeps the local session so the next refresh can reuse it. The helper
 reads response bodies from the Genshin game-record API and writes a new JSON
-file containing the game server, schedule IDs, results, enemy names, and
-character IDs. It takes the server from the request address, which also carries
+file containing the game server, the refresh time, schedule IDs and closing
+times, results, enemy names, the character IDs used, and the character IDs the
+account owns. It takes the server from the request address, which also carries
 the UID, and never saves the UID. It compares UIDs in memory so that switching
 accounts partway starts over instead of mixing records. It does not read browser cookies or request
 headers. Sign out in the HoYoLAB window to end the
@@ -55,7 +56,8 @@ elevated capture process and keep its profile per user.
 Settings shows the file first and sends nothing. **Import battles** then sends
 the reviewed fields to `POST /api/battle-records` with the account the page
 showed. The server refuses another account, keeps only the allowed fields again
-and saves one row per server, mode and season in `user_battle_records`.
+and saves one row per server, mode and season in `user_battle_records`. Abyss
+and Stygian rows also keep the owned character IDs, when ADR-0034 allows.
 Importing a season again replaces its record. No page shows them yet, and the
 Settings row is dev-only until the companion app is released.
 

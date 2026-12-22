@@ -6,12 +6,19 @@ import {
   chronicleRequestAccount,
   decodeBattleChronicle,
   decodeObservedBattleChronicle,
+  decodeOwnedCharacters,
+  decodeOwnedCount,
 } from "#lib/boards/battle-chronicle.js";
+
+const END = "1797325199";
+const closes = "2026-12-15T08:59:59.000Z";
+const account = { refreshedAt: closes, ownedCharacterIds: [11, 12] };
 
 test("the preview projects a saved refresh onto the allowed import fields", () => {
   const result = battleChronicleImportPayload({
     profile: "synthetic-cookie",
     server: "os_usa",
+    ...account,
     abyss: { mode: "abyss", seasons: [] },
     theater: {
       mode: "theater",
@@ -38,6 +45,7 @@ test("the preview projects a saved refresh onto the allowed import fields", () =
       seasons: [
         {
           scheduleId: "201",
+          closes,
           difficulty: 5,
           bosses: [
             {
@@ -54,6 +62,7 @@ test("the preview projects a saved refresh onto the allowed import fields", () =
   assert.deepEqual(result.stygian.seasons, [
     {
       scheduleId: "201",
+      closes,
       difficulty: 5,
       bosses: [{ monsterId: 1, enemy: "Boss", team: [12] }],
     },
@@ -81,7 +90,10 @@ test("the preview projects a saved refresh onto the allowed import fields", () =
   }
   // The server reads the id back as text, so both forms have the same limit.
   for (const scheduleId of [1e15, "1000000000000000"]) {
-    const abyss = { mode: "abyss", seasons: [{ scheduleId, floors: [] }] };
+    const abyss = {
+      mode: "abyss",
+      seasons: [{ scheduleId, closes, floors: [] }],
+    };
     assert.throws(
       () => battleChronicleImportPayload({ ...result, abyss }),
       /at most 15 digits/,
@@ -96,7 +108,7 @@ test("stores both twins as one Traveler, with the element when reported", () => 
       data: {
         data: [
           {
-            schedule: { schedule_id: 201 },
+            schedule: { schedule_id: 201, end_time: END },
             single: {
               has_data: true,
               best: { difficulty: 5 },
@@ -116,11 +128,13 @@ test("stores both twins as one Traveler, with the element when reported", () => 
     });
     const saved = battleChronicleImportPayload({
       server: "os_usa",
+      ...account,
       abyss: {
         mode: "abyss",
         seasons: [
           {
             scheduleId: "101",
+            closes,
             floors: [
               {
                 floor: 12,
@@ -177,6 +191,31 @@ test("reads the account from a Chronicle request to a known server", () => {
   for (const query of ["", "?server=os_asia", "?role_id=1&server=other"]) {
     assert.equal(chronicleRequestAccount(api + query), undefined, query);
   }
+  const body = JSON.stringify({ role_id: "800000001", server: "os_asia" });
+  assert.deepEqual(chronicleRequestAccount(api, body), {
+    server: "os_asia",
+    uid: "800000001",
+  });
+  assert.equal(chronicleRequestAccount(api, "not json"), undefined);
+});
+
+test("reads only the ids of owned characters, and how many there should be", () => {
+  const list = (...ids: number[]) => ({
+    retcode: 0,
+    data: { list: ids.map((id) => ({ id, name: "synthetic", level: 90 })) },
+  });
+  assert.deepEqual(
+    decodeOwnedCharacters(list(10000089, 10000007)),
+    [10000005, 10000089],
+  );
+  assert.equal(decodeOwnedCharacters(list()), undefined);
+  assert.equal(decodeOwnedCharacters(list(1, 1)), undefined);
+  assert.equal(decodeOwnedCharacters(list(2 ** 31)), undefined);
+  assert.equal(decodeOwnedCharacters({ retcode: 1, data: null }), undefined);
+
+  const index = { retcode: 0, data: { stats: { avatar_number: 88 } } };
+  assert.equal(decodeOwnedCount(index), 88);
+  assert.equal(decodeOwnedCount(list(1)), undefined);
 });
 
 test("retains only normalized records from responses containing unrelated data", () => {
@@ -186,6 +225,7 @@ test("retains only normalized records from responses containing unrelated data",
     headers: { cookie: secret },
     data: {
       schedule_id: 101,
+      end_time: END,
       uid: secret,
       floors: [
         {
@@ -213,6 +253,7 @@ test("retains only normalized records from responses containing unrelated data",
     seasons: [
       {
         scheduleId: "101",
+        closes,
         floors: [
           {
             floor: 12,
@@ -236,7 +277,10 @@ test("recognizes Chronicle detail responses and ignores summaries and errors", (
   const observed = (data: unknown) =>
     decodeObservedBattleChronicle({ retcode: 0, data });
 
-  assert.equal(observed({ schedule_id: 100, floors: [] })?.mode, "abyss");
+  assert.equal(
+    observed({ schedule_id: 100, end_time: END, floors: [] })?.mode,
+    "abyss",
+  );
   assert.equal(
     observed({ data: [{ single: { has_data: false }, mp: {} }] })?.mode,
     "stygian",
@@ -269,7 +313,7 @@ test("waits past the Stygian summary, which has bosses but no teams", () => {
     data: {
       data: [
         {
-          schedule: { schedule_id: 201 },
+          schedule: { schedule_id: 201, end_time: END },
           single: {
             has_data: true,
             best: { difficulty: 5 },
@@ -291,6 +335,7 @@ test("waits past the Stygian summary, which has bosses but no teams", () => {
       seasons: [
         {
           scheduleId: "201",
+          closes,
           difficulty: 5,
           bosses: [{ monsterId: 1, enemy: "Boss", team: [11] }],
         },
@@ -305,6 +350,7 @@ test("decodes exact Abyss lineups and stars without filling in unreported chambe
       retcode: 0,
       data: {
         schedule_id: 101,
+        end_time: END,
         floors: [
           {
             index: 12,
@@ -336,6 +382,7 @@ test("decodes exact Abyss lineups and stars without filling in unreported chambe
       seasons: [
         {
           scheduleId: "101",
+          closes,
           floors: [
             {
               floor: 12,
@@ -444,7 +491,7 @@ test("decodes solo Stygian teams by boss and skips seasons with no solo record",
         data: [
           { single: { has_data: false, best: null, challenge: [] } },
           {
-            schedule: { schedule_id: "5269013" },
+            schedule: { schedule_id: "5269013", end_time: END },
             single: {
               has_data: true,
               best: { difficulty: 5, second: 321 },
@@ -475,6 +522,7 @@ test("decodes solo Stygian teams by boss and skips seasons with no solo record",
       seasons: [
         {
           scheduleId: "5269013",
+          closes,
           difficulty: 5,
           bosses: [
             { monsterId: 103, enemy: "Boss", team: [11] },

@@ -7,14 +7,21 @@ import {
   type BattleRecord,
 } from "#lib/boards/battle-records.js";
 
+const closes = "2026-12-15T04:00:00.000Z";
 const season = (scheduleId: string) => ({
   scheduleId,
+  closes,
   difficulty: 5,
   bosses: [{ monsterId: 1, enemy: "Boss", team: [11, 12] }],
 });
 const payload = (...ids: string[]): BattleChroniclePayload => ({
   server: "os_usa",
-  abyss: { mode: "abyss", seasons: [{ scheduleId: "126", floors: [] }] },
+  refreshedAt: closes,
+  ownedCharacterIds: [11, 12, 13],
+  abyss: {
+    mode: "abyss",
+    seasons: [{ scheduleId: "126", closes, floors: [] }],
+  },
   theater: {
     mode: "theater",
     seasons: [{ scheduleId: "32", difficultyId: 5, stellas: 0, fights: [] }],
@@ -35,6 +42,7 @@ describe("battleRecords", () => {
       ],
     );
     assert.deepEqual(records[2]!.record, {
+      closes,
       difficulty: 5,
       bosses: [{ monsterId: 1, enemy: "Boss", team: [11, 12] }],
     });
@@ -46,9 +54,8 @@ describe("battleRecords", () => {
 });
 
 describe("ownedForRecord", () => {
-  const closes = "2026-12-15T04:00:00Z";
   const day = 24 * 60 * 60 * 1000;
-  const closed = Date.parse(closes);
+  const after = (ms: number) => new Date(Date.parse(closes) + ms).toISOString();
   const [, theater, stygian] = battleRecords(payload("1")) as [
     BattleRecord,
     BattleRecord,
@@ -57,29 +64,27 @@ describe("ownedForRecord", () => {
   const owned = (over: Partial<Parameters<typeof ownedForRecord>[0]>) =>
     ownedForRecord({
       battle: stygian,
-      roster: [11, 12, 13],
-      closes,
+      owned: [11, 12, 13],
+      refreshedAt: after(7 * day),
       stored: null,
-      now: closed + 7 * day,
       ...over,
     });
 
-  it("takes the roster until 7 days after the season closes", () => {
+  it("takes the refresh's list until 7 days after the season closes", () => {
     assert.deepEqual(owned({}), [11, 12, 13]);
-    assert.equal(owned({ now: closed + 7 * day + 1 }), null);
-    assert.equal(owned({ closes: null }), null);
+    assert.equal(owned({ refreshedAt: after(7 * day + 1) }), null);
   });
 
-  it("keeps an earlier list when the roster is too late or doesn't fit", () => {
+  it("keeps an earlier list when the new one is too late or doesn't fit", () => {
     const stored = [11, 12];
-    assert.deepEqual(owned({ stored, now: closed + 30 * day }), stored);
-    assert.deepEqual(owned({ stored, roster: [11] }), stored);
+    assert.deepEqual(owned({ stored, refreshedAt: after(30 * day) }), stored);
+    assert.deepEqual(owned({ stored, owned: [11] }), stored);
     assert.deepEqual(owned({ stored }), [11, 12, 13]);
   });
 
   it("stores nothing when a character used isn't owned", () => {
-    assert.equal(owned({ roster: [11] }), null);
-    assert.equal(owned({ roster: [], stored: [12] }), null);
+    assert.equal(owned({ owned: [11] }), null);
+    assert.equal(owned({ owned: [13], stored: [12] }), null);
   });
 
   it("never stores a list for Theater", () => {
