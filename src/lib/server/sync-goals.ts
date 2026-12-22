@@ -1,4 +1,5 @@
-import { goalRowIcon } from "#lib/planner/goal-row.js";
+import { goalRowIcon, goalRowSummary } from "#lib/planner/goal-row.js";
+import { groupMaterials } from "#lib/planner/material-groups.js";
 import type { SyncGoalScope } from "#lib/server/validation/goals.js";
 import { assetUrl } from "#lib/asset-urls.js";
 import {
@@ -14,7 +15,8 @@ export async function syncGoals(
   selection: SyncGoalScope = { scope: "starred" },
 ) {
   const { goals } = parseGoalsState({ goals: data });
-  if (!goals.length) return { goals: [], mora: 0, materials: [], exp: [] };
+  if (!goals.length)
+    return { goals: [], mora: 0, materials: [], groups: [], exp: [] };
 
   // Companion clients use the upload error contract even for CDN failures.
   const catalog = await load().catch((cause: unknown) => {
@@ -51,6 +53,7 @@ export async function syncGoals(
         name,
         kind: goal.kind,
         starred: !!goal.starred,
+        summary: goalRowSummary(goal, catalog),
         ...(icon ? { icon } : {}),
       };
     }),
@@ -58,6 +61,7 @@ export async function syncGoals(
     materials: Object.entries(costs.materials)
       .filter(([, amount]) => amount > 0)
       .map(([id, amount]) => ({ id, ...item(id), amount })),
+    groups: groupMaterials(costs.materials, catalog),
     exp: pools
       .filter((pool) => pool.amount > 0)
       .map(({ kind, amount, items }) => ({

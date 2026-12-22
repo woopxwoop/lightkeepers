@@ -78,10 +78,23 @@ const summaries = [
     name: "Furina",
     kind: "character",
     starred: true,
+    summary: "Lv 1/20 → 70/70",
     icon: portrait,
   },
-  { id: "b", name: "Sword", kind: "weapon", starred: true },
-  { id: "c", name: "Sword", kind: "weapon", starred: false },
+  {
+    id: "b",
+    name: "Sword",
+    kind: "weapon",
+    starred: true,
+    summary: "Lv 1/20 → 90/90",
+  },
+  {
+    id: "c",
+    name: "Sword",
+    kind: "weapon",
+    starred: false,
+    summary: "Lv 1/20 → 90/90",
+  },
 ];
 
 it("combines shared materials and Mora from stars and keeps EXP pools separate", async () => {
@@ -98,6 +111,7 @@ it("combines shared materials and Mora from stars and keeps EXP pools separate",
           icon: "https://api.lightkeepers.moe/genshin/ui/UI_ItemIcon_100058.webp",
         },
       ],
+      groups: [{ kind: "other", name: "Sweet Flower", materials: ["100058"] }],
       exp: [
         {
           kind: "character",
@@ -125,6 +139,7 @@ it("returns empty totals without loading costs when no goals exist", async () =>
       goals: [],
       mora: 0,
       materials: [],
+      groups: [],
       exp: [],
     });
 });
@@ -148,6 +163,7 @@ it("matches the documented response shape and omits zero EXP", async () => {
         icon: example.materials[0].icon.replace(".png", ".webp"),
       },
     ],
+    groups: [{ ...example.groups[0], materials: ["100058"] }],
     exp: [
       {
         ...example.exp[0],
@@ -194,12 +210,13 @@ it("lists all goals for every scope, including a deleted selection", async () =>
   );
   assert.deepEqual(
     await syncGoals(data, load, { scope: "goal", goal: "gone" }),
-    { goals: summaries, mora: 0, materials: [], exp: [] },
+    { goals: summaries, mora: 0, materials: [], groups: [], exp: [] },
   );
   assert.deepEqual(await syncGoals([ignored], load), {
     goals: [summaries[2]],
     mora: 0,
     materials: [],
+    groups: [],
     exp: [],
   });
 });

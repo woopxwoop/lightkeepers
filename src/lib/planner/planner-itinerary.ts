@@ -195,7 +195,8 @@ export function faceMaterialOnPlaces(
   return best;
 }
 
-function farmPlaceKind(
+/** Where a source is farmed, or null for enemies out in the world. */
+export function farmPlaceKind(
   source: UpgradeMaterialSource,
   meta: UpgradeMaterialMeta | undefined,
   catalog: UpgradeCostsCatalog,
