@@ -35,12 +35,20 @@
       apps = apps.filter((app) => app.id !== id);
     });
 
-  onMount(
-    () =>
-      void run("Couldn’t load your connected computers.", async () => {
-        apps = await loadConnectedApps();
-      }),
-  );
+  const load = () =>
+    run("Couldn’t load your connected computers.", async () => {
+      apps = await loadConnectedApps();
+    });
+
+  onMount(() => {
+    void load();
+    // The app connects in another tab.
+    const onVisible = () => {
+      if (!document.hidden && !busy) void load();
+    };
+    document.addEventListener("visibilitychange", onVisible);
+    return () => document.removeEventListener("visibilitychange", onVisible);
+  });
 </script>
 
 {#each apps as app (app.id)}
