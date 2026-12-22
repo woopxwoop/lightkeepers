@@ -1,0 +1,46 @@
+name: Build Battle Chronicle helper
+
+on: workflow_dispatch
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 25
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+    env:
+      PLAYWRIGHT_SKIP_BROWSER_GC: "1"
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec tsx --test src/lib/boards/battle-chronicle.test.ts src/lib/server/battle-chronicle-proxy.test.ts
+      - run: pnpm exec playwright install chromium --no-shell
+      - name: Package the Windows helper
+        shell: pwsh
+        run: |
+          node package-battle-chronicle.mjs build/battle-chronicle-helper
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $usage = cmd /c "build\battle-chronicle-helper\refresh.cmd 2>&1"
+          if ($LASTEXITCODE -ne 1 -or $usage -notmatch '^Usage: .*refresh-battle-chronicle') {
+            throw 'The packaged launcher did not load and print usage.'
+          }
+          Compress-Archive -LiteralPath build/battle-chronicle-helper -DestinationPath build/battle-chronicle-helper-windows.zip
+      - uses: actions/attest@v4
+        with:
+          subject-path: build/battle-chronicle-helper-windows.zip
+      - uses: actions/upload-artifact@v6
+        with:
+          name: battle-chronicle-helper-windows
+          path: build/battle-chronicle-helper-windows.zip
