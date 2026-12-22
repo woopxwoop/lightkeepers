@@ -8,13 +8,7 @@
  */
 
 import { isDeepStrictEqual } from "node:util";
-
-/** Both lists are in order of id, and an id is in only one of them. */
-export type Achievements = {
-  /** `finishedAt` is Unix seconds, missing when the game sent no date. */
-  finished: { id: number; finishedAt?: number }[];
-  inProgress: { id: number; progress: number; total: number }[];
-};
+import type { Achievements } from "#lib/definitions.js";
 
 type Result<T> = PromiseLike<{ data: T; error: unknown }>;
 
@@ -41,7 +35,22 @@ export function achievementsTable(
   db: AchievementsDb,
   now: () => number = Date.now,
 ) {
+  /** Null when the user has never synced any. */
+  async function load(
+    userId: string,
+  ): Promise<{ data: Achievements | null; error: unknown }> {
+    const { data, error } = await db
+      .from("user_achievements")
+      .select("achievements")
+      .eq("user_id", userId)
+      .maybeSingle();
+    // Only `requireAchievements` output is ever stored.
+    return { data: (data?.achievements ?? null) as Achievements | null, error };
+  }
+
   return {
+    load,
+
     /**
      * Replace the user's achievements. Null means the capture had none to
      * send, so the stored ones stay.
@@ -51,13 +60,9 @@ export function achievementsTable(
       achievements: Achievements | null,
     ): Promise<{ changed: boolean; error: unknown }> {
       if (!achievements) return { changed: false, error: null };
-      const { data, error } = await db
-        .from("user_achievements")
-        .select("achievements")
-        .eq("user_id", userId)
-        .maybeSingle();
+      const { data, error } = await load(userId);
       if (error) return { changed: false, error };
-      if (isDeepStrictEqual(data?.achievements, achievements)) {
+      if (isDeepStrictEqual(data, achievements)) {
         return { changed: false, error: null };
       }
       const saved = await db.from("user_achievements").upsert(

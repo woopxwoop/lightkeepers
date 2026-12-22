@@ -66,6 +66,7 @@ Postgres (Supabase)
   ├─ GET  /api/tierlist    → tier list
   ├─ /api/roster, /api/roster/{weapons,artifacts}, /api/calculator-goals
   │                        → sign-in-gated account data
+  ├─ GET /api/achievements → in-game achievements from the companion app, sign-in-gated
   ├─ /api/sync/key         → the signed-in user's sync key (create, revoke)
   ├─ POST /api/sync/upload → a companion app's capture, gated by that key (ADR-0028)
   ├─ GET /api/sync/goals   → planner goals and scoped totals, gated by the sync key (ADR-0031)
@@ -94,6 +95,7 @@ bug even if it works — it's how caches, versions, and stores drift apart.
 | Owned teams, near-miss pulls       | `ensureTeamsOwned()` / `ensureNearMissTeams()` in `stores/teams.ts`                                          |
 | Weapon/artifact data in UI         | `useWeapon()` / `useEquipmentData()` (`equipment/equipment-data.svelte.ts`) + lookups in `equipment-data.ts` |
 | Static game JSON (`src/lib/data/`) | only through `equipment/equipment-data.ts` (`game-builds.json`: `server/game-builds.ts`)                     |
+| Achievements                       | `loadAchievements()` (`app/achievements.ts`), names from `achievementCatalog()` (`roster/`)                  |
 | Roster reads/saves                 | read `charactersOwned`; save via `rosterSync().commit()` (`app/roster-sync.ts`)                              |
 | Planner goals                      | `goalsSync()` (`app/goals-sync.ts`)                                                                          |
 | GOOD inventory                     | `loadRosterWeapons()` / `loadRosterArtifacts()` (`app/roster-inventory.ts`), on demand                       |
@@ -308,6 +310,7 @@ Incremental work inside an existing lane is cheap; a second way to do something 
 - **Client roster save** → `rosterSync().commit(...)`; pages read `charactersOwned`. Calculator goals → `goalsSync()`. An import updates character goals through `goalsAfterRoster()` (`planner/goals-from-roster.ts`).
 - **GOOD inventory slices** → `loadRosterWeapons()` / `loadRosterArtifacts()` (`roster-inventory.ts` client module), on demand from the pages that need them (never bootstrap). Bootstrap still only loads the characters roster. `/inventory` browses the bag read-only (equip UI later). Import POST may include `weapons` / `artifacts`; roster-only Save must omit those keys so other columns stay.
 - **Battle Chronicle records** → `boards/battle-chronicle.ts`: the only decoder for HoYoLAB responses and the only list of fields an import may contain. `refresh-battle-chronicle.ts` reads them on the player's PC; Settings previews the file. See [`BATTLE-CHRONICLE.md`](BATTLE-CHRONICLE.md).
+- **Achievements** → `loadAchievements()` (`app/achievements.ts`) for the player's, `achievementCatalog()` (`roster/achievement-catalog.ts`) for names and rewards, `roster/achievements-view.ts` for what the page shows. Only the companion upload writes them. `achievements.json` comes from the pipeline's `extract-achievements.ts`; rerun it after a game update.
 - **Companion app upload** (ADR-0028, Proposed) → `POST /api/sync/upload`: `requireSyncKeyUser`, `requireCapture`, then `saveCapture()` and `saveCaptureGoals()` (`server/capture-upload.ts`), then `userAchievements.save()` (`server/user-achievements.ts`).
 - **Companion planner read** (ADR-0031, Proposed) → `GET /api/sync/goals`: `requireSyncKeyUser`, `goalsDoc.read`, then `syncGoals()` with the planner catalog. Only upload and this read accept sync keys.
 - **Recommended artifact sets** → `recommendedSets()` in `characters/character-builds.ts` (sets compared within each team, no default set; 2pc + 2pc pairs list every interchangeable set; ADR-0025, Proposed). Don't read `builds.sets` in UI or audit code.

@@ -1,6 +1,6 @@
 /** Validator for the optional `achievements` of `POST /api/sync/upload`. */
 import { error } from "@sveltejs/kit";
-import type { Achievements } from "#lib/server/user-achievements.js";
+import type { Achievements } from "#lib/definitions.js";
 import { requireIntegerInRange } from "#lib/server/validation/core.js";
 
 /** The game has about 2,000. */
