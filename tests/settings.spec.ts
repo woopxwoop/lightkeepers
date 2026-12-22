@@ -505,6 +505,13 @@ test("a connected computer can be disconnected", async ({ page }) => {
   await expect(page.getByText("Desk", { exact: true })).toHaveCount(0);
   await expect(page.getByText("Laptop", { exact: true })).toBeVisible();
   expect(state.disconnected).toEqual([{ account: "u1", id: "1" }]);
+
+  // Connected in another tab, then back to this one.
+  state.apps = [{ id: "3", name: "Tablet", ...app }];
+  await page.evaluate(() =>
+    document.dispatchEvent(new Event("visibilitychange")),
+  );
+  await expect(page.getByText("Tablet", { exact: true })).toBeVisible();
 });
 
 test("signed out, there is no sync key and companion requests are refused", async ({
@@ -556,7 +563,10 @@ test("signed out, there is no sync key and companion requests are refused", asyn
   expect(trade.status()).toBe(400);
   // A pasted key isn't an app key, so it can't be ended this way.
   const end = await request.delete("/api/sync/app", {
-    headers: { authorization: `Bearer lksync_${"a".repeat(43)}` },
+    headers: {
+      authorization: `Bearer lksync_${"a".repeat(43)}`,
+      "content-type": "application/json",
+    },
   });
   expect(end.status()).toBe(401);
 });

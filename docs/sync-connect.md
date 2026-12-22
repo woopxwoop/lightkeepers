@@ -18,7 +18,9 @@ A code works once, for five minutes, and a newer one replaces it. An account can
 connect 10 computers.
 
 Use the key as `Authorization: Bearer <key>` wherever a sync key works. To
-disconnect, send `DELETE /api/sync/app` with it.
+disconnect, send `DELETE /api/sync/app` with it and
+`Content-Type: application/json`. Without that type the site takes it for a
+form from another site and answers 403.
 
 | Status | Response |
 | --- | --- |
