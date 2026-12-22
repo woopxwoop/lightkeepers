@@ -30,7 +30,6 @@ const tabs = [
   { path: "/tools/theater", section: "Endgame", tab: "Theater" },
   { path: "/characters", section: "Account", tab: "Characters" },
   { path: "/inventory", section: "Account", tab: "Inventory" },
-  { path: "/achievements", section: "Account", tab: "Achievements" },
   { path: "/tools/planner", section: "Planner", tab: "Planner" },
   { path: "/tools/audit", section: "Planner", tab: "Audit" },
   { path: "/tools/pulls", section: "Planner", tab: "Pulls" },

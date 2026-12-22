@@ -1,4 +1,7 @@
 import { expect, test } from "@playwright/test";
+import { PRODUCTION_BUILD } from "./helpers";
+
+test.skip(PRODUCTION_BUILD, "dev only");
 
 test("Battle Chronicle file review keeps the allowed records in the page", async ({
   page,

@@ -1,6 +1,8 @@
 import { test, expect, type Page } from "@playwright/test";
 import catalog from "../src/lib/data/achievements.json" with { type: "json" };
-import { installApiMocks } from "./helpers";
+import { installApiMocks, PRODUCTION_BUILD } from "./helpers";
+
+test.skip(PRODUCTION_BUILD, "dev only");
 
 /** Two of three tiers done, and halfway through the third. */
 const series = catalog.achievements.find((a) => a.tiers.length === 3)!;

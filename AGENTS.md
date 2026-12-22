@@ -105,7 +105,7 @@ A second path for boards, equipment, inventory slices or auth-scoped data is a r
 - **Auth-scoped DB access** → `requireUser` + `assertNoDbError`; rows stay scoped to that id.
 - **Client roster save** → `rosterSync().commit(...)`; pages read `charactersOwned`. Goals → `goalsSync()`; imports → `goalsAfterRoster()`.
 - **GOOD inventory** → `loadRosterWeapons()` / `loadRosterArtifacts()`, never in bootstrap. A roster-only Save must omit `weapons` / `artifacts`.
-- **Companion app** (ADR-0028/0031, Proposed) → sync keys only for [POST /api/sync/upload](docs/sync-upload.md) and [GET /api/sync/goals](docs/sync-goals.md).
+- **Companion app** (ADR-0028/0031, Proposed) → sync keys only for [POST /api/sync/upload](docs/sync-upload.md) and [GET /api/sync/goals](docs/sync-goals.md). The Achievements page and the companion rows in Settings are dev-only until the app is released.
 - **Recommended artifacts** (ADR-0025 and ADR-0027, Proposed) → `recommendedSets()`, `mainStatOptions()`, `substatOptions()`. Don't read `builds.sets` or `builds.main_stats`.
 - **Owned-character sets** → `ownedGoodKeys` / `ownedNameIds`.
 - **Characters table on the server** → `loadCharacters()`.

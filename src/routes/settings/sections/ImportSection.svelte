@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { dev } from "$app/env";
   import { updateGoalsFromRoster } from "#lib/app/goals-sync.js";
   import {
     getRosterArtifactsCached,
@@ -228,7 +229,10 @@
       >Download</Button
     >
   </SettingsRow>
-  <BattleChroniclePreview />
+  <!-- Dev only until the companion app, which makes the file, is released. -->
+  {#if dev}
+    <BattleChroniclePreview />
+  {/if}
 </SettingsSection>
 
 <GoodImportModal
