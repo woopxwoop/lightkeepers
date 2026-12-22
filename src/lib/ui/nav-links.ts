@@ -11,6 +11,7 @@ const charactersPath = resolve("characters");
 /** The Account section opens on Characters. */
 export const accountPath = charactersPath;
 export const inventoryPath = resolve("inventory");
+const achievementsPath = resolve("achievements");
 export const settingsPath = resolve("settings");
 /** Where a GOOD file is imported. */
 export const importPath = `${settingsPath}#import`;
@@ -48,10 +49,11 @@ export const navSections: NavSection[] = [
   {
     id: "account",
     label: "Account",
-    hint: "Characters and inventory",
+    hint: "Characters, inventory and achievements",
     links: [
       { label: "Characters", path: charactersPath },
       { label: "Inventory", path: inventoryPath },
+      { label: "Achievements", path: achievementsPath },
     ],
   },
   {

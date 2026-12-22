@@ -157,6 +157,7 @@ for (const path of [
   "/",
   "/characters",
   "/inventory",
+  "/achievements",
   "/tools/abyss",
   "/tools/stygian",
   "/tools/planner",

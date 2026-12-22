@@ -252,10 +252,10 @@ function resolvedImports(file: SourceFile) {
 // ── Rule 1: static data lane ────────────────────────────────────────────────
 
 const STATIC_DATA_OWNER = "src/lib/equipment/equipment-data.ts";
-/** Server-only, so it can't live in the client's equipment loader. */
-const GAME_BUILDS = {
-  data: "src/lib/data/game-builds.json",
-  owner: "src/lib/server/game-builds.ts",
+/** Data that isn't the equipment loader's: each file has one other owner. */
+const OTHER_DATA_OWNERS: Record<string, string> = {
+  "src/lib/data/game-builds.json": "src/lib/server/game-builds.ts",
+  "src/lib/data/achievements.json": "src/lib/roster/achievement-catalog.ts",
 };
 
 export function staticDataLane(files: SourceFile[]): Violation[] {
@@ -269,7 +269,7 @@ export function staticDataLane(files: SourceFile[]): Violation[] {
           ({ target }) =>
             target?.startsWith("src/lib/data/") &&
             /\.json(\?.*)?$/.test(target) &&
-            !(target === GAME_BUILDS.data && f.path === GAME_BUILDS.owner),
+            OTHER_DATA_OWNERS[target] !== f.path,
         )
         .map(({ line }) => ({ file: f.path, line, message })),
     );
