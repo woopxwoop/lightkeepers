@@ -74,11 +74,29 @@ function charactersUsed(battle: BattleRecord): number[] {
 const OWNED_GRACE_MS = 7 * 24 * 60 * 60 * 1000;
 
 /**
- * The owned characters to store with a record (ADR-0034, rule 3): the
- * refresh's list if it was read while the season was open or up to 7 days
- * after, else what an earlier import stored. Null when that lacks a character
- * the record used, because it can't be this account's list for that season.
+ * The owned characters to store with a season (ADR-0034, rule 3): the list
+ * just read if that was while the season was open or up to 7 days after, else
+ * what an earlier upload stored. Null when that lacks a character used, because
+ * it can't be this account's list for that season.
  */
+export function ownedForSeason(input: {
+  used: number[];
+  closes: string;
+  /** The account's characters at `readAt`, or null when they weren't read. */
+  owned: number[] | null;
+  readAt: string;
+  stored: number[] | null;
+}): number[] | null {
+  const { used, closes, owned, readAt, stored } = input;
+  const covers = (list: number[] | null) =>
+    list !== null && used.every((id) => list.includes(id));
+
+  const recent = Date.parse(readAt) <= Date.parse(closes) + OWNED_GRACE_MS;
+  if (recent && covers(owned)) return owned;
+  return covers(stored) ? stored : null;
+}
+
+/** `ownedForSeason` for an import. Theater has no usage rate, so no list. */
 export function ownedForRecord(input: {
   battle: BattleRecord;
   /** The account's characters when it was refreshed. */
@@ -88,12 +106,11 @@ export function ownedForRecord(input: {
 }): number[] | null {
   const { battle, owned, refreshedAt, stored } = input;
   if (battle.mode === "theater") return null;
-  const used = charactersUsed(battle);
-  const covers = (list: number[]) => used.every((id) => list.includes(id));
-
-  const recent =
-    Date.parse(refreshedAt) <=
-    Date.parse(battle.record.closes) + OWNED_GRACE_MS;
-  if (recent && covers(owned)) return owned;
-  return stored && covers(stored) ? stored : null;
+  return ownedForSeason({
+    used: charactersUsed(battle),
+    closes: battle.record.closes,
+    owned,
+    readAt: refreshedAt,
+    stored,
+  });
 }

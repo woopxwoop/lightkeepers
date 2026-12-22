@@ -5,6 +5,7 @@ import {
   type BattleChroniclePayload,
 } from "#lib/boards/battle-chronicle.js";
 import { battleRecords } from "#lib/boards/battle-records.js";
+import { battleTeamsUpload } from "#lib/boards/battle-teams.js";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 /** Longer than the longest season and the gap after it, either way from now. */
@@ -77,6 +78,15 @@ export function requireBattleRefresh(value: unknown, now = Date.now()) {
       owned: refresh.ownedCharacterIds,
       refreshedAt: refresh.refreshedAt,
     };
+  } catch {
+    throw error(400, "Invalid battle records.");
+  }
+}
+
+/** The teams to save from a version 2 upload, or a 400. */
+export function requireBattleTeams(value: unknown) {
+  try {
+    return battleTeamsUpload(value);
   } catch {
     throw error(400, "Invalid battle records.");
   }

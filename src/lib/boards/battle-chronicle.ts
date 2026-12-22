@@ -5,8 +5,9 @@ type Mode = (typeof battleChronicleModes)[number];
 
 /** HoYoLAB's codes for America, Europe, Asia and TW/HK/MO. */
 const gameServers = ["os_usa", "os_euro", "os_asia", "os_cht"] as const;
+export type GameServer = (typeof gameServers)[number];
 
-function gameServer(value: unknown) {
+export function gameServer(value: unknown) {
   const server = gameServers.find((code) => code === value);
   if (!server) throw new Error("Unknown game server.");
   return server;
@@ -34,20 +35,20 @@ export function chronicleRequestAccount(
   return server && typeof uid === "string" && uid ? { server, uid } : undefined;
 }
 
-function object(value: unknown, path: string): Record<string, unknown> {
+export function object(value: unknown, path: string): Record<string, unknown> {
   if (typeof value !== "object" || value === null || Array.isArray(value)) {
     throw new Error(`Expected an object at ${path}.`);
   }
   return value as Record<string, unknown>;
 }
 
-function rows(value: unknown, path: string) {
+export function rows(value: unknown, path: string) {
   if (!Array.isArray(value) || value.length > 100)
     throw new Error(`Expected a list at ${path}.`);
   return value.map((row, index) => object(row, `${path}[${index}]`));
 }
 
-function integer(value: unknown, path: string, min = 0) {
+export function integer(value: unknown, path: string, min = 0) {
   if (
     typeof value !== "number" ||
     !Number.isSafeInteger(value) ||
@@ -64,7 +65,7 @@ function flag(value: unknown, path: string) {
   return value;
 }
 
-function scheduleId(value: unknown) {
+export function scheduleId(value: unknown) {
   const id =
     typeof value === "string"
       ? value
@@ -95,7 +96,7 @@ function closeTime(value: unknown) {
   return new Date(Number(value) * 1000).toISOString();
 }
 
-function savedTime(value: unknown, path: string) {
+export function savedTime(value: unknown, path: string) {
   const time = typeof value === "string" ? Date.parse(value) : NaN;
   if (Number.isNaN(time)) throw new Error(`Expected a time at ${path}.`);
   return new Date(time).toISOString();
@@ -307,7 +308,7 @@ export function decodeOwnedCount(response: unknown) {
   }
 }
 
-function ownedIds(value: unknown) {
+export function ownedIds(value: unknown) {
   if (!Array.isArray(value) || !value.length || value.length > 1000)
     throw new Error("Invalid character list.");
   const ids = value.map((id) => characterId(id, "character id"));
@@ -330,7 +331,7 @@ function characterIds(value: unknown) {
   return value.map((id) => characterId(id, "character id"));
 }
 
-function savedTeam(fight: Record<string, unknown>) {
+export function savedTeam(fight: Record<string, unknown>) {
   const members = characterIds(fight.team);
   return {
     team: members,

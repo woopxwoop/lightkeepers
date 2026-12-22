@@ -22,6 +22,17 @@ export type BattleRecordsPool = {
   }>;
 };
 
+/** One battle upload per user at a time, until the transaction ends. */
+export async function lockBattleRecords(
+  client: Awaited<ReturnType<BattleRecordsPool["connect"]>>,
+  userId: string,
+): Promise<void> {
+  await client.query(
+    "SELECT pg_advisory_xact_lock(hashtextextended('battle-records:' || $1, 0))",
+    [userId],
+  );
+}
+
 type SavedRow = {
   server: string;
   mode: string;
@@ -48,10 +59,7 @@ export async function writeBattleRecords(
   if (records.length === 0) return;
 
   await inTransaction(pool, async (client) => {
-    await client.query(
-      "SELECT pg_advisory_xact_lock(hashtextextended('battle-records:' || $1, 0))",
-      [userId],
-    );
+    await lockBattleRecords(client, userId);
     const saved = (
       await client.query(
         `SELECT server, mode, schedule_id, owned_character_ids

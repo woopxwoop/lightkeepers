@@ -1,14 +1,44 @@
 # Companion battle records upload
 
-Send one Battle Chronicle refresh as JSON to `POST /api/sync/battle-records`.
+Send battle records as JSON to `POST /api/sync/battle-records`.
 Use `Content-Type: application/json`, `Accept: application/json` and
 `Authorization: Bearer <sync key>`. The key names the Lightkeepers account, as
 it does for the [roster upload](sync-upload.md). Never send the UID.
 
+There are two formats. The companion reads the game and sends version 2: teams
+that beat a stage. A body without `version` is a Battle Chronicle refresh.
+
+## Version 2: teams
+
+[Example](sync-battle-records.v2.example.json), with made-up data. Unknown keys
+are ignored. Anything invalid refuses the whole upload.
+
+| Field               | Meaning                                                                                           |
+| ------------------- | ------------------------------------------------------------------------------------------------- |
+| `version`           | `2`                                                                                               |
+| `server`            | `os_usa`, `os_euro`, `os_asia` or `os_cht`                                                        |
+| `readAt`            | ISO 8601 time the owned characters were read                                                      |
+| `ownedCharacterIds` | Optional. Every character the game account owns, each once. Leave it out if any couldn't be read. |
+| `stygian[]`         | Solo runs, at most 100. A season can repeat.                                                      |
+| `scheduleId`        | The game's season id. Any past season is fine.                                                    |
+| `difficulty`        | 1 to 6                                                                                            |
+| `fights[]`          | Fights won, each number once per run                                                              |
+| `fights[].fight`    | 1 to 3, in the game's order                                                                       |
+| `fights[].team`     | 1 to 4 different character ids. Both Traveler twins count as `10000005`.                          |
+| `travelerElement`   | Optional, per fight. Leave it out when unsure.                                                    |
+
+Teams are added to what is stored; nothing is replaced. A team is stored once per
+season, difficulty and fight, so sending it again is safe.
+
+The answer is `{"ok":true,"saved":2,"unknownSeasons":["5269015"]}`. `saved` is how
+many seasons were stored. Unknown seasons aren't in the site's list yet
+(`src/lib/boards/stygian-seasons.ts`) and weren't stored: send them again later.
+Other statuses are the same as below, with a limit of 10,000 stored teams.
+
+## Battle Chronicle refresh: request fields
+
 The body is the file `refresh-battle-chronicle.ts` writes, unchanged
 ([example](sync-battle-records.example.json), with made-up data).
-
-## Request fields
 
 Everything is required unless marked optional. Unknown keys are ignored.
 Anything invalid refuses the whole upload. Times are ISO 8601. Character ids
