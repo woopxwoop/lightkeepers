@@ -4,13 +4,17 @@
  *
  * No `$env` imports: the route passes the real pool, tests a fake.
  */
+import { createHash } from "node:crypto";
 import { error } from "@sveltejs/kit";
 import {
   battleRecordKey,
   charactersUsed,
   ownedForSeason,
 } from "#lib/boards/battle-records.js";
-import type { BattleTeamsUpload } from "#lib/boards/battle-teams.js";
+import type {
+  BattleTeam,
+  BattleTeamsUpload,
+} from "#lib/boards/battle-teams.js";
 import {
   charactersInTeams,
   lockBattleRecords,
@@ -22,29 +26,88 @@ import { inTransaction } from "#lib/server/transaction.js";
 /** Years of replays in every mode. Stops made-up teams filling the table. */
 export const MAX_TEAMS = 10_000;
 
-/** Add the upload's teams. Nothing already stored is removed. */
+/** The `teams` key of ascending character ids, as the pipeline makes it. */
+export function teamKey(team: number[]): string {
+  return createHash("sha256").update(team.join("-")).digest("hex");
+}
+
+type Client = Awaited<ReturnType<BattleRecordsPool["connect"]>>;
+
+/** The ids that `characters` lacks, such as one released today. */
+async function charactersMissing(client: Client, teams: BattleTeam[]) {
+  const ids = [...new Set(teams.flatMap((t) => t.team))];
+  const { rows } = await client.query(
+    `SELECT game_id FROM public.characters WHERE game_id = ANY($1::bigint[])`,
+    [ids],
+  );
+  const known = new Set(
+    (rows as { game_id: string | number }[]).map((row) => Number(row.game_id)),
+  );
+  return ids.filter((id) => !known.has(id)).sort((a, b) => a - b);
+}
+
+/** Add teams to the ones shared with the usage stats. */
+async function shareTeams(client: Client, teams: BattleTeam[]) {
+  const members = new Map(teams.map((t) => [teamKey(t.team), t.team]));
+  // One order for everyone, so two uploads can't wait on each other.
+  const keys = [...members.keys()].sort();
+  await client.query(
+    `INSERT INTO public.teams (team_key)
+     SELECT unnest($1::text[]) ON CONFLICT DO NOTHING`,
+    [keys],
+  );
+  const pairs = keys.flatMap((key) =>
+    members.get(key)!.map((id) => ({ key, id })),
+  );
+  await client.query(
+    `INSERT INTO public.team_characters (team_key, character_id)
+     SELECT * FROM unnest($1::text[], $2::bigint[]) ON CONFLICT DO NOTHING`,
+    [pairs.map((p) => p.key), pairs.map((p) => p.id)],
+  );
+}
+
+/**
+ * Add the upload's teams. Nothing already stored is removed. Teams with a
+ * character the site doesn't know yet are left out, and the answer names it.
+ */
 export async function writeBattleTeams(
   pool: BattleRecordsPool,
   userId: string,
   upload: BattleTeamsUpload,
-): Promise<void> {
-  const { server, readAt, owned, teams, seasons } = upload;
-  if (teams.length === 0) return;
+): Promise<{ saved: number; unknownCharacters: number[] }> {
+  const { server, readAt, owned } = upload;
+  if (upload.teams.length === 0) return { saved: 0, unknownCharacters: [] };
 
-  await inTransaction(pool, async (client) => {
+  return inTransaction(pool, async (client) => {
     await lockBattleRecords(client, userId);
+
+    const unknownCharacters = await charactersMissing(client, upload.teams);
+    const teams = upload.teams.filter(
+      (t) => !t.team.some((id) => unknownCharacters.includes(id)),
+    );
+    const seasons = upload.seasons.filter((s) =>
+      teams.some((t) => t.mode === s.mode && t.scheduleId === s.scheduleId),
+    );
+    const answer = { saved: seasons.length, unknownCharacters };
+    if (teams.length === 0) return answer;
+    await shareTeams(client, teams);
 
     await client.query(
       `INSERT INTO public.user_battle_teams
-         (user_id, server, mode, schedule_id, difficulty, stage, part, team,
-          traveler_element)
+         (user_id, server, mode, schedule_id, difficulty, stage, part,
+          team_key, traveler_element, best_seconds)
        SELECT $1, $2, t.mode, t.schedule_id, t.difficulty, t.stage, t.part,
-              t.team, t.traveler_element
+              t.team_key, t.traveler_element, t.best_seconds
        FROM jsonb_to_recordset($3::jsonb) AS t(
          mode text, schedule_id bigint, difficulty integer, stage integer,
-         part smallint, team integer[], traveler_element text
+         part smallint, team_key text, traveler_element text,
+         best_seconds integer
        )
-       ON CONFLICT DO NOTHING`,
+       ON CONFLICT (user_id, server, mode, schedule_id, difficulty, stage,
+                    part, team_key, traveler_element)
+       DO UPDATE SET best_seconds = excluded.best_seconds, updated_at = now()
+       WHERE excluded.best_seconds
+             < coalesce(user_battle_teams.best_seconds, 2147483647)`,
       [
         userId,
         server,
@@ -55,8 +118,9 @@ export async function writeBattleTeams(
             difficulty: t.difficulty,
             stage: t.stage,
             part: t.part,
-            team: t.team,
+            team_key: teamKey(t.team),
             traveler_element: t.travelerElement,
+            best_seconds: t.seconds,
           })),
         ),
       ],
@@ -96,7 +160,7 @@ export async function writeBattleTeams(
             },
           ];
     });
-    if (lists.length === 0) return;
+    if (lists.length === 0) return answer;
     // `record` is a Battle Chronicle import's; it stays as it is.
     await client.query(
       `INSERT INTO public.user_battle_records
@@ -114,5 +178,6 @@ export async function writeBattleTeams(
          updated_at = now()`,
       [userId, server, JSON.stringify(lists)],
     );
+    return answer;
   });
 }

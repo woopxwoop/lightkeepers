@@ -8,7 +8,7 @@
       "scheduleId": 5269012,
       "difficulty": 5,
       "fights": [
-        { "fight": 1, "team": [10000046, 10000025] },
+        { "fight": 1, "team": [10000046, 10000025], "seconds": 74 },
         { "fight": 3, "team": [10000005, 10000032], "travelerElement": "Cryo" }
       ]
     },
