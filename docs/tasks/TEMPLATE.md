@@ -25,6 +25,10 @@ Repo: Lightkeepers site, on a branch from `develop`. Read `AGENTS.md` first.
 
 <Tasks that must be merged first, or "nothing".>
 
+## Rules that must hold
+
+<For logic changes: what must be true for every input, one sentence each. The agent tests these (`AGENTS.md`, "Prove logic changes"). Otherwise "none".>
+
 ## Checks to run
 
 - `pnpm check` and `pnpm test:unit`
@@ -36,4 +40,4 @@ Repo: Lightkeepers site, on a branch from `develop`. Read `AGENTS.md` first.
 
 ## Report
 
-Files changed, check results, and anything unverified, skipped or surprising.
+Files changed, check results, what you broke on purpose and which test caught it, and anything unverified, skipped or surprising.

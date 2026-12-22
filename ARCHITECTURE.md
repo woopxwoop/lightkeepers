@@ -171,7 +171,9 @@ concern). No barrel file: import the module you need.
 
 **Add a test.** Name it `*.test.ts` next to the module; `pnpm test:unit` picks up
 every `src/**/*.test.ts` automatically. Change the solver? Extend
-`boards/solver.test.ts`.
+`boards/solver.test.ts` and keep `boards/solver.fuzz.test.ts` passing. Logic
+changes also need a rule tested on random inputs (`AGENTS.md`, "Prove logic
+changes").
 
 ## Conventions
 
@@ -246,7 +248,7 @@ Solver (client-side; pages memoize with `createMemo` + fingerprints):
 
 1. Force each of top `CANDIDATE_DEPTH=20` as first pick
 2. Slot-aware fill: best unused team × open slot by `usage × affinity` (`MIN_SLOT_RATE` = 10% hard floor — never seat below)
-3. Pairwise preferred-slot swaps; score `0.6×min + 0.4×mean` (recomputed after swaps)
+3. Pairwise preferred-slot swaps; score `0.6×min + 0.4×mean` (recomputed after swaps). If no first pick filled every slot, `findFullBoard` (`full-board.ts`) searches every seating, so a full board is never missed. The top board's score can still be below the best possible
 4. Fallback: owned-only, then missing budget 0→4. Incomplete boards are hidden; pages CTA to Pulls instead
 5. Pins (ADR-0014, Proposed): every entry point takes optional `SlotPins` (slot → team_key), seated first and never moved by the swap pass. Pages show one board, not a pager: `buildEndgameBoard` (`endgame-board.ts`) turns a mode's `EndgameSolver` (`abyssEndgameSolver`, `stygianEndgameSolver`) plus pins into the current board, per-slot offers and "Your pick" / "Adjusted" marks. A team is offered only if pinning it still yields a complete board with no more missing characters than the best board (`board-pins.ts`)
 

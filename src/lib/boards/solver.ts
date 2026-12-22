@@ -4,7 +4,8 @@
  * For each of the top CANDIDATE_DEPTH teams as a forced first pick, fill the
  * remaining slots by repeatedly choosing the best (team × open slot) pair
  * (usage × slot affinity, with a minimum slot-rate floor), then try pairwise
- * swaps. Rank solutions by 0.6×weakest-link + 0.4×mean so one weak half tanks
+ * swaps. If no first pick fills every slot, `findFullBoard` searches them all.
+ * Rank solutions by 0.6×weakest-link + 0.4×mean so one weak half tanks
  * the score. Fallback helpers allow a small budget of missing characters when
  * the owned roster can't cover every slot.
  */
@@ -14,6 +15,7 @@ import type {
   StygianCheapClearRow,
   StygianTeam,
 } from "#lib/definitions.js";
+import { findFullBoard } from "#lib/boards/full-board.js";
 import { teamSlotFieldRate } from "#lib/boards/slot-fields.js";
 import {
   clearTimeAtCap,
@@ -131,6 +133,9 @@ function isSlotViable(team: FieldRateTeamLike, slot: string): boolean {
 
 // ---- Core greedy pass -----------------------------------------------------
 
+const sum = (values: number[]): number =>
+  values.reduce((total, value) => total + value, 0);
+
 /** Per-assignment weight used both for fill decisions and final scoring. */
 function placementScore(
   team: {
@@ -145,6 +150,52 @@ function placementScore(
     return Number.NEGATIVE_INFINITY;
   }
   return (team.usage_rate ?? 0) * slotAffinityRate(team, slot);
+}
+
+/** `placementScore` for `findFullBoard`: `null` where the team can't sit. */
+function seatScore(
+  team: Parameters<typeof placementScore>[0],
+  slot: string,
+): number | null {
+  return isSlotViable(team, slot) ? placementScore(team, slot) : null;
+}
+
+/**
+ * `solutions`, plus the best full board when none of them is full and one
+ * exists. The greedy fill can miss it.
+ */
+function withFullBoard<
+  TTeam extends { members: string[] | null },
+  TSlot extends string,
+>(
+  solutions: Solution<{
+    team: TTeam;
+    slot: TSlot;
+    missingCharacters: string[];
+  }>[],
+  slots: TSlot[],
+  find: () => { team: TTeam; slot: TSlot }[] | null,
+  score: (assignments: { team: TTeam; slot: TSlot }[]) => number,
+): typeof solutions {
+  if (solutions.some((solution) => solution.unfilled.length === 0)) {
+    return solutions;
+  }
+  const board = find();
+  if (!board) return solutions;
+  const assignments = sortAssignments(board, slots).map((seat) => ({
+    ...seat,
+    missingCharacters: [] as string[],
+  }));
+  return [
+    ...solutions,
+    {
+      assignments,
+      score: score(assignments),
+      unfilled: [],
+      isFallback: false,
+      neededCharacters: [],
+    },
+  ];
 }
 
 type PlacementTeamLike = {
@@ -285,6 +336,10 @@ export function scoreAssignments(
   const weighted = assignments.map(
     (a) => (a.team.usage_rate ?? 0) * slotAffinityRate(a.team, a.slot),
   );
+  return boardScore(weighted);
+}
+
+function boardScore(weighted: number[]): number {
   const min = Math.min(...weighted);
   const mean = weighted.reduce((s, v) => s + v, 0) / weighted.length;
   // 60% weakest-link, 40% average — penalises lopsided solutions
@@ -402,7 +457,7 @@ const MIN_ABYSS_USAGE_TOTAL = 0.001;
 /** Drop near-zero meta teams — shown as "0.0% usage" and not worth recommending. */
 export const MIN_USAGE_RATE = 0.1;
 /** Bump when solver policy changes so page memos cannot reuse stale boards. */
-export const SOLVER_REVISION = 8;
+export const SOLVER_REVISION = 9;
 
 function teamUsageRate(team: { usage_rate?: number | null }): number {
   const value = Number(team.usage_rate);
@@ -507,7 +562,13 @@ export function solveAbyss(
     };
   });
 
-  return sortSolutionsByMissingThenScore(deduplicateSolutions(solutions)).slice(
+  const withFull = withFullBoard(
+    solutions,
+    allSlots,
+    () => findFullBoard(validTeams, allSlots, pinned, seatScore, boardScore),
+    scoreAssignments,
+  );
+  return sortSolutionsByMissingThenScore(deduplicateSolutions(withFull)).slice(
     0,
     count,
   );
@@ -545,7 +606,13 @@ export function solveStygian(
     };
   });
 
-  return sortSolutionsByMissingThenScore(deduplicateSolutions(solutions)).slice(
+  const withFull = withFullBoard(
+    solutions,
+    allSlots,
+    () => findFullBoard(validTeams, allSlots, pinned, seatScore, boardScore),
+    scoreAssignments,
+  );
+  return sortSolutionsByMissingThenScore(deduplicateSolutions(withFull)).slice(
     0,
     count,
   );
@@ -572,12 +639,10 @@ export function solveAbyssWithFallback(
     fullyOwnedTeams(ownedTeams, ownedNames),
     count,
     pins,
-  ).map(
-    (solution) => ({
-      ...solution,
-      isFallback: false,
-    }),
-  );
+  ).map((solution) => ({
+    ...solution,
+    isFallback: false,
+  }));
 
   const completeOwned = owned.filter(
     (solution) => solution.unfilled.length === 0,
@@ -814,17 +879,37 @@ export function solveStygianHybrid(
     isSlotViable,
   );
 
+  // A C0R0 clear outweighs any usage score, which is at most 100 a seat.
+  const hybridSeatValue = (team: StygianTeam, slot: StygianSlot) => {
+    const score = seatScore(team, slot);
+    if (score == null) return null;
+    const covered = hasC0r0Clear(team.team_key, slotEnemies[slot], c0r0Pairs);
+    return score + (covered ? 1000 : 0);
+  };
+
   const ownedSolutions = deduplicateSolutions(
     pinned == null
       ? []
-      : candidates.map((forcedFirst) =>
-          greedyHybridPass(
-            validOwned,
-            slotEnemies,
-            c0r0Pairs,
-            forcedFirst,
-            pinned,
+      : withFullBoard(
+          candidates.map((forcedFirst) =>
+            greedyHybridPass(
+              validOwned,
+              slotEnemies,
+              c0r0Pairs,
+              forcedFirst,
+              pinned,
+            ),
           ),
+          STYGIAN_SLOT_ORDER,
+          () =>
+            findFullBoard(
+              validOwned,
+              STYGIAN_SLOT_ORDER,
+              pinned,
+              hybridSeatValue,
+              sum,
+            ),
+          scoreAssignments,
         ),
   )
     .map((solution) => ({ ...solution, isFallback: false }))
@@ -1029,7 +1114,19 @@ export function solveStygianCheapClears(
     (forced) => greedyFast(forced),
   );
 
-  const complete = solutions.filter((sol) => sol.unfilled.length === 0);
+  const complete = withFullBoard(
+    solutions,
+    STYGIAN_SLOT_ORDER,
+    () =>
+      findFullBoard(
+        teams,
+        STYGIAN_SLOT_ORDER,
+        pinned,
+        (team, slot) => (canSeat(team, slot) ? -seatTime(team, slot) : null),
+        sum,
+      ),
+    (seats) => sum(seats.map((seat) => seatTime(seat.team, seat.slot))),
+  ).filter((sol) => sol.unfilled.length === 0);
   if (complete.length === 0) return [];
 
   complete.sort((a, b) => a.score - b.score);
