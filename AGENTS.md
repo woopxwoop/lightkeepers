@@ -42,6 +42,18 @@ Agent shells (Cursor, Claude Code sandboxes) redirect `PLAYWRIGHT_BROWSERS_PATH`
 $env:PLAYWRIGHT_BROWSERS_PATH = "$env:LOCALAPPDATA\ms-playwright"
 ```
 
+## Prove logic changes
+
+Proposed, ADR-0035. For solvers, costs, parsers, import/export, merges and other pure logic. Not for markup, styling or simple routes.
+
+1. Before editing, write the rule that must always hold, in one sentence ("if a full board exists, the solver returns one").
+2. Test the rule on seeded random inputs (`src/lib/testing/prng.ts`), next to the example tests. Compare with a slow, obvious version where there is one. `boards/solver.fuzz.test.ts` is the pattern.
+3. For a bug, see the test fail before you fix it.
+4. When it passes, break the code on purpose and check that a test fails. If none does, fix the test.
+5. Report the rule, what you broke and which test caught it. A written argument that the code is correct is not proof.
+
+If a rule fails on old code, report it. Never loosen a rule to make it pass.
+
 ## Parallel work
 
 Proposed, ADR-0029.
