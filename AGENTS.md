@@ -44,7 +44,7 @@ $env:PLAYWRIGHT_BROWSERS_PATH = "$env:LOCALAPPDATA\ms-playwright"
 
 ## Prove logic changes
 
-Proposed, ADR-0035. For solvers, costs, parsers, import/export, merges and other pure logic. Not for markup, styling or simple routes.
+ADR-0035. For solvers, costs, parsers, import/export, merges and other pure logic. Not for markup, styling or simple routes.
 
 1. Before editing, write the rule that must always hold, in one sentence ("if a full board exists, the solver returns one").
 2. Test the rule on seeded random inputs (`src/lib/testing/prng.ts`), next to the example tests. Compare with a slow, obvious version where there is one. `boards/solver.fuzz.test.ts` is the pattern.
