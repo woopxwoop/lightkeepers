@@ -11,6 +11,8 @@ import {
   battleChronicleModes,
   chronicleRequestAccount,
   decodeObservedBattleChronicle,
+  decodeOwnedCharacters,
+  decodeOwnedCount,
 } from "#lib/boards/battle-chronicle.js";
 import { openChronicleProxy } from "#lib/server/battle-chronicle-proxy.js";
 
@@ -126,6 +128,11 @@ async function refreshThroughProxy(output: string, proxyUrl: string) {
     Record<"1" | "2", Extract<Decoded, { mode: "abyss" }>["seasons"]>
   > = {};
   let account: ReturnType<typeof chronicleRequestAccount>;
+  let owned: number[] | undefined;
+  let ownedCount: number | undefined;
+  // The page can show a filtered list, so only a full one counts.
+  const hasOwned = () => !!owned && owned.length === ownedCount;
+  let done = false;
   const received = {
     abyss: Promise.withResolvers<void>(),
     theater: Promise.withResolvers<void>(),
@@ -140,10 +147,17 @@ async function refreshThroughProxy(output: string, proxyUrl: string) {
     if (!isChronicleResponse(response)) return;
     const payload: unknown = await response.json().catch(() => null);
     let result = decodeObservedBattleChronicle(payload);
-    const source = chronicleRequestAccount(response.url());
-    // Once every mode is in, the file is being written.
-    if (!result || !source || records.size === battleChronicleModes.length)
-      return;
+    const request = response.request();
+    const path = new URL(response.url()).pathname;
+    const list = path.endsWith("/api/character/list")
+      ? decodeOwnedCharacters(payload)
+      : undefined;
+    const count = path.endsWith("/api/index")
+      ? decodeOwnedCount(payload)
+      : undefined;
+    const source = chronicleRequestAccount(response.url(), request.postData());
+    // Once everything is in, the file is being written.
+    if (!source || done || !(result || list || count)) return;
 
     if (account?.uid !== source.uid || account.server !== source.server) {
       if (account) {
@@ -152,8 +166,21 @@ async function refreshThroughProxy(output: string, proxyUrl: string) {
       account = source;
       records.clear();
       abyssCycles = {};
+      owned = ownedCount = undefined;
     }
-    if (records.has(result.mode)) return;
+    const finish = () => {
+      if (records.size < battleChronicleModes.length || !hasOwned()) return;
+      done = true;
+      complete.resolve();
+    };
+    if (list || count) {
+      const had = hasOwned();
+      if (list && !had) owned = list;
+      ownedCount = count ?? ownedCount;
+      if (!had && hasOwned()) console.log("Read your characters.");
+      finish();
+    }
+    if (!result || records.has(result.mode)) return;
 
     if (result.mode === "abyss") {
       // The page loads the current and previous cycles separately.
@@ -168,7 +195,7 @@ async function refreshThroughProxy(output: string, proxyUrl: string) {
     records.set(result.mode, result);
     received[result.mode].resolve();
     console.log(`Read ${titles[result.mode]}.`);
-    if (records.size === battleChronicleModes.length) complete.resolve();
+    finish();
   });
 
   try {
@@ -214,8 +241,13 @@ async function refreshThroughProxy(output: string, proxyUrl: string) {
         `No detailed response received for ${missing.map((mode) => titles[mode]).join(", ")}.`,
       );
     }
+    if (!hasOwned()) {
+      throw new Error("No complete character list received. Refresh again.");
+    }
     const result = battleChronicleImportPayload({
       server: account?.server,
+      refreshedAt: new Date().toISOString(),
+      ownedCharacterIds: owned,
       ...Object.fromEntries(
         battleChronicleModes.map((mode) => [mode, records.get(mode)]),
       ),

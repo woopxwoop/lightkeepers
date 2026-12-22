@@ -74,27 +74,26 @@ function charactersUsed(battle: BattleRecord): number[] {
 const OWNED_GRACE_MS = 7 * 24 * 60 * 60 * 1000;
 
 /**
- * The owned characters to store with a record (ADR-0034, rule 3): the current
- * roster while the season is open or up to 7 days after, else what an earlier
- * import stored. Null when that lacks a character the record used, because it
- * is then out of date or from another game account.
+ * The owned characters to store with a record (ADR-0034, rule 3): the
+ * refresh's list if it was read while the season was open or up to 7 days
+ * after, else what an earlier import stored. Null when that lacks a character
+ * the record used, because it can't be this account's list for that season.
  */
 export function ownedForRecord(input: {
   battle: BattleRecord;
-  /** Game ids owned in the saved roster now. */
-  roster: number[];
-  /** When the season closes; null when unknown. */
-  closes: string | null;
+  /** The account's characters when it was refreshed. */
+  owned: number[];
+  refreshedAt: string;
   stored: number[] | null;
-  now: number;
 }): number[] | null {
-  const { battle, roster, closes, stored, now } = input;
+  const { battle, owned, refreshedAt, stored } = input;
   if (battle.mode === "theater") return null;
   const used = charactersUsed(battle);
-  const covers = (owned: number[]) => used.every((id) => owned.includes(id));
+  const covers = (list: number[]) => used.every((id) => list.includes(id));
 
   const recent =
-    closes !== null && now <= new Date(closes).getTime() + OWNED_GRACE_MS;
-  if (recent && covers(roster)) return roster;
+    Date.parse(refreshedAt) <=
+    Date.parse(battle.record.closes) + OWNED_GRACE_MS;
+  if (recent && covers(owned)) return owned;
   return stored && covers(stored) ? stored : null;
 }

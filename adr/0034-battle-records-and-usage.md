@@ -1,6 +1,6 @@
 # ADR-0034: Battle records and Lightkeepers usage
 
-- **Status:** Accepted (2026-12-21)
+- **Status:** Accepted (2026-12-21; rule 3 changed 2026-12-22)
 - **Decider:** repo owner
 - **Enforced by:** review only
 
@@ -12,7 +12,8 @@ usage data.
 
 Abyss and Stygian usage already comes from YSHelper, as players who used a team
 divided by players who own all its characters. There is no Theater source.
-Battle Chronicle says who used a team, not who owns its characters.
+Battle Chronicle also lists the characters an account owns today, but not the
+ones it owned in a past season.
 
 ## Decision
 
@@ -24,11 +25,13 @@ Battle Chronicle says who used a team, not who owns its characters.
    stored, because it identifies the player in game.
 2. The player sees the exact payload before importing it. The server validates
    it again and stores only those fields.
-3. For Abyss and Stygian, an import also stores the character ids in the
-   player's saved roster, if the season is open or closed at most 7 days ago.
-   Later imports keep the list already stored, or none. If the roster lacks a
-   character the record used, it is out of date or from another game account, so
-   no list is stored.
+3. For Abyss and Stygian, an import also stores the character ids HoYoLAB lists
+   for that game account, if they were read while the season was open or at most
+   7 days after it closed, by HoYoLAB's dates. Later imports keep the list
+   already stored, or none. A list that lacks a character the record used isn't
+   stored. The refresh fails if the list is shorter than HoYoLAB's own count.
+   The site's saved roster isn't used: it can be out of date or from another
+   game account.
 4. Both twins are stored as the site's one Traveler (`10000005`). Theater and
    Stygian fights also store the Traveler's element. Abyss doesn't report it.
 
@@ -72,10 +75,8 @@ to YSHelper.
 
 - Our players see our recommendations, so our usage leans towards them. A solver
   that used these results would need to allow for that.
-- A login has one saved roster, and it doesn't say which server it is from.
-  Someone with two game accounts must sync each before importing its records.
-  Rule 3 catches most mix-ups, but not one where the other account also owns
-  every character used. Saving the server with the roster would close that gap.
+- Lists stored before 2026-12-22 came from the saved roster. The import
+  was dev-only then.
 - YSHelper may include some of the same players, so the two can't be added up.
 - Theater is useful from the first few players. Abyss and Stygian rates stay
   empty until enough opt in, and at 100 owners are only good to about ±10

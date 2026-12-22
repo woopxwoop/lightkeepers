@@ -11,6 +11,7 @@ const season = (scheduleId: string): BattleRecord => ({
   mode: "stygian",
   scheduleId,
   record: {
+    closes: "2026-12-10T00:00:00.000Z",
     difficulty: 5,
     bosses: [{ monsterId: 1, enemy: "Boss", team: [11] }],
   },
@@ -36,17 +37,6 @@ function fakePool(saved: unknown[]) {
         if (sql.startsWith("INSERT")) written = JSON.parse(String(values![1]));
         if (sql.includes("FROM public.user_battle_records"))
           return { rows: saved };
-        if (sql.includes("FROM public.user_rosters"))
-          return {
-            rows: [
-              {
-                roster: [
-                  { name_id: "A", isOwned: true },
-                  { name_id: "B", isOwned: false },
-                ],
-              },
-            ],
-          };
         return { rows: [] };
       },
       release: () => log.push("release"),
@@ -54,36 +44,31 @@ function fakePool(saved: unknown[]) {
   };
 }
 
-const input = (records: BattleRecord[]) => ({
+const input = (records: BattleRecord[], refreshedAt = "2026-12-11") => ({
   userId: "u1",
   records,
-  closes: new Map([["stygian:1", "2026-12-10T00:00:00Z"]]),
-  gameIds: new Map([
-    ["A", 11],
-    ["B", 12],
-  ]),
+  owned: [11, 12],
+  refreshedAt,
 });
-const at = (date: string) => () => Date.parse(date);
 
 it("locks the account before reading what it will replace", async () => {
   const pool = fakePool([]);
-  await writeBattleRecords(pool, input([season("1")]), at("2026-12-11"));
+  await writeBattleRecords(pool, input([season("1")]));
   assert.deepEqual(pool.log, [
     "BEGIN",
     "SET LOCAL",
     "SELECT pg_advisory_xact_lock(hashtextextended('battle-records:'",
     "SELECT server,",
-    "SELECT roster",
     "INSERT INTO",
     "COMMIT",
     "release",
   ]);
-  assert.deepEqual(pool.written()[0]!.owned_character_ids, [11]);
+  assert.deepEqual(pool.written()[0]!.owned_character_ids, [11, 12]);
 });
 
 it("keeps the stored owned list once the season is long over", async () => {
   const pool = fakePool([savedRow(1, [11, 99])]);
-  await writeBattleRecords(pool, input([season("1")]), at("2026-12-30"));
+  await writeBattleRecords(pool, input([season("1")], "2026-12-30"));
   assert.deepEqual(pool.written()[0]!.owned_character_ids, [11, 99]);
 });
 

@@ -16,11 +16,22 @@ function gameServer(value: unknown) {
  * The game account a Chronicle request asked about, or undefined. `uid` only
  * tells accounts apart during a refresh; it must never be saved or logged.
  */
-export function chronicleRequestAccount(requestUrl: string) {
-  const query = new URL(requestUrl).searchParams;
-  const server = gameServers.find((code) => code === query.get("server"));
-  const uid = query.get("role_id");
-  return server && uid ? { server, uid } : undefined;
+export function chronicleRequestAccount(
+  requestUrl: string,
+  /** The JSON body of a POST, which names the account instead of the address. */
+  body?: string | null,
+) {
+  let query: Record<string, unknown>;
+  try {
+    query = body
+      ? object(JSON.parse(body), "request")
+      : Object.fromEntries(new URL(requestUrl).searchParams);
+  } catch {
+    return;
+  }
+  const server = gameServers.find((code) => code === query.server);
+  const uid = query.role_id;
+  return server && typeof uid === "string" && uid ? { server, uid } : undefined;
 }
 
 function object(value: unknown, path: string): Record<string, unknown> {
@@ -75,6 +86,19 @@ function characterId(value: unknown, path: string) {
   return id === LUMINE_ID ? TRAVELER_ID : id;
 }
 
+/** HoYoLAB's times are Unix seconds, as text. */
+function closeTime(value: unknown) {
+  if (typeof value !== "string" || !/^\d{10}$/.test(value))
+    throw new Error("Invalid season end.");
+  return new Date(Number(value) * 1000).toISOString();
+}
+
+function savedTime(value: unknown, path: string) {
+  const time = typeof value === "string" ? Date.parse(value) : NaN;
+  if (Number.isNaN(time)) throw new Error(`Expected a time at ${path}.`);
+  return new Date(time).toISOString();
+}
+
 function team(value: unknown, list: string, id: "id" | "avatar_id") {
   return rows(value, list).map((avatar) =>
     characterId(avatar[id], `${list}.${id}`),
@@ -115,6 +139,7 @@ function enemyNames(value: unknown) {
 function decodeAbyss(data: Record<string, unknown>) {
   const season = {
     scheduleId: scheduleId(data.schedule_id),
+    closes: closeTime(data.end_time),
     floors: rows(data.floors, "floors").map((floor) => ({
       floor: integer(floor.index, "floors.index", 1),
       chambers: rows(floor.levels, "levels").map((level) => ({
@@ -185,11 +210,11 @@ function decodeStygian(data: Record<string, unknown>) {
         }))
         .filter((boss) => boss.team.length > 0);
       if (!bosses.length) return [];
+      const schedule = object(entry.schedule, "schedule");
       return [
         {
-          scheduleId: scheduleId(
-            object(entry.schedule, "schedule").schedule_id,
-          ),
+          scheduleId: scheduleId(schedule.schedule_id),
+          closes: closeTime(schedule.end_time),
           difficulty: integer(
             object(solo.best, "single.best").difficulty,
             "difficulty",
@@ -253,6 +278,42 @@ export function decodeObservedBattleChronicle(response: unknown) {
   }
 }
 
+/**
+ * The characters an account owns, from the `character/list` response. The page
+ * can filter that list, so compare it with `decodeOwnedCount`.
+ */
+export function decodeOwnedCharacters(response: unknown) {
+  try {
+    const envelope = object(response, "response");
+    const list = object(envelope.data, "data").list;
+    if (envelope.retcode !== 0 || !Array.isArray(list)) return;
+    return ownedIds(list.map((row) => object(row, "list").id));
+  } catch {
+    // Not a character list.
+  }
+}
+
+/** How many characters the account owns, from the `index` response. */
+export function decodeOwnedCount(response: unknown) {
+  try {
+    const envelope = object(response, "response");
+    if (envelope.retcode !== 0) return;
+    const stats = object(object(envelope.data, "data").stats, "stats");
+    return integer(stats.avatar_number, "avatar_number", 1);
+  } catch {
+    // Not the overview.
+  }
+}
+
+function ownedIds(value: unknown) {
+  if (!Array.isArray(value) || !value.length || value.length > 1000)
+    throw new Error("Invalid character list.");
+  const ids = value.map((id) => characterId(id, "character id"));
+  if (new Set(ids).size !== ids.length)
+    throw new Error("A character appears twice.");
+  return ids.sort((a, b) => a - b);
+}
+
 export const maxBattleChronicleImportBytes = 1024 * 1024;
 
 function expectMode(root: Record<string, unknown>, mode: Mode) {
@@ -288,10 +349,13 @@ export function battleChronicleImportPayload(value: unknown) {
 
   return {
     server: gameServer(root.server),
+    refreshedAt: savedTime(root.refreshedAt, "refreshedAt"),
+    ownedCharacterIds: ownedIds(root.ownedCharacterIds),
     abyss: {
       mode: "abyss" as const,
       seasons: rows(abyss.seasons, "Abyss seasons").map((season) => ({
         scheduleId: scheduleId(season.scheduleId),
+        closes: savedTime(season.closes, "closes"),
         floors: rows(season.floors, "floors").map((floor) => ({
           floor: integer(floor.floor, "floor", 1),
           chambers: rows(floor.chambers, "chambers").map((chamber) => ({
@@ -330,6 +394,7 @@ export function battleChronicleImportPayload(value: unknown) {
       mode: "stygian" as const,
       seasons: rows(stygian.seasons, "Stygian seasons").map((season) => ({
         scheduleId: scheduleId(season.scheduleId),
+        closes: savedTime(season.closes, "closes"),
         difficulty: integer(season.difficulty, "difficulty", 1),
         bosses: rows(season.bosses, "Stygian bosses").map((boss) => {
           const saved = savedTeam(boss);
