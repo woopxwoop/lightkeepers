@@ -5,7 +5,12 @@ import { battleTeamsUpload } from "#lib/boards/battle-teams.js";
 import { stygianSeasonCloses } from "#lib/boards/stygian-seasons.js";
 import { prng } from "#lib/testing/prng.js";
 
-type Fight = { fight: number; team: number[]; travelerElement?: string };
+type Fight = {
+  fight: number;
+  team: number[];
+  travelerElement?: string;
+  seconds?: number;
+};
 type Run = { scheduleId: number; difficulty: number; fights: Fight[] };
 type Upload = {
   version: number;
@@ -43,6 +48,20 @@ it("reads the documented example", () => {
   );
   assert.equal(upload.owned?.length, 5);
   assert.deepEqual(upload.unknownSeasons, []);
+});
+
+it("keeps the fastest time of a repeated team", () => {
+  const seconds = (...times: (number | undefined)[]) => {
+    const upload = example();
+    upload.stygian = times.map((time) => ({
+      scheduleId: 5269012,
+      difficulty: 5,
+      fights: [{ fight: 1, team: [10000046], seconds: time }],
+    }));
+    return battleTeamsUpload(upload).teams.map((t) => t.seconds);
+  };
+  assert.deepEqual(seconds(90, 74, undefined, 80), [74]);
+  assert.deepEqual(seconds(undefined, undefined), [null]);
 });
 
 it("reads an upload without owned characters", () => {
@@ -87,6 +106,8 @@ it("refuses what the game can't send", () => {
   refused((u) => (fights(u)[0]!.fight = 4));
   refused((u) => (fights(u)[0]!.fight = 0));
   refused((u) => (fights(u)[1]!.fight = 1));
+  refused((u) => (fights(u)[0]!.seconds = 0));
+  refused((u) => (fights(u)[0]!.seconds = 36_001));
   refused((u) => (fights(u)[0]!.team = []));
   refused((u) => (fights(u)[0]!.team = [1, 2, 3, 4, 5]));
   refused((u) => (fights(u)[0]!.team = [10000046, 10000046]));
@@ -94,7 +115,7 @@ it("refuses what the game can't send", () => {
   refused((u) => (fights(u)[0]!.team = [10000005, 10000007]));
 });
 
-it("keeps every different team once, whatever the order (random)", () => {
+it("keeps every different team once with its fastest time, whatever the order (random)", () => {
   for (let seed = 1; seed <= 300; seed++) {
     const { int } = prng(seed);
     const twins = [10000005, 10000007];
@@ -117,6 +138,7 @@ it("keeps every different team once, whatever the order (random)", () => {
           fight,
           team: shuffled([twins[int(2)]!, ...others]).slice(0, 1 + int(2)),
           ...(int(2) ? { travelerElement: ["Cryo", "Pyro"][int(2)]! } : {}),
+          ...(int(3) ? { seconds: 1 + int(300) } : {}),
         })),
     }));
     const read = (runs: Run[]) =>
@@ -128,24 +150,32 @@ it("keeps every different team once, whatever the order (random)", () => {
             t.stage,
             t.team.join("+"),
             t.travelerElement,
+            t.seconds ?? Infinity,
           ].join("|"),
         )
         .sort();
 
-    const expected = new Set<string>();
+    const fastest = new Map<string, number>();
     for (const run of stygian) {
       if (run.scheduleId === 5999999) continue;
-      for (const { fight, team, travelerElement } of run.fights) {
+      for (const { fight, team, travelerElement, seconds } of run.fights) {
         const one = team.map((id) => (id === 10000007 ? 10000005 : id)).sort();
         const element = one.includes(10000005) ? (travelerElement ?? "") : "";
-        expected.add(
-          [run.scheduleId, run.difficulty, fight, one.join("+"), element].join(
-            "|",
-          ),
+        const key = [
+          run.scheduleId,
+          run.difficulty,
+          fight,
+          one.join("+"),
+          element,
+        ].join("|");
+        fastest.set(
+          key,
+          Math.min(fastest.get(key) ?? Infinity, seconds ?? Infinity),
         );
       }
     }
-    assert.deepEqual(read(stygian), [...expected].sort(), `seed ${seed}`);
+    const expected = [...fastest].map(([key, time]) => `${key}|${time}`);
+    assert.deepEqual(read(stygian), expected.sort(), `seed ${seed}`);
     assert.deepEqual(
       read(
         shuffled([...stygian, ...stygian]).map((run) => ({
@@ -153,7 +183,7 @@ it("keeps every different team once, whatever the order (random)", () => {
           fights: shuffled(run.fights),
         })),
       ),
-      [...expected].sort(),
+      expected.sort(),
       `seed ${seed}, sent twice and shuffled`,
     );
   }

@@ -1,7 +1,11 @@
 import assert from "node:assert/strict";
 import { it } from "node:test";
 import type { BattleTeamsUpload } from "#lib/boards/battle-teams.js";
-import { MAX_TEAMS, writeBattleTeams } from "#lib/server/battle-teams-store.js";
+import {
+  MAX_TEAMS,
+  teamKey,
+  writeBattleTeams,
+} from "#lib/server/battle-teams-store.js";
 
 const upload = (
   change: Partial<BattleTeamsUpload> = {},
@@ -18,6 +22,7 @@ const upload = (
       part: 0,
       team: [11],
       travelerElement: "",
+      seconds: 74,
     },
   ],
   seasons: [
@@ -34,20 +39,33 @@ function fakePool(
     record?: object;
     teams?: number;
     used?: number[];
+    /** Characters the site knows. */
+    known?: number[];
   } = {},
 ) {
   const log: string[] = [];
+  let teams: { team_key: string; best_seconds: number | null }[] = [];
   let lists: { owned_character_ids: number[] | null }[] | undefined;
   return {
     log,
     /** The owned lists written, or undefined when none were. */
     lists: () => lists,
+    teams: () => teams,
     connect: async () => ({
       async query(text: string, values?: unknown[]) {
         const sql = text.trim();
         log.push(/^INSERT INTO \S+|^\w+/.exec(sql)![0]);
         if (sql.startsWith("INSERT INTO public.user_battle_records"))
           lists = JSON.parse(String(values![2]));
+        if (sql.includes("FROM public.characters"))
+          // `pg` returns bigint as text.
+          return {
+            rows: (options.known ?? [11, 12, 13]).map((id) => ({
+              game_id: String(id),
+            })),
+          };
+        if (sql.startsWith("INSERT INTO public.user_battle_teams"))
+          teams = JSON.parse(String(values![2]));
         if (sql.includes("count(*)"))
           return { rows: [{ teams: options.teams ?? 1 }] };
         if (sql.includes("array_agg"))
@@ -57,7 +75,7 @@ function fakePool(
                 server: "os_usa",
                 mode: "stygian",
                 schedule_id: "1",
-                characters: options.used ?? [11],
+                characters: (options.used ?? [11]).map(String),
               },
             ],
           };
@@ -94,6 +112,9 @@ it("adds teams and the season's owned characters in one transaction", async () =
     "BEGIN",
     "SET",
     "SELECT",
+    "SELECT",
+    "INSERT INTO public.teams",
+    "INSERT INTO public.team_characters",
     "INSERT INTO public.user_battle_teams",
     "SELECT",
     "SELECT",
@@ -103,6 +124,40 @@ it("adds teams and the season's owned characters in one transaction", async () =
     "release",
   ]);
   assert.deepEqual(pool.lists()![0]!.owned_character_ids, [11, 12]);
+});
+
+it("makes team keys as the pipeline does", () => {
+  assert.equal(
+    teamKey([10000022, 10000023, 10000032, 10000128]),
+    "c96bd9902adc9008b3550abe34b3e4a492b2b1a51a17c661674dc04e7071191b",
+  );
+});
+
+it("leaves out teams with a character the site doesn't know", async () => {
+  const [team] = upload().teams;
+  const mixed = upload({
+    teams: [
+      { ...team!, team: [11, 99] },
+      { ...team!, stage: 2 },
+    ],
+  });
+  const pool = fakePool();
+  assert.deepEqual(await writeBattleTeams(pool, "u1", mixed), {
+    saved: 1,
+    unknownCharacters: [99],
+  });
+  assert.deepEqual(
+    pool.teams().map((t) => t.team_key),
+    [teamKey([11])],
+  );
+
+  const none = fakePool({ known: [] });
+  assert.deepEqual(await writeBattleTeams(none, "u1", upload()), {
+    saved: 0,
+    unknownCharacters: [11],
+  });
+  assert.deepEqual(none.teams(), []);
+  assert.equal(none.lists(), undefined);
 });
 
 it("leaves an old season's owned characters alone", async () => {

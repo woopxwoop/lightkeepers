@@ -43,8 +43,9 @@ export async function charactersInTeams(
   userId: string,
 ): Promise<Map<string, number[]>> {
   const { rows } = await client.query(
-    `SELECT server, mode, schedule_id, array_agg(DISTINCT character) AS characters
-     FROM public.user_battle_teams, unnest(team) AS character
+    `SELECT server, mode, schedule_id, array_agg(DISTINCT character_id) AS characters
+     FROM public.user_battle_teams
+     JOIN public.team_characters USING (team_key)
      WHERE user_id = $1 GROUP BY server, mode, schedule_id`,
     [userId],
   );
@@ -54,11 +55,12 @@ export async function charactersInTeams(
         server: string;
         mode: string;
         schedule_id: string | number;
-        characters: number[];
+        /** `pg` returns bigint as text. */
+        characters: (string | number)[];
       }[]
     ).map((row) => [
       battleRecordKey({ ...row, scheduleId: String(row.schedule_id) }),
-      row.characters,
+      row.characters.map(Number),
     ]),
   );
 }

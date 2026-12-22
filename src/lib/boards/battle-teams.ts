@@ -24,6 +24,8 @@ export type BattleTeam = {
   /** Ascending, so the same four in another order are the same team. */
   team: number[];
   travelerElement: string;
+  /** How long the win took, when known. */
+  seconds: number | null;
 };
 
 export type BattleTeamsUpload = {
@@ -39,6 +41,7 @@ export type BattleTeamsUpload = {
 
 const STYGIAN_DIFFICULTIES = 6;
 const STYGIAN_FIGHTS = 3;
+const MAX_SECONDS = 36_000;
 
 function atMost(value: unknown, path: string, max: number) {
   const number = integer(value, path, 1);
@@ -66,6 +69,10 @@ function stygianTeams(value: unknown): BattleTeam[] {
         part: 0,
         team: team.sort((a, b) => a - b),
         travelerElement,
+        seconds:
+          fight.seconds === undefined
+            ? null
+            : atMost(fight.seconds, "seconds", MAX_SECONDS),
       };
     });
     if (
@@ -85,7 +92,7 @@ export function battleTeamsUpload(value: unknown): BattleTeamsUpload {
 
   const seasons = new Map<string, BattleTeamsUpload["seasons"][number]>();
   const unknown = new Set<string>();
-  // One INSERT can't touch the same row twice, so repeats go here.
+  // One INSERT can't touch the same row twice, so repeats keep the fastest.
   const teams = new Map<string, BattleTeam>();
   for (const team of stygianTeams(root.stygian)) {
     const { mode, scheduleId } = team;
@@ -95,7 +102,11 @@ export function battleTeamsUpload(value: unknown): BattleTeamsUpload {
       continue;
     }
     seasons.set(scheduleId, { mode, scheduleId, closes });
-    teams.set(JSON.stringify(team), team);
+    const { seconds, ...same } = team;
+    const key = JSON.stringify(same);
+    const before = teams.get(key)?.seconds ?? Infinity;
+    const best = Math.min(before, seconds ?? Infinity);
+    teams.set(key, { ...same, seconds: best === Infinity ? null : best });
   }
 
   return {

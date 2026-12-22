@@ -26,13 +26,17 @@ are ignored. Anything invalid refuses the whole upload.
 | `fights[].fight`    | 1 to 3, in the game's order                                                                       |
 | `fights[].team`     | 1 to 4 different character ids. Both Traveler twins count as `10000005`.                          |
 | `travelerElement`   | Optional, per fight. Leave it out when unsure.                                                    |
+| `fights[].seconds`  | Optional. How long the win took, 1 to 36,000.                                                     |
 
-Teams are added to what is stored; nothing is replaced. A team is stored once per
-season, difficulty and fight, so sending it again is safe.
+Teams are added to what is stored; nothing is removed. A team is stored once per
+season, difficulty and fight with its fastest time, so sending it again is safe.
 
-The answer is `{"ok":true,"saved":2,"unknownSeasons":["5269015"]}`. `saved` is how
+The answer is
+`{"ok":true,"saved":2,"unknownSeasons":["5269015"],"unknownCharacters":[10000999]}`. `saved` is how
 many seasons were stored. Unknown seasons aren't in the site's list yet
 (`src/lib/boards/stygian-seasons.ts`) and weren't stored: send them again later.
+Teams with an unknown character weren't stored either. New characters are added after
+release; Manekin and Manekina never are.
 Other statuses are the same as below, with a limit of 10,000 stored teams.
 
 ## Battle Chronicle refresh: request fields

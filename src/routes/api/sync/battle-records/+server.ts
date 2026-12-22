@@ -5,7 +5,7 @@
  * (ADR-0034).
  * `Authorization: Bearer <sync key>` names the user; a session is not used.
  * `version: 2` in the body means teams (docs/sync-battle-records.md).
- * → 200 { ok, saved }, plus `unknownSeasons` for version 2. `saved` is how many
+ * → 200 { ok, saved }, plus `unknownSeasons` and `unknownCharacters` for version 2. `saved` is how many
  * seasons were stored.
  * Rate limit: 60 requests / minute / IP (shared).
  */
@@ -27,9 +27,18 @@ export const POST: RequestHandler = async ({ request, getClientAddress }) => {
   const body = await requireJsonObject(request);
   if (body.version === 2) {
     const upload = requireBattleTeams(body);
-    await writeBattleTeams(getPool(), userId, upload);
-    const { seasons, unknownSeasons } = upload;
-    return Response.json({ ok: true, saved: seasons.length, unknownSeasons });
+    const { saved, unknownCharacters } = await writeBattleTeams(
+      getPool(),
+      userId,
+      upload,
+    );
+    const { unknownSeasons } = upload;
+    return Response.json({
+      ok: true,
+      saved,
+      unknownSeasons,
+      unknownCharacters,
+    });
   }
   const refresh = requireBattleRefresh(body);
   await writeBattleRecords(getPool(), { userId, ...refresh });

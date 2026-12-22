@@ -47,7 +47,7 @@ function fakePool(saved: unknown[], used: number[] = []) {
                 server: "os_usa",
                 mode: "stygian",
                 schedule_id: "1",
-                characters: used,
+                characters: used.map(String),
               },
             ],
           };

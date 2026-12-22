@@ -21,11 +21,13 @@ and 2. Rule 6 below replaces its 7-day limit everywhere. Its other rules stay.
 
 1. `user_battle_teams` has one row per team that has beaten a stage, for each
    player, server, mode, season, difficulty, stage and Traveler element. Uploads
-   only add rows, or raise a row's best result. We don't count attempts.
+   only add rows, or raise a row's best result or fastest time. We don't count attempts.
+   Characters are in `teams` and `team_characters`, shared with the usage stats.
 2. The companion sends what the game said. The site works out the rest, such as
    when a season ends.
 3. Any season the site knows can be uploaded, however old. Unknown ones are
-   skipped and named in the answer, so the companion can send them again.
+   skipped and named in the answer, so the companion can send them again. So are
+   teams with a character that `characters` lacks.
 4. Only wins are sent. Restarts and lost fights aren't.
 5. The companion asks once, saying what it reads, then uploads without asking
    again. It only uploads for the game account the player confirmed.
@@ -52,4 +54,8 @@ the companion reads.
   count towards its rates.
 - Two game accounts on one server have their teams mixed together, instead of
   replacing each other's.
+- A team a player added stays in `teams` after they delete their account. It
+  doesn't say who used it.
+- Teams with Manekin or Manekina are never saved, because the site leaves them out
+  of `characters`.
 - Theater and Abyss will use the same table. Only Stygian is accepted so far.
