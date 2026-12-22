@@ -88,6 +88,26 @@ test("a phone picks the category from a menu", async ({ page }) => {
   ).toBeLessThanOrEqual(0);
 });
 
+test("a failed refresh keeps the list and offers a retry", async ({ page }) => {
+  await openSignedIn(page, ACHIEVEMENTS);
+  await expect(rows(page).first()).toBeVisible();
+  await page.route("**/api/achievements", (route) =>
+    route.fulfill({ status: 500 }),
+  );
+  await page.evaluate(() =>
+    document.dispatchEvent(new Event("visibilitychange")),
+  );
+  await expect(page.getByText("Could not refresh achievements.")).toBeVisible();
+  await expect(rows(page).first()).toBeVisible();
+
+  await page.unroute("**/api/achievements");
+  await page.route("**/api/achievements", (route) =>
+    route.fulfill({ json: { achievements: ACHIEVEMENTS } }),
+  );
+  await page.getByRole("button", { name: "Try again" }).click();
+  await expect(page.getByText("Could not refresh achievements.")).toBeHidden();
+});
+
 test("asks to sync when there are none, and to sign in when signed out", async ({
   page,
 }) => {

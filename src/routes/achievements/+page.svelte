@@ -173,6 +173,13 @@
     {/if}
   </header>
 
+  {#if loaded && failed}
+    <p class="stale" role="status">
+      Could not refresh achievements.
+      <Button onclick={refresh}>Try again</Button>
+    </p>
+  {/if}
+
   {#if $session.isPending || (userId && !loaded && !failed)}
     <LoadingState message="Loading achievements…" />
   {:else if !userId}
@@ -303,6 +310,15 @@
     border-radius: var(--radius-pill);
     background: linear-gradient(var(--foreground-mid), var(--foreground-mid)) 0
       0 / calc(var(--part) * 100%) 100% no-repeat var(--control-fill-hover);
+  }
+
+  .stale {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2) var(--space-3);
+    color: var(--foreground-mid);
+    font-size: var(--text-sm);
   }
 
   .trophy {
