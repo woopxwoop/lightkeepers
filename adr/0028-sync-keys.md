@@ -17,10 +17,11 @@ A signed-in player creates one **sync key** in Settings. It is shown once and
 only its SHA-256 is stored (`sync_keys`). Creating another replaces it;
 revoking deletes it.
 
-- A key is accepted only under `/api/sync/`: `POST /api/sync/upload`, and
+- A key is accepted only under `/api/sync/`: `POST /api/sync/upload`,
+  `POST /api/sync/battle-records` ([ADR-0034](0034-battle-records-and-usage.md)), and
   `GET` routes that return that player's game data (roster, planner goals and
   materials). It never becomes a session, returns no account details such as
-  an email or sign-in provider, and changes nothing except through the upload.
+  an email or sign-in provider, and changes nothing except through those uploads.
   No read route exists yet; [ADR-0031](0031-planner-overlay.md) proposes the
   first.
 - The body is a GOOD file with `characters`, `weapons` and `artifacts`, all
@@ -45,7 +46,8 @@ revoking deletes it.
 ## Consequences
 
 - A leaked key lets someone read one player's game data and overwrite their
-  roster until it is revoked. It can't sign in or show whose account it is.
+  roster and latest battle records until it is revoked. It can't sign in or show
+  whose account it is.
   Revoking refuses every later request; an upload already accepted at that
   moment still finishes.
 - One key per account: a second computer uses the same key, or replaces it.

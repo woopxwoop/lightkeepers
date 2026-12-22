@@ -170,11 +170,11 @@ function decodeTheater(data: Record<string, unknown>) {
       if (!flag(entry.has_detail_data, "has_detail_data")) return [];
       const detail = object(entry.detail, "detail");
       const stats = object(detail.detail_stat, "detail_stat");
+      const schedule = object(entry.schedule, "schedule");
       return [
         {
-          scheduleId: scheduleId(
-            object(entry.schedule, "schedule").schedule_id,
-          ),
+          scheduleId: scheduleId(schedule.schedule_id),
+          closes: closeTime(schedule.end_time),
           difficultyId: integer(stats.difficulty_id, "difficulty_id", 1),
           stellas: integer(stats.medal_num, "medal_num"),
           fights: rows(detail.rounds_data, "rounds_data").map((fight) => ({
@@ -378,6 +378,7 @@ export function battleChronicleImportPayload(value: unknown) {
       mode: "theater" as const,
       seasons: rows(theater.seasons, "Theater seasons").map((season) => ({
         scheduleId: scheduleId(season.scheduleId),
+        closes: savedTime(season.closes, "closes"),
         difficultyId: integer(season.difficultyId, "difficultyId", 1),
         stellas: integer(season.stellas, "stellas"),
         fights: rows(season.fights, "Theater fights").map((fight) => ({

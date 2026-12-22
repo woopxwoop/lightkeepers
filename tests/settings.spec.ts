@@ -494,6 +494,8 @@ test("signed out, there is no sync key and companion requests are refused", asyn
     data: { format: "GOOD" },
   });
   expect(upload.status()).toBe(401);
+  const battles = await request.post("/api/sync/battle-records", { data: {} });
+  expect(battles.status()).toBe(401);
   for (const authorization of ["", "Bearer bad-key"]) {
     const goals = await request.get("/api/sync/goals", {
       headers: {
