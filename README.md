@@ -1,6 +1,6 @@
 # Lightkeepers
 
-[Lightkeepers](https://lightkeepers.moe) makes Genshin Impact’s endgame meta (Spiral Abyss, Stygian Onslaught) accessible — roster-aware team suggestions, pulls, character kits, and investment sims.
+[Lightkeepers](https://lightkeepers.moe) suggests Genshin Impact teams for Spiral Abyss and Stygian Onslaught from the characters you own. It also has pull suggestions, character kits, investment sims and an Imaginarium Theater roster check.
 
 ## Stack
 

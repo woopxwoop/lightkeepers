@@ -1,12 +1,12 @@
 <script lang="ts">
-  /** The acts that draw a random stage. Phones open one with a tap. */
+  /** The acts with several possible stages. Phones open one with a tap. */
   import type { TheaterAct } from "#lib/types/theater.js";
   import EnemyIcons from "./EnemyIcons.svelte";
   import StageHints from "./StageHints.svelte";
 
   let { acts }: { acts: TheaterAct[] } = $props();
 
-  let drawn = $derived(
+  let listed = $derived(
     acts.filter(({ stages }) => stages.length > 1 || !stages[0]?.boss),
   );
   let open = $state<Record<number, boolean>>({});
@@ -14,9 +14,8 @@
 
 <section class="panel" aria-labelledby="acts-title">
   <h2 class="section-title" id="acts-title">Other acts</h2>
-  <p class="section-lede">You get one stage per act, at random.</p>
   <ol class="acts">
-    {#each drawn as { act, enemyLevel, stages } (act)}
+    {#each listed as { act, enemyLevel, stages } (act)}
       <li class="act">
         <span class="number">
           <strong>{act}</strong>
@@ -51,8 +50,8 @@
     background: var(--surface-raised);
   }
 
-  .section-lede {
-    margin: 0.1rem 0 var(--space-3);
+  .section-title {
+    margin-bottom: var(--space-3);
   }
 
   .acts {

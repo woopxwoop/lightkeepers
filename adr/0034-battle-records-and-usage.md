@@ -59,9 +59,9 @@ Rules 1 to 3 describe it and no longer apply, except that the UID is never store
 8. Theater has no usage rate. Players don't choose freely who they field, and
    most of the cast gets used anyway. We list the teams that earned the Stella
    on each stage, with how many players did.
-9. An act draws one of several stages, so a team belongs to the stage, not the
-   act: season, difficulty, act or Arcana Challenge, and enemies. The record
-   keeps the enemy names to tell which stage it was.
+9. An act can have several stages to pick from, so a team belongs to the stage,
+   not the act: season, difficulty, act or Arcana Challenge, and enemies. The
+   record keeps the enemy names to tell which stage it was.
 10. Trial and borrowed characters count. Past seasons count, whenever they are
     imported. One clear is enough to list a team. Teams whose Traveler has a
     different element are listed separately.
