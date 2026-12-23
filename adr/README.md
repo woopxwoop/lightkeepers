@@ -39,7 +39,7 @@ page, and add it to the table.
 | [0025](0025-approved-artifact-sets.md)                  | Artifact sets are compared within each team            | Proposed |
 | [0026](0026-one-character-view.md)                      | One character view, in the drawer and on its page      | Proposed |
 | [0027](0027-game-recommended-artifacts.md)              | The game's recommended artifacts follow our sims       | Proposed |
-| [0028](0028-sync-keys.md)                               | Companion apps use a sync key to upload and read       | Proposed |
+| [0028](0028-sync-keys.md)                               | The companion uses an app key for game data and goals  | Proposed |
 | [0029](0029-parallel-agent-work.md)                     | Agents work in parallel from written briefs            | Proposed |
 | [0030](0030-companion-distribution.md)                  | Distribute the companion app                           | Proposed |
 | [0031](0031-planner-overlay.md)                         | The companion shows planner progress over the game     | Proposed |

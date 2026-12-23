@@ -2,11 +2,11 @@
   /** Computers connected through the companion app, each with Disconnect. */
   import { onMount } from "svelte";
   import {
+    appKeyUse,
     disconnectApp,
     loadConnectedApps,
     type ConnectedApp,
   } from "#lib/app/app-connect.js";
-  import { syncKeyUse } from "#lib/app/sync-key.js";
   import Button from "#lib/ui/components/Button.svelte";
   import SettingsRow from "./SettingsRow.svelte";
 
@@ -52,7 +52,7 @@
 </script>
 
 {#each apps as app (app.id)}
-  <SettingsRow label={app.name} hint="Companion app · {syncKeyUse(app)}">
+  <SettingsRow label={app.name} hint="Companion app · {appKeyUse(app)}">
     <Button
       disabled={busy}
       aria-label="Disconnect {app.name}"

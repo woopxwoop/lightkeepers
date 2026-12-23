@@ -1,8 +1,7 @@
 # Companion endgame format
 
 Send `GET /api/sync/endgame` with `Accept: application/json` and
-`Authorization: Bearer <sync key>`, the same key as for
-[goals](sync-goals.md). No body or game UID is needed.
+`Authorization: Bearer <app key>`. Get the [app key through the browser](sync-connect.md). No body or game UID is needed.
 
 It gives the boards that `/tools/abyss` and `/tools/stygian` open on for the
 player's saved roster, and their cast as on `/tools/theater`. Stygian uses that

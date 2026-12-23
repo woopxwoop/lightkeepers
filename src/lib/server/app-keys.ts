@@ -4,26 +4,24 @@
  * the code for a key, proving it is the one that asked with the secret behind
  * `challenge` (PKCE, S256). Only hashes of codes and keys are stored.
  *
- * No `$env` imports: `sync-key-auth.ts` binds it to `serverDb`, tests pass a
+ * No `$env` imports: `app-key-auth.ts` binds it to `serverDb`, tests pass a
  * fake table.
  */
 
 import { createHash, randomBytes } from "node:crypto";
-import { error as refuse } from "@sveltejs/kit";
 import type { ConnectedApp } from "#lib/app/app-connect.js";
-import { bearerSyncKey } from "#lib/server/sync-keys.js";
 
-export const APP_KEY_PREFIX = "lkapp_";
+const APP_KEY_PREFIX = "lkapp_";
 /** Long enough for a slow browser; the app trades it at once. */
 export const CODE_LIFETIME_MS = 5 * 60_000;
 export const MAX_APPS = 10;
 
-/** 403 for a pasted sync key: it never gains what a connected app may do. */
-export function refusePastedKey(request: Request): void {
-  const key = bearerSyncKey(request);
-  if (key && !key.startsWith(APP_KEY_PREFIX)) {
-    throw refuse(403, "Connect the app to change goals.");
-  }
+/** Only a whole app key can reach the lookup. */
+export function bearerAppKey(request: Request): string | null {
+  const header = request.headers.get("authorization") ?? "";
+  const key = /^Bearer (.+)$/i.exec(header)?.[1];
+  if (!key?.startsWith(APP_KEY_PREFIX)) return null;
+  return /^[\w-]{43}$/.test(key.slice(APP_KEY_PREFIX.length)) ? key : null;
 }
 
 type Row = {

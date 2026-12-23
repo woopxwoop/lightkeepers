@@ -6,6 +6,8 @@
   `goals.fuzz.test.ts` and `app-keys.test.ts`
   ([ADR-0035](0035-prove-logic-changes.md))
 
+**2026-12-23:** The owner removed pasted keys. Rule 4 no longer applies.
+
 ## Context
 
 The companion shows planner goals but can't change them

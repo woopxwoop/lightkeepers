@@ -25,7 +25,7 @@ the two together shows "112 of 168" while the player farms.
    materials, most recent pickups first. Tracked goals are combined, because
    goals that share a material would otherwise each count the same stack.
    The app window shows the same goals and materials.
-3. **The site does the planner maths.** `GET /api/sync/goals`, with a sync key,
+3. **The site does the planner maths.** `GET /api/sync/goals`, with an app key,
    lists every saved goal so the player can choose. It totals Mora, materials
    and EXP for the chosen scope and gives each EXP item's value. It also words
    each goal and groups the materials by where to get them. It uses the
@@ -49,7 +49,7 @@ the two together shows "112 of 168" while the player farms.
 
 ## Consequences
 
-- A leaked sync key can read goals as well as overwrite the roster.
+- A leaked app key can read goals as well as overwrite the roster.
 - The counts are complete only if the app was running at login. Changes are
   recognised by their shape, so a game patch can break some until the next
   login.

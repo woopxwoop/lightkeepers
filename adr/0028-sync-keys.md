@@ -1,32 +1,27 @@
-# ADR-0028: Companion apps use a sync key to upload and read game data
+# ADR-0028: The companion uses an app key for game data and goals
 
 - **Status:** Proposed
 - **Decider:** repo owner
-- **Enforced by:** review only; `sync-keys.test.ts` and `capture-upload.test.ts`
-  cover the behavior
+- **Enforced by:** `app-keys.test.ts`, `capture-upload.test.ts` and `tests/settings.spec.ts`
 
 ## Context
 
 A desktop app that reads the game's data needs to update a player's roster
-while they play. The site only knows browser sessions (Google / Discord), and a
-session can do everything the player can, including deleting the account.
+while they play. A browser session (Google / Discord) can do everything the player can, including deleting the account.
 
 ## Decision
 
-A signed-in player creates one **sync key** in Settings. It is shown once and
-only its SHA-256 is stored (`sync_keys`). Creating another replaces it;
-revoking deletes it.
+The player [connects the app in the browser](../docs/sync-connect.md).
+Each computer gets its own **app key**. The site stores only the key's SHA-256
+hash in `app_keys` ([ADR-0037](0037-edit-goals-from-the-companion.md)).
 
-- A key is accepted only under `/api/sync/`: `POST /api/sync/upload`,
-  `POST /api/sync/battle-records` ([ADR-0034](0034-battle-records-and-usage.md)), and
-  `GET` routes that return that player's game data (roster, planner goals and
-  materials). It never becomes a session, returns no account details such as
-  an email or sign-in provider, and changes nothing except through those uploads.
-  The planner overlay's `GET /api/sync/goals` is the first read route
-  ([ADR-0031](0031-planner-overlay.md)).
-- This is the pasted key. [ADR-0037](0037-edit-goals-from-the-companion.md)
-  adds app keys, made by connecting in the browser: one per PC, and they can
-  also edit planner goals. Not built yet.
+On 2026-12-23 the owner decided to remove pasted keys. They never reached production.
+
+- Only routes under `/api/sync/` accept the key. The app can upload a capture
+  (`POST /api/sync/upload`) and [battle records](0034-battle-records-and-usage.md)
+  (`POST /api/sync/battle-records`), read the player's game data, read and edit
+  [planner goals](0031-planner-overlay.md), and disconnect itself. The key
+  never becomes a session or reveals an email address or sign-in provider.
 - The body is a GOOD file with `characters`, `weapons` and `artifacts`, all
   three required, and a number it can't read refuses the upload rather than
   saving a default over real levels. It can also hold `achievements`: which are
@@ -49,12 +44,11 @@ revoking deletes it.
 ## Consequences
 
 - A leaked key lets someone read one player's game data and overwrite their
-  roster and latest battle records until it is revoked. It can't sign in or show
+  roster and latest battle records, and edit their goals until it is revoked. It can't sign in or show
   whose account it is.
   Revoking refuses every later request; an upload already accepted at that
   moment still finishes.
-- One pasted key per account: a second computer uses the same key, or replaces
-  it.
+- Disconnecting one computer leaves the others connected.
 - Levels set by hand on the site for characters in the game are replaced by the
   next upload. That is intended: the game is right about them.
 - Two game accounts uploading to one Lightkeepers account overwrite each other.

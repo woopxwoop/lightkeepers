@@ -11,27 +11,54 @@ import {
   challengeOf,
   CODE_LIFETIME_MS,
   MAX_APPS,
-  refusePastedKey,
+  bearerAppKey,
   type AppKeyDb,
 } from "./app-keys.ts";
 
 type Row = Record<string, string | null>;
 
-describe("refusePastedKey", () => {
+describe("bearerAppKey", () => {
   const request = (authorization?: string) =>
     new Request(
       "http://x",
       authorization ? { headers: { authorization } } : {},
     );
 
-  it("lets only an app key through to the lookup", () => {
-    refusePastedKey(request("Bearer lkapp_" + "a".repeat(43)));
-    // Without a key the lookup answers 401.
-    refusePastedKey(request());
-    assert.throws(
-      () => refusePastedKey(request("Bearer lksync_" + "a".repeat(43))),
-      (err: { status?: number }) => err.status === 403,
-    );
+  it("reads only a whole, well-formed app key", () => {
+    const key = "lkapp_" + "a".repeat(43);
+    assert.equal(bearerAppKey(request("Bearer " + key)), key);
+    for (const header of [
+      undefined,
+      key,
+      "Bearer " + key + "x",
+      "Bearer ",
+      "Basic " + key,
+      "Bearer lksync_" + "a".repeat(43),
+      "Bearer LKAPP_" + "a".repeat(43),
+    ]) {
+      assert.equal(bearerAppKey(request(header)), null, header);
+    }
+  });
+
+  it("accepts exactly 43 base64url characters after the app prefix", () => {
+    const { int } = prng(37);
+    const alphabet =
+      "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-_";
+    for (let i = 0; i < 100; i++) {
+      const secret = Array.from(
+        { length: 42 + int(3) },
+        () => alphabet[int(alphabet.length)],
+      ).join("");
+      const key = "lkapp_" + secret;
+      assert.equal(
+        bearerAppKey(request("bearer " + key)),
+        secret.length === 43 ? key : null,
+      );
+      assert.equal(
+        bearerAppKey(request("Bearer " + key.slice(0, -1) + "+")),
+        null,
+      );
+    }
   });
 });
 

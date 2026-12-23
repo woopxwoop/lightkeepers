@@ -226,8 +226,6 @@ async function gotoSignedIn(
     deletes: 0,
     rosterWrites: 0,
     confirmedAccount: "",
-    hasSyncKey: false,
-    syncKeyChanges: [] as [string, unknown][],
     apps: [] as object[],
     disconnected: [] as unknown[],
   };
@@ -279,20 +277,6 @@ async function gotoSignedIn(
       return route.fulfill({ json: { ok: true } });
     }
     return route.fulfill({ json: { apps: state.apps } });
-  });
-  await page.route("**/api/sync/key", (route) => {
-    const method = route.request().method();
-    const info = { createdAt: "2026-01-01T00:00:00.000Z", lastUsedAt: null };
-    if (method !== "GET") {
-      state.syncKeyChanges.push([method, route.request().postDataJSON()]);
-      state.hasSyncKey = method === "POST";
-    }
-    return route.fulfill({
-      json: {
-        info: state.hasSyncKey ? info : null,
-        ...(method === "POST" ? { key: `lksync_${"a".repeat(43)}` } : {}),
-      },
-    });
   });
   await page.route("**/api/calculator-goals", (route) =>
     state.signedIn
@@ -464,35 +448,6 @@ test("deleting says so when this browser can't keep the account's copy", async (
   expect(await storedRoster(page, "u1")).toContain("bennett");
 });
 
-test("a sync key is shown once and can be revoked", async ({ page }) => {
-  const state = await gotoSignedIn(page, { status: 200, body: {} });
-  const warning = page.getByText(
-    "Unofficial. HoYoverse doesn't allow third-party tools. Use at your own risk.",
-    { exact: true },
-  );
-
-  await expect(warning).toBeVisible();
-  await page.getByRole("button", { name: "Create", exact: true }).click();
-  const key = page.getByLabel("New sync key");
-  await expect(key).toHaveValue(/^lksync_/);
-  await expect(page.getByText("Not used yet")).toBeVisible();
-
-  await page.reload({ waitUntil: "domcontentloaded" });
-  const revoke = page.getByRole("button", { name: "Revoke" });
-  await expect(revoke).toBeVisible();
-  await expect(warning).toBeVisible();
-  await expect(key).toHaveCount(0);
-
-  await revoke.click();
-  await expect(
-    page.getByRole("button", { name: "Create", exact: true }),
-  ).toBeVisible();
-  expect(state.syncKeyChanges).toEqual([
-    ["POST", { account: "u1" }],
-    ["DELETE", { account: "u1" }],
-  ]);
-});
-
 test("a connected computer can be disconnected", async ({ page }) => {
   const state = await gotoSignedIn(page, "unreachable");
   const app = { createdAt: "2026-01-01T00:00:00.000Z", lastUsedAt: null };
@@ -514,49 +469,46 @@ test("a connected computer can be disconnected", async ({ page }) => {
   await expect(page.getByText("Tablet", { exact: true })).toBeVisible();
 });
 
-test("signed out, there is no sync key and companion requests are refused", async ({
-  page,
+test("signed-out companion requests reject missing and invalid credentials", async ({
   request,
 }) => {
-  await gotoSettings(page);
-  await expect(page.getByText("Sync key")).toHaveCount(0);
-  const upload = await request.post("/api/sync/upload", {
-    data: { format: "GOOD" },
-  });
-  expect(upload.status()).toBe(401);
-  const battles = await request.post("/api/sync/battle-records", { data: {} });
-  expect(battles.status()).toBe(401);
-  for (const authorization of ["", "Bearer bad-key"]) {
-    const goals = await request.get("/api/sync/goals", {
-      headers: {
-        Accept: "application/json",
-        ...(authorization ? { authorization } : {}),
-      },
+  const pasted = "Bearer lksync_" + "a".repeat(43);
+  for (const authorization of ["", "Bearer bad-key", pasted]) {
+    const headers = {
+      Accept: "application/json",
+      ...(authorization ? { authorization } : {}),
+    };
+    for (const path of [
+      "goals",
+      "goals/choices",
+      "endgame",
+      "characters",
+      "achievements",
+    ]) {
+      const response = await request.get("/api/sync/" + path, { headers });
+      expect(response.status()).toBe(401);
+      expect(await response.json()).toMatchObject({ message: "Unauthorized" });
+    }
+    const upload = await request.post("/api/sync/upload", {
+      headers,
+      data: { format: "GOOD" },
     });
-    expect(goals.status()).toBe(401);
-    expect(await goals.json()).toMatchObject({ message: "Unauthorized" });
-    const endgame = await request.get("/api/sync/endgame", {
-      headers: authorization ? { authorization } : {},
+    expect(upload.status()).toBe(401);
+    const battles = await request.post("/api/sync/battle-records", {
+      headers,
+      data: {},
     });
-    expect(endgame.status()).toBe(401);
-  }
-  // Only a connected app's key may change goals.
-  const secret = "a".repeat(43);
-  for (const [authorization, status] of [
-    ["", 401],
-    [`Bearer lksync_${secret}`, 403],
-  ] as const) {
-    const headers = { authorization };
+    expect(battles.status()).toBe(401);
     const change = await request.post("/api/sync/goals", {
       headers,
       data: { edit: "remove", id: "a" },
     });
-    expect(change.status()).toBe(status);
-    const choices = await request.get("/api/sync/goals/choices", { headers });
-    expect(choices.status()).toBe(status);
+    expect(change.status()).toBe(401);
+    const end = await request.delete("/api/sync/app", {
+      headers: { ...headers, "content-type": "application/json" },
+    });
+    expect(end.status()).toBe(401);
   }
-  const key = await request.post("/api/sync/key", { data: { account: "u1" } });
-  expect(key.status()).toBe(401);
   const connect = await request.post("/api/sync/apps", {
     data: { account: "u1", name: "Desk", challenge: "c".repeat(43) },
   });
@@ -565,12 +517,4 @@ test("signed out, there is no sync key and companion requests are refused", asyn
     data: { code: "short", verifier: "v".repeat(43) },
   });
   expect(trade.status()).toBe(400);
-  // A pasted key isn't an app key, so it can't be ended this way.
-  const end = await request.delete("/api/sync/app", {
-    headers: {
-      authorization: `Bearer lksync_${"a".repeat(43)}`,
-      "content-type": "application/json",
-    },
-  });
-  expect(end.status()).toBe(401);
 });

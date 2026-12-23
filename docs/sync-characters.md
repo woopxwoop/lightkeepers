@@ -3,8 +3,7 @@
 ## The player's characters
 
 Send `GET /api/sync/characters` with `Accept: application/json` and
-`Authorization: Bearer <sync key>`, the same key as for
-[goals](sync-goals.md). No body or game UID is needed.
+`Authorization: Bearer <app key>`. Get the [app key through the browser](sync-connect.md). No body or game UID is needed.
 
 The [example response](sync-characters.example.json) uses illustrative values.
 

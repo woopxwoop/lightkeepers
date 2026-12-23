@@ -1,7 +1,7 @@
 /**
  * Planner goals for the companion app (docs/sync-goals.md).
  *
- * GET: every goal and the scoped totals, for a sync key or an app key.
+ * GET: every goal and the scoped totals, for an app key.
  * POST: one change (ADR-0037), for an app key only → { ok }, 404 when the goal
  * was removed elsewhere, 409 when the change can't be made.
  */
@@ -12,10 +12,7 @@ import { saveGoalEdit } from "#lib/server/goal-edit.js";
 import { goalEditSources } from "#lib/server/goal-edit-sources.js";
 import { enforceApiRateLimit } from "#lib/server/rate-limit.js";
 import { syncGoals } from "#lib/server/sync-goals.js";
-import {
-  requireAppKeyUser,
-  requireSyncKeyUser,
-} from "#lib/server/sync-key-auth.js";
+import { requireAppKeyUser } from "#lib/server/app-key-auth.js";
 import { getUpgradeCostsCatalog } from "#lib/server/upgrade-costs.js";
 import {
   assertNoDbError,
@@ -34,7 +31,7 @@ export const GET: RequestHandler = async ({
 }) => {
   setHeaders({ "Cache-Control": "private, no-store" });
   await enforceApiRateLimit({ request, getClientAddress });
-  const userId = await requireSyncKeyUser(request);
+  const userId = await requireAppKeyUser(request);
   const scope = requireSyncGoalScope(url.searchParams);
   const { data, error: err } = await goalsDoc.read(userId, "goals");
   assertNoDbError("GET /api/sync/goals", err);

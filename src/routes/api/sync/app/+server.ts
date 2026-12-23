@@ -9,10 +9,9 @@
  */
 import { error } from "@sveltejs/kit";
 import type { RequestHandler } from "./$types";
-import { APP_KEY_PREFIX } from "#lib/server/app-keys.js";
+import { bearerAppKey } from "#lib/server/app-keys.js";
 import { enforceApiRateLimit } from "#lib/server/rate-limit.js";
-import { appKeys } from "#lib/server/sync-key-auth.js";
-import { bearerSyncKey } from "#lib/server/sync-keys.js";
+import { appKeys } from "#lib/server/app-key-auth.js";
 import { requireConnectSecret } from "#lib/server/validation/app-connect.js";
 import {
   assertNoDbError,
@@ -35,8 +34,8 @@ export const POST: RequestHandler = async ({ request, getClientAddress }) => {
 
 export const DELETE: RequestHandler = async ({ request, getClientAddress }) => {
   await enforceApiRateLimit({ request, getClientAddress });
-  const key = bearerSyncKey(request);
-  if (!key?.startsWith(APP_KEY_PREFIX)) throw error(401, "Unauthorized");
+  const key = bearerAppKey(request);
+  if (!key) throw error(401, "Unauthorized");
   const { error: err } = await appKeys.revokeKey(key);
   assertNoDbError("DELETE /api/sync/app", err);
   return Response.json({ ok: true }, NO_STORE);

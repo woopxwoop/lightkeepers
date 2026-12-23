@@ -8,7 +8,7 @@
 
 The companion lives in the private `woopxwoop/lightkeepers-companion` repo. A
 2026-12-20 code review confirmed that it reads a Genshin login from network
-traffic and uploads the account with a sync key ([ADR-0028](0028-sync-keys.md)).
+traffic and uploads the account with an app key ([ADR-0028](0028-sync-keys.md)).
 It uses `teyvat.me-capture`, an MIT-licensed library that grew out of irminsul,
 as a pinned, unmodified git submodule.
 
@@ -33,7 +33,7 @@ components in the dependency tree.
    words that the app reads network traffic, uploads account roster data to
    Lightkeepers, and is unofficial and unaffiliated with HoYoverse, whose terms
    do not allow third-party tools, so players use it at their own risk. The app
-   window and the site's Settings page carry a short warning: unofficial,
+   window and the site's app page (`/app`) carry a short warning: unofficial,
    third-party tools are not allowed, use at your own risk.
 2. Carry the client keys as-is, without edits or any claim that we license
    them. The owner's judgement is to follow irminsul, auto-artifactarium and

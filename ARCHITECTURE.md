@@ -67,14 +67,13 @@ Postgres (Supabase)
   ├─ /api/roster, /api/roster/{weapons,artifacts}, /api/calculator-goals
   │                        → sign-in-gated account data
   ├─ GET /api/achievements → in-game achievements from the companion app, sign-in-gated
-  ├─ /api/sync/key         → the signed-in user's sync key (create, revoke)
-  ├─ /api/sync/apps, /api/sync/app → connect the companion app from `/connect`, one key per computer (ADR-0037)
+  ├─ /api/sync/apps, /api/sync/app → connect the companion app from `/connect`, one app key per computer (ADR-0037)
   ├─ POST /api/sync/upload → a companion app's capture, gated by that key (ADR-0028)
-  ├─ POST /api/sync/battle-records → teams read from the game, gated by the sync key (ADR-0034, 0036)
-  ├─ GET /api/sync/characters → every character, the player's own levels and gear, and suggested goals, gated by the sync key
-  ├─ GET /api/sync/achievements → achievements as the page shows them, gated by the sync key
-  ├─ GET /api/sync/endgame → the player's Abyss and Stygian boards and Theater cast, gated by the sync key
-  ├─ GET /api/sync/goals   → planner goals and scoped totals, gated by the sync key (ADR-0031)
+  ├─ POST /api/sync/battle-records → teams read from the game, gated by the app key (ADR-0034, 0036)
+  ├─ GET /api/sync/characters → every character, the player's own levels and gear, and suggested goals, gated by the app key
+  ├─ GET /api/sync/achievements → achievements as the page shows them, gated by the app key
+  ├─ GET /api/sync/endgame → the player's Abyss and Stygian boards and Theater cast, gated by the app key
+  ├─ GET /api/sync/goals   → planner goals and scoped totals, gated by the app key (ADR-0031)
   ├─ POST /api/sync/goals, GET /api/sync/goals/choices → one goal change, and what can be added; app keys only (ADR-0037)
   └─ /api/auth/*           → Better Auth
 
@@ -225,15 +224,14 @@ Supabase
   ├─ GET/POST/DELETE /api/roster → auth-gated characters slice
   ├─ GET  /api/roster/weapons   → auth-gated GOOD weapons (lazy)
   ├─ GET  /api/roster/artifacts → auth-gated GOOD artifacts (lazy)
-  ├─ GET/POST/DELETE /api/sync/key → auth-gated sync key for a companion app (ADR-0028, Proposed)
   ├─ GET/POST/DELETE /api/sync/apps → auth-gated connected computers; POST returns a one-time code (ADR-0037)
-  ├─ POST/DELETE /api/sync/app → the app trades that code for its key, or ends its key; no session
-  ├─ POST /api/sync/upload → whole-account GOOD capture; gated by the sync key, never a session
-  ├─ POST /api/sync/battle-records → teams read from the game, gated by the sync key (ADR-0034, 0036)
-  ├─ GET /api/sync/characters → every character, the player's own levels and gear, and suggested goals, gated by the sync key
-  ├─ GET /api/sync/achievements → achievements as the page shows them, gated by the sync key
-  ├─ GET /api/sync/endgame → the player's Abyss and Stygian boards and Theater cast, gated by the sync key
-  ├─ GET /api/sync/goals   → planner goals and scoped totals, gated by the sync key (ADR-0031)
+  ├─ POST/DELETE /api/sync/app → the app trades that code for an app key, or revokes it; no session
+  ├─ POST /api/sync/upload → whole-account GOOD capture; gated by the app key, never a session
+  ├─ POST /api/sync/battle-records → teams read from the game, gated by the app key (ADR-0034, 0036)
+  ├─ GET /api/sync/characters → every character, the player's own levels and gear, and suggested goals, gated by the app key
+  ├─ GET /api/sync/achievements → achievements as the page shows them, gated by the app key
+  ├─ GET /api/sync/endgame → the player's Abyss and Stygian boards and Theater cast, gated by the app key
+  ├─ GET /api/sync/goals   → planner goals and scoped totals, gated by the app key (ADR-0031)
   ├─ POST /api/sync/goals, GET /api/sync/goals/choices → one goal change, and what can be added; app keys only (ADR-0037)
   ├─ GET/POST/DELETE /api/calculator-goals → auth-gated upgrade-goal sync (mirrors /api/roster)
   ├─ GET  /api/asset-proxy?u= → same-origin image proxy (allowlisted host) for html-to-image
@@ -326,14 +324,14 @@ Before writing a route or page, name the lane and use its single entry point:
 - **GOOD inventory slices** → `loadRosterWeapons()` / `loadRosterArtifacts()` (`roster-inventory.ts` client module), on demand from the pages that need them (never bootstrap). Bootstrap still only loads the characters roster. `/inventory` browses the bag read-only (equip UI later). Import POST may include `weapons` / `artifacts`; roster-only Save must omit those keys so other columns stay.
 - **Battle teams** → the companion reads them from the game and sends them to `POST /api/sync/battle-records`. They go through `boards/battle-teams.ts` and `writeBattleTeams()` (`server/battle-teams-store.ts`) into `user_battle_teams`, in one locked transaction (`server/transaction.ts`, on `getPool()`): one row per team and stage, linked by `team_key` to the `teams` the usage stats use. `user_battle_records` holds only each season's owned characters; `boards/stygian-seasons.ts` and `boards/abyss-seasons.ts` list the seasons and need new ones each game version; Theater stages are looked up in the pipeline's season file (`server/theater.ts`). No page shows them yet. The only HoYoLAB decoder, `boards/battle-chronicle.ts`, serves a local tool that writes a file and never uploads ([`BATTLE-CHRONICLE.md`](BATTLE-CHRONICLE.md)).
 - **Achievements** → `loadAchievements()` (`app/achievements.ts`) for the player's, `achievementCatalog()` (`roster/achievement-catalog.ts`) for names and rewards, `roster/achievements-view.ts` for what the page shows. The companion app gets the same view from `GET /api/sync/achievements` through `syncAchievements()` (`server/sync-achievements.ts`). Only the companion upload writes them. `achievements.json` comes from the pipeline's `extract-achievements.ts`; rerun it after a game update.
-- **Companion app upload** (ADR-0028, Proposed) → `POST /api/sync/upload`: `requireSyncKeyUser`, `requireCapture`, then `saveCapture()` and `saveCaptureGoals()` (`server/capture-upload.ts`), then `userAchievements.save()` (`server/user-achievements.ts`).
+- **Companion app upload** (ADR-0028, Proposed) → `POST /api/sync/upload`: `requireAppKeyUser`, `requireCapture`, then `saveCapture()` and `saveCaptureGoals()` (`server/capture-upload.ts`), then `userAchievements.save()` (`server/user-achievements.ts`).
 - **Desktop app page** → `/app`, dev-only until the app is released. Its button is `GET /app/download`, which redirects to the newest installer through `latestInstaller()` (`server/app-release.ts`).
-- **Companion planner read** (ADR-0031, Proposed) → `GET /api/sync/goals`: `requireSyncKeyUser`, `goalsDoc.read`, then `syncGoals()` with the planner catalog. Only the two uploads and the goals, achievements, characters and endgame reads accept sync keys.
+- **Companion planner read** (ADR-0031, Proposed) → `GET /api/sync/goals`: `requireAppKeyUser`, `goalsDoc.read`, then `syncGoals()` with the planner catalog.
 - **Traveler elements** → `roster/traveler-elements.ts`. The one roster entry shares level and gear; constellation and talents are per element (`progress.element`, `progress.otherElements`). Read them for a goal through `rosterProgressForNameId()`.
-- **Companion characters** → `GET /api/sync/characters`: `requireSyncKeyUser`, then `syncCharacters()`, whose suggested goals come from the same `applyGoalEdit()` as an add. `GET /api/character-builds/[id]` is public and sends `appBuilds()`, the Builds tab's own picks as text and icons.
-- **Companion endgame** → `GET /api/sync/endgame`: `requireSyncKeyUser`, then `syncEndgame()` (`server/sync-endgame.ts`) runs the pages' own `buildEndgameBoard()` and `theaterReadiness()` on the server. Boards for everyone come from `loadStaticBoards()` (`server/static-boards.ts`), which `/api/static` also sends.
+- **Companion characters** → `GET /api/sync/characters`: `requireAppKeyUser`, then `syncCharacters()`, whose suggested goals come from the same `applyGoalEdit()` as an add. `GET /api/character-builds/[id]` is public and sends `appBuilds()`, the Builds tab's own picks as text and icons.
+- **Companion endgame** → `GET /api/sync/endgame`: `requireAppKeyUser`, then `syncEndgame()` (`server/sync-endgame.ts`) runs the pages' own `buildEndgameBoard()` and `theaterReadiness()` on the server. Boards for everyone come from `loadStaticBoards()` (`server/static-boards.ts`), which `/api/static` also sends.
 - **Companion planner edit** (ADR-0037) → `POST /api/sync/goals`: `requireAppKeyUser`, `requireGoalEdit`, then `saveGoalEdit()` applies `applyGoalEdit()` to the stored list and retries when another save got there first.
-- **Connecting the companion app** (ADR-0037) → `/connect` and `app/app-connect.ts` in the browser, `appKeys` (`server/app-keys.ts`) on the server. `requireSyncKeyUser` accepts both kinds of key. See `docs/sync-connect.md`.
+- **Connecting the companion app** (ADR-0037) → `/connect` and `app/app-connect.ts` in the browser, `appKeys` and `requireAppKeyUser` (`server/app-key-auth.ts`) on the server. See [how the app gets its key](docs/sync-connect.md).
 - **Recommended artifact sets** → `recommendedSets()` in `characters/character-builds.ts` (sets compared within each team, no default set; 2pc + 2pc pairs list every interchangeable set; ADR-0025, Proposed). Don't read `builds.sets` in UI or audit code.
 - **Recommended main stats** → `mainStatOptions()` in the same module (either crit circlet, unless CRIT Rate is for a Favonius weapon or the set already grants it). Don't read `builds.main_stats` for what passes or what to show.
 - **The game's own recommended artifacts** → already in `recommendedSets()` / `mainStatOptions()` and `substatOptions()` (ADR-0027, Proposed): after ours, marked `inGame`. The data is `game-builds.json`, attached as `game_build` by `withGameBuild()` (`server/game-builds.ts`) and written only by the pipeline. It may pass gear in the audit, never fail it.

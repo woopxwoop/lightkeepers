@@ -12,7 +12,7 @@ import { error } from "@sveltejs/kit";
 import type { RequestHandler } from "./$types";
 import { MAX_APPS } from "#lib/server/app-keys.js";
 import { enforceApiRateLimit } from "#lib/server/rate-limit.js";
-import { appKeys } from "#lib/server/sync-key-auth.js";
+import { appKeys } from "#lib/server/app-key-auth.js";
 import {
   requireAppId,
   requireAppName,

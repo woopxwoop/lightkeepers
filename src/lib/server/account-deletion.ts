@@ -28,7 +28,6 @@ const ACCOUNT_ROWS = [
   `DELETE FROM user_rosters WHERE user_id = $1`,
   `DELETE FROM user_calculator_goals WHERE user_id = $1`,
   `DELETE FROM user_achievements WHERE user_id = $1`,
-  `DELETE FROM sync_keys WHERE user_id = $1`,
   `DELETE FROM app_keys WHERE user_id = $1`,
   `DELETE FROM user_battle_records WHERE user_id = $1`,
   `DELETE FROM user_battle_teams WHERE user_id = $1`,

@@ -2,7 +2,7 @@
  * POST /api/sync/upload
  *
  * A companion app sends the whole account as a GOOD file (ADR-0028).
- * `Authorization: Bearer <sync key>` names the user; a session is not used.
+ * `Authorization: Bearer <app key>` names the user; a session is not used.
  * Body: { format: "GOOD", characters, weapons, artifacts, achievements? }, other
  * keys ignored
  * → 200 { ok, changed }. `changed` is false when nothing differed.
@@ -14,7 +14,7 @@ import { goalsDoc, rosterDoc } from "#lib/server/account-doc-tables.js";
 import { saveCapture, saveCaptureGoals } from "#lib/server/capture-upload.js";
 import { loadCharacters } from "#lib/server/characters.js";
 import { enforceApiRateLimit } from "#lib/server/rate-limit.js";
-import { requireSyncKeyUser } from "#lib/server/sync-key-auth.js";
+import { requireAppKeyUser } from "#lib/server/app-key-auth.js";
 import { userAchievements } from "#lib/server/user-achievements-table.js";
 import { requireCapture } from "#lib/server/validation/capture.js";
 import {
@@ -24,7 +24,7 @@ import {
 
 export const POST: RequestHandler = async ({ request, getClientAddress }) => {
   await enforceApiRateLimit({ request, getClientAddress });
-  const userId = await requireSyncKeyUser(request);
+  const userId = await requireAppKeyUser(request);
   const body = await requireJsonObject(request);
   const catalog = await loadCharacters();
   const capture = requireCapture(body, catalog);

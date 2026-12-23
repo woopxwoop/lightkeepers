@@ -11,7 +11,7 @@ import { loadCharacters } from "#lib/server/characters.js";
 import { enforceApiRateLimit } from "#lib/server/rate-limit.js";
 import { loadStaticBoards } from "#lib/server/static-boards.js";
 import { syncEndgame } from "#lib/server/sync-endgame.js";
-import { requireSyncKeyUser } from "#lib/server/sync-key-auth.js";
+import { requireAppKeyUser } from "#lib/server/app-key-auth.js";
 import { getTheaterSeasons } from "#lib/server/theater.js";
 import { assertNoDbError } from "#lib/server/validation/core.js";
 
@@ -23,7 +23,7 @@ export const GET: RequestHandler = async ({
 }) => {
   setHeaders({ "Cache-Control": "private, no-store" });
   await enforceApiRateLimit({ request, getClientAddress });
-  const userId = await requireSyncKeyUser(request);
+  const userId = await requireAppKeyUser(request);
 
   const mode = url.searchParams.get("mode");
   if (mode !== null && mode !== "abyss" && mode !== "stygian") {

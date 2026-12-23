@@ -10,7 +10,7 @@ import { getCharacterSummaries } from "#lib/server/character-summary.js";
 import { loadCharacters } from "#lib/server/characters.js";
 import { enforceApiRateLimit } from "#lib/server/rate-limit.js";
 import { syncCharacters } from "#lib/server/sync-characters.js";
-import { requireSyncKeyUser } from "#lib/server/sync-key-auth.js";
+import { requireAppKeyUser } from "#lib/server/app-key-auth.js";
 import { getUpgradeCostsCatalog } from "#lib/server/upgrade-costs.js";
 import { assertNoDbError } from "#lib/server/validation/core.js";
 
@@ -21,7 +21,7 @@ export const GET: RequestHandler = async ({
 }) => {
   setHeaders({ "Cache-Control": "private, no-store" });
   await enforceApiRateLimit({ request, getClientAddress });
-  const userId = await requireSyncKeyUser(request);
+  const userId = await requireAppKeyUser(request);
   const { data, error } = await syncCharacters(
     {
       roster: rosterDoc,
