@@ -1,11 +1,30 @@
-import { requireSyncGoalScope } from "#lib/server/validation/goals.js";
+/**
+ * Planner goals for the companion app (docs/sync-goals.md).
+ *
+ * GET: every goal and the scoped totals, for a sync key or an app key.
+ * POST: one change (ADR-0037), for an app key only → { ok }, 404 when the goal
+ * was removed elsewhere, 409 when the change can't be made.
+ */
+import { error } from "@sveltejs/kit";
 import type { RequestHandler } from "./$types";
 import { goalsDoc } from "#lib/server/account-doc-tables.js";
+import { saveGoalEdit } from "#lib/server/goal-edit.js";
+import { goalEditSources } from "#lib/server/goal-edit-sources.js";
 import { enforceApiRateLimit } from "#lib/server/rate-limit.js";
 import { syncGoals } from "#lib/server/sync-goals.js";
-import { requireSyncKeyUser } from "#lib/server/sync-key-auth.js";
+import {
+  requireAppKeyUser,
+  requireSyncKeyUser,
+} from "#lib/server/sync-key-auth.js";
 import { getUpgradeCostsCatalog } from "#lib/server/upgrade-costs.js";
-import { assertNoDbError } from "#lib/server/validation/core.js";
+import {
+  assertNoDbError,
+  requireJsonObject,
+} from "#lib/server/validation/core.js";
+import {
+  requireGoalEdit,
+  requireSyncGoalScope,
+} from "#lib/server/validation/goals.js";
 
 export const GET: RequestHandler = async ({
   request,
@@ -17,7 +36,26 @@ export const GET: RequestHandler = async ({
   await enforceApiRateLimit({ request, getClientAddress });
   const userId = await requireSyncKeyUser(request);
   const scope = requireSyncGoalScope(url.searchParams);
-  const { data, error } = await goalsDoc.read(userId, "goals");
-  assertNoDbError("GET /api/sync/goals", error);
+  const { data, error: err } = await goalsDoc.read(userId, "goals");
+  assertNoDbError("GET /api/sync/goals", err);
   return Response.json(await syncGoals(data, getUpgradeCostsCatalog, scope));
+};
+
+export const POST: RequestHandler = async ({ request, getClientAddress }) => {
+  await enforceApiRateLimit({ request, getClientAddress });
+  const userId = await requireAppKeyUser(request);
+  const edit = requireGoalEdit(await requireJsonObject(request));
+  const result = await saveGoalEdit(goalEditSources, { userId, edit });
+  if (result.status === "error") {
+    assertNoDbError(
+      "POST /api/sync/goals",
+      result.error ?? new Error("write failed"),
+    );
+  }
+  if (result.status === "gone") throw error(404, "This goal was removed.");
+  if (result.status === "refused") throw error(409, result.error);
+  return Response.json(
+    { ok: true },
+    { headers: { "Cache-Control": "no-store" } },
+  );
 };
