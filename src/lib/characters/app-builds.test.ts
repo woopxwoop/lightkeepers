@@ -18,6 +18,8 @@ import { prng } from "../testing/prng.ts";
 import type { CharacterKit } from "../types/character-kit.ts";
 import type { CharacterIndex } from "../types/investment.ts";
 import { appBuilds } from "./app-builds.ts";
+import { investTip } from "./invest-cards.ts";
+import { investSections } from "./invest-sections.ts";
 
 const kit = {
   title: "Fragrance in Thaw",
@@ -77,6 +79,41 @@ describe("appBuilds", () => {
   });
 
   before(() => ensureEquipmentData());
+
+  it("explains every row to invest in, as the site's tooltip does", () => {
+    let measured = 0;
+    let guided = 0;
+    for (let seed = 0; seed < 300; seed++) {
+      const { int } = prng(seed);
+      const summary = randomSummary(prng(seed));
+      if (int(2)) {
+        summary.level_importance = {
+          teams: 1 + int(9),
+          tier: "high",
+          mean_pct_drop: 5,
+          median_pct_drop: 5,
+          min_pct_drop: 1 + int(3),
+          max_pct_drop: 6 + int(9),
+        } as unknown as CharacterIndex["level_importance"];
+      }
+      const sections = investSections(kit, summary);
+      const cards = appBuilds(kit, summary).builds!.invest;
+      assert.equal(cards.length, sections.length);
+      for (const [i, { kind, rows }] of sections.entries()) {
+        assert.deepEqual(
+          cards[i]!.rows.map(({ tip }) => tip),
+          rows.map((row) => investTip(kind, row)),
+          `seed ${seed}`,
+        );
+        for (const { gain, tip } of cards[i]!.rows) {
+          assert.equal(/ DPS across \d+ teams?$/.test(tip[1]!), gain !== null);
+          if (gain) measured++;
+          else guided++;
+        }
+      }
+    }
+    assert.ok(measured > 50 && guided > 50, `${measured}/${guided}`);
+  });
 
   it("has nothing to recommend without current builds", () => {
     const summary = randomSummary(prng(1));

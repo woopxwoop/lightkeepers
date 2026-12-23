@@ -17,7 +17,12 @@ import {
   kitSkillIcon,
   mainStatName,
 } from "#lib/characters/character-builds-panel.js";
-import { formatGain, INVEST_TIER_SHORT } from "#lib/characters/invest-cards.js";
+import {
+  formatGain,
+  INVEST_TIER_SHORT,
+  investTip,
+  type InvestKind,
+} from "#lib/characters/invest-cards.js";
 import {
   investSections,
   type InvestCardRow,
@@ -71,7 +76,7 @@ function setTile(set: RecommendedSet) {
   };
 }
 
-function investRow(row: InvestCardRow) {
+function investRow(kind: InvestKind, row: InvestCardRow) {
   const from = row.weaponKey ? weapon(row.weaponKey) : row;
   return {
     name: from.name,
@@ -82,6 +87,7 @@ function investRow(row: InvestCardRow) {
     bar: Math.round(row.bar),
     tone: row.tone,
     crown: row.crown ? formatGain(row.crown.gain) : null,
+    tip: investTip(kind, row),
   };
 }
 
@@ -120,10 +126,10 @@ export function appBuilds(
               icon: statIconUrl(key),
             })),
             invest: investSections(kit, summary).map(
-              ({ title, simMissing, rows }) => ({
+              ({ kind, title, simMissing, rows }) => ({
                 title,
                 fromGuide: simMissing,
-                rows: rows.map(investRow),
+                rows: rows.map((row) => investRow(kind, row)),
               }),
             ),
           }
