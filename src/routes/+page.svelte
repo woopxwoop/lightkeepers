@@ -82,7 +82,7 @@
     {
       href: teamsPath,
       label: "Teams",
-      description: "Compare teams across different investment levels.",
+      description: "Compare how strong teams are at different pull costs.",
       banner: siteAssetUrl("kazuha"),
     },
     ...(showNudge ? [] : [charactersCard]),

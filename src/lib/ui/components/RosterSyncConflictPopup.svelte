@@ -154,8 +154,8 @@
         The saved roster changed after you started editing. Keep your edits and
         upload them, or use the saved roster.
       {:else}
-        Your device roster doesn't match the cloud backup. Use the cloud copy
-        here, or upload this device's roster to the cloud.
+        The roster on this device is different from the one saved to your
+        account. Use the saved one, or upload this one to replace it.
       {/if}
     </p>
     {#if $rosterSyncConflict.error}

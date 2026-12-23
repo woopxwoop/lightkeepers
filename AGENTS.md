@@ -11,6 +11,8 @@ Guidance for coding agents working in this repo. This is the canonical agent gui
 
 **Decisions (`adr/`, tracked):** every architectural rule should trace to an ADR in `adr/`. When a change would set or alter a convention, draft a **Proposed** ADR (copy `adr/template.md`) and say so — only the owner marks it **Accepted**. Don't treat a rule as settled law if no accepted ADR backs it; if a rule here has none, flag it rather than enforcing it in CI.
 
+**Writing:** use the `humanizer` skill, if you have it, for docs, READMEs, patch notes and other longer text. Keep facts, commands and the owner's voice. In anything players see, use words a new player would know.
+
 ## Commands
 
 ```bash

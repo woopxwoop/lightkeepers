@@ -1,7 +1,7 @@
 # Architecture
 
 How Lightkeepers is put together, and where new code goes. The decisions
-behind these rules — and their status — are recorded in [`adr/`](adr/README.md). If you're adding
+behind these rules, and their status, are in [`adr/`](adr/README.md). If you're adding
 something, read **Lanes** and **Recipes** first: most work extends an existing
 lane rather than opening a new one. The **in detail** sections are the full
 rules; `AGENTS.md` has the short version. See also [`docs/ui.md`](docs/ui.md)
@@ -14,7 +14,7 @@ Abyss** (2 halves) and **Stygian Onslaught** (3 fields) from the player's
 roster, plus pull suggestions, character kits/builds, investment sims, a tier
 list, and an upgrade planner. The roster lives in `localStorage` first; signing
 in (Google/Discord via Better Auth) syncs it to Postgres. The browser never
-talks to the database directly — everything goes through the app's own `/api/*`
+talks to the database directly. Everything goes through the app's own `/api/*`
 routes, so service keys and caches stay on the server.
 
 ## Layout
@@ -90,7 +90,7 @@ teams, investment data, GOOD inventory, equipment tables).
 ## Lanes: one entry point per concern
 
 Each concern has exactly one way in. A second way to load the same thing is a
-bug even if it works — it's how caches, versions, and stores drift apart.
+bug even if it works, because caches, versions and stores drift apart.
 
 | Concern                            | Entry point                                                                                                  |
 | ---------------------------------- | ------------------------------------------------------------------------------------------------------------ |
@@ -281,7 +281,7 @@ Abyss filters `MIN_ABYSS_USAGE_TOTAL`; both modes require `usage_rate >= 0.1%`. 
 
 ## Code shape in detail
 
-Surfaces read top-down as named intentions; mechanism lives in the module that owns it. Extract to encode an invariant, not to shorten two lines.
+Pages and route handlers should read as a list of named steps, with the details in the module that owns them. Extract a helper when it enforces a rule. Saving two lines isn't enough reason.
 
 **Route handlers** are a sequence of requirements, then a response. Errors become responses through the shared helpers, not ad hoc in the handler: bad input → a `require*` validator (400), a DB error → `assertNoDbError` (logged server-side, generic 500), a CDN failure → `loadFromCdn` (502). That keeps one policy per failure type and stops error details leaking to clients. So no hand-rolled error mapping (a `catch` that returns `err.message` or picks its own status), `typeof` checks, or cache plumbing in the handler. A `try` is fine when it isn't error _policy_ — e.g. the health probe reporting "degraded", or best-effort cleanup like cancelling a response body:
 
@@ -307,7 +307,7 @@ Server helpers: `server/rate-limit.ts` (`enforceApiRateLimit`), `server/validati
 
 ## Lanes in detail
 
-Incremental work inside an existing lane is cheap; a second way to do something already solved is expensive forever. So before writing a route or page, name the lane and use its single entry point:
+Before writing a route or page, name the lane and use its single entry point:
 
 - **Boards + versions that agree** → `ensureStaticBoards()`. Never re-derive SWR staleness or version rollover in a page.
 - **Imaginarium Theater** → `theaterReadiness()` for who can join, `theater-view.ts` for what the page shows (both in `roster/`). Season data comes from the pipeline's extractor; never hardcode a season or cast size.

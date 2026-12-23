@@ -1,18 +1,16 @@
 <details class="methodology">
   <summary>How team numbers work</summary>
   <p>
-    Team damage is simulated with
+    We simulate team damage with
     <a href="https://gcsim.app/" target="_blank" rel="noopener noreferrer"
       >gcsim</a
-    >
-    using
+    >, using
     <a
       href="https://compendium.keqingmains.com/"
       target="_blank"
       rel="noopener noreferrer">KQM artifact standards</a
-    >. These rotations are not optimized to simulate the highest theoretical DPS
-    but aim to replicate rotations achievable by the average player (no sweaty
-    Mavuika combos... yet).
+    >. The rotations are ones an average player can do, not the highest DPS
+    possible (no sweaty Mavuika combos... yet).
   </p>
 </details>
 
