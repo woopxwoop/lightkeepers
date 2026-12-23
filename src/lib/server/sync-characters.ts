@@ -11,6 +11,7 @@ import type {
   Character,
   CharacterOwned,
   InventoryArtifact,
+  RosterProgress,
 } from "#lib/definitions.js";
 import {
   artifactMainStatText,
@@ -49,6 +50,10 @@ import {
 } from "#lib/roster/roster-build-card.js";
 import { levelsKnownIn } from "#lib/roster/roster-progress.js";
 import {
+  isTravelerNameId,
+  knownTravelerElements,
+} from "#lib/roster/traveler-elements.js";
+import {
   readOwned,
   suggestedTarget,
   type GoalEditSources,
@@ -60,6 +65,7 @@ import {
   getCharacterGachaSplash,
   statIconUrl,
   toGoodKey,
+  TRAVELER_GUIDE_ELEMENTS,
   translateStatKey,
   weaponTypeLabel,
 } from "#lib/utils.js";
@@ -73,7 +79,7 @@ export type SyncCharactersSources = Pick<
 };
 
 const isTraveler = ({ name_id }: Pick<Character, "name_id">) =>
-  name_id === "PlayerBoy" || name_id === "PlayerGirl";
+  isTravelerNameId(name_id);
 
 /**
  * What an add would make of `item`, worded as on the planner. Null when it
@@ -177,8 +183,26 @@ function statsOf(view: RosterBuildView) {
   );
 }
 
-/** Null when no levels are saved. The Traveler's talents and constellation are
- * saved without their element, so they are left out. */
+/** What is saved for each of the Traveler's elements, the selected one first. */
+function elementsOf(progress: RosterProgress) {
+  const known = knownTravelerElements(progress);
+  return TRAVELER_GUIDE_ELEMENTS.flatMap((element) => {
+    const saved = known[element];
+    if (!saved) return [];
+    const { constellation, talents } = saved;
+    return {
+      element,
+      selected: element === progress.element,
+      constellation,
+      talents,
+    };
+  }).sort((a, b) => Number(b.selected) - Number(a.selected));
+}
+
+/**
+ * Null when no levels are saved. The Traveler's constellation and talents
+ * depend on the element, so they are listed per element instead.
+ */
 function progressOf(
   character: CharacterOwned,
   known: boolean,
@@ -194,6 +218,7 @@ function progressOf(
     ascension,
     constellation: traveler ? null : constellation,
     talents: traveler ? null : talents,
+    elements: elementsOf(view.progress),
     weapon: weaponOf(view),
     sets: view.setCounts.map(({ setKey, count }) => ({
       name: artifactSetName(setKey) ?? setKey,

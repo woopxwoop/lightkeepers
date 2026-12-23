@@ -24,6 +24,8 @@ export type RosterSyncProgressBits = {
   constellation: number;
   talents: string;
   weapon: RosterSyncWeaponBits | null;
+  /** The Traveler's selected element, then the others with their levels. */
+  elements: string;
 };
 
 export type RosterSyncDiff = {
@@ -40,6 +42,9 @@ export type RosterSyncDiff = {
   cloudProgress: RosterSyncProgressBits | null;
 };
 
+const talentBits = ({ normal, skill, burst }: RosterProgress["talents"]) =>
+  `${normal}/${skill}/${burst}`;
+
 function progressBits(
   progress: RosterProgress | null | undefined,
 ): RosterSyncProgressBits | null {
@@ -48,7 +53,7 @@ function progressBits(
     level: progress.level,
     ascension: progress.ascension,
     constellation: progress.constellation,
-    talents: `${progress.talents.normal}/${progress.talents.skill}/${progress.talents.burst}`,
+    talents: talentBits(progress.talents),
     weapon: progress.weapon
       ? {
           key: progress.weapon.key,
@@ -57,6 +62,15 @@ function progressBits(
           refinement: progress.weapon.refinement,
         }
       : null,
+    elements: progress.element
+      ? [
+          progress.element,
+          ...Object.entries(progress.otherElements ?? {}).map(
+            ([element, { constellation, talents }]) =>
+              `${element} C${constellation} ${talentBits(talents)}`,
+          ),
+        ].join(" · ")
+      : "",
   };
 }
 
@@ -86,6 +100,7 @@ function sameProgressBits(
     a.ascension === b.ascension &&
     a.constellation === b.constellation &&
     a.talents === b.talents &&
+    a.elements === b.elements &&
     sameWeaponBits(a.weapon, b.weapon)
   );
 }

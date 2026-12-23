@@ -135,7 +135,9 @@ fuzz(
           name_id: i ? name_id : count === 1 ? sex : sex + "-" + element,
           element,
           isOwned,
-          progress,
+          // A file names the element, so the one Traveler entry keeps it.
+          progress:
+            !i && count === 1 && element ? { ...progress, element } : progress,
         } as CharacterOwned);
       }
     }

@@ -133,7 +133,7 @@
   /** Kit from prop, or same-origin proxy (CDN kits have no browser CORS). */
   let fetchedKit = $state<InvestmentBuildKitIcons | null>(null);
   $effect(() => {
-    const id = view.character.name_id;
+    const id = view.kitId;
     if (!id || view.kit) {
       fetchedKit = null;
       return;

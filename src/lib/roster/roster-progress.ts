@@ -5,6 +5,7 @@
 
 import type {
   InventoryWeapon,
+  RosterElementProgress,
   RosterProgress,
   RosterWeapon,
 } from "#lib/definitions.js";
@@ -14,7 +15,11 @@ import {
   MAX_LEVEL,
   MAX_TALENT,
 } from "#lib/planner/upgrade-costs.js";
-import { toGoodKey, TRAVELER_GUIDE_ELEMENTS } from "#lib/utils.js";
+import {
+  toGoodKey,
+  TRAVELER_GUIDE_ELEMENTS,
+  type TravelerGuideElement,
+} from "#lib/utils.js";
 import {
   equippedWeaponForLocation,
   inventoryWeaponToRoster,
@@ -71,6 +76,37 @@ export function cloneRosterWeapon(
   };
 }
 
+/** Level 1 talents and no constellation: the same as an element never set. */
+const untouched = ({ constellation, talents }: RosterElementProgress) =>
+  constellation === 0 &&
+  talents.normal === 1 &&
+  talents.skill === 1 &&
+  talents.burst === 1;
+
+/**
+ * The Traveler's element fields in one fixed shape, so equal entries compare
+ * equal as JSON: elements in order, without the selected or untouched ones.
+ */
+export function travelerElementFields(
+  element: TravelerGuideElement | undefined,
+  byElement: RosterProgress["otherElements"] = {},
+): Pick<RosterProgress, "element" | "otherElements"> {
+  if (!element) return {};
+  const others = TRAVELER_GUIDE_ELEMENTS.flatMap((other) => {
+    const kit = byElement[other];
+    if (!kit || other === element || untouched(kit)) return [];
+    const { constellation, talents } = kit;
+    const { normal, skill, burst } = talents;
+    return [
+      [other, { constellation, talents: { normal, skill, burst } }] as const,
+    ];
+  });
+  return {
+    element,
+    ...(others.length ? { otherElements: Object.fromEntries(others) } : {}),
+  };
+}
+
 export function cloneRosterProgress(
   progress: RosterProgress | null | undefined,
 ): RosterProgress | null {
@@ -81,6 +117,7 @@ export function cloneRosterProgress(
     constellation: progress.constellation,
     talents: { ...progress.talents },
     weapon: cloneRosterWeapon(progress.weapon),
+    ...travelerElementFields(progress.element, progress.otherElements),
   };
 }
 
@@ -103,6 +140,37 @@ function parseWeapon(value: unknown): RosterWeapon | null {
   return { key, level, ascension, refinement };
 }
 
+function parseTalents(value: unknown): RosterProgress["talents"] | null {
+  if (typeof value !== "object" || value === null) return null;
+  const talents = value as Record<string, unknown>;
+  const normal = intInRange(talents.normal, 1, MAX_TALENT);
+  const skill = intInRange(talents.skill, 1, MAX_TALENT);
+  const burst = intInRange(talents.burst, 1, MAX_TALENT);
+  if (normal == null || skill == null || burst == null) return null;
+  return { normal, skill, burst };
+}
+
+/** Drops an element it can't read rather than the whole entry. */
+function parseElementFields(row: Record<string, unknown>) {
+  const element = TRAVELER_GUIDE_ELEMENTS.find((el) => el === row.element);
+  const raw = row.otherElements;
+  if (typeof raw !== "object" || raw === null) {
+    return travelerElementFields(element);
+  }
+  const others: RosterProgress["otherElements"] = {};
+  for (const other of TRAVELER_GUIDE_ELEMENTS) {
+    const kit = (raw as Record<string, unknown>)[other];
+    if (typeof kit !== "object" || kit === null) continue;
+    const { constellation, talents } = kit as Record<string, unknown>;
+    const cons = intInRange(constellation, 0, MAX_CONSTELLATION);
+    const parsed = parseTalents(talents);
+    if (cons != null && parsed) {
+      others[other] = { constellation: cons, talents: parsed };
+    }
+  }
+  return travelerElementFields(element, others);
+}
+
 /** Lenient parse for localStorage / DB rows. Invalid shapes become null. */
 export function parseRosterProgress(value: unknown): RosterProgress | null {
   if (value == null) return null;
@@ -111,29 +179,19 @@ export function parseRosterProgress(value: unknown): RosterProgress | null {
   const level = intInRange(row.level, 1, MAX_LEVEL);
   const ascension = intInRange(row.ascension, 0, MAX_ASCENSION);
   const constellation = intInRange(row.constellation, 0, MAX_CONSTELLATION);
-  const talentsRaw = row.talents;
-  if (
-    level == null ||
-    ascension == null ||
-    constellation == null ||
-    typeof talentsRaw !== "object" ||
-    talentsRaw === null
-  ) {
+  const talents = parseTalents(row.talents);
+  if (level == null || ascension == null || constellation == null || !talents) {
     return null;
   }
-  const talents = talentsRaw as Record<string, unknown>;
-  const normal = intInRange(talents.normal, 1, MAX_TALENT);
-  const skill = intInRange(talents.skill, 1, MAX_TALENT);
-  const burst = intInRange(talents.burst, 1, MAX_TALENT);
-  if (normal == null || skill == null || burst == null) return null;
   const weapon = row.weapon === undefined ? null : parseWeapon(row.weapon);
   if (row.weapon != null && weapon == null) return null;
   return {
     level,
     ascension,
     constellation,
-    talents: { normal, skill, burst },
+    talents,
     weapon,
+    ...parseElementFields(row),
   };
 }
 
@@ -158,6 +216,30 @@ export function goodKeysForRosterName(name: string | null): string[] {
   ];
 }
 
+/**
+ * The Traveler as one element, for its goals. Starting values when that element
+ * was never set; as saved when nobody knows whose numbers they are.
+ */
+export function travelerProgressAs(
+  progress: RosterProgress,
+  element: string,
+): RosterProgress {
+  const { level, ascension, weapon } = progress;
+  if (!progress.element) return progress;
+  const { constellation, talents } =
+    progress.element === element
+      ? progress
+      : (progress.otherElements?.[element as TravelerGuideElement] ??
+        DEFAULT_ROSTER_PROGRESS);
+  return {
+    level,
+    ascension,
+    constellation,
+    talents: { ...talents },
+    weapon: cloneRosterWeapon(weapon),
+  };
+}
+
 /** Owned roster progress for a catalog / kit `name_id`. */
 export function rosterProgressForNameId(
   roster: {
@@ -171,6 +253,7 @@ export function rosterProgressForNameId(
 ): RosterProgress | null {
   const exact = roster.find((c) => c.name_id === nameId && c.isOwned);
   let row = exact ?? null;
+  let element: string | null = null;
   if (
     !row?.progress &&
     (nameId.startsWith("PlayerBoy-") || nameId.startsWith("PlayerGirl-"))
@@ -181,8 +264,11 @@ export function rosterProgressForNameId(
           c.isOwned &&
           (c.name_id === "PlayerBoy" || c.name_id === "PlayerGirl"),
       ) ?? null;
+    element = nameId.slice(nameId.indexOf("-") + 1);
   }
-  const progress = row?.progress ?? null;
+  const saved = row?.progress ?? null;
+  const progress =
+    saved && element ? travelerProgressAs(saved, element) : saved;
   if (!weapons?.length) return progress ?? null;
 
   let equipped: RosterWeapon | null = null;

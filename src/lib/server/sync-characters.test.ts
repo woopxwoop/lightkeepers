@@ -188,12 +188,38 @@ describe("syncCharacters", () => {
     assert.equal(traveler.progress?.level, 90);
     assert.equal(traveler.progress?.talents, null);
     assert.equal(traveler.progress?.constellation, null);
+    // Saved without an element, so nobody knows whose they are.
+    assert.deepEqual(traveler.progress?.elements, []);
     // The game shows 10,875 HP at level 90 without gear.
     assert.equal(traveler.progress?.stats[0]?.text, "10,875");
     assert.deepEqual(
       traveler.goals.map((goal) => goal.item),
       ["PlayerBoy-Pyro", "PlayerBoy-Geo"],
     );
+  });
+
+  it("sends the Traveler's elements, the selected one first", async () => {
+    const other = {
+      constellation: 4,
+      talents: { normal: 1, skill: 9, burst: 9 },
+    };
+    const { by } = await read([
+      {
+        name_id: "PlayerBoy",
+        isOwned: true,
+        progress: {
+          ...levels(90, 6),
+          element: "Pyro",
+          otherElements: { Anemo: other },
+        } as Saved["progress"],
+      },
+    ]);
+    const { constellation, talents } = levels(90, 6);
+    assert.deepEqual(by("PlayerBoy").progress?.elements, [
+      { element: "Pyro", selected: true, constellation, talents },
+      { element: "Anemo", selected: false, ...other },
+    ]);
+    assert.equal(by("PlayerBoy").progress?.constellation, null);
   });
 
   it("sends each worn piece once, whole, and only its owner's", async () => {

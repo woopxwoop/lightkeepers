@@ -1,4 +1,5 @@
 import type { Tables, Database, Json } from "#lib/types/database.types.js";
+import type { TravelerGuideElement } from "#lib/utils.js";
 
 export type Character = Tables<"characters">;
 
@@ -66,6 +67,12 @@ export type InventoryArtifact = {
   unactivatedSubstats?: InventorySubstat[];
 };
 
+/** What the Traveler has separately for each element. */
+export type RosterElementProgress = {
+  constellation: number;
+  talents: { normal: number; skill: number; burst: number };
+};
+
 /** Per-character investment snapshot (optional; absent = unknown). */
 export type RosterProgress = {
   level: number;
@@ -73,6 +80,12 @@ export type RosterProgress = {
   constellation: number;
   talents: { normal: number; skill: number; burst: number };
   weapon: RosterWeapon | null;
+  /**
+   * Traveler only: whose `constellation` and `talents` these are, and those of
+   * the other elements. See `roster/traveler-elements.ts`.
+   */
+  element?: TravelerGuideElement;
+  otherElements?: Partial<Record<TravelerGuideElement, RosterElementProgress>>;
 };
 
 export type CharacterOwned = Character & {

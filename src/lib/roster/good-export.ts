@@ -21,6 +21,8 @@ const GOOD_EXPORT_VERSION = 3;
 function goodExportCharacterKey(row: CharacterOwned): string | null {
   const kit = row.name_id.match(/^Player(?:Boy|Girl)-([A-Za-z]+)$/);
   if (kit) return `Traveler${kit[1]}`;
+  // The catalog's own element is a placeholder; the saved one is the player's.
+  if (row.progress?.element) return `Traveler${row.progress.element}`;
   const key = toGoodKey(row.name);
   if (!key) return null;
   if (key === "Traveler") return travelerElementKey(row.element) ?? "Traveler";
