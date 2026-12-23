@@ -28,14 +28,14 @@ export function installerUrl(manifest: unknown): string {
     } | null
   )?.platforms?.["windows-x86_64"]?.url;
   // Parsed first, so `..` in the path can't lead out of the releases.
-  const href = typeof url === "string" ? URL.parse(url)?.href : undefined;
+  const parsed = typeof url === "string" ? URL.parse(url) : null;
   if (
-    !href?.startsWith(`${REPO}/releases/download/`) ||
-    !href.endsWith(".exe")
+    !parsed?.href.startsWith(`${REPO}/releases/download/`) ||
+    !parsed.pathname.endsWith(".exe")
   ) {
     throw new Error("latest.json has no installer from the releases repo");
   }
-  return href;
+  return parsed.href;
 }
 
 /** The deadline covers the body too, which `fetchWithTimeout` alone doesn't. */

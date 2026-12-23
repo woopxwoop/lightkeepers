@@ -27,6 +27,8 @@ describe("installerUrl", () => {
       manifest(5),
       manifest("not a url"),
       manifest(`${DOWNLOADS}/v1.0.0/latest.json`),
+      manifest(`${DOWNLOADS}/v1.0.0/latest.json#setup.exe`),
+      manifest(`${DOWNLOADS}/v1.0.0/latest.json?a=setup.exe`),
       manifest("https://example.com/setup.exe"),
       manifest("https://github.com/someone/else/releases/download/v1/a.exe"),
       manifest(
