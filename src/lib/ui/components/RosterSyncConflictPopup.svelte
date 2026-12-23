@@ -68,6 +68,7 @@
   {@const constellationChanged =
     (bits?.constellation ?? null) !== (other?.constellation ?? null)}
   {@const talentsChanged = (bits?.talents ?? null) !== (other?.talents ?? null)}
+  {@const elementsChanged = (bits?.elements ?? "") !== (other?.elements ?? "")}
   {@const weaponChanged =
     (bits?.weapon?.key ?? null) !== (other?.weapon?.key ?? null) ||
     (bits?.weapon?.level ?? null) !== (other?.weapon?.level ?? null) ||
@@ -95,6 +96,9 @@
           {/if}
           {#if talentsChanged}
             <span class="bit-changed">{bits.talents}</span>
+          {/if}
+          {#if elementsChanged}
+            <span class="bit-changed">{bits.elements || "—"}</span>
           {/if}
           {#if weaponChanged}
             <span class="bit-changed">

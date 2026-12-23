@@ -102,18 +102,21 @@ async function inventoryMatches(
 export async function saveCapture(
   table: CaptureTable,
   input: { userId: string; catalog: Character[]; capture: Capture },
-): Promise<CaptureSave> {
+): Promise<CaptureSave & { roster: RosterDoc }> {
   const { userId, catalog, capture } = input;
   for (let attempt = 0; attempt < WRITE_ATTEMPTS; attempt++) {
     const current = await table.read(userId, "roster");
-    if (current.error) return { changed: false, error: current.error };
+    if (current.error)
+      return { changed: false, error: current.error, roster: [] };
     const stored = parseRosterDoc(current.data);
     const roster = rosterAfterCapture(catalog, capture.characters, stored);
 
     if (current.rev !== null && isDeepStrictEqual(stored, roster)) {
       const same = await inventoryMatches(table, userId, capture, current.rev);
-      if (same.error) return { changed: false, error: same.error };
-      if (same.matches) return { changed: false, error: null };
+      if (same.error) {
+        return { changed: false, error: same.error, roster };
+      }
+      if (same.matches) return { changed: false, error: null, roster };
     }
 
     const { weapons, artifacts } = capture;
@@ -122,14 +125,17 @@ export async function saveCapture(
       { roster, weapons, artifacts },
       current.rev,
     );
-    if (result.status === "written") return { changed: true, error: null };
+    if (result.status === "written") {
+      return { changed: true, error: null, roster };
+    }
     if (result.status === "error") {
-      return { changed: false, error: result.error };
+      return { changed: false, error: result.error, roster };
     }
   }
   return {
     changed: false,
     error: new Error("capture upload kept losing to other saves"),
+    roster: [],
   };
 }
 
@@ -137,14 +143,22 @@ export async function saveCapture(
  * Bring the user's character goals up to the captured levels. Runs on every
  * upload, also when the roster already matched, so a try that failed here is
  * made up for by the next one.
+ *
+ * `roster` is what `saveCapture` left. A capture can list the Traveler without
+ * an element; only the saved roster knows whose talents those are.
  */
 export async function saveCaptureGoals(
   table: CaptureTable,
-  input: { userId: string; catalog: Character[]; capture: Capture },
+  input: {
+    userId: string;
+    catalog: Character[];
+    capture: Capture;
+    roster: RosterDoc;
+  },
 ): Promise<CaptureSave> {
   const { userId, catalog, capture } = input;
   const roster = applyGoodRoster(
-    rosterOwnedFrom(catalog, []),
+    rosterOwnedFrom(catalog, input.roster),
     capture.characters,
   );
   for (let attempt = 0; attempt < WRITE_ATTEMPTS; attempt++) {

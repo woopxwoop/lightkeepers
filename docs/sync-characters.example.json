@@ -21,6 +21,7 @@
           "skill": 8,
           "burst": 7
         },
+        "elements": [],
         "weapon": {
           "name": "Staff of Homa",
           "icon": "https://api.lightkeepers.moe/genshin/ui/UI_EquipIcon_Pole_Homa_Awaken.webp",

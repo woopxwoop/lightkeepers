@@ -8,9 +8,11 @@
   import LoadingState from "#lib/ui/components/LoadingState.svelte";
   import RosterBuildCard from "#lib/ui/components/RosterBuildCard.svelte";
   import RosterQuickProgress from "#lib/ui/components/RosterQuickProgress.svelte";
+  import TravelerElements from "./TravelerElements.svelte";
   import type { RosterDraft } from "#lib/app/roster-draft.svelte.js";
   import { useRosterInventory } from "#lib/app/roster-inventory.svelte.js";
   import { rosterBuildViewFromOwned } from "#lib/roster/roster-build-card.js";
+  import { isTravelerNameId } from "#lib/roster/traveler-elements.js";
   import type { CharacterOwned, RosterProgress } from "#lib/definitions.js";
 
   let {
@@ -101,8 +103,14 @@
       {#if owned}
         <section class="you-edit" aria-labelledby="you-edit-title">
           <h3 id="you-edit-title" class="section-title">Update</h3>
+          {#if isTravelerNameId(character.name_id)}
+            <TravelerElements
+              progress={character.progress ?? null}
+              onChange={applyProgress}
+            />
+          {/if}
           <RosterQuickProgress
-            nameId={character.name_id}
+            nameId={view.kitId}
             progress={character.progress ?? null}
             onChange={applyProgress}
           />

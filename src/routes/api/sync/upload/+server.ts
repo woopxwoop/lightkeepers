@@ -32,7 +32,10 @@ export const POST: RequestHandler = async ({ request, getClientAddress }) => {
   const input = { userId, catalog, capture };
   const saved = await saveCapture(rosterDoc, input);
   assertNoDbError("POST /api/sync/upload", saved.error);
-  const goals = await saveCaptureGoals(goalsDoc, input);
+  const goals = await saveCaptureGoals(goalsDoc, {
+    ...input,
+    roster: saved.roster,
+  });
   assertNoDbError("POST /api/sync/upload goals", goals.error);
   const achievements = await userAchievements.save(
     userId,

@@ -42,6 +42,11 @@ import {
   MAX_LEVEL,
   MAX_TALENT,
 } from "#lib/planner/upgrade-costs.js";
+import {
+  importTravelerProgress,
+  isTravelerNameId,
+} from "#lib/roster/traveler-elements.js";
+import { TRAVELER_GUIDE_ELEMENTS } from "#lib/utils.js";
 
 export const MAX_GOOD_FILE_BYTES = 10 * 1024 * 1024;
 
@@ -324,6 +329,18 @@ function pickGoodRecord(
   return best;
 }
 
+/** The file's constellation and talents for each Traveler element it lists. */
+function travelerElementsIn(
+  records: ReadonlyMap<string, GoodCharacterRecord>,
+): NonNullable<RosterProgress["otherElements"]> {
+  return Object.fromEntries(
+    TRAVELER_GUIDE_ELEMENTS.flatMap((element) => {
+      const record = records.get(`Traveler${element}`);
+      return record ? [[element, record]] : [];
+    }),
+  );
+}
+
 function toProgress(record: GoodCharacterRecord): RosterProgress {
   return {
     level: record.level,
@@ -354,7 +371,13 @@ export function applyGoodRoster(
     return {
       ...character,
       isOwned: true,
-      progress: toProgress(record),
+      progress: isTravelerNameId(character.name_id)
+        ? importTravelerProgress(
+            character.progress,
+            record,
+            travelerElementsIn(records),
+          )
+        : toProgress(record),
     };
   });
 }
