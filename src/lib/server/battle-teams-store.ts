@@ -1,16 +1,12 @@
 /**
- * Writes `user_battle_teams` and each season's owned characters (ADR-0034),
+ * Writes `user_battle_teams` and each season's owned characters (ADR-0036),
  * always for one user.
  *
  * No `$env` imports: the route passes the real pool, tests a fake.
  */
 import { createHash } from "node:crypto";
 import { error } from "@sveltejs/kit";
-import {
-  battleRecordKey,
-  charactersUsed,
-  ownedForSeason,
-} from "#lib/boards/battle-records.js";
+import { battleRecordKey, ownedForSeason } from "#lib/boards/battle-records.js";
 import type {
   BattleTeam,
   BattleTeamsUpload,
@@ -18,7 +14,7 @@ import type {
 import {
   charactersInTeams,
   lockBattleRecords,
-  storedSeasons,
+  storedOwnedLists,
   type BattleRecordsPool,
 } from "#lib/server/battle-records-store.js";
 import { inTransaction } from "#lib/server/transaction.js";
@@ -95,18 +91,26 @@ export async function writeBattleTeams(
     await client.query(
       `INSERT INTO public.user_battle_teams
          (user_id, server, mode, schedule_id, difficulty, stage, part,
-          team_key, traveler_element, best_seconds)
+          team_key, traveler_element, best_result, best_seconds)
        SELECT $1, $2, t.mode, t.schedule_id, t.difficulty, t.stage, t.part,
-              t.team_key, t.traveler_element, t.best_seconds
+              t.team_key, t.traveler_element, t.best_result, t.best_seconds
        FROM jsonb_to_recordset($3::jsonb) AS t(
          mode text, schedule_id bigint, difficulty integer, stage integer,
          part smallint, team_key text, traveler_element text,
-         best_seconds integer
+         best_result smallint, best_seconds integer
        )
        ON CONFLICT (user_id, server, mode, schedule_id, difficulty, stage,
                     part, team_key, traveler_element)
-       DO UPDATE SET best_seconds = excluded.best_seconds, updated_at = now()
-       WHERE excluded.best_seconds
+       -- greatest and least skip nulls.
+       DO UPDATE SET
+         best_result = greatest(user_battle_teams.best_result,
+                                excluded.best_result),
+         best_seconds = least(user_battle_teams.best_seconds,
+                              excluded.best_seconds),
+         updated_at = now()
+       WHERE excluded.best_result
+             > coalesce(user_battle_teams.best_result, -1)
+          OR excluded.best_seconds
              < coalesce(user_battle_teams.best_seconds, 2147483647)`,
       [
         userId,
@@ -120,6 +124,7 @@ export async function writeBattleTeams(
             part: t.part,
             team_key: teamKey(t.team),
             traveler_element: t.travelerElement,
+            best_result: t.result,
             best_seconds: t.seconds,
           })),
         ),
@@ -133,17 +138,14 @@ export async function writeBattleTeams(
     if ((counted[0] as { teams: number }).teams > MAX_TEAMS)
       throw error(400, "Too many battle teams.");
 
-    const stored = await storedSeasons(client, userId);
+    const stored = await storedOwnedLists(client, userId);
     const used = await charactersInTeams(client, userId);
     const lists = seasons.flatMap(({ mode, scheduleId, closes }) => {
+      if (closes === null) return [];
       const key = battleRecordKey({ server, mode, scheduleId });
-      const { record = null, owned: before = null } = stored.get(key) ?? {};
+      const before = stored.get(key) ?? null;
       const after = ownedForSeason({
-        // The Battle Chronicle record stays, so the list has to fit it too.
-        used: [
-          ...(used.get(key) ?? []),
-          ...(record ? charactersUsed(record) : []),
-        ],
+        used: used.get(key) ?? [],
         closes,
         owned,
         readAt,
@@ -161,7 +163,8 @@ export async function writeBattleTeams(
           ];
     });
     if (lists.length === 0) return answer;
-    // `record` is a Battle Chronicle import's; it stays as it is.
+    // `record` is what earlier HoYoLAB imports stored. Nothing reads it, but the
+    // column requires a value until it is dropped.
     await client.query(
       `INSERT INTO public.user_battle_records
          (user_id, server, mode, schedule_id, record, owned_character_ids,

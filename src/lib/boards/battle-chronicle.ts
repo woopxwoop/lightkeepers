@@ -59,7 +59,7 @@ export function integer(value: unknown, path: string, min = 0) {
   return value;
 }
 
-function flag(value: unknown, path: string) {
+export function flag(value: unknown, path: string) {
   if (typeof value !== "boolean")
     throw new Error(`Expected a boolean at ${path}.`);
   return value;
@@ -317,8 +317,6 @@ export function ownedIds(value: unknown) {
   return ids.sort((a, b) => a - b);
 }
 
-export const maxBattleChronicleImportBytes = 1024 * 1024;
-
 function expectMode(root: Record<string, unknown>, mode: Mode) {
   const section = object(root[mode], mode);
   if (section.mode !== mode) throw new Error(`Incorrect mode at ${mode}.`);
@@ -339,12 +337,8 @@ export function savedTeam(fight: Record<string, unknown>) {
   };
 }
 
-export type BattleChroniclePayload = ReturnType<
-  typeof battleChronicleImportPayload
->;
-
-/** Construct the exact allowed payload from a locally saved refresh file. */
-export function battleChronicleImportPayload(value: unknown) {
+/** Keep only the fields a refresh file may contain. */
+export function battleChronicleFile(value: unknown) {
   const root = object(value, "refresh");
   const abyss = expectMode(root, "abyss");
   const theater = expectMode(root, "theater");

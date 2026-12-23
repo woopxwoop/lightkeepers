@@ -3,7 +3,7 @@
  * whatever order they arrive. `refresh-battle-chronicle.ts` feeds it.
  */
 import {
-  battleChronicleImportPayload,
+  battleChronicleFile,
   battleChronicleModes,
   chronicleRequestAccount,
   decodeObservedBattleChronicle,
@@ -96,7 +96,7 @@ export function battleChronicleCollector() {
 
     /** The refresh file. Throws unless it is complete. */
     result() {
-      return battleChronicleImportPayload({
+      return battleChronicleFile({
         server: account?.server,
         // Whether the list counts depends on when the characters were read.
         refreshedAt: owned?.readAt.toISOString(),

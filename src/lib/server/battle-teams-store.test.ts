@@ -22,6 +22,7 @@ const upload = (
       part: 0,
       team: [11],
       travelerElement: "",
+      result: null,
       seconds: 74,
     },
   ],
@@ -29,6 +30,7 @@ const upload = (
     { mode: "stygian", scheduleId: "1", closes: "2026-12-10T00:00:00.000Z" },
   ],
   unknownSeasons: [],
+  wins: { theater: [], abyss: [] },
   ...change,
 });
 
@@ -36,7 +38,6 @@ function fakePool(
   options: {
     owned?: number[] | null;
     readAt?: string;
-    record?: object;
     teams?: number;
     used?: number[];
     /** Characters the site knows. */
@@ -90,7 +91,6 @@ function fakePool(
                       mode: "stygian",
                       // `pg` returns bigint as text.
                       schedule_id: "1",
-                      record: options.record ?? {},
                       owned_character_ids: options.owned,
                       owned_read_at: options.readAt
                         ? new Date(options.readAt)
@@ -195,12 +195,15 @@ it("keeps a list read later than one that arrives late", async () => {
   assert.equal(pool.lists(), undefined);
 });
 
-it("keeps the stored list when the new one lacks a Battle Chronicle character", async () => {
-  const pool = fakePool({
-    owned: [11, 12, 13],
-    record: { bosses: [{ monsterId: 1, enemy: "Boss", team: [13] }] },
+it("saves Theater teams without a list of owned characters", async () => {
+  const [team] = upload().teams;
+  const pool = fakePool();
+  const theater = upload({
+    teams: [{ ...team!, mode: "theater", result: 1 }],
+    seasons: [{ mode: "theater", scheduleId: "1", closes: null }],
   });
-  await writeBattleTeams(pool, "u1", upload());
+  assert.equal((await writeBattleTeams(pool, "u1", theater)).saved, 1);
+  assert.equal(pool.teams().length, 1);
   assert.equal(pool.lists(), undefined);
 });
 
