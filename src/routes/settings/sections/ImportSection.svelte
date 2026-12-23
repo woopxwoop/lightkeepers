@@ -1,5 +1,4 @@
 <script lang="ts">
-  import { dev } from "$app/env";
   import { updateGoalsFromRoster } from "#lib/app/goals-sync.js";
   import {
     getRosterArtifactsCached,
@@ -21,7 +20,6 @@
   import Button from "#lib/ui/components/Button.svelte";
   import GoodImportModal from "#lib/ui/components/GoodImportModal.svelte";
   import IconCloudUp from "#lib/ui/icons/IconCloudUp.svelte";
-  import BattleChroniclePreview from "./BattleChroniclePreview.svelte";
   import SettingsRow from "./SettingsRow.svelte";
   import SettingsSection from "./SettingsSection.svelte";
 
@@ -229,10 +227,6 @@
       >Download</Button
     >
   </SettingsRow>
-  <!-- Dev only until the companion app, which makes the file, is released. -->
-  {#if dev}
-    <BattleChroniclePreview />
-  {/if}
 </SettingsSection>
 
 <GoodImportModal

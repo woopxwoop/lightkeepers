@@ -38,7 +38,6 @@ function fakePool(
   options: {
     owned?: number[] | null;
     readAt?: string;
-    record?: object;
     teams?: number;
     used?: number[];
     /** Characters the site knows. */
@@ -92,7 +91,6 @@ function fakePool(
                       mode: "stygian",
                       // `pg` returns bigint as text.
                       schedule_id: "1",
-                      record: options.record ?? {},
                       owned_character_ids: options.owned,
                       owned_read_at: options.readAt
                         ? new Date(options.readAt)
@@ -193,15 +191,6 @@ it("keeps the stored list when the new one lacks an earlier team's character", a
 
 it("keeps a list read later than one that arrives late", async () => {
   const pool = fakePool({ owned: [11, 99], readAt: "2026-12-09T12:00:00Z" });
-  await writeBattleTeams(pool, "u1", upload());
-  assert.equal(pool.lists(), undefined);
-});
-
-it("keeps the stored list when the new one lacks a Battle Chronicle character", async () => {
-  const pool = fakePool({
-    owned: [11, 12, 13],
-    record: { bosses: [{ monsterId: 1, enemy: "Boss", team: [13] }] },
-  });
   await writeBattleTeams(pool, "u1", upload());
   assert.equal(pool.lists(), undefined);
 });
