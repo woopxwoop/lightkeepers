@@ -1,0 +1,566 @@
+{
+  "hasRoster": true,
+  "characters": {
+    "Escoffier": {
+      "name": "Escoffier",
+      "element": "Cryo",
+      "icon": "https://api.lightkeepers.moe/genshin/emotes/w128/e41002.webp",
+      "card": "https://api.lightkeepers.moe/characters/Escoffier/card.webp",
+      "art": "https://api.lightkeepers.moe/genshin/ui/UI_CoopImg_Escoffier.webp"
+    },
+    "Furina": {
+      "name": "Furina",
+      "element": "Hydro",
+      "icon": "https://api.lightkeepers.moe/genshin/emotes/w128/e28003.webp",
+      "card": "https://api.lightkeepers.moe/characters/Furina/card.webp",
+      "art": "https://api.lightkeepers.moe/genshin/ui/UI_CoopImg_Furina.webp"
+    },
+    "SkirkNew": {
+      "name": "Skirk",
+      "element": "Cryo",
+      "icon": "https://api.lightkeepers.moe/genshin/emotes/w128/e42002.webp",
+      "card": "https://api.lightkeepers.moe/characters/SkirkNew/card.webp",
+      "art": "https://api.lightkeepers.moe/genshin/ui/UI_CoopImg_SkirkNew.webp"
+    },
+    "Yelan": {
+      "name": "Yelan",
+      "element": "Hydro",
+      "icon": "https://api.lightkeepers.moe/genshin/emotes/w128/e49014.webp",
+      "card": "https://api.lightkeepers.moe/characters/Yelan/card.webp",
+      "art": "https://api.lightkeepers.moe/genshin/ui/UI_CoopImg_Yelan.webp"
+    },
+    "Citlali": {
+      "name": "Citlali",
+      "element": "Cryo",
+      "icon": "https://api.lightkeepers.moe/genshin/emotes/w128/e36005.webp",
+      "card": "https://api.lightkeepers.moe/characters/Citlali/card.webp",
+      "art": "https://api.lightkeepers.moe/genshin/ui/UI_CoopImg_Citlali.webp"
+    },
+    "Hutao": {
+      "name": "Hu Tao",
+      "element": "Pyro",
+      "icon": "https://api.lightkeepers.moe/genshin/emotes/w128/e5004.webp",
+      "card": "https://api.lightkeepers.moe/characters/Hutao/card.webp",
+      "art": "https://api.lightkeepers.moe/genshin/ui/UI_CoopImg_Hutao.webp"
+    },
+    "Bennett": {
+      "name": "Bennett",
+      "element": "Pyro",
+      "icon": "https://api.lightkeepers.moe/genshin/emotes/w128/e20013.webp",
+      "card": "https://api.lightkeepers.moe/characters/Bennett/card.webp",
+      "art": "https://api.lightkeepers.moe/genshin/ui/UI_CoopImg_Bennett.webp"
+    },
+    "Mavuika": {
+      "name": "Mavuika",
+      "element": "Pyro",
+      "icon": "https://api.lightkeepers.moe/genshin/emotes/w128/e36010.webp",
+      "card": "https://api.lightkeepers.moe/characters/Mavuika/card.webp",
+      "art": "https://api.lightkeepers.moe/genshin/ui/UI_CoopImg_Mavuika.webp"
+    },
+    "Xilonen": {
+      "name": "Xilonen",
+      "element": "Geo",
+      "icon": "https://api.lightkeepers.moe/genshin/emotes/w128/e36003.webp",
+      "card": "https://api.lightkeepers.moe/characters/Xilonen/card.webp",
+      "art": "https://api.lightkeepers.moe/genshin/ui/UI_CoopImg_Xilonen.webp"
+    },
+    "Neuvillette": {
+      "name": "Neuvillette",
+      "element": "Hydro",
+      "icon": "https://api.lightkeepers.moe/genshin/emotes/w128/e26014.webp",
+      "card": "https://api.lightkeepers.moe/characters/Neuvillette/card.webp",
+      "art": "https://api.lightkeepers.moe/genshin/ui/UI_CoopImg_Neuvillette.webp"
+    },
+    "Kazuha": {
+      "name": "Kaedehara Kazuha",
+      "element": "Anemo",
+      "icon": "https://api.lightkeepers.moe/genshin/emotes/w128/e16006.webp",
+      "card": "https://api.lightkeepers.moe/characters/Kazuha/card.webp",
+      "art": "https://api.lightkeepers.moe/genshin/ui/UI_CoopImg_Kazuha.webp"
+    },
+    "Xingqiu": {
+      "name": "Xingqiu",
+      "element": "Hydro",
+      "icon": "https://api.lightkeepers.moe/genshin/emotes/w128/e14013.webp",
+      "card": "https://api.lightkeepers.moe/characters/Xingqiu/card.webp",
+      "art": "https://api.lightkeepers.moe/genshin/ui/UI_CoopImg_Xingqiu.webp"
+    },
+    "Sucrose": {
+      "name": "Sucrose",
+      "element": "Anemo",
+      "icon": "https://api.lightkeepers.moe/genshin/emotes/w128/e4012.webp",
+      "card": "https://api.lightkeepers.moe/characters/Sucrose/card.webp",
+      "art": "https://api.lightkeepers.moe/genshin/ui/UI_CoopImg_Sucrose.webp"
+    },
+    "Odette": {
+      "name": "Odette",
+      "element": "Cryo",
+      "icon": "https://api.lightkeepers.moe/genshin/emotes/w128/e52002.webp",
+      "card": "https://api.lightkeepers.moe/characters/Odette/card.webp",
+      "art": "https://api.lightkeepers.moe/genshin/ui/UI_CoopImg_Odette.webp"
+    },
+    "PlayerBoy": {
+      "name": "Traveler",
+      "element": "Anemo",
+      "icon": "https://api.lightkeepers.moe/genshin/emotes/w128/e1013.webp",
+      "card": "https://api.lightkeepers.moe/characters/PlayerBoy/card.webp",
+      "art": "https://api.lightkeepers.moe/genshin/ui/UI_CoopImg_PlayerBoy.webp"
+    },
+    "Yae": {
+      "name": "Yae Miko",
+      "element": "Electro",
+      "icon": "https://api.lightkeepers.moe/genshin/emotes/w128/e13012.webp",
+      "card": "https://api.lightkeepers.moe/characters/Yae/card.webp",
+      "art": "https://api.lightkeepers.moe/genshin/ui/UI_CoopImg_Yae.webp"
+    },
+    "Arlecchino": {
+      "name": "Arlecchino",
+      "element": "Pyro",
+      "icon": "https://api.lightkeepers.moe/genshin/emotes/w128/e32001.webp",
+      "card": "https://api.lightkeepers.moe/characters/Arlecchino/card.webp",
+      "art": "https://api.lightkeepers.moe/genshin/ui/UI_CoopImg_Arlecchino.webp"
+    },
+    "Navia": {
+      "name": "Navia",
+      "element": "Geo",
+      "icon": "https://api.lightkeepers.moe/genshin/emotes/w128/e29003.webp",
+      "card": "https://api.lightkeepers.moe/characters/Navia/card.webp",
+      "art": "https://api.lightkeepers.moe/genshin/ui/UI_CoopImg_Navia.webp"
+    },
+    "Illuga": {
+      "name": "Illuga",
+      "element": "Geo",
+      "icon": "https://api.lightkeepers.moe/genshin/emotes/w128/e47005.webp",
+      "card": "https://api.lightkeepers.moe/characters/Illuga/card.webp",
+      "art": "https://api.lightkeepers.moe/genshin/ui/UI_CoopImg_Illuga.webp"
+    },
+    "Zhongli": {
+      "name": "Zhongli",
+      "element": "Geo",
+      "icon": "https://api.lightkeepers.moe/genshin/emotes/w128/e12009.webp",
+      "card": "https://api.lightkeepers.moe/characters/Zhongli/card.webp",
+      "art": "https://api.lightkeepers.moe/genshin/ui/UI_CoopImg_Zhongli.webp"
+    },
+    "Albedo": {
+      "name": "Albedo",
+      "element": "Geo",
+      "icon": "https://api.lightkeepers.moe/genshin/emotes/w128/e4004.webp",
+      "card": "https://api.lightkeepers.moe/characters/Albedo/card.webp",
+      "art": "https://api.lightkeepers.moe/genshin/ui/UI_CoopImg_Albedo.webp"
+    },
+    "Noel": {
+      "name": "Noelle",
+      "element": "Geo",
+      "icon": "https://api.lightkeepers.moe/genshin/emotes/w128/e27014.webp",
+      "card": "https://api.lightkeepers.moe/characters/Noel/card.webp",
+      "art": "https://api.lightkeepers.moe/genshin/ui/UI_CoopImg_Noel.webp"
+    }
+  },
+  "abyss": {
+    "meta": ["Glistening Moon", "Updated Dec 16, 2026"],
+    "predicted": false,
+    "changed": false,
+    "closest": false,
+    "slots": [
+      {
+        "slot": "top",
+        "label": "First Half",
+        "usage": 72,
+        "members": ["Escoffier", "Furina", "SkirkNew", "Yelan"],
+        "missing": [],
+        "mark": null,
+        "movedIn": [],
+        "offers": [
+          {
+            "members": ["Citlali", "Furina", "Hutao", "Yelan"],
+            "missing": [],
+            "inUse": false,
+            "best": true,
+            "changes": ["2nd half"],
+            "pins": {
+              "top": "b058511d8ff1b48dc78f43185596fc3ac215d242a5de069710fac918848cd9a1"
+            }
+          },
+          {
+            "members": ["Escoffier", "Furina", "SkirkNew", "Yelan"],
+            "missing": [],
+            "inUse": true,
+            "best": false,
+            "changes": [],
+            "pins": {}
+          }
+        ],
+        "boss": null,
+        "chambers": [
+          {
+            "label": "12-1",
+            "enemies": [
+              {
+                "name": "Chimeric Winged Lion",
+                "icon": "https://api.lightkeepers.moe/genshin/ui/UI_MonsterIcon_Chimera_Manticore.webp"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "slot": "bottom",
+        "label": "Second Half",
+        "usage": 100,
+        "members": ["Citlali", "Kazuha", "Mavuika", "Xilonen"],
+        "missing": [],
+        "mark": null,
+        "movedIn": [],
+        "offers": [
+          {
+            "members": ["Citlali", "Kazuha", "Mavuika", "Xilonen"],
+            "missing": [],
+            "inUse": true,
+            "best": true,
+            "changes": [],
+            "pins": {}
+          },
+          {
+            "members": ["Bennett", "Citlali", "Kazuha", "Mavuika"],
+            "missing": [],
+            "inUse": false,
+            "best": false,
+            "changes": [],
+            "pins": {
+              "bottom": "b25826b6b848db2368a00d1733d07c681725968a6ec4a13ec08a151a9cd7e2b8"
+            }
+          }
+        ],
+        "boss": null,
+        "chambers": [
+          {
+            "label": "12-1",
+            "enemies": [
+              {
+                "name": "Watcher: Fallen Vigil",
+                "icon": "https://api.lightkeepers.moe/genshin/ui/UI_MonsterIcon_Watcher_Primo_01.webp"
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "stygian": {
+    "meta": ["7.2", "Updated Nov 11, 2026"],
+    "predicted": false,
+    "changed": false,
+    "closest": true,
+    "slots": [
+      {
+        "slot": "top",
+        "label": "Field 1",
+        "usage": 100,
+        "members": ["Odette", "PlayerBoy", "Sucrose", "Yae"],
+        "missing": ["Odette"],
+        "mark": null,
+        "movedIn": [],
+        "offers": [
+          {
+            "members": ["Odette", "PlayerBoy", "Sucrose", "Yae"],
+            "missing": ["Odette"],
+            "inUse": true,
+            "best": false,
+            "changes": [],
+            "pins": {}
+          }
+        ],
+        "chambers": [],
+        "boss": {
+          "name": "Wavebinder: Stormfang",
+          "art": "https://api.lightkeepers.moe/genshin/ui/UI_Img_LeyLineChallenge_VolkodlakWhale.webp"
+        }
+      },
+      {
+        "slot": "middle",
+        "label": "Field 2",
+        "usage": 100,
+        "members": ["Escoffier", "Furina", "Neuvillette", "SkirkNew"],
+        "missing": [],
+        "mark": null,
+        "movedIn": [],
+        "offers": [
+          {
+            "members": ["Escoffier", "Furina", "Neuvillette", "SkirkNew"],
+            "missing": [],
+            "inUse": true,
+            "best": true,
+            "changes": [],
+            "pins": {}
+          },
+          {
+            "members": ["Escoffier", "Furina", "Kazuha", "Neuvillette"],
+            "missing": [],
+            "inUse": false,
+            "best": false,
+            "changes": [],
+            "pins": {
+              "middle": "b5d5bff8a5fb4ce9578570bfb9f2b334f95743986953cea4774b79dab928c09c"
+            }
+          }
+        ],
+        "chambers": [],
+        "boss": {
+          "name": "Emperor of Fire and Iron: Ordained Conquest",
+          "art": "https://api.lightkeepers.moe/genshin/ui/UI_Img_LeyLineChallenge_HermitCrabPrimo.webp"
+        }
+      },
+      {
+        "slot": "bottom",
+        "label": "Field 3",
+        "usage": 99,
+        "members": ["Bennett", "Citlali", "Mavuika", "Xilonen"],
+        "missing": [],
+        "mark": null,
+        "movedIn": [],
+        "offers": [
+          {
+            "members": ["Bennett", "Citlali", "Mavuika", "Xilonen"],
+            "missing": [],
+            "inUse": true,
+            "best": true,
+            "changes": [],
+            "pins": {}
+          }
+        ],
+        "chambers": [],
+        "boss": {
+          "name": "Radiant Moongecko: Entangled Fangs",
+          "art": "https://api.lightkeepers.moe/genshin/ui/UI_Img_LeyLineChallenge_MagbeastGecko.webp"
+        }
+      }
+    ]
+  },
+  "theater": [
+    {
+      "when": "now",
+      "month": "December",
+      "countdown": "9 days left",
+      "elements": ["Pyro", "Hydro", "Geo"],
+      "trials": [
+        "Arlecchino",
+        "Bennett",
+        "Furina",
+        "Xingqiu",
+        "Navia",
+        "Illuga"
+      ],
+      "difficulty": 2,
+      "difficulties": [
+        {
+          "difficulty": 2,
+          "name": "Normal",
+          "minLevel": 60,
+          "count": 14,
+          "required": 12,
+          "limit": 14,
+          "missing": 0,
+          "friendFills": false,
+          "cast": {
+            "ready": [
+              {
+                "id": "Zhongli",
+                "level": 90,
+                "guest": false
+              },
+              {
+                "id": "Hutao",
+                "level": 90,
+                "guest": false
+              }
+            ],
+            "below": [
+              {
+                "id": "Noel",
+                "level": 40,
+                "guest": false
+              }
+            ]
+          },
+          "steps": {
+            "levelCount": 0,
+            "levelOptions": [],
+            "newCharacters": 0,
+            "easier": null
+          },
+          "acts": [
+            {
+              "act": 1,
+              "enemyLevel": 79,
+              "stages": [
+                {
+                  "boss": null,
+                  "elite": false,
+                  "enemies": [
+                    {
+                      "name": "Construction Specialist Mek - Pneuma",
+                      "icon": "https://api.lightkeepers.moe/genshin/ui/UI_MonsterIcon_MachinaIustitia_Excavator.webp"
+                    }
+                  ],
+                  "hints": [
+                    {
+                      "kind": "good",
+                      "label": "Ousia"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "act": 3,
+              "enemyLevel": 84,
+              "stages": [
+                {
+                  "boss": "Experimental Field Generator",
+                  "elite": false,
+                  "enemies": [
+                    {
+                      "name": "Experimental Field Generator",
+                      "icon": "https://api.lightkeepers.moe/genshin/ui/UI_MonsterIcon_MachinaIustitia_Gravitas.webp"
+                    }
+                  ],
+                  "hints": [
+                    {
+                      "kind": "good",
+                      "label": "Pneuma"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "arcana": []
+        },
+        {
+          "difficulty": 5,
+          "name": "Lunar",
+          "minLevel": 70,
+          "count": 13,
+          "required": 28,
+          "limit": 32,
+          "missing": 15,
+          "friendFills": false,
+          "cast": {
+            "ready": [
+              {
+                "id": "Zhongli",
+                "level": 90,
+                "guest": false
+              },
+              {
+                "id": "Hutao",
+                "level": 90,
+                "guest": false
+              }
+            ],
+            "below": [
+              {
+                "id": "Albedo",
+                "level": 60,
+                "guest": false
+              }
+            ]
+          },
+          "steps": {
+            "levelCount": 3,
+            "levelOptions": [
+              {
+                "id": "Albedo",
+                "level": 60
+              },
+              {
+                "id": "Noel",
+                "level": 40
+              }
+            ],
+            "newCharacters": 12,
+            "easier": {
+              "difficulty": 3,
+              "levels": 3,
+              "name": "Hard"
+            }
+          },
+          "acts": [
+            {
+              "act": 1,
+              "enemyLevel": 84,
+              "stages": [
+                {
+                  "boss": null,
+                  "elite": false,
+                  "enemies": [
+                    {
+                      "name": "Construction Specialist Mek - Pneuma",
+                      "icon": "https://api.lightkeepers.moe/genshin/ui/UI_MonsterIcon_MachinaIustitia_Excavator.webp"
+                    }
+                  ],
+                  "hints": [
+                    {
+                      "kind": "good",
+                      "label": "Ousia"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "act": 3,
+              "enemyLevel": 89,
+              "stages": [
+                {
+                  "boss": "Experimental Field Generator",
+                  "elite": false,
+                  "enemies": [
+                    {
+                      "name": "Experimental Field Generator",
+                      "icon": "https://api.lightkeepers.moe/genshin/ui/UI_MonsterIcon_MachinaIustitia_Gravitas.webp"
+                    }
+                  ],
+                  "hints": [
+                    {
+                      "kind": "good",
+                      "label": "Pneuma"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "arcana": [
+            {
+              "enemyLevel": 99,
+              "hazard": "HP",
+              "boss": "Keep Fighting",
+              "elite": false,
+              "enemies": [
+                {
+                  "name": "Shadowy Husk: Standard Bearer",
+                  "icon": "https://api.lightkeepers.moe/genshin/ui/UI_MonsterIcon_ForlornVessel_Strong_Warbanner_Fire.webp"
+                },
+                {
+                  "name": "Shadowy Husk: Line Breaker",
+                  "icon": "https://api.lightkeepers.moe/genshin/ui/UI_MonsterIcon_ForlornVessel_Strong_Lance_Water.webp"
+                },
+                {
+                  "name": "Shadowy Husk: Defender",
+                  "icon": "https://api.lightkeepers.moe/genshin/ui/UI_MonsterIcon_ForlornVessel_Strong_Chargebow_Ice.webp"
+                }
+              ],
+              "hints": [
+                {
+                  "kind": "good",
+                  "label": "Healers"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
