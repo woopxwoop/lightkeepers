@@ -112,6 +112,7 @@ function levels(builds: CharacterIndex): InvestSection {
     rows.push({
       key: "asc",
       name: "Ascension 6",
+      step: "Level 80/80 → 80/90",
       icon: getUiAssetUrl("UI_ItemIcon_104104"),
       ...ascension.row,
     });

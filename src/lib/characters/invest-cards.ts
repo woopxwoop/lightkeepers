@@ -20,6 +20,8 @@ export type InvestInput = {
   name: string;
   priority?: UpgradeTier;
   priorityLabel?: string;
+  /** What the gain measures, when it is not the card's usual step. */
+  step?: string;
   /** Measured rows only. */
   mean?: number;
   median?: number;
@@ -56,7 +58,7 @@ export const INVEST_TIER_SHORT: Record<UpgradeTier, string> = {
   negligible: "Negligible",
 };
 
-/** The step a card's numbers measure. */
+/** The step a card's numbers measure, unless the row has its own. */
 const INVEST_STEP: Record<InvestKind, string> = {
   talent: "Talent level 1 → 9",
   level: "Level 80 → 90",
@@ -94,18 +96,16 @@ export function formatGain(pct: number): string {
 /** A row's hover tip, here and in the companion app: the step, then its range. */
 export function investTip(
   kind: InvestKind,
-  { gain, min, max, teams }: Pick<InvestRow, "gain" | "min" | "max" | "teams">,
+  row: Pick<InvestRow, "gain" | "min" | "max" | "teams" | "step">,
 ): string[] {
+  const { gain, min, max, teams, step = INVEST_STEP[kind] } = row;
   if (gain == null || min == null || max == null) {
-    return [INVEST_STEP[kind], "From the build guide, not simulated."];
+    return [step, "From the build guide, not simulated."];
   }
   const across = teams
     ? ` across ${teams} ${teams === 1 ? "team" : "teams"}`
     : "";
-  return [
-    INVEST_STEP[kind],
-    `${formatGain(min)} to ${formatGain(max)} DPS${across}`,
-  ];
+  return [step, `${formatGain(min)} to ${formatGain(max)} DPS${across}`];
 }
 
 const CROWN_NEED_LABEL = {
