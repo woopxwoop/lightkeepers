@@ -242,6 +242,7 @@ describe("saveCapture", () => {
     assert.deepEqual(await upload(server.table), {
       changed: true,
       error: null,
+      roster: server.roster(),
     });
     const doc = server.roster();
     assert.equal(entry(doc, "Bennett")?.isOwned, true);
@@ -504,7 +505,46 @@ describe("saveCaptureGoals", () => {
       userId: "u",
       catalog,
       capture: requireCapture(good(level), catalog),
+      roster: [],
     });
+
+  it("raises only the uploaded element's goal, also when the file doesn't name it", async () => {
+    const people = [
+      ...catalog,
+      { name_id: "PlayerBoy", name: "Traveler", released_at: "2020-09-28" },
+    ] as unknown as Character[];
+    const talents = (skill: number) => ({ auto: 1, skill, burst: 1 });
+    const traveler = (key: string, skill: number) => ({
+      ...good(),
+      characters: [
+        bennett(90),
+        { ...bennett(90), key, talent: talents(skill) },
+      ],
+    });
+    const server = fakeRow();
+    const row = goalsRow([
+      createCharacterGoal("PlayerBoy-Geo"),
+      createCharacterGoal("PlayerBoy-Anemo"),
+    ]);
+    const skills = async (key: string, skill: number) => {
+      const input = {
+        userId: "u",
+        catalog: people,
+        capture: requireCapture(traveler(key, skill), people),
+      };
+      const { roster } = await saveCapture(server.table, input);
+      assert.deepEqual(roster, server.roster());
+      await saveCaptureGoals(row.table, { ...input, roster });
+      return row
+        .goals()
+        .map((g) => (g.kind === "character" ? g.start.talents.skill : 0));
+    };
+    assert.deepEqual(await skills("TravelerGeo", 6), [6, 1]);
+    assert.deepEqual(await skills("Traveler", 9), [9, 1]);
+    // The same upload again changes no roster, and still raises nothing else.
+    assert.deepEqual(await skills("Traveler", 9), [9, 1]);
+    assert.deepEqual(await skills("TravelerAnemo", 4), [9, 4]);
+  });
 
   it("raises goals once, then has nothing to write", async () => {
     const row = goalsRow([
