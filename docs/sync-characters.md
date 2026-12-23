@@ -37,20 +37,21 @@ Read this again after an upload. `suggested` starts from the saved roster.
 `GET /api/character-builds/<id>` is public and needs no key. Use a `goals[].item`
 from above as the ID, such as `Hutao` or `PlayerBoy-Pyro`.
 
-| Field                  | Type and meaning                                                                                  |
-| ---------------------- | ------------------------------------------------------------------------------------------------- |
-| `title`                | The character's title, or empty.                                                                  |
-| `skills`               | Icons for `normal`, `skill` and `burst`.                                                          |
-| `constellations`       | `name` and `icon` of all six, in order.                                                           |
-| `outdated`             | True when the character changed since our sims, so `builds` is null.                              |
-| `builds`               | Null when there are none. Any list in it can be empty.                                            |
-| `builds.weapons`       | `name` and `icon`, best first.                                                                    |
-| `builds.sets`          | `name`, `icons` (two for a 2 + 2 build) and an optional `element` it needs.                       |
-| `builds.sets[].wants`  | The pieces the build takes: `count` of any one of the named `sets`. Compare with `progress.sets`. |
-| `builds.mainStats`     | `slot`, `icon` and `stats`, best first.                                                           |
-| `builds.substats`      | `name` and `icon`, best first.                                                                    |
-| `builds.invest`        | Cards of what to raise: `title`, `rows`, and `fromGuide` when there is no sim to measure it.      |
-| `builds.invest[].rows` | `name`, `icon`, `rank`, `gain`, `tier` and `crown` as text or null, `bar` (0 to 100) and `tone`.  |
+| Field                        | Type and meaning                                                                                        |
+| ---------------------------- | ------------------------------------------------------------------------------------------------------- |
+| `title`                      | The character's title, or empty.                                                                        |
+| `skills`                     | Icons for `normal`, `skill` and `burst`.                                                                |
+| `constellations`             | `name` and `icon` of all six, in order.                                                                 |
+| `outdated`                   | True when the character changed since our sims, so `builds` is null.                                    |
+| `builds`                     | Null when there are none. Any list in it can be empty.                                                  |
+| `builds.weapons`             | `name` and `icon`, best first.                                                                          |
+| `builds.sets`                | `name`, `icons` (two for a 2 + 2 build) and an optional `element` it needs.                             |
+| `builds.sets[].wants`        | The pieces the build takes: `count` of any one of the named `sets`. Compare with `progress.sets`.       |
+| `builds.mainStats`           | `slot`, `icon` and `stats`, best first.                                                                 |
+| `builds.substats`            | `name` and `icon`, best first.                                                                          |
+| `builds.invest`              | Cards of what to raise: `title`, `rows`, and `fromGuide` when there is no sim to measure it.            |
+| `builds.invest[].rows`       | `name`, `icon`, `rank`, `gain`, `tier` and `crown` as text or null, `bar` (0 to 100), `tone` and `tip`. |
+| `builds.invest[].rows[].tip` | Two lines for a tooltip: what the gain measures, then its range across teams.                           |
 
 Every image is an absolute URL on `https://api.lightkeepers.moe` or null.
 

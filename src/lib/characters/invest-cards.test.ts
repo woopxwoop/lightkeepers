@@ -3,13 +3,32 @@
  */
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { crownGainLabel, formatGain, INVEST_TIER_SHORT, investRows, investTone } from "./invest-cards.ts";
+import {
+  crownGainLabel,
+  formatGain,
+  INVEST_TIER_SHORT,
+  investRows,
+  investTip,
+  investTone,
+} from "./invest-cards.ts";
 
 describe("investRows", () => {
   it("scales bars to the card's own largest gain", () => {
     const rows = investRows([
-      { key: "burst", name: "Burst", mean: 11.8, median: 10, priority: "solid" },
-      { key: "skill", name: "Skill", mean: 5.9, median: 5.9, priority: "modest" },
+      {
+        key: "burst",
+        name: "Burst",
+        mean: 11.8,
+        median: 10,
+        priority: "solid",
+      },
+      {
+        key: "skill",
+        name: "Skill",
+        mean: 5.9,
+        median: 5.9,
+        priority: "modest",
+      },
     ]);
     assert.equal(rows[0]!.gain, 11.8);
     assert.equal(rows[0]!.bar, 100);
@@ -28,6 +47,36 @@ describe("investRows", () => {
     const [row] = investRows([{ key: "c1", name: "C1", priority: "high" }]);
     assert.equal(row!.gain, null);
     assert.equal(row!.bar, 0);
+  });
+});
+
+describe("investTip", () => {
+  const row = { gain: 11.6, min: -0.5, max: 18.94, teams: 7 };
+  it("says what is measured, then the range across teams", () => {
+    assert.deepEqual(investTip("talent", row), [
+      "Talent level 1 → 9",
+      "−0.5% to +18.9% DPS across 7 teams",
+    ]);
+    assert.equal(
+      investTip("signature", { ...row, teams: 1 })[1],
+      "−0.5% to +18.9% DPS across 1 team",
+    );
+    assert.equal(
+      investTip("level", { ...row, teams: undefined })[1],
+      "−0.5% to +18.9% DPS",
+    );
+  });
+  it("never gives a range that wasn't simulated", () => {
+    for (const missing of [
+      { gain: null },
+      { min: undefined },
+      { max: undefined },
+    ]) {
+      assert.equal(
+        investTip("constellation", { ...row, ...missing })[1],
+        "From the build guide, not simulated.",
+      );
+    }
   });
 });
 
@@ -58,7 +107,10 @@ describe("INVEST_TIER_SHORT", () => {
 
 describe("crownGainLabel", () => {
   it("says what the icon and colour show", () => {
-    assert.equal(crownGainLabel({ gain: 2.8, need: "required" }), "Crown, +2.8% DPS");
+    assert.equal(
+      crownGainLabel({ gain: 2.8, need: "required" }),
+      "Crown, +2.8% DPS",
+    );
     assert.equal(
       crownGainLabel({ gain: 1.3, need: "optional" }),
       "Optional crown, +1.3% DPS",

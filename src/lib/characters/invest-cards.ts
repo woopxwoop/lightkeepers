@@ -56,8 +56,8 @@ export const INVEST_TIER_SHORT: Record<UpgradeTier, string> = {
   negligible: "Negligible",
 };
 
-/** The step a card's numbers measure, for its hover tip. */
-export const INVEST_STEP: Record<InvestKind, string> = {
+/** The step a card's numbers measure. */
+const INVEST_STEP: Record<InvestKind, string> = {
   talent: "Talent level 1 → 9",
   level: "Level 80 → 90",
   constellation: "One constellation step",
@@ -89,6 +89,23 @@ export function investRows<T extends InvestInput>(
 export function formatGain(pct: number): string {
   const v = pct.toFixed(1).replace("-", "−");
   return pct > 0 ? `+${v}%` : `${v}%`;
+}
+
+/** A row's hover tip, here and in the companion app: the step, then its range. */
+export function investTip(
+  kind: InvestKind,
+  { gain, min, max, teams }: Pick<InvestRow, "gain" | "min" | "max" | "teams">,
+): string[] {
+  if (gain == null || min == null || max == null) {
+    return [INVEST_STEP[kind], "From the build guide, not simulated."];
+  }
+  const across = teams
+    ? ` across ${teams} ${teams === 1 ? "team" : "teams"}`
+    : "";
+  return [
+    INVEST_STEP[kind],
+    `${formatGain(min)} to ${formatGain(max)} DPS${across}`,
+  ];
 }
 
 const CROWN_NEED_LABEL = {
