@@ -1,0 +1,20 @@
+{
+  "$schema": "https://t3.codes/schema/t3.json",
+  "defaultThreadEnvMode": "worktree",
+  "ignoreRepositories": ["scripts"],
+  "scripts": [
+    {
+      "name": "Setup",
+      "command": "pnpm install --frozen-lockfile",
+      "icon": "configure",
+      "runOnWorktreeCreate": true,
+      "async": false
+    },
+    {
+      "name": "Copy .env",
+      "command": "pnpm worktree env",
+      "icon": "configure",
+      "runOnWorktreeCreate": false
+    }
+  ]
+}

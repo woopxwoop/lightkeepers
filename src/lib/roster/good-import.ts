@@ -42,6 +42,11 @@ import {
   MAX_LEVEL,
   MAX_TALENT,
 } from "#lib/planner/upgrade-costs.js";
+import {
+  importTravelerProgress,
+  isTravelerNameId,
+} from "#lib/roster/traveler-elements.js";
+import { TRAVELER_GUIDE_ELEMENTS } from "#lib/utils.js";
 
 export const MAX_GOOD_FILE_BYTES = 10 * 1024 * 1024;
 
@@ -97,13 +102,19 @@ function isGoodFile(value: unknown): value is IGOOD {
   return isRecord(value) && value.format === "GOOD";
 }
 
+/** Numbers and numeric text. `Number()` throws on some objects. */
+function toNumber(value: unknown): number {
+  if (typeof value === "number") return value;
+  return typeof value === "string" ? Number(value) : NaN;
+}
+
 function clampInt(
   value: unknown,
   min: number,
   max: number,
   fallback: number,
 ): number {
-  const n = typeof value === "number" ? value : Number(value);
+  const n = toNumber(value);
   if (!Number.isFinite(n)) return fallback;
   const rounded = Math.trunc(n);
   if (rounded < min) return min;
@@ -143,7 +154,7 @@ function parseSubstat(row: unknown): InventorySubstat | null {
   if (!isRecord(row)) return null;
   const key = parseKey(row.key, MAX_STAT_KEY_LENGTH);
   if (!key) return null;
-  const value = typeof row.value === "number" ? row.value : Number(row.value);
+  const value = toNumber(row.value);
   if (!Number.isFinite(value)) return null;
   const stat: InventorySubstat = { key, value };
   if (
@@ -219,6 +230,22 @@ function parseGoodCharacter(row: unknown): GoodCharacterRecord | null {
   };
 }
 
+/**
+ * Characters wearing gear at a GOOD `location`. Files key the Traveler by
+ * element (`TravelerPyro`) but locate their gear at plain `Traveler`, and every
+ * element shares that gear.
+ */
+function recordsAtLocation(
+  characters: ReadonlyMap<string, GoodCharacterRecord>,
+  location: string,
+): GoodCharacterRecord[] {
+  const exact = characters.get(location);
+  if (exact) return [exact];
+  const travelerKeys = goodKeysForRosterName("Traveler");
+  if (!travelerKeys.includes(location)) return [];
+  return travelerKeys.flatMap((key) => characters.get(key) ?? []);
+}
+
 /** Pull character, weapon, and artifact records from any GOOD-shaped JSON. */
 export function parseGoodRoster(value: unknown): GoodParseResult {
   if (!isRecord(value)) {
@@ -253,17 +280,17 @@ export function parseGoodRoster(value: unknown): GoodParseResult {
       weapons.push(cloneInventoryWeapon(weapon));
       const location = weapon.location;
       if (!location) continue;
-      let owner = characters.get(location);
-      if (!owner) {
-        owner = {
+      const owners = recordsAtLocation(characters, location);
+      if (owners.length === 0) {
+        characters.set(location, {
           key: location,
           ...DEFAULT_ROSTER_PROGRESS,
           talents: { ...DEFAULT_ROSTER_PROGRESS.talents },
           weapon: inventoryWeaponToRoster(weapon),
-        };
-        characters.set(location, owner);
-      } else if (!owner.weapon) {
-        owner.weapon = inventoryWeaponToRoster(weapon);
+        });
+      }
+      for (const owner of owners) {
+        owner.weapon ??= inventoryWeaponToRoster(weapon);
       }
     }
   }
@@ -302,6 +329,18 @@ function pickGoodRecord(
   return best;
 }
 
+/** The file's constellation and talents for each Traveler element it lists. */
+function travelerElementsIn(
+  records: ReadonlyMap<string, GoodCharacterRecord>,
+): NonNullable<RosterProgress["otherElements"]> {
+  return Object.fromEntries(
+    TRAVELER_GUIDE_ELEMENTS.flatMap((element) => {
+      const record = records.get(`Traveler${element}`);
+      return record ? [[element, record]] : [];
+    }),
+  );
+}
+
 function toProgress(record: GoodCharacterRecord): RosterProgress {
   return {
     level: record.level,
@@ -332,7 +371,13 @@ export function applyGoodRoster(
     return {
       ...character,
       isOwned: true,
-      progress: toProgress(record),
+      progress: isTravelerNameId(character.name_id)
+        ? importTravelerProgress(
+            character.progress,
+            record,
+            travelerElementsIn(records),
+          )
+        : toProgress(record),
     };
   });
 }

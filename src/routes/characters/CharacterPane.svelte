@@ -79,9 +79,9 @@
    */
   let rosterId = $derived(travelerBaseNameId(nameId));
   let character = $derived(roster.draft.find((c) => c.name_id === rosterId));
-  let accent = $derived(
-    elementColor(character?.element, "var(--foreground-color)"),
-  );
+  /** The Traveler is the element picked in the You tab. */
+  let element = $derived(character?.progress?.element ?? character?.element);
+  let accent = $derived(elementColor(element, "var(--foreground-color)"));
   let goodKeyMap = $derived(buildGoodKeyMap($charactersOwned));
   let ownedNameIdsSet = $derived(ownedNameIds($charactersOwned));
   /** Known before the kit loads, so the header paints immediately. */
@@ -142,15 +142,13 @@
         <!-- Character facts only; the user's own data lives in the You tab. -->
         {#if character}
           <p class="hero-facts">
-            {#if character.element}
+            {#if element}
               <span
                 class="hero-element"
                 aria-hidden="true"
-                style="--element-icon: url('{getElementIcon(
-                  character.element,
-                )}');"
+                style="--element-icon: url('{getElementIcon(element)}');"
               ></span>
-              {character.element}
+              {element}
             {/if}
             {#if character.weapon_type}
               <span class="hero-sep" aria-hidden="true">·</span>

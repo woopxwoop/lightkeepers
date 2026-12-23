@@ -1,3 +1,4 @@
+import { dev } from "$app/env";
 import { resolve } from "$app/paths";
 
 export const homePath = resolve("/");
@@ -11,6 +12,7 @@ const charactersPath = resolve("characters");
 /** The Account section opens on Characters. */
 export const accountPath = charactersPath;
 export const inventoryPath = resolve("inventory");
+const achievementsPath = resolve("achievements");
 export const settingsPath = resolve("settings");
 /** Where a GOOD file is imported. */
 export const importPath = `${settingsPath}#import`;
@@ -52,6 +54,8 @@ export const navSections: NavSection[] = [
     links: [
       { label: "Characters", path: charactersPath },
       { label: "Inventory", path: inventoryPath },
+      // Dev only until the companion app is released, like its page.
+      ...(dev ? [{ label: "Achievements", path: achievementsPath }] : []),
     ],
   },
   {

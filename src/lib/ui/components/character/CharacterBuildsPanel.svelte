@@ -63,8 +63,8 @@
         {#if buildsUnavailable}
           Could not load builds right now.
         {:else if summaryStale}
-          {kit.name}'s Lightkeepers build numbers are outdated after a recent
-          kit change.
+          {kit.name}'s kit changed recently, so our build numbers are out of
+          date.
         {:else}
           No Lightkeepers build summary for {kit.name} yet.
         {/if}

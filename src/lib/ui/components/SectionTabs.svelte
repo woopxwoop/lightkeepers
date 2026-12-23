@@ -62,4 +62,12 @@
     background: var(--foreground-color);
     color: var(--background-color);
   }
+
+  /* Three long tabs still fit the narrowest phones. */
+  @media (max-width: 24rem) {
+    .section-tab {
+      padding-inline: 0.5rem;
+      font-size: var(--text-xs);
+    }
+  }
 </style>

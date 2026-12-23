@@ -12,7 +12,7 @@ import {
 } from "#lib/characters/character-builds.js";
 import type { CharacterKit } from "#lib/types/character-kit.js";
 import type { CharacterBuildExample } from "#lib/types/investment.js";
-import { getUiAssetUrl } from "#lib/utils.js";
+import { getUiAssetUrl, translateStatKey } from "#lib/utils.js";
 
 /** User pick among diversified examples; empty / unknown → first (highest-DPS) example. */
 export function activeBuildExample(
@@ -52,6 +52,11 @@ export function kitConstellation(
       ? (talentIconUrl(constellation.icon) ?? getUiAssetUrl(constellation.icon))
       : null,
   };
+}
+
+/** Short main-stat name for the one-line cards ("Hydro DMG Bonus" → "Hydro DMG"). */
+export function mainStatName(key: string): string {
+  return translateStatKey(key).replace(/ DMG Bonus$/, " DMG");
 }
 
 /** Tooltip line: mean rolls, source phrase, and team count. */

@@ -1,5 +1,5 @@
 /**
- * Validator for the `/api/calculator-goals` payload: character and weapon
+ * Validators for companion scopes and the `/api/calculator-goals` payload: character and weapon
  * upgrade goals with bounded start/target configs and unique ids.
  */
 import { error } from "@sveltejs/kit";
@@ -13,6 +13,7 @@ import {
   MAX_LEVEL,
   MAX_TALENT,
 } from "#lib/planner/upgrade-costs.js";
+import type { GoalEdit } from "#lib/planner/goal-edit.js";
 import type { CalculatorGoal } from "#lib/types/calculator-goals.js";
 import {
   requireCharacterNameId,
@@ -176,4 +177,64 @@ export function requireCalculatorGoals(value: unknown): CalculatorGoal[] {
 
     throw error(400, "Invalid calculator goals payload");
   });
+}
+
+const GOAL_EDIT_ERROR = "Invalid goal change";
+
+/** One change from the companion app (ADR-0037, docs/sync-goals.md). */
+export function requireGoalEdit(body: Record<string, unknown>): GoalEdit {
+  const { id } = body;
+  if (typeof id !== "string" || !id.trim() || id.length > MAX_GOAL_ID_LENGTH) {
+    throw error(400, GOAL_EDIT_ERROR);
+  }
+  const only = (...keys: string[]) =>
+    requireExactKeys(body, ["edit", "id", ...keys], GOAL_EDIT_ERROR);
+
+  if (body.edit === "remove") {
+    only();
+    return { edit: "remove", id };
+  }
+  if (body.edit === "star") {
+    const { starred } = only("starred");
+    if (typeof starred !== "boolean") throw error(400, GOAL_EDIT_ERROR);
+    return { edit: "star", id, starred };
+  }
+  if (body.edit === "target") {
+    const { target } = only("target");
+    const talents =
+      typeof target === "object" && target !== null && "talents" in target;
+    return talents
+      ? {
+          edit: "target",
+          id,
+          kind: "character",
+          target: requireCharacterUpgradeConfig(target),
+        }
+      : {
+          edit: "target",
+          id,
+          kind: "weapon",
+          target: requireWeaponUpgradeConfig(target),
+        };
+  }
+  if (body.edit === "add") {
+    const { kind, item } = only("kind", "item");
+    if (kind !== "character" && kind !== "weapon") {
+      throw error(400, GOAL_EDIT_ERROR);
+    }
+    return { edit: "add", id, kind, item: requireCharacterNameId(item) };
+  }
+  throw error(400, GOAL_EDIT_ERROR);
+}
+
+export type SyncGoalScope =
+  { scope: "starred" | "all" } | { scope: "goal"; goal: string };
+
+export function requireSyncGoalScope(params: URLSearchParams): SyncGoalScope {
+  const scope = params.get("scope") ?? "starred";
+  if (scope === "all" || scope === "starred") return { scope };
+  if (scope !== "goal") throw error(400, "Invalid goal scope");
+  const goal = params.get("goal");
+  if (!goal?.trim()) throw error(400, "Missing goal id");
+  return { scope, goal };
 }

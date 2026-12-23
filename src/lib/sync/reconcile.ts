@@ -201,6 +201,7 @@ export function decideReconcile<T>(
     askBaseOf(slot.server, slot.ask),
     slot.data,
     remote,
+    input.attachmentPending,
   );
   if (merged === "ask") {
     return plan("ask", {

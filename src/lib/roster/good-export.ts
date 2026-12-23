@@ -7,6 +7,7 @@ import type {
   InventoryArtifact,
   InventoryWeapon,
 } from "#lib/definitions.js";
+import { knownTravelerElements } from "#lib/roster/traveler-elements.js";
 import { toGoodKey, travelerElementKey } from "#lib/utils.js";
 import type {
   IArtifact,
@@ -21,6 +22,8 @@ const GOOD_EXPORT_VERSION = 3;
 function goodExportCharacterKey(row: CharacterOwned): string | null {
   const kit = row.name_id.match(/^Player(?:Boy|Girl)-([A-Za-z]+)$/);
   if (kit) return `Traveler${kit[1]}`;
+  // The catalog's own element is a placeholder; the saved one is the player's.
+  if (row.progress?.element) return `Traveler${row.progress.element}`;
   const key = toGoodKey(row.name);
   if (!key) return null;
   if (key === "Traveler") return travelerElementKey(row.element) ?? "Traveler";
@@ -67,6 +70,26 @@ export function serializeGoodDocument(input: {
     const existing = byKey.get(key);
     if (!existing || isMoreAdvanced(record, existing)) {
       byKey.set(key, record);
+    }
+    for (const [element, kit] of Object.entries(
+      knownTravelerElements(progress),
+    )) {
+      if (element === progress?.element) continue;
+      const elementKey = `Traveler${element}` as ICharacter["key"];
+      const alternate: ICharacter = {
+        ...record,
+        key: elementKey,
+        constellation: kit.constellation,
+        talent: {
+          auto: kit.talents.normal,
+          skill: kit.talents.skill,
+          burst: kit.talents.burst,
+        },
+      };
+      const prior = byKey.get(elementKey);
+      if (!prior || isMoreAdvanced(alternate, prior)) {
+        byKey.set(elementKey, alternate);
+      }
     }
   }
   const characters = [...byKey.values()];

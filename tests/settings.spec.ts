@@ -142,8 +142,25 @@ test("the emote pack turns on, and your own pick joins it", async ({
 test("a GOOD file imports from the page, and a bad one says why", async ({
   page,
 }) => {
+  await page.addInitScript(() => {
+    const config = (level: number, ascension: number, talent: number) => ({
+      level,
+      ascension,
+      talents: { normal: talent, skill: talent, burst: talent },
+    });
+    const goal = {
+      id: "g1",
+      kind: "character",
+      name_id: "Bennett",
+      start: config(1, 0, 1),
+      target: config(90, 6, 9),
+    };
+    const data = { version: 1, goals: [goal], selectedId: "g1" };
+    const slot = { v: 1, data, dirty: false, server: { state: "unseen" } };
+    localStorage.setItem("lk:goals:guest", JSON.stringify(slot));
+  });
   await gotoSettings(page);
-  const input = page.locator('#import input[type="file"]');
+  const input = page.getByLabel("GOOD file", { exact: true });
   const pick = (body: string) =>
     input.setInputFiles({
       name: "good.json",
@@ -172,6 +189,17 @@ test("a GOOD file imports from the page, and a bad one says why", async ({
   );
   await expect(page.getByText(/^Imported \d+ owned character/)).toBeVisible();
   await expect(page.getByRole("alert")).toHaveCount(0);
+  // The planner goal now starts from the imported levels.
+  const goal = await page.evaluate(
+    () => JSON.parse(localStorage.getItem("lk:goals:guest")!).data.goals[0],
+  );
+  expect(goal.start).toEqual({
+    level: 80,
+    ascension: 6,
+    talents: { normal: 1, skill: 8, burst: 10 },
+  });
+  expect(goal.target.level).toBe(90);
+  expect(goal.target.talents).toEqual({ normal: 9, skill: 9, burst: 10 });
 });
 
 /**
@@ -198,6 +226,8 @@ async function gotoSignedIn(
     deletes: 0,
     rosterWrites: 0,
     confirmedAccount: "",
+    apps: [] as object[],
+    disconnected: [] as unknown[],
   };
   await page.route("**/api/auth/get-session*", (route) =>
     route.fulfill({
@@ -240,6 +270,13 @@ async function gotoSignedIn(
         roster: [{ name_id: "bennett", isOwned: true, progress: null }],
       },
     });
+  });
+  await page.route("**/api/sync/apps", (route) => {
+    if (route.request().method() === "DELETE") {
+      state.disconnected.push(route.request().postDataJSON());
+      return route.fulfill({ json: { ok: true } });
+    }
+    return route.fulfill({ json: { apps: state.apps } });
   });
   await page.route("**/api/calculator-goals", (route) =>
     state.signedIn
@@ -409,4 +446,75 @@ test("deleting says so when this browser can't keep the account's copy", async (
   // The waiting copy was not replaced, and the account's was not dropped.
   expect(await storedRoster(page, "guest")).toContain("xiangling");
   expect(await storedRoster(page, "u1")).toContain("bennett");
+});
+
+test("a connected computer can be disconnected", async ({ page }) => {
+  const state = await gotoSignedIn(page, "unreachable");
+  const app = { createdAt: "2026-01-01T00:00:00.000Z", lastUsedAt: null };
+  state.apps = [
+    { id: "1", name: "Desk", ...app },
+    { id: "2", name: "Laptop", ...app },
+  ];
+  await page.reload();
+  await page.getByRole("button", { name: "Disconnect Desk" }).click();
+  await expect(page.getByText("Desk", { exact: true })).toHaveCount(0);
+  await expect(page.getByText("Laptop", { exact: true })).toBeVisible();
+  expect(state.disconnected).toEqual([{ account: "u1", id: "1" }]);
+
+  // Connected in another tab, then back to this one.
+  state.apps = [{ id: "3", name: "Tablet", ...app }];
+  await page.evaluate(() =>
+    document.dispatchEvent(new Event("visibilitychange")),
+  );
+  await expect(page.getByText("Tablet", { exact: true })).toBeVisible();
+});
+
+test("signed-out companion requests reject missing and invalid credentials", async ({
+  request,
+}) => {
+  const pasted = "Bearer lksync_" + "a".repeat(43);
+  for (const authorization of ["", "Bearer bad-key", pasted]) {
+    const headers = {
+      Accept: "application/json",
+      ...(authorization ? { authorization } : {}),
+    };
+    for (const path of [
+      "goals",
+      "goals/choices",
+      "endgame",
+      "characters",
+      "achievements",
+    ]) {
+      const response = await request.get("/api/sync/" + path, { headers });
+      expect(response.status()).toBe(401);
+      expect(await response.json()).toMatchObject({ message: "Unauthorized" });
+    }
+    const upload = await request.post("/api/sync/upload", {
+      headers,
+      data: { format: "GOOD" },
+    });
+    expect(upload.status()).toBe(401);
+    const battles = await request.post("/api/sync/battle-records", {
+      headers,
+      data: {},
+    });
+    expect(battles.status()).toBe(401);
+    const change = await request.post("/api/sync/goals", {
+      headers,
+      data: { edit: "remove", id: "a" },
+    });
+    expect(change.status()).toBe(401);
+    const end = await request.delete("/api/sync/app", {
+      headers: { ...headers, "content-type": "application/json" },
+    });
+    expect(end.status()).toBe(401);
+  }
+  const connect = await request.post("/api/sync/apps", {
+    data: { account: "u1", name: "Desk", challenge: "c".repeat(43) },
+  });
+  expect(connect.status()).toBe(401);
+  const trade = await request.post("/api/sync/app", {
+    data: { code: "short", verifier: "v".repeat(43) },
+  });
+  expect(trade.status()).toBe(400);
 });

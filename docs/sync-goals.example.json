@@ -1,0 +1,51 @@
+{
+  "goals": [
+    {
+      "id": "goal-1",
+      "name": "Furina",
+      "kind": "character",
+      "item": "Furina",
+      "starred": true,
+      "summary": "Lv 1/20 → 70/70",
+      "start": {
+        "level": 1,
+        "ascension": 0,
+        "talents": { "normal": 1, "skill": 1, "burst": 1 }
+      },
+      "target": {
+        "level": 70,
+        "ascension": 4,
+        "talents": { "normal": 1, "skill": 1, "burst": 1 }
+      }
+    }
+  ],
+  "mora": 1673100,
+  "materials": [
+    {
+      "id": "sweet-flower",
+      "name": "Sweet Flower",
+      "amount": 168,
+      "icon": "https://api.lightkeepers.moe/genshin/ui/UI_ItemIcon_100058.png"
+    }
+  ],
+  "groups": [
+    {
+      "kind": "other",
+      "name": "Sweet Flower",
+      "materials": ["sweet-flower"]
+    }
+  ],
+  "exp": [
+    {
+      "kind": "character",
+      "amount": 7000000,
+      "items": [
+        {
+          "name": "Hero's Wit",
+          "value": 20000,
+          "icon": "https://api.lightkeepers.moe/genshin/ui/UI_ItemIcon_104003.png"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,21 @@
+{
+  "version": 2,
+  "server": "os_usa",
+  "readAt": "2026-12-22T18:00:00.000Z",
+  "ownedCharacterIds": [10000005, 10000025, 10000032, 10000046, 10000089],
+  "stygian": [
+    {
+      "scheduleId": 5269012,
+      "difficulty": 5,
+      "fights": [
+        { "fight": 1, "team": [10000046, 10000025], "seconds": 74 },
+        { "fight": 3, "team": [10000005, 10000032], "travelerElement": "Cryo" }
+      ]
+    },
+    {
+      "scheduleId": 5269013,
+      "difficulty": 4,
+      "fights": [{ "fight": 1, "team": [10000089, 10000046] }]
+    }
+  ]
+}

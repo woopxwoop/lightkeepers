@@ -1,0 +1,74 @@
+{
+  "format": "GOOD",
+  "version": 3,
+  "source": "Lightkeepers Sync",
+  "characters": [
+    {
+      "key": "Bennett",
+      "level": 90,
+      "constellation": 6,
+      "ascension": 6,
+      "talent": {
+        "auto": 1,
+        "skill": 9,
+        "burst": 10
+      }
+    }
+  ],
+  "weapons": [
+    {
+      "key": "FavoniusSword",
+      "level": 90,
+      "ascension": 6,
+      "refinement": 3,
+      "location": "Bennett",
+      "lock": true
+    }
+  ],
+  "artifacts": [
+    {
+      "setKey": "NoblesseOblige",
+      "slotKey": "flower",
+      "level": 4,
+      "rarity": 5,
+      "mainStatKey": "hp",
+      "location": "Bennett",
+      "lock": true,
+      "substats": [
+        {
+          "key": "critRate_",
+          "value": 3.5,
+          "initialValue": 3.5
+        }
+      ],
+      "totalRolls": 4,
+      "astralMark": false,
+      "elixirCrafted": true,
+      "unactivatedSubstats": [
+        {
+          "key": "enerRech_",
+          "value": 5.5,
+          "initialValue": 5.5
+        }
+      ]
+    }
+  ],
+  "achievements": {
+    "finished": [
+      {
+        "id": 80001
+      },
+      {
+        "id": 80002,
+        "finishedAt": 1650000001
+      }
+    ],
+    "inProgress": [
+      {
+        "id": 81006,
+        "progress": 5,
+        "total": 65
+      }
+    ]
+  }
+}

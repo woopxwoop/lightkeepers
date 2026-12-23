@@ -129,6 +129,17 @@ function talentsFromImportance(
   };
 }
 
+/** Whether Builds says anything about levels; without it the target is a default. */
+export function buildsSuggestTarget(
+  builds: CharacterIndex | null | undefined,
+): builds is CharacterIndex {
+  return [
+    builds?.talent_importance,
+    builds?.level_importance,
+    builds?.ascension_importance,
+  ].some((importance) => (importance?.teams ?? 0) > 0);
+}
+
 /**
  * Build a gated character target from Builds summary tiers.
  * Missing Builds file / talent data → 70/70 with talents 1/1/1.
@@ -163,8 +174,7 @@ export function plannerTargetFromBuilds(
 
   const ascFromLevel = minAscensionForLevel(promotes, level);
   // No Builds importance at all → keep the 70/70 shell (A4 @ 70).
-  const hasAnyImportance = Boolean(hasTalentData || levelTier || ascensionTier);
-  const ascFromDefault = hasAnyImportance
+  const ascFromDefault = buildsSuggestTarget(builds)
     ? 0
     : UPGRADE_DEFAULTS.characterTarget.ascension;
 

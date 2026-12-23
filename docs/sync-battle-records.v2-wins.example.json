@@ -1,0 +1,37 @@
+{
+  "version": 2,
+  "server": "os_usa",
+  "readAt": "2026-12-22T18:00:00.000Z",
+  "ownedCharacterIds": [10000005, 10000025, 10000032, 10000046, 10000089],
+  "theater": [
+    {
+      "scheduleId": 32,
+      "difficultyId": 134,
+      "stageId": 943,
+      "act": 1,
+      "stella": true,
+      "seconds": 74,
+      "team": [10000032, 10000089]
+    },
+    {
+      "scheduleId": 32,
+      "difficultyId": 134,
+      "stageId": 961,
+      "stella": false,
+      "seconds": 98,
+      "team": [10000046, 10000025]
+    }
+  ],
+  "abyss": [
+    {
+      "floorId": 1145,
+      "chamber": 1,
+      "stars": 3,
+      "wonAt": "2026-12-22T18:20:00.000Z",
+      "halves": [
+        { "half": 1, "team": [10000046, 10000025], "seconds": 50 },
+        { "half": 2, "team": [10000032, 10000089], "seconds": 61 }
+      ]
+    }
+  ]
+}

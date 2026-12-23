@@ -1,5 +1,7 @@
 <script lang="ts">
   import { auditPath } from "#lib/ui/nav-links.js";
+  import { goalReached } from "#lib/planner/goals-from-roster.js";
+  import Button from "#lib/ui/components/Button.svelte";
   import GoalList from "#lib/ui/components/GoalList.svelte";
   import type { CalculatorGoal } from "#lib/types/calculator-goals.js";
   import type { UpgradeCostsCatalog } from "#lib/types/upgrade-costs.js";
@@ -17,6 +19,7 @@
     onReorder,
     onConfigure,
     onRemove,
+    onClear,
   }: {
     goals: CalculatorGoal[];
     catalog: UpgradeCostsCatalog;
@@ -31,7 +34,13 @@
     onReorder: (from: number, to: number) => void;
     onConfigure: (id: string) => void;
     onRemove: (id: string) => void;
+    /** Remove these goals on Save, like `onRemove`. */
+    onClear: (ids: string[]) => void;
   } = $props();
+
+  let reached = $derived(
+    goals.filter((goal) => goalReached(goal) && !removedIds.has(goal.id)),
+  );
 </script>
 
 <aside class="goals-panel">
@@ -59,6 +68,16 @@
 
   {#if addError}
     <p class="save-error">{addError}</p>
+  {/if}
+
+  {#if reached.length > 0}
+    <div class="goals-reached">
+      <span>{reached.length} goal{reached.length === 1 ? "" : "s"} reached</span
+      >
+      <Button onclick={() => onClear(reached.map((goal) => goal.id))}
+        >Clear</Button
+      >
+    </div>
   {/if}
 
   {#if goals.length === 0}
@@ -102,6 +121,17 @@
     display: flex;
     flex-wrap: wrap;
     gap: 0.35rem;
+  }
+
+  .goals-reached {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 0.4rem 0.4rem 0.4rem 0.75rem;
+    border-radius: var(--radius-md);
+    background: var(--control-fill);
+    font-size: var(--text-sm);
   }
 
   .ghost-btn {

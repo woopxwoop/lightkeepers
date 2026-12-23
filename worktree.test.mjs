@@ -6,6 +6,7 @@ import { describe, it } from "node:test";
 import {
   carryPaths,
   classifyAgentFile,
+  devEnvText,
   envKey,
   keepAgentFile,
   keptAgentName,
@@ -16,6 +17,57 @@ import {
   uncarriedIgnored,
   unionPaths,
 } from "./worktree.mjs";
+
+describe("devEnvText", () => {
+  it("omits PROD_ assignments, protected keys, and export forms", () => {
+    const result = devEnvText(
+      "PROD_API_KEY=fake-prod\nexport CF_API_TOKEN=fake-cf\nTUNNEL_TOKEN=fake-tunnel\nNOT_PROD_X=fake-kept\n",
+    );
+    assert.equal(result.text, "NOT_PROD_X=fake-kept\n");
+    assert.deepEqual(result.omitted, [
+      "PROD_API_KEY",
+      "CF_API_TOKEN",
+      "TUNNEL_TOKEN",
+    ]);
+  });
+
+  it("keeps comments, blank lines, and CRLF endings", () => {
+    const input =
+      "# Keep this\r\n\r\nPROD_SECRET=fake\r\nexport DEV_KEY=fake-dev\r\n";
+    const result = devEnvText(input);
+    assert.equal(result.text, "# Keep this\r\n\r\nexport DEV_KEY=fake-dev\r\n");
+    assert.deepEqual(result.omitted, ["PROD_SECRET"]);
+  });
+
+  it("drops multiline double and single quoted production assignments completely", () => {
+    const result = devEnvText(
+      "PROD_DOUBLE=\"fake-first\nfake-middle\nfake-last\"\nPROD_SINGLE='fake-first\nfake-middle\nfake-last'\n",
+    );
+    assert.equal(result.text, "");
+    assert.deepEqual(result.omitted, ["PROD_DOUBLE", "PROD_SINGLE"]);
+  });
+
+  it("keeps multiline quoted values intact, including escaped double quotes", () => {
+    const input = 'DEV_KEY="fake-first\nfake \\"quoted\\" value\nfake-last"\n';
+    assert.equal(devEnvText(input).text, input);
+  });
+
+  it("drops an unterminated omitted assignment through end of file", () => {
+    const result = devEnvText(
+      'PROD_SECRET="fake-first\nfake-tail\nDEV_KEY=fake\n',
+    );
+    assert.equal(result.text, "");
+    assert.deepEqual(result.omitted, ["PROD_SECRET"]);
+  });
+
+  it("preserves CRLF bytes in kept multiline values and drops omitted ones", () => {
+    const input =
+      "PROD_SECRET=\"fake-one\r\nfake-two\"\r\nDEV_KEY='fake-one\r\nfake-two'\r\n";
+    const result = devEnvText(input);
+    assert.equal(result.text, "DEV_KEY='fake-one\r\nfake-two'\r\n");
+    assert.deepEqual(result.omitted, ["PROD_SECRET"]);
+  });
+});
 
 describe("carryPaths", () => {
   const gitignore = [

@@ -39,6 +39,46 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"app_keys": {
+                  Row: {
+                    "challenge": string | null,"code_expires_at": string | null,"code_hash": string | null,"created_at": string,"id": string,"key_hash": string | null,"last_used_at": string | null,"name": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "challenge"?: string | null,"code_expires_at"?: string | null,"code_hash"?: string | null,"created_at"?: string,"id"?: string,"key_hash"?: string | null,"last_used_at"?: string | null,"name": string,"user_id": string
+                  }
+                  Update: {
+                    "challenge"?: string | null,"code_expires_at"?: string | null,"code_hash"?: string | null,"created_at"?: string,"id"?: string,"key_hash"?: string | null,"last_used_at"?: string | null,"name"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "app_keys_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "user"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"battle_usage_opt_ins": {
+                  Row: {
+                    "created_at": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"user_id": string
+                  }
+                  Update: {
+                    "created_at"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "battle_usage_opt_ins_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: true
+      referencedRelation: "user"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"character_stats_abyss": {
                   Row: {
                     "character_id": number,"created_at": string,"ownership": number | null,"ownership_rate": number | null,"usage": number | null,"usage_rate": number | null,"version_number": number
@@ -259,6 +299,26 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"sync_keys": {
+                  Row: {
+                    "created_at": string,"key_hash": string,"last_used_at": string | null,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"key_hash": string,"last_used_at"?: string | null,"user_id": string
+                  }
+                  Update: {
+                    "created_at"?: string,"key_hash"?: string,"last_used_at"?: string | null,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "sync_keys_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: true
+      referencedRelation: "user"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"team_characters": {
                   Row: {
                     "character_id": number,"team_key": string
@@ -364,6 +424,72 @@ isOneToOne: false
                   }
                   Relationships: [
                     
+                  ]
+                },"user_achievements": {
+                  Row: {
+                    "achievements": NonNullable<Json>,"updated_at": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "achievements": NonNullable<Json>,"updated_at"?: string,"user_id": string
+                  }
+                  Update: {
+                    "achievements"?: NonNullable<Json>,"updated_at"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "user_achievements_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: true
+      referencedRelation: "user"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"user_battle_records": {
+                  Row: {
+                    "created_at": string,"mode": string,"owned_character_ids": (number)[] | null,"owned_read_at": string | null,"record": NonNullable<Json>,"schedule_id": number,"server": string,"updated_at": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"mode": string,"owned_character_ids"?: (number)[] | null,"owned_read_at"?: string | null,"record": NonNullable<Json>,"schedule_id": number,"server": string,"updated_at"?: string,"user_id": string
+                  }
+                  Update: {
+                    "created_at"?: string,"mode"?: string,"owned_character_ids"?: (number)[] | null,"owned_read_at"?: string | null,"record"?: NonNullable<Json>,"schedule_id"?: number,"server"?: string,"updated_at"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "user_battle_records_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "user"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"user_battle_teams": {
+                  Row: {
+                    "best_result": number | null,"best_seconds": number | null,"created_at": string,"difficulty": number,"mode": string,"part": number,"schedule_id": number,"server": string,"stage": number,"team_key": string,"traveler_element": string,"updated_at": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "best_result"?: number | null,"best_seconds"?: number | null,"created_at"?: string,"difficulty"?: number,"mode": string,"part"?: number,"schedule_id": number,"server": string,"stage": number,"team_key": string,"traveler_element"?: string,"updated_at"?: string,"user_id": string
+                  }
+                  Update: {
+                    "best_result"?: number | null,"best_seconds"?: number | null,"created_at"?: string,"difficulty"?: number,"mode"?: string,"part"?: number,"schedule_id"?: number,"server"?: string,"stage"?: number,"team_key"?: string,"traveler_element"?: string,"updated_at"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "user_battle_teams_team_key_fkey"
+      columns: ["team_key"]
+isOneToOne: false
+      referencedRelation: "teams"
+      referencedColumns: ["team_key"]
+    },{
+      foreignKeyName: "user_battle_teams_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "user"
+      referencedColumns: ["id"]
+    }
                   ]
                 },"user_calculator_goals": {
                   Row: {

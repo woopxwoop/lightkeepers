@@ -1,6 +1,11 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { requireCalculatorGoals, requireClientGoalLimit } from "./goals.ts";
+import {
+  requireGoalEdit,
+  requireSyncGoalScope,
+  requireCalculatorGoals,
+  requireClientGoalLimit,
+} from "./goals.ts";
 import {
   LEGACY_MAX_CALCULATOR_GOALS,
   MAX_CALCULATOR_GOALS,
@@ -183,5 +188,84 @@ describe("requireClientGoalLimit", () => {
       isBadRequest,
     );
     assert.throws(() => requireClientGoalLimit("100"), isBadRequest);
+  });
+});
+
+it("validates the companion goal scope and preserves opaque ids", () => {
+  for (const query of ["", "scope=starred", "scope=all"]) {
+    const params = new URLSearchParams(query);
+    assert.deepEqual(requireSyncGoalScope(params), {
+      scope: params.get("scope") ?? "starred",
+    });
+  }
+  assert.deepEqual(
+    requireSyncGoalScope(new URLSearchParams("scope=goal&goal=a%2Bb")),
+    { scope: "goal", goal: "a+b" },
+  );
+  for (const query of [
+    "scope=",
+    "scope=selected",
+    "scope=goal",
+    "scope=goal&goal=",
+    "scope=goal&goal=+",
+  ]) {
+    assert.throws(
+      () => requireSyncGoalScope(new URLSearchParams(query)),
+      isBadRequest,
+    );
+  }
+});
+
+describe("requireGoalEdit", () => {
+  const levels = { level: 90, ascension: 6 };
+  const talents = { normal: 1, skill: 9, burst: 10 };
+
+  it("accepts one change at a time", () => {
+    const full = { ...levels, talents };
+    for (const body of [
+      { edit: "add", id: "a", kind: "character", item: "Hutao" },
+      { edit: "add", id: "a", kind: "weapon", item: "13501" },
+      { edit: "star", id: "a", starred: false },
+      { edit: "remove", id: "a" },
+    ]) {
+      assert.deepEqual(requireGoalEdit(body), body);
+    }
+    for (const [target, kind] of [
+      [levels, "weapon"],
+      [full, "character"],
+    ] as const) {
+      assert.deepEqual(requireGoalEdit({ edit: "target", id: "a", target }), {
+        edit: "target",
+        id: "a",
+        kind,
+        target,
+      });
+    }
+  });
+
+  it("refuses anything else", () => {
+    const long = "x".repeat(MAX_GOAL_ID_LENGTH + 1);
+    for (const body of [
+      {},
+      { edit: "clear", id: "a" },
+      { edit: "remove" },
+      { edit: "remove", id: "" },
+      { edit: "remove", id: " " },
+      { edit: "remove", id: 1 },
+      { edit: "remove", id: long },
+      { edit: "remove", id: "a", goals: [] },
+      { edit: "star", id: "a" },
+      { edit: "star", id: "a", starred: 1 },
+      { edit: "target", id: "a" },
+      { edit: "target", id: "a", target: null },
+      { edit: "target", id: "a", target: { level: 91, ascension: 6 } },
+      { edit: "target", id: "a", target: { ...levels, talents: null } },
+      { edit: "target", id: "a", target: { ...levels, start: levels } },
+      { edit: "add", id: "a", kind: "team", item: "Hutao" },
+      { edit: "add", id: "a", kind: "character" },
+      { edit: "add", id: "a", kind: "weapon", item: 13501 },
+    ]) {
+      assert.throws(() => requireGoalEdit(body), isBadRequest, String(body));
+    }
   });
 });

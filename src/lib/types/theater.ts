@@ -19,8 +19,10 @@ export type TheaterEnemy = {
   icon: string;
 };
 
-/** One fight an act can draw. */
+/** One fight an act can have. */
 export type TheaterStage = {
+  /** The game's id, which the companion sends. Missing from older files. */
+  id?: number;
   /** The game's title for a boss stage; other stages have none. */
   boss: string | null;
   /** The game calls these "Elite Assault". */
@@ -34,7 +36,7 @@ export type TheaterStage = {
 export type TheaterAct = {
   act: number;
   enemyLevel: number;
-  /** One of these is drawn during the run. Boss acts have only one. */
+  /** The player fights one of these. Boss acts have only one. */
   stages: TheaterStage[];
 };
 
@@ -47,6 +49,8 @@ export type TheaterArcana = {
 };
 
 export type TheaterDifficulty = {
+  /** The game's id, one per season. Missing from older files. */
+  difficultyId?: number;
   /** 1 = lowest. The game calls 4 Visionary Mode and 5 Lunar Mode. */
   difficulty: number;
   /** Lowest level a character needs to take part. */

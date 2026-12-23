@@ -12,6 +12,7 @@ import type {
   RosterWeapon,
 } from "#lib/definitions.js";
 import type { InvestmentBuildKitIcons } from "#lib/investment/investment-build-card.js";
+import { travelerElementKitId } from "#lib/characters/traveler-kits.js";
 import {
   INVENTORY_ARTIFACT_SLOTS,
   artifactsForLocation,
@@ -40,6 +41,8 @@ export type RosterBuildView = {
   piecesBySlot: Record<InventoryArtifactSlot, InventoryArtifact | null>;
   setCounts: RosterBuildSetCount[];
   kit: InvestmentBuildKitIcons | null;
+  /** Whose talent and constellation icons: the Traveler has a kit per element. */
+  kitId: string;
 };
 
 /** Count equipped pieces by setKey, highest first; drop singles for 2pc display. */
@@ -123,8 +126,12 @@ export function rosterBuildViewFromOwned(
     INVENTORY_ARTIFACT_SLOTS.map((slot) => piecesBySlot[slot]),
   );
 
+  const { element } = progress;
   return {
-    character,
+    character: element ? { ...character, element } : character,
+    kitId: element
+      ? travelerElementKitId(character.name_id, element)
+      : character.name_id,
     locationKey,
     progress: { ...progress, weapon },
     weapon,

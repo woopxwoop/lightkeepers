@@ -7,6 +7,10 @@ import {
   MAX_CALCULATOR_GOALS,
   parseGoalsState,
 } from "#lib/planner/calculator-goals.js";
+import {
+  characterTargetAtLeastStart,
+  weaponTargetAtLeastStart,
+} from "#lib/planner/upgrade-costs.js";
 import type {
   CalculatorGoal,
   CalculatorGoalsState,
@@ -22,6 +26,50 @@ function sameGoals(a: CalculatorGoalsState, b: CalculatorGoalsState): boolean {
 }
 
 /**
+ * One goal both sides changed: each part comes from the side that changed it,
+ * `mine` when both did. Starring a goal here must not undo the levels an
+ * upload gave it meanwhile. A goal now for another character or weapon on
+ * either side has no parts in common, so `mine` is kept whole.
+ */
+function mergeGoal(
+  before: CalculatorGoal,
+  mine: CalculatorGoal,
+  theirs: CalculatorGoal,
+): CalculatorGoal {
+  const part = <T>(was: T, here: T, there: T): T =>
+    JSON.stringify(here) === JSON.stringify(was) ? there : here;
+  const starred = part(before.starred, mine.starred, theirs.starred);
+
+  if (mine.kind === "character") {
+    if (before.kind !== "character" || theirs.kind !== "character") return mine;
+    if (before.name_id !== mine.name_id || theirs.name_id !== mine.name_id)
+      return mine;
+    const start = part(before.start, mine.start, theirs.start);
+    const target = part(before.target, mine.target, theirs.target);
+    return {
+      ...mine,
+      starred,
+      start,
+      target: characterTargetAtLeastStart(start, target),
+    };
+  }
+  if (before.kind !== "weapon" || theirs.kind !== "weapon") return mine;
+  if (
+    before.weapon_id !== mine.weapon_id ||
+    theirs.weapon_id !== mine.weapon_id
+  )
+    return mine;
+  const start = part(before.start, mine.start, theirs.start);
+  const target = part(before.target, mine.target, theirs.target);
+  return {
+    ...mine,
+    starred,
+    start,
+    target: weaponTargetAtLeastStart(start, target),
+  };
+}
+
+/**
  * Merge goal lists by goal id after the server rejected a stale write.
  *
  * Rule: **the most recent change wins, per goal.** Goals carry no edit
@@ -30,7 +78,8 @@ function sameGoals(a: CalculatorGoalsState, b: CalculatorGoalsState): boolean {
  *
  * Each goal is compared with `base`, the list both sides last agreed on:
  * - changed on one side only → that side (added, edited, or removed)
- * - changed on both sides    → `local`, including a local removal
+ * - changed on both sides    → combined by part (`mergeGoal`), `local` winning
+ *   a part both changed; a local removal stays removed
  * - `base` null (the server never had a list) → every goal counts as added,
  *   so the result is the union, `local` winning on shared ids
  *
@@ -48,21 +97,22 @@ export function mergeGoals(
   remote: CalculatorGoalsState,
 ): MergeResult<CalculatorGoalsState> {
   const json = (goal: CalculatorGoal) => JSON.stringify(goal);
-  const baseById = new Map((base?.goals ?? []).map((g) => [g.id, json(g)]));
+  const baseById = new Map((base?.goals ?? []).map((g) => [g.id, g]));
   const remoteById = new Map(remote.goals.map((g) => [g.id, g]));
   const localIds = new Set(local.goals.map((g) => g.id));
   const goals: CalculatorGoal[] = [];
 
   for (const goal of local.goals) {
-    const before = baseById.get(goal.id);
-    const localChanged = before === undefined || json(goal) !== before;
+    const agreed = baseById.get(goal.id);
+    const localChanged = !agreed || json(goal) !== json(agreed);
     const theirs = remoteById.get(goal.id);
     if (!theirs) {
       // Remote removed it. Untouched here → stays removed; edited here → kept.
       if (localChanged) goals.push(goal);
       continue;
     }
-    goals.push(localChanged ? goal : theirs);
+    if (!localChanged) goals.push(theirs);
+    else goals.push(agreed ? mergeGoal(agreed, goal, theirs) : goal);
   }
 
   for (const goal of remote.goals) {

@@ -64,8 +64,15 @@ export type SyncedDocSpec<T> = {
   /**
    * Three-way merge after the server copy moved. `base` is the last copy
    * both sides agreed on, or null when the server never had one.
+   * `attachmentPending`: sending the result also replaces what an attachment
+   * covers, which `remote` doesn't show.
    */
-  merge(base: T | null, local: T, remote: T): MergeResult<T>;
+  merge(
+    base: T | null,
+    local: T,
+    remote: T,
+    attachmentPending?: boolean,
+  ): MergeResult<T>;
   /**
    * Save during `ask` keeps this device's copy and sends it. The default.
    * Set false when that replacement must wait for `resolve` (goals over the
@@ -93,6 +100,8 @@ export type SyncView<T> = {
   /** Account this view's slot belongs to. `null` is the guest slot. */
   account: string | null;
   data: T;
+  /** The server revision this copy was last in step with, if any. */
+  rev: string | null;
   status: SyncStatus;
   /** Stored edits the server has not accepted (also while `offline`). */
   dirty: boolean;
@@ -342,6 +351,7 @@ export function createSyncedDoc<T>(
     ready: false,
     account: null,
     data: spec.empty(),
+    rev: null,
     status: "loading",
     dirty: false,
     unstored: false,
@@ -483,6 +493,7 @@ export function createSyncedDoc<T>(
       ready: true,
       account,
       data,
+      rev: revOf(slotOf(account).server),
       status: statusOf(account),
       dirty: account !== null && slotOf(account).dirty,
       unstored: unstored.has(slotKey(account)),
@@ -651,13 +662,18 @@ export function createSyncedDoc<T>(
         // Drop it only when it is still the one this request carried.
         if (attachments.get(account) === attach) attachments.delete(account);
         // Same document, but an attachment queued in flight has not been sent.
-        const dirty = !spec.equal(now.data, sent) || attachments.has(account);
+        const edited = !spec.equal(now.data, sent);
+        const written = "wire" in res ? spec.fromWire(res.wire, sent) : sent;
+        const dirty =
+          (edited && !spec.equal(now.data, written)) ||
+          attachments.has(account);
         setState(account, { offline: false, error: null });
         // Edits made while this was in flight wait for their own Save. A
         // device question asked meanwhile is not answered by this write.
         const stored = {
           ...(now.ask?.source === "device" ? now : withoutAsk(now)),
-          server: tracked(sent, res.rev),
+          data: edited || now.ask?.source === "device" ? now.data : written,
+          server: tracked(written, res.rev),
           dirty,
         };
         if (attachments.has(account)) stored.attach = attachments.get(account);

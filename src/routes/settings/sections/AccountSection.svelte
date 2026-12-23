@@ -5,18 +5,13 @@
   import Button from "#lib/ui/components/Button.svelte";
   import LoadingState from "#lib/ui/components/LoadingState.svelte";
   import ProfileAvatar from "#lib/ui/components/ProfileAvatar.svelte";
-  import IconDiscord from "#lib/ui/icons/IconDiscord.svelte";
-  import IconGoogle from "#lib/ui/icons/IconGoogle.svelte";
+  import SignInButtons from "#lib/ui/components/SignInButtons.svelte";
   import { settingsPath } from "#lib/ui/nav-links.js";
+  import ConnectedApps from "./ConnectedApps.svelte";
   import SettingsSection from "./SettingsSection.svelte";
   import SyncRow from "./SyncRow.svelte";
 
   const session = authClient.useSession();
-
-  const providers = [
-    { id: "google", label: "Continue with Google", icon: IconGoogle },
-    { id: "discord", label: "Continue with Discord", icon: IconDiscord },
-  ] as const;
 </script>
 
 <SettingsSection
@@ -44,24 +39,12 @@
         sync={goalsSync()}
         onchoose={revealGoalsConflict}
       />
+      {#key $session.data.user.id}
+        <ConnectedApps account={$session.data.user.id} />
+      {/key}
     </div>
   {:else}
-    <div class="providers">
-      {#each providers as { id, label, icon: Icon } (id)}
-        <button
-          type="button"
-          class="provider"
-          onclick={() =>
-            void authClient.signIn.social({
-              provider: id,
-              callbackURL: settingsPath,
-            })}
-        >
-          <Icon size={18} />
-          {label}
-        </button>
-      {/each}
-    </div>
+    <SignInButtons callbackURL={settingsPath} />
   {/if}
 </SettingsSection>
 
@@ -103,34 +86,5 @@
     gap: var(--space-4);
     padding-top: var(--space-4);
     border-top: var(--border-width) solid rgba(255, 255, 255, 0.08);
-  }
-
-  .providers {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.75rem;
-  }
-
-  .provider {
-    display: flex;
-    flex: 1 1 14rem;
-    align-items: center;
-    justify-content: center;
-    gap: 0.65rem;
-    min-height: 2.75rem;
-    padding: 0 1rem;
-    border: none;
-    border-radius: var(--radius-md);
-    background: var(--control-fill);
-    color: var(--foreground-color);
-    font-family: var(--font-display);
-    font-size: 0.9rem;
-    font-weight: 500;
-    cursor: pointer;
-    transition: var(--control-transition);
-  }
-
-  .provider:hover {
-    background: var(--control-fill-hover);
   }
 </style>

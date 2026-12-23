@@ -20,7 +20,13 @@ import {
   MAX_CONSTELLATION,
   MAX_REFINEMENT,
   MAX_WEAPON_KEY_LENGTH,
+  travelerElementFields,
 } from "#lib/roster/roster-progress.js";
+import { isTravelerNameId } from "#lib/roster/traveler-elements.js";
+import {
+  TRAVELER_GUIDE_ELEMENTS,
+  type TravelerGuideElement,
+} from "#lib/utils.js";
 import {
   isArtifactSlot,
   MAX_ARTIFACT_LEVEL,
@@ -141,15 +147,76 @@ function requireRosterWeapon(value: unknown): RosterWeapon {
   };
 }
 
-function requireRosterProgress(value: unknown): RosterProgress {
-  const { level, ascension, constellation, talents, weapon } = requireExactKeys(
+function requireConstellation(value: unknown): number {
+  return requireIntegerInRange(
     value,
-    ["level", "ascension", "constellation", "talents", "weapon"],
+    0,
+    MAX_CONSTELLATION,
     ROSTER_PAYLOAD_ERROR,
   );
-  const parsedTalents = requireExactKeys(
-    talents,
+}
+
+function requireTalents(value: unknown): RosterProgress["talents"] {
+  const { normal, skill, burst } = requireExactKeys(
+    value,
     ["normal", "skill", "burst"],
+    ROSTER_PAYLOAD_ERROR,
+  );
+  const level = (talent: unknown) =>
+    requireIntegerInRange(talent, 1, MAX_TALENT, ROSTER_PAYLOAD_ERROR);
+  return { normal: level(normal), skill: level(skill), burst: level(burst) };
+}
+
+function requireTravelerElement(value: unknown): TravelerGuideElement {
+  const element = TRAVELER_GUIDE_ELEMENTS.find((el) => el === value);
+  if (!element) throw error(400, ROSTER_PAYLOAD_ERROR);
+  return element;
+}
+
+/** The Traveler's elements (`roster/traveler-elements.ts`); nobody else's. */
+function requireElementFields(
+  element: unknown,
+  otherElements: unknown,
+  nameId: string,
+): Pick<RosterProgress, "element" | "otherElements"> {
+  if (element === undefined && otherElements === undefined) return {};
+  if (!isTravelerNameId(nameId)) throw error(400, ROSTER_PAYLOAD_ERROR);
+  const selected = requireTravelerElement(element);
+  const others: RosterProgress["otherElements"] = {};
+  if (otherElements !== undefined) {
+    if (typeof otherElements !== "object" || otherElements === null) {
+      throw error(400, ROSTER_PAYLOAD_ERROR);
+    }
+    for (const [key, value] of Object.entries(otherElements)) {
+      const other = requireTravelerElement(key);
+      if (other === selected) throw error(400, ROSTER_PAYLOAD_ERROR);
+      const { constellation, talents } = requireExactKeys(
+        value,
+        ["constellation", "talents"],
+        ROSTER_PAYLOAD_ERROR,
+      );
+      others[other] = {
+        constellation: requireConstellation(constellation),
+        talents: requireTalents(talents),
+      };
+    }
+  }
+  return travelerElementFields(selected, others);
+}
+
+function requireRosterProgress(value: unknown, nameId: string): RosterProgress {
+  const {
+    level,
+    ascension,
+    constellation,
+    talents,
+    weapon,
+    element,
+    otherElements,
+  } = requireKeys(
+    value,
+    ["level", "ascension", "constellation", "talents", "weapon"],
+    ["element", "otherElements"],
     ROSTER_PAYLOAD_ERROR,
   );
   return {
@@ -160,33 +227,10 @@ function requireRosterProgress(value: unknown): RosterProgress {
       MAX_ASCENSION,
       ROSTER_PAYLOAD_ERROR,
     ),
-    constellation: requireIntegerInRange(
-      constellation,
-      0,
-      MAX_CONSTELLATION,
-      ROSTER_PAYLOAD_ERROR,
-    ),
-    talents: {
-      normal: requireIntegerInRange(
-        parsedTalents.normal,
-        1,
-        MAX_TALENT,
-        ROSTER_PAYLOAD_ERROR,
-      ),
-      skill: requireIntegerInRange(
-        parsedTalents.skill,
-        1,
-        MAX_TALENT,
-        ROSTER_PAYLOAD_ERROR,
-      ),
-      burst: requireIntegerInRange(
-        parsedTalents.burst,
-        1,
-        MAX_TALENT,
-        ROSTER_PAYLOAD_ERROR,
-      ),
-    },
+    constellation: requireConstellation(constellation),
+    talents: requireTalents(talents),
     weapon: weapon == null ? null : requireRosterWeapon(weapon),
+    ...requireElementFields(element, otherElements, nameId),
   };
 }
 
@@ -219,7 +263,7 @@ export function requireRosterEntries(value: unknown): RosterEntry[] {
     const entry: RosterEntry = { name_id, isOwned };
     if (progress !== undefined) {
       entry.progress =
-        progress == null ? null : requireRosterProgress(progress);
+        progress == null ? null : requireRosterProgress(progress, name_id);
     }
     return entry;
   });

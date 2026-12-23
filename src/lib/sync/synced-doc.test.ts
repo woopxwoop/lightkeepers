@@ -753,6 +753,41 @@ describe("save answers and attachments", () => {
     assert.equal(view().status, "synced");
   });
 
+  it("adopts the canonical roster from an accepted write and clears its attachment", async () => {
+    const { server, transport } = fakeServer();
+    server.session = "a";
+    server.put("a", ["original"]);
+    const synced = createSyncedDoc(makeSpec({ ask: true }), {
+      storage: memorySlotStorage(),
+      transport: {
+        ...transport,
+        async write(wire, baseRev, account, attach) {
+          const canonical = [...(wire as string[]), "preserved"];
+          const result = await transport.write(
+            canonical,
+            baseRev,
+            account,
+            attach,
+          );
+          return result.status === "written"
+            ? { ...result, wire: canonical }
+            : result;
+        },
+      },
+    });
+    synced.setAccount("a");
+    await synced.idle();
+    const result = await synced.commit(doc("imported"), {
+      attach: { weapons: [] },
+    });
+    assert.equal(result.status, "sent");
+    assert.deepEqual(get(synced.view).data, doc("imported", "preserved"));
+    assert.equal(get(synced.view).status, "synced");
+    await synced.refresh();
+    assert.equal(get(synced.view).status, "synced");
+    assert.equal(server.attached.length, 1);
+  });
+
   it("an attachment rides one write, even with no data change", async () => {
     const { synced, signIn, server } = setup();
     server.put("a", ["x"]);

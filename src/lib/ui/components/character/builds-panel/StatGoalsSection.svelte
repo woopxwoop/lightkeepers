@@ -52,7 +52,7 @@
     <h2 class="section-title">In a team</h2>
     <p class="section-lede">
       DPS goals assume very strong artifacts. Many supports only need ER, plus
-      Crit Rate with Favonius.
+      CRIT Rate if they use a Favonius weapon.
     </p>
     <div class="example-build pt-4">
       <TeamChipPicker

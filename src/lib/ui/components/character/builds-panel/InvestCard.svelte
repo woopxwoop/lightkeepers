@@ -10,20 +10,11 @@
   import WeaponName from "#lib/ui/components/WeaponName.svelte";
   import {
     formatGain,
-    INVEST_STEP,
     INVEST_TIER_SHORT,
+    investTip,
     type InvestKind,
-    type InvestRow,
   } from "#lib/characters/invest-cards.js";
-  import type { TalentCrown } from "#lib/investment/upgrade-priority.js";
-
-  type CardRow = InvestRow & {
-    icon?: string | null;
-    weaponKey?: string;
-    rank?: string;
-    /** Talents: what crowning (9 → 10) is worth. */
-    crown?: TalentCrown | null;
-  };
+  import type { InvestCardRow } from "#lib/characters/invest-sections.js";
 
   let {
     title,
@@ -33,7 +24,7 @@
   }: {
     title: string;
     kind: InvestKind;
-    rows: CardRow[];
+    rows: InvestCardRow[];
     simMissing?: boolean;
   } = $props();
 </script>
@@ -45,6 +36,7 @@
   </h3>
   <ul class="invest-rows">
     {#each rows as row (row.key)}
+      {@const [step, range] = investTip(kind, row)}
       <li class="invest-row group relative" data-tone={row.tone}>
         {#if row.weaponKey}
           <span class="invest-icon">
@@ -82,15 +74,9 @@
           {/if}
         </span>
         <HoverTooltip label={row.name}>
-          <div class="tip-detail-text font-semibold">{INVEST_STEP[kind]}</div>
+          <div class="tip-detail-text font-semibold">{step}</div>
           <div class="tip-detail-text tip-detail-text--small mt-1">
-            {#if row.gain != null && row.min != null && row.max != null}
-              {formatGain(row.min)} to {formatGain(row.max)} DPS
-              {#if row.teams}across {row.teams}
-                {row.teams === 1 ? "team" : "teams"}{/if}
-            {:else}
-              From the build guide, not simulated.
-            {/if}
+            {range}
           </div>
         </HoverTooltip>
       </li>

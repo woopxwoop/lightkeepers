@@ -189,6 +189,7 @@
     configuring = false;
     picking = kind;
     pickQuery = "";
+    void loadRosterWeapons().catch(() => {});
   }
 
   function cancelPick() {
@@ -287,6 +288,12 @@
     goals.pendingRemoveIds = next;
   }
 
+  function clearGoals(ids: string[]) {
+    closeConfigure();
+    addError = "";
+    goals.pendingRemoveIds = new Set([...goals.pendingRemoveIds, ...ids]);
+  }
+
   function toggleStar(id: string) {
     const current = findGoal(goals.state, id);
     if (!current) return;
@@ -359,6 +366,7 @@
         onReorder={(from, to) => commitGoals(moveGoal(goals.state, from, to))}
         onConfigure={openConfigure}
         onRemove={deleteGoal}
+        onClear={clearGoals}
       />
 
       <PlannerResultsPanel
