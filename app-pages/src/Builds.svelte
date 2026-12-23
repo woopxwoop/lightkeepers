@@ -1,0 +1,352 @@
+<script lang="ts">
+  import { wears, type Builds, type Progress } from "./characters.ts";
+  import { fallback } from "./image.ts";
+  import { iconOf } from "./live.ts";
+  import Tip from "./Tip.svelte";
+
+  let {
+    builds,
+    progress,
+  }: { builds: NonNullable<Builds["builds"]>; progress: Progress | null } = $props();
+
+  /** The row whose tooltip shows. */
+  let shown = $state.raw<{ row: HTMLElement; name: string; tip: string[] }>();
+  const hide = () => (shown = undefined);
+  const show = (event: Event, name: string, tip: string[]) => {
+    const row = event.currentTarget as HTMLElement;
+    // A click focuses the row too, and would leave the tooltip behind.
+    if (event.type !== "focus" || row.matches(":focus-visible")) shown = { row, name, tip };
+  };
+
+  const label = (name: string, pieces: string, yours: boolean) =>
+    [name, pieces, yours && "yours"].filter(Boolean).join(", ");
+</script>
+
+{#snippet tile(name: string, icons: (string | null)[], pieces: string, yours: boolean)}
+  <span
+    class={["tile", { yours }]}
+    role="img"
+    title={label(name, pieces, yours)}
+    aria-label={label(name, pieces, yours)}
+  >
+    <img class={{ half: icons.length > 1 }} src={iconOf(icons[0] ?? null)} alt="" draggable="false" onerror={fallback} />
+    {#if icons.length > 1}
+      <img class="half other" src={iconOf(icons[1] ?? null)} alt="" draggable="false" onerror={fallback} />
+    {/if}
+    {#if pieces}<span class="pieces">{pieces}</span>{/if}
+    {#if yours}
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg>
+    {/if}
+  </span>
+{/snippet}
+
+<div class="pair">
+  <section>
+    <h3>Weapons</h3>
+    {#if builds.weapons.length}
+      <div class="tiles">
+        {#each builds.weapons as { name, icon } (name)}
+          {@render tile(name, [icon], "", progress?.weapon?.name === name)}
+        {/each}
+      </div>
+    {:else}
+      <p>None yet.</p>
+    {/if}
+  </section>
+  <section>
+    <h3>Artifact sets</h3>
+    {#if builds.sets.length}
+      <div class="tiles">
+        {#each builds.sets as { name, icons, wants, element }, i (i)}
+          {@render tile(
+            element ? `${name} (${element})` : name,
+            icons,
+            wants.length > 1 ? "2 + 2" : `${wants[0]?.count ?? 4}pc`,
+            wears(progress?.sets ?? [], wants),
+          )}
+        {/each}
+      </div>
+    {:else}
+      <p>None yet.</p>
+    {/if}
+  </section>
+</div>
+
+<section>
+  <h3>Main stats</h3>
+  <div class="mains">
+    {#each builds.mainStats as { slot, icon, stats } (slot)}
+      <div class="box">
+        <h4><img src={iconOf(icon)} alt="" draggable="false" onerror={fallback} />{slot}</h4>
+        <span class="stats">{stats.join(" / ") || "Any"}</span>
+      </div>
+    {/each}
+  </div>
+</section>
+
+{#if builds.substats.length}
+  <section>
+    <h3>Substats</h3>
+    <div class="subs">
+      {#each builds.substats as { name, icon } (name)}
+        <span class="sub">
+          {#if icon}<img src={icon} alt="" draggable="false" onerror={fallback} />{/if}{name}
+        </span>
+      {/each}
+    </div>
+  </section>
+{/if}
+
+{#if builds.invest.length}
+  <section>
+    <h3>What to invest in</h3>
+    <div class="invest">
+      {#each builds.invest as { title, fromGuide, rows } (title)}
+        <div class="box">
+          <h4>{title}{#if fromGuide}<span class="guide">From guides</span>{/if}</h4>
+          {#each rows as { name, rank, icon, gain, tier, bar, tone, crown, tip }, i (i)}
+            <!-- Focusable, so the tooltip is there without a mouse. -->
+            <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
+            <div
+              class="gainrow"
+              data-tone={tone}
+              role="group"
+              aria-label={name}
+              aria-describedby={shown?.tip === tip ? "gain-tip" : undefined}
+              tabindex="0"
+              onmouseenter={(event) => show(event, name, tip)}
+              onmouseleave={hide}
+              onfocus={(event) => show(event, name, tip)}
+              onblur={hide}
+            >
+              {#if icon}<img src={icon} alt="" draggable="false" loading="lazy" onerror={fallback} />{/if}
+              <span class="main">
+                <span class="label">
+                  {#if rank}<span class="rank">{rank}</span>{/if}
+                  {name}
+                  {#if crown}<span class="crown">Crown {crown}</span>{/if}
+                </span>
+                {#if gain}<span class="bar"><span style:width="{bar}%"></span></span>{/if}
+              </span>
+              <span class="value">
+                {#if gain}<b>{gain}</b>{/if}
+                {#if tier}<span>{tier}</span>{/if}
+              </span>
+            </div>
+          {/each}
+        </div>
+      {/each}
+    </div>
+  </section>
+{/if}
+
+<!-- It would stay behind when the panel scrolls. -->
+<svelte:document onscrollcapture={hide} />
+{#if shown}
+  {#key shown}<Tip id="gain-tip" row={shown.row} title={shown.name} lines={shown.tip} />{/key}
+{/if}
+
+<style>
+  section {
+    min-width: 0;
+  }
+  .pair {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1.4286rem;
+  }
+  h3,
+  h4 {
+    margin: 0;
+    font: 600 1.0714rem/1.4 Plex, sans-serif;
+  }
+  h3 {
+    margin-bottom: 0.5714rem;
+  }
+  h4 {
+    display: flex;
+    align-items: center;
+    gap: 0.4286rem;
+    font-size: 0.9286rem;
+    color: #b6b6bb;
+  }
+  h4 img {
+    width: 1.0714rem;
+    height: 1.0714rem;
+    object-fit: contain;
+  }
+  p {
+    color: #b6b6bb;
+  }
+  .tiles {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 0.5rem;
+  }
+  .tile {
+    position: relative;
+    aspect-ratio: 1;
+    border-radius: 0.6429rem;
+    background: rgb(255 255 255 / 0.06);
+    overflow: hidden;
+  }
+  .tile img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+  }
+  .tile .half {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 66%;
+    height: 66%;
+  }
+  .tile .other {
+    top: 22%;
+    left: 34%;
+  }
+  .pieces {
+    position: absolute;
+    inset: auto 0 0;
+    padding: 0.5714rem 0.2857rem 0.0714rem 0;
+    background: linear-gradient(transparent, rgb(0 0 0 / 0.75));
+    font-size: 0.7857rem;
+    font-weight: 700;
+    text-align: right;
+  }
+  .yours {
+    box-shadow: inset 0 0 0 0.1429rem #7ee0a1;
+  }
+  .yours svg {
+    position: absolute;
+    top: 0.2143rem;
+    left: 0.2143rem;
+    width: 1.0714rem;
+    padding: 0.1429rem;
+    border-radius: 50%;
+    background: #7ee0a1;
+    color: #131316;
+    stroke-width: 4;
+  }
+  .mains {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.5714rem;
+  }
+  .box {
+    padding: 0.7143rem 0.8571rem;
+    border-radius: 0.7857rem;
+    background: rgb(255 255 255 / 0.05);
+  }
+  .guide {
+    margin-left: auto;
+    font: 500 0.8571rem Manrope, sans-serif;
+  }
+  .stats {
+    display: block;
+    margin-top: 0.1429rem;
+    font-weight: 600;
+    line-height: 1.35;
+  }
+  .subs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+  .sub {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    height: 2.2857rem;
+    padding: 0 0.7857rem 0 0.5714rem;
+    border-radius: 0.6429rem;
+    background: rgb(255 255 255 / 0.05);
+    font-size: 0.9286rem;
+    font-weight: 600;
+  }
+  .sub img {
+    width: 1.2143rem;
+    height: 1.2143rem;
+    object-fit: contain;
+  }
+  .invest {
+    display: grid;
+    gap: 0.5714rem;
+  }
+  .gainrow {
+    --gain: #a3a3a9;
+    --fill: rgb(255 255 255 / 0.3);
+    display: grid;
+    grid-template-columns: 2.1429rem minmax(0, 1fr) 5rem;
+    align-items: center;
+    gap: 0.8571rem;
+    margin-top: 0.6429rem;
+  }
+  .gainrow:focus-visible {
+    outline: 0.1429rem solid #fff;
+    outline-offset: 0.2143rem;
+    border-radius: 0.2857rem;
+  }
+  .gainrow[data-tone="strong"] {
+    --gain: #7ee0a1;
+    --fill: rgb(var(--tint, 255 255 255));
+  }
+  .gainrow[data-tone="mild"] {
+    --gain: #a8d9b9;
+    --fill: rgb(var(--tint, 255 255 255) / 0.6);
+  }
+  .gainrow img {
+    width: 2.1429rem;
+    height: 2.1429rem;
+    object-fit: contain;
+  }
+  .main {
+    grid-column: 2;
+    min-width: 0;
+    display: grid;
+    gap: 0.3571rem;
+  }
+  .label {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-weight: 600;
+  }
+  .rank,
+  .crown {
+    color: #b6b6bb;
+  }
+  .rank {
+    margin-right: 0.2143rem;
+  }
+  .crown {
+    margin-left: 0.5714rem;
+    font-size: 0.9286rem;
+    font-weight: 500;
+  }
+  .bar {
+    height: 0.2857rem;
+    border-radius: 0.1429rem;
+    overflow: hidden;
+    background: rgb(255 255 255 / 0.08);
+  }
+  .bar span {
+    display: block;
+    height: 100%;
+    border-radius: inherit;
+    background: var(--fill);
+  }
+  .value {
+    display: grid;
+    justify-items: end;
+    font-size: 0.9286rem;
+    line-height: 1.35;
+    color: #b6b6bb;
+  }
+  .value b {
+    font-size: 1rem;
+    color: var(--gain);
+  }
+</style>

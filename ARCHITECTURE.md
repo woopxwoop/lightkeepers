@@ -20,6 +20,7 @@ routes, so service keys and caches stay on the server.
 ## Layout
 
 ```
+app-pages/           desktop Svelte pages and browser preview
 src/
   routes/            pages + API routes (src/routes/api/*)
   lib/
@@ -53,6 +54,17 @@ moves to a tested module in the domain folder. The parent keeps its path and
 props, so callers don't change. `RosterBuildCard`, `StygianSolutionBoard`,
 `SummaryTool`, `CharacterBuildsPanel`, `ResearchAnswer`, and the pulls and
 planner pages follow this shape.
+
+## Desktop pages
+
+The companion bundles Planner, Endgame, Characters and Achievements from
+`app-pages/` ([ADR-0038](adr/0038-app-pages-in-the-site-repo.md)). Run
+`pnpm app:dev` to preview them with sample data, `pnpm app:check` to check
+types and `pnpm app:build` to write the bundle to `app-pages/dist/`.
+
+Set `APP_UI` to the absolute path of the companion's `app/ui/` to preview
+its real window and build into `app/ui/pages/`. The companion pins a commit
+of this repo. Players get changes when the pin moves and the app ships.
 
 ## Data flow
 

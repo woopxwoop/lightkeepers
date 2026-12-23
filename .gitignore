@@ -1,6 +1,7 @@
 node_modules
 
 # Output
+/app-pages/dist
 .output
 .vercel
 .netlify

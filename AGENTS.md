@@ -17,11 +17,12 @@ Guidance for coding agents working in this repo. This is the canonical agent gui
 
 ```bash
 pnpm dev                 # vite dev server
+pnpm app:dev             # app-pages/ preview
 pnpm build               # production → build/
 pnpm check               # svelte-check + TypeScript
 pnpm check:watch
 pnpm update-types        # HUMAN ONLY — agents must never run this (see Hard rules)
-pnpm test:unit           # all unit tests (globs *.test.mjs, agent-hooks/*.test.mjs, src/**/*.test.ts)
+pnpm test:unit           # all unit tests
 pnpm exec playwright test
 pnpm test                # unit + Playwright
 ```
