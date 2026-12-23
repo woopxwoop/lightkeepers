@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
-import { describe, it } from "node:test";
-import { installerUrl } from "./app-release.ts";
+import { createServer } from "node:http";
+import type { AddressInfo } from "node:net";
+import { afterEach, describe, it, mock } from "node:test";
+import { fetchInstaller, installerUrl } from "./app-release.ts";
 
 const DOWNLOADS =
   "https://github.com/woopxwoop/lightkeepers-sync-releases/releases/download";
@@ -34,5 +36,51 @@ describe("installerUrl", () => {
     ]) {
       assert.throws(() => installerUrl(bad));
     }
+  });
+});
+
+describe("fetchInstaller", () => {
+  afterEach(() => mock.restoreAll());
+
+  it("reads the installer from the newest release", async () => {
+    const url = `${DOWNLOADS}/v1.0.0/App_1.0.0_x64-setup.exe`;
+    const asked: string[] = [];
+    mock.method(globalThis, "fetch", async (input: string) => {
+      asked.push(input);
+      return Response.json(manifest(url));
+    });
+
+    assert.equal(await fetchInstaller(), url);
+    assert.deepEqual(asked, [
+      DOWNLOADS.replace("/download", "/latest/download/latest.json"),
+    ]);
+  });
+
+  it("fails when there's no release", async () => {
+    mock.method(
+      globalThis,
+      "fetch",
+      async () => new Response("Not Found", { status: 404 }),
+    );
+    await assert.rejects(fetchInstaller(), /HTTP 404/);
+  });
+
+  it("gives up when the file stops partway", { timeout: 5000 }, async (t) => {
+    const server = createServer((_, res) => {
+      res.writeHead(200, { "content-type": "application/json" });
+      res.write("{");
+    });
+    await new Promise<void>((done) => server.listen(0, "127.0.0.1", done));
+    t.after(() => {
+      server.closeAllConnections();
+      server.close();
+    });
+    const { port } = server.address() as AddressInfo;
+    const real = globalThis.fetch;
+    mock.method(globalThis, "fetch", (_: string, init?: RequestInit) =>
+      real(`http://127.0.0.1:${port}`, init),
+    );
+
+    await assert.rejects(fetchInstaller(300), { name: "AbortError" });
   });
 });
