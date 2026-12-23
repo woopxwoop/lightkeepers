@@ -8,7 +8,7 @@ import type { RequestHandler } from "./$types";
 import { goalChoices } from "#lib/server/goal-edit.js";
 import { goalEditSources } from "#lib/server/goal-edit-sources.js";
 import { enforceApiRateLimit } from "#lib/server/rate-limit.js";
-import { requireAppKeyUser } from "#lib/server/sync-key-auth.js";
+import { requireAppKeyUser } from "#lib/server/app-key-auth.js";
 import { assertNoDbError } from "#lib/server/validation/core.js";
 
 export const GET: RequestHandler = async ({

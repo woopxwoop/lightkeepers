@@ -28,7 +28,7 @@ Rules 1 to 3 describe it and no longer apply, except that the UID is never store
    import stay. The server says where a record came from; the UID is never
    stored, because it identifies the player in game.
 2. An import comes from a file in Settings, which shows the exact payload first,
-   or from the companion, which uploads with the sync key when the player asks
+   or from the companion, which uploads with the app key when the player asks
    it to refresh. The companion says what it reads before the first time. The
    server validates both the same way and stores only the listed fields. It
    refuses more than two seasons per mode, seasons that aren't recent, and more

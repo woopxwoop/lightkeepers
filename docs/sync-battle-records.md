@@ -2,8 +2,8 @@
 
 Send battle records as JSON to `POST /api/sync/battle-records`.
 Use `Content-Type: application/json`, `Accept: application/json` and
-`Authorization: Bearer <sync key>`. The key names the Lightkeepers account, as
-it does for the [roster upload](sync-upload.md). Never send the UID.
+`Authorization: Bearer <app key>`. The [app key](sync-connect.md) identifies the
+Lightkeepers account for this and the [roster upload](sync-upload.md). Never send the UID.
 
 The companion reads the game and sends teams that beat a stage. The site no
 longer takes HoYoLAB files, which had no `version`: no released companion sent them.

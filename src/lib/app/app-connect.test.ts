@@ -6,7 +6,12 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { prng } from "../testing/prng.ts";
-import { appAddress, connectPath, connectRequest } from "./app-connect.ts";
+import {
+  appAddress,
+  appKeyUse,
+  connectPath,
+  connectRequest,
+} from "./app-connect.ts";
 
 const secret = (letter: string) => letter.repeat(43);
 const good = {
@@ -67,4 +72,14 @@ it("signing in returns to the same request", () => {
   const request = read({ name: "Zoë & Co's PC (2) *~!" })!;
   const url = new URL(connectPath("/connect", request), "https://x.example");
   assert.deepEqual(connectRequest(url.searchParams), request);
+});
+
+it("says when an app key was last used", () => {
+  assert.equal(appKeyUse({ lastUsedAt: null }), "Not used yet");
+  // Built from local parts: shown in the reader's own timezone.
+  const lastUsedAt = new Date(2026, 11, 19, 14, 5, 9).toISOString();
+  assert.equal(
+    appKeyUse({ lastUsedAt }, "en-US"),
+    "Last used Dec 19, 2026, 2:05:09 PM",
+  );
 });

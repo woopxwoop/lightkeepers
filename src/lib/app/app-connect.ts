@@ -96,3 +96,16 @@ export async function disconnectApp(
 ): Promise<void> {
   await send({ method: "DELETE", body: JSON.stringify({ account, id }) });
 }
+
+/** "Not used yet", or when a companion app last sent something. */
+export function appKeyUse(
+  info: Pick<ConnectedApp, "lastUsedAt">,
+  locale?: string,
+): string {
+  if (!info.lastUsedAt) return "Not used yet";
+  const time = new Date(info.lastUsedAt).toLocaleString(locale, {
+    dateStyle: "medium",
+    timeStyle: "medium",
+  });
+  return `Last used ${time}`;
+}

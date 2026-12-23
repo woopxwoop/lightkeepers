@@ -250,7 +250,6 @@ describe("deleteAccountRows", () => {
       "user_rosters",
       "user_calculator_goals",
       "user_achievements",
-      "sync_keys",
       "app_keys",
     ]) {
       assert.ok(

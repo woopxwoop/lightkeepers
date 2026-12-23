@@ -9,6 +9,9 @@ test("the desktop app page offers the download and says it's unofficial", async 
   await installApiMocks(page);
   await page.goto("/app");
 
+  await expect(
+    page.getByRole("heading", { name: "Connect your account" }),
+  ).toBeVisible();
   const downloads = page.getByRole("link", { name: "Download for Windows" });
   await expect(downloads).toHaveCount(2);
   await expect(downloads.first()).toHaveAttribute("href", "/app/download");

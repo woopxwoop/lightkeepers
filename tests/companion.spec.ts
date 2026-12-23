@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { installApiMocks, PRODUCTION_BUILD } from "./helpers";
 
-test("a production build shows the sync key but no other companion feature", async ({
+test("a production build hides companion pages and key creation", async ({
   page,
 }) => {
   test.skip(!PRODUCTION_BUILD, "production only");
@@ -29,6 +29,6 @@ test("a production build shows the sync key but no other companion feature", asy
 
   await page.goto("/settings");
   await expect(page.getByText("test@example.com")).toBeVisible();
-  await expect(page.getByText("Sync key", { exact: true })).toBeVisible();
+  await expect(page.getByText("Sync key")).toHaveCount(0);
   await expect(page.getByText("Battle Chronicle")).toHaveCount(0);
 });

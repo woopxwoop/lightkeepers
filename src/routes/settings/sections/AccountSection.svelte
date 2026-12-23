@@ -9,7 +9,6 @@
   import { settingsPath } from "#lib/ui/nav-links.js";
   import ConnectedApps from "./ConnectedApps.svelte";
   import SettingsSection from "./SettingsSection.svelte";
-  import SyncKeyRow from "./SyncKeyRow.svelte";
   import SyncRow from "./SyncRow.svelte";
 
   const session = authClient.useSession();
@@ -42,7 +41,6 @@
       />
       {#key $session.data.user.id}
         <ConnectedApps account={$session.data.user.id} />
-        <SyncKeyRow account={$session.data.user.id} />
       {/key}
     </div>
   {:else}

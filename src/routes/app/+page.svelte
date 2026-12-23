@@ -1,12 +1,10 @@
 <script lang="ts">
   import { resolve } from "$app/paths";
   import PageShell from "#lib/ui/components/PageShell.svelte";
-  import { settingsPath } from "#lib/ui/nav-links.js";
   import { getSiteBackgroundUrl } from "#lib/utils.js";
   import PickupDemo from "./PickupDemo.svelte";
 
   const downloadPath = resolve("app/download");
-  const settingsAccountPath = `${settingsPath}#account`;
 
   const synced = [
     ["Roster", "Characters, weapons and artifacts, each time you log in."],
@@ -138,11 +136,8 @@
         </p>
       </li>
       <li>
-        <h3>Paste your sync key</h3>
-        <p>
-          Copy it from
-          <a class="text-link" href={settingsAccountPath}>Settings</a>.
-        </p>
+        <h3>Connect your account</h3>
+        <p>Press Connect in the app and allow it in your browser.</p>
       </li>
       <li>
         <h3>Log in to Genshin</h3>
@@ -161,7 +156,7 @@
       <summary>What stays on my PC?</summary>
       <p>Your game UID, material counts and resin.</p>
       <p>
-        Your sync key is kept in Windows Credential Manager and sent only to
+        The app's key is kept in Windows Credential Manager and sent only to
         Lightkeepers.
       </p>
     </details>
