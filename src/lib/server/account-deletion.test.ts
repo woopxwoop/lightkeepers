@@ -251,6 +251,7 @@ describe("deleteAccountRows", () => {
       "user_calculator_goals",
       "user_achievements",
       "sync_keys",
+      "app_keys",
     ]) {
       assert.ok(
         queries.some((sql) => sql.includes(table)),
