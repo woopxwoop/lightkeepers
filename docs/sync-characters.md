@@ -1,0 +1,65 @@
+# Companion characters format
+
+## The player's characters
+
+Send `GET /api/sync/characters` with `Accept: application/json` and
+`Authorization: Bearer <sync key>`, the same key as for
+[goals](sync-goals.md). No body or game UID is needed.
+
+The [example response](sync-characters.example.json) uses illustrative values.
+
+| Field                                            | Type and meaning                                                                                                                                                |
+| ------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `hasRoster`                                      | Whether the account has a saved roster. Without one, every `owned` is false because nothing is known yet.                                                       |
+| `characters`                                     | Every character in the site's order. The Traveler is one entry.                                                                                                 |
+| `characters[].id`                                | The character's `name_id`.                                                                                                                                      |
+| `characters[].name`, `weaponType`, `rarity`      | Text to show and the number of stars.                                                                                                                           |
+| `characters[].element`                           | Null for the Traveler.                                                                                                                                          |
+| `characters[].beta`                              | Whether the character isn't released yet.                                                                                                                       |
+| `characters[].icon`, `splash`, `art`             | Images: square portrait, wide and tall.                                                                                                                         |
+| `characters[].owned`                             | Whether the saved roster has the character.                                                                                                                     |
+| `characters[].progress`                          | Null when no levels are saved. Otherwise `level`, `ascension` (0 to 6), `constellation`, `talents`, `weapon`, `sets`, `stats` and `artifacts`.                  |
+| `characters[].progress.constellation`, `talents` | Null for the Traveler, whose element isn't saved with them.                                                                                                     |
+| `characters[].progress.weapon`                   | Null when nothing is equipped. Otherwise `name`, `icon`, `rarity`, `level`, `maxLevel`, `refinement` and `stats`: base ATK, then the second stat if it has one. |
+| `characters[].progress.sets`                     | Worn sets with 2 or more pieces: `name`, `icon` and `count`.                                                                                                    |
+| `characters[].progress.stats`                    | The totals on the site's build card. Empty when the site has no base stats for the character.                                                                   |
+| `characters[].progress.artifacts`                | Worn pieces, flower to circlet, without empty slots: `slot`, `set`, `icon`, `rarity`, `level`, `main` and `substats`.                                           |
+| `characters[].goals`                             | What a goal can be added for. The Traveler has one per element; an empty list means none.                                                                       |
+| `characters[].goals[].item`                      | The `item` to send in an [`add`](sync-goals.md#changing-goals).                                                                                                 |
+| `characters[].goals[].suggested`                 | What that goal would raise, worded as on the planner. Null when Builds suggests nothing, or nothing above the player's levels.                                  |
+
+Every stat is a `name`, an `icon` and ready-made `text`, such as `46.6%`.
+
+Read this again after an upload. `suggested` starts from the saved roster.
+
+## One character's builds
+
+`GET /api/character-builds/<id>` is public and needs no key. Use a `goals[].item`
+from above as the ID, such as `Hutao` or `PlayerBoy-Pyro`.
+
+| Field                  | Type and meaning                                                                                  |
+| ---------------------- | ------------------------------------------------------------------------------------------------- |
+| `title`                | The character's title, or empty.                                                                  |
+| `skills`               | Icons for `normal`, `skill` and `burst`.                                                          |
+| `constellations`       | `name` and `icon` of all six, in order.                                                           |
+| `outdated`             | True when the character changed since our sims, so `builds` is null.                              |
+| `builds`               | Null when there are none. Any list in it can be empty.                                            |
+| `builds.weapons`       | `name` and `icon`, best first.                                                                    |
+| `builds.sets`          | `name`, `icons` (two for a 2 + 2 build) and an optional `element` it needs.                       |
+| `builds.sets[].wants`  | The pieces the build takes: `count` of any one of the named `sets`. Compare with `progress.sets`. |
+| `builds.mainStats`     | `slot`, `icon` and `stats`, best first.                                                           |
+| `builds.substats`      | `name` and `icon`, best first.                                                                    |
+| `builds.invest`        | Cards of what to raise: `title`, `rows`, and `fromGuide` when there is no sim to measure it.      |
+| `builds.invest[].rows` | `name`, `icon`, `rank`, `gain`, `tier` and `crown` as text or null, `bar` (0 to 100) and `tone`.  |
+
+Every image is an absolute URL on `https://api.lightkeepers.moe` or null.
+
+## Responses and limits
+
+| Status   | Response                                                                                          |
+| -------- | ------------------------------------------------------------------------------------------------- |
+| 200      | JSON. The player's characters come with `Cache-Control: private, no-store`; builds can be cached. |
+| 401      | `/api/sync/characters` without a valid key.                                                       |
+| 404      | `/api/character-builds` for an unknown ID.                                                        |
+| 429      | JSON `message`: the shared limit of 60 requests per minute per client IP.                         |
+| 500, 502 | JSON `message`: reading the account or the builds failed.                                         |

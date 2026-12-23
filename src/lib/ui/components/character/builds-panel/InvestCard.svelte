@@ -13,17 +13,8 @@
     INVEST_STEP,
     INVEST_TIER_SHORT,
     type InvestKind,
-    type InvestRow,
   } from "#lib/characters/invest-cards.js";
-  import type { TalentCrown } from "#lib/investment/upgrade-priority.js";
-
-  type CardRow = InvestRow & {
-    icon?: string | null;
-    weaponKey?: string;
-    rank?: string;
-    /** Talents: what crowning (9 → 10) is worth. */
-    crown?: TalentCrown | null;
-  };
+  import type { InvestCardRow } from "#lib/characters/invest-sections.js";
 
   let {
     title,
@@ -33,7 +24,7 @@
   }: {
     title: string;
     kind: InvestKind;
-    rows: CardRow[];
+    rows: InvestCardRow[];
     simMissing?: boolean;
   } = $props();
 </script>

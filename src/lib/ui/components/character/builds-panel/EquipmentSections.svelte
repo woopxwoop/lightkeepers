@@ -10,8 +10,8 @@
   import {
     fillHalves,
     marksGamePicks,
-    rankWeaponsByRarityAndTeams,
     recommendedSets,
+    recommendedWeapons,
     setStandingNote,
     type RecommendedSet,
   } from "#lib/characters/character-builds.js";
@@ -30,14 +30,9 @@
 
   const equipment = useEquipmentData();
 
-  /** Weapons: BT strength → teams → measured sigs → rarity → name. */
   let rankedWeapons = $derived.by(() => {
     void equipment.version;
-    return rankWeaponsByRarityAndTeams(
-      builds.weapons,
-      (key) => weaponStars(key) ?? 0,
-      builds.vertical_importance?.sig_weapons?.map((s) => s.key),
-    );
+    return recommendedWeapons(builds, (key) => weaponStars(key) ?? 0);
   });
 
   let sets = $derived(recommendedSets(builds));

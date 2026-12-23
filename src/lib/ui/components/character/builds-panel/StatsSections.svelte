@@ -12,7 +12,10 @@
     IN_GAME_NOTE,
     substatOptions,
   } from "#lib/characters/character-builds.js";
-  import { substatUsageLabel } from "#lib/characters/character-builds-panel.js";
+  import {
+    mainStatName,
+    substatUsageLabel,
+  } from "#lib/characters/character-builds-panel.js";
   import type { CharacterIndex } from "#lib/types/investment.js";
 
   let {
@@ -25,11 +28,6 @@
 
   let recommendedSubstats = $derived(substatOptions(builds));
   let marked = $derived(marksGamePicks(builds));
-
-  /** Short main-stat names for the one-line cards ("Hydro DMG Bonus" → "Hydro DMG"). */
-  function mainStatName(key: string): string {
-    return translateStatKey(key).replace(/ DMG Bonus$/, " DMG");
-  }
 </script>
 
 <section class="board-section">

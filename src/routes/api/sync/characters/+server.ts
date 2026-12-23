@@ -1,0 +1,36 @@
+/**
+ * GET /api/sync/characters
+ *
+ * Every character with the player's own levels and gear, for the companion app
+ * (docs/sync-characters.md).
+ */
+import type { RequestHandler } from "./$types";
+import { rosterDoc } from "#lib/server/account-doc-tables.js";
+import { getCharacterSummaries } from "#lib/server/character-summary.js";
+import { loadCharacters } from "#lib/server/characters.js";
+import { enforceApiRateLimit } from "#lib/server/rate-limit.js";
+import { syncCharacters } from "#lib/server/sync-characters.js";
+import { requireSyncKeyUser } from "#lib/server/sync-key-auth.js";
+import { getUpgradeCostsCatalog } from "#lib/server/upgrade-costs.js";
+import { assertNoDbError } from "#lib/server/validation/core.js";
+
+export const GET: RequestHandler = async ({
+  request,
+  getClientAddress,
+  setHeaders,
+}) => {
+  setHeaders({ "Cache-Control": "private, no-store" });
+  await enforceApiRateLimit({ request, getClientAddress });
+  const userId = await requireSyncKeyUser(request);
+  const { data, error } = await syncCharacters(
+    {
+      roster: rosterDoc,
+      catalog: getUpgradeCostsCatalog,
+      characters: loadCharacters,
+      summaries: getCharacterSummaries,
+    },
+    userId,
+  );
+  assertNoDbError("GET /api/sync/characters", error);
+  return Response.json(data);
+};

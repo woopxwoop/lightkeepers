@@ -1,3 +1,4 @@
+import { EMOTE_PACK } from "#lib/characters/emote-pack.js";
 import { goalItem } from "#lib/planner/goal-edit.js";
 import { goalRowIcon, goalRowSummary } from "#lib/planner/goal-row.js";
 import { groupMaterials } from "#lib/planner/material-groups.js";
@@ -48,7 +49,7 @@ export async function syncGoals(
             goal.name_id)
           : (catalog.weapons.find((w) => w.id === goal.weapon_id)?.name ??
             "Weapon " + goal.weapon_id);
-      const icon = goalRowIcon(goal, catalog, {});
+      const icon = goalRowIcon(goal, catalog, EMOTE_PACK);
       return {
         id: goal.id,
         name,

@@ -263,15 +263,23 @@ async function fetchCharacterIndexFile(): Promise<CharacterIndexFile> {
   return normalizeCharacterIndexFile(parsed as CharacterIndexFile);
 }
 
+const loadIndexFile = () =>
+  indexCache.getOrSet("character-index", fetchCharacterIndexFile);
+
+/** `getCharacterSummary` for every character, from one CDN pull. */
+export async function getCharacterSummaries(): Promise<
+  (goodKey: string) => CharacterIndex | null
+> {
+  const { characters } = await loadIndexFile();
+  return (goodKey) => withGameBuild(goodKey, characters[goodKey] ?? null);
+}
+
 /**
  * One CDN pull for all Builds summaries (Audit / account grading). Characters
  * without sims stay out: the game's picks can pass gear, not fail it.
  */
 export async function getCharacterIndexFile(): Promise<CharacterIndexFile> {
-  const file = await indexCache.getOrSet(
-    "character-index",
-    fetchCharacterIndexFile,
-  );
+  const file = await loadIndexFile();
   return {
     ...file,
     characters: Object.fromEntries(

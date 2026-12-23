@@ -12,6 +12,7 @@ import {
   type GoalEditContext,
   type GoalEditResult,
 } from "#lib/planner/goal-edit.js";
+import { EMOTE_PACK } from "#lib/characters/emote-pack.js";
 import {
   createCharacterGoal,
   createWeaponGoal,
@@ -46,7 +47,7 @@ export type GoalEditSources = {
   builds: (simKey: string) => Promise<CharacterIndex | null>;
 };
 
-async function readOwned(
+export async function readOwned(
   { roster, characters }: Pick<GoalEditSources, "roster" | "characters">,
   userId: string,
 ) {
@@ -55,28 +56,42 @@ async function readOwned(
     roster.read(userId, "weapons"),
     characters(),
   ]);
+  const saved = parseRosterDoc(doc.data);
   return {
-    owned: rosterOwnedFrom(rows, parseRosterDoc(doc.data)),
+    owned: rosterOwnedFrom(rows, saved),
     weapons: (Array.isArray(bag.data) ? bag.data : []) as InventoryWeapon[],
+    /** Only what was saved; `owned` fills in the characters that weren't. */
+    saved,
     rev: doc.rev,
     error: doc.error ?? bag.error,
   };
 }
 
-/** As the planner's autofill: a missing or outdated Builds page suggests nothing. */
-async function suggestedTarget(
+/** As the planner's autofill: an outdated Builds page suggests nothing. */
+export function suggestedTarget(
+  catalog: UpgradeCostsCatalog,
+  item: string,
+  summary: CharacterIndex | null,
+): CharacterUpgradeConfig | null {
+  const row = catalog.characters.find((c) => c.name_id === item);
+  if (!row || summary?.upToDate === false) return null;
+  return plannerTargetFromBuilds(summary, row.promotes);
+}
+
+/** `suggestedTarget` from the source; one that can't be read suggests nothing. */
+async function loadSuggestedTarget(
   catalog: UpgradeCostsCatalog,
   item: string,
   builds: GoalEditSources["builds"],
 ): Promise<CharacterUpgradeConfig | null> {
   const nameId = resolveCatalogCharacterId(catalog, item);
-  const row = catalog.characters.find((c) => c.name_id === nameId);
-  if (!row) return null;
-  const summary = await builds(
-    simKeyForCatalogCharacter(catalog, row.name_id),
-  ).catch(() => undefined);
-  if (summary === undefined || summary?.upToDate === false) return null;
-  return plannerTargetFromBuilds(summary, row.promotes);
+  if (!nameId) return null;
+  try {
+    const summary = await builds(simKeyForCatalogCharacter(catalog, nameId));
+    return suggestedTarget(catalog, nameId, summary);
+  } catch {
+    return null;
+  }
 }
 
 /**
@@ -100,7 +115,7 @@ export async function saveGoalEdit(
   };
   if (edit.edit === "add") {
     if (edit.kind === "character") {
-      context.suggested = await suggestedTarget(
+      context.suggested = await loadSuggestedTarget(
         context.catalog,
         edit.item,
         sources.builds,
@@ -114,9 +129,9 @@ export async function saveGoalEdit(
     const stored = parseGoalsState({ goals: current.data });
     let rosterRev: string | null = null;
     if (edit.edit === "add") {
-      const { rev, error, ...owned } = await readOwned(sources, userId);
+      const { owned, weapons, rev, error } = await readOwned(sources, userId);
       if (error) return { status: "error", error };
-      Object.assign(context, owned);
+      Object.assign(context, { owned, weapons });
       rosterRev = rev;
     }
     const result = applyGoalEdit(stored, edit, context);
@@ -188,7 +203,7 @@ export async function goalChoices(
     name: string,
     isOwned: boolean,
   ) => {
-    const icon = goalRowIcon(goal, catalog, {});
+    const icon = goalRowIcon(goal, catalog, EMOTE_PACK);
     return {
       kind: goal.kind,
       item,
