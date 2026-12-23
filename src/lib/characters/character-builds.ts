@@ -288,6 +288,18 @@ export function rankWeaponsByRarityAndTeams(
   });
 }
 
+/** The Builds tab's weapons, best first. */
+export function recommendedWeapons(
+  builds: Pick<CharacterIndex, "weapons" | "vertical_importance">,
+  getStars: (key: string) => number,
+): CharacterWeaponRank[] {
+  return rankWeaponsByRarityAndTeams(
+    builds.weapons,
+    getStars,
+    builds.vertical_importance?.sig_weapons?.map((sig) => sig.key),
+  );
+}
+
 /** A 2pc + 2pc build: the interchangeable sets for each half. */
 export type SetHalves = [string[], string[]];
 
