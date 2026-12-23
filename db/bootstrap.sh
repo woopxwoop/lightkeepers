@@ -55,6 +55,10 @@ install_stack() {
   write_postgrest_env "$dest"
 
   docker compose -f "$dest/docker-compose.yml" --project-directory "$dest" up -d --wait
+  # Compose does not restart the gateway when only the mounted nginx.conf
+  # changed. HUP makes nginx (PID 1) load it without dropping requests.
+  docker compose -f "$dest/docker-compose.yml" --project-directory "$dest" \
+    exec -T gateway sh -c 'nginx -t && kill -HUP 1' < /dev/null
   docker exec -i "$name" bash -s < "$dest/init/02-roles.sh"
 }
 
