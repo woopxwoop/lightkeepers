@@ -78,14 +78,20 @@ export const POST: RequestHandler = async ({
     body.travelerElements === true,
   );
   const currentClient = body.travelerElements === true;
+  const hasInventory = weapons !== undefined || artifacts !== undefined;
   return accountDocWriteResponse({
     label: "POST /api/roster",
     doc: rosterDoc,
     userId: user.id,
     column: "roster",
     result,
+    // An older tab only clears its pending inventory after a successful
+    // response. A synthetic conflict would make it send the same import again.
     storedDiffers:
-      !currentClient && baseRev !== undefined && !!result.storedRoster,
+      !currentClient &&
+      !hasInventory &&
+      baseRev !== undefined &&
+      !!result.storedRoster,
     extra: {
       ...(result.inventoryOmitted ? { inventoryOmitted: true } : {}),
       ...(currentClient && result.storedRoster
