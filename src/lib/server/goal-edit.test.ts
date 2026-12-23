@@ -14,9 +14,12 @@ import type { Character } from "../definitions.ts";
 import {
   createCharacterGoal,
   createWeaponGoal,
+  parseGoalsState,
   MAX_CALCULATOR_GOALS,
 } from "../planner/calculator-goals.ts";
 import type { GoalEdit } from "../planner/goal-edit.ts";
+import { goalsAfterRoster } from "../planner/goals-from-roster.ts";
+import { parseRosterDoc, rosterOwnedFrom } from "../sync/roster-doc.ts";
 import { prng } from "../testing/prng.ts";
 import type { CalculatorGoal } from "../types/calculator-goals.ts";
 import type { CharacterIndex } from "../types/investment.ts";
@@ -399,6 +402,97 @@ async function run(seed: number) {
     assert.equal(s.writes(), sent, why());
   }
 }
+
+/** Runs an upload's steps at random points while the app adds a goal. */
+async function addDuringUpload(seed: number) {
+  const { int } = prng(seed);
+  const s = server([]);
+  const real = structuredClone({ hutao, homa });
+  let rosterRev = 1;
+  const doc = () => [{ name_id: "Hutao", isOwned: true, progress: real.hutao }];
+  const { read, write } = s.sources.goals;
+  let raising: Awaited<ReturnType<typeof read>> | null = null;
+  const levels = [
+    [84, 6],
+    [90, 6],
+  ];
+  /** The roster, then the goals read, then written, as `saveCaptureGoals`. */
+  const steps = levels.flatMap(([level, ascension]) => {
+    const raise = async () => (raising = await read("u", "goals"));
+    return [
+      async () => {
+        Object.assign(real.hutao, { level, ascension });
+        rosterRev++;
+      },
+      raise,
+      async () => {
+        for (;;) {
+          const stored = parseGoalsState({ goals: raising!.data });
+          const owned = rosterOwnedFrom(rows, parseRosterDoc(doc()));
+          const raised = goalsAfterRoster(stored, owned);
+          if (raised === stored) return;
+          const { goals } = raised;
+          const saved = await write("u", { goals }, raising!.rev);
+          if (saved.status === "written") return;
+          await raise();
+        }
+      },
+    ];
+  });
+  /** An open tab saves too, so any write can lose. */
+  let tabSaves = 2;
+  // One step at a time, though the add makes some reads together.
+  let last = Promise.resolve();
+  const advance = () =>
+    (last = last.then(async () => {
+      for (let n = int(3); n > 0; n--) await steps.shift()?.();
+      if (tabSaves && int(4) === 0) {
+        tabSaves--;
+        s.put(s.goals());
+      }
+    }));
+  s.sources.goals = {
+    read: async (...args) => (await advance(), read(...args)),
+    write: async (...args) => (await advance(), write(...args)),
+  };
+  s.sources.roster.read = async (_userId, column) => {
+    await advance();
+    const data = structuredClone(column === "roster" ? doc() : [real.homa]);
+    return { data, rev: `r${rosterRev}`, error: null };
+  };
+  s.sources.builds = async () => (await advance(), null);
+
+  assert.equal((await s.edit(add("a"))).status, "ok");
+  while (steps.length) await steps.shift()!();
+  const [goal] = s.goals();
+  const at = [goal.start.level, goal.start.ascension];
+  assert.deepEqual(at, [90, 6], `seed ${seed}: old levels`);
+  assert.ok(targetAtLeastStart(goal), `seed ${seed}`);
+}
+
+describe("an upload while a goal is added", () => {
+  it("leaves the new goal at the uploaded levels, in any order", async () => {
+    for (let seed = 1; seed <= 1000; seed++) await addDuringUpload(seed);
+  });
+
+  it("doesn't miss one that lands while the target is looked up", async () => {
+    const s = server([]);
+    let level = 80;
+    s.sources.roster.read = async (_userId, column) => {
+      const progress = { ...hutao, level, ascension: 6 };
+      const row = { name_id: "Hutao", isOwned: true, progress };
+      const data = column === "roster" ? [row] : [];
+      return { data, rev: `r${level}`, error: null };
+    };
+    s.sources.builds = async () => {
+      level = 90;
+      return null;
+    };
+    await s.edit(add("a"));
+    assert.equal(s.goals()[0].start.level, 90);
+    assert.equal(s.writes(), 1);
+  });
+});
 
 describe("goalChoices", () => {
   it("lists every character and weapon, owned first", async () => {

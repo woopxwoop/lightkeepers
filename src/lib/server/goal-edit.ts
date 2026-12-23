@@ -24,6 +24,7 @@ import {
   simKeyForCatalogCharacter,
 } from "#lib/planner/planner-goal-edits.js";
 import type { GoalsTable } from "#lib/server/goals-write.js";
+import { goalsAfterRoster } from "#lib/planner/goals-from-roster.js";
 import { parseRosterDoc, rosterOwnedFrom } from "#lib/sync/roster-doc.js";
 import type { CharacterIndex } from "#lib/types/investment.js";
 import type {
@@ -57,6 +58,7 @@ async function readOwned(
   return {
     owned: rosterOwnedFrom(rows, parseRosterDoc(doc.data)),
     weapons: (Array.isArray(bag.data) ? bag.data : []) as InventoryWeapon[],
+    rev: doc.rev,
     error: doc.error ?? bag.error,
   };
 }
@@ -81,6 +83,9 @@ async function suggestedTarget(
  * Apply `edit` to the stored list and write it only while that list is still
  * the stored one; a save in between is read again. An edit that changes
  * nothing writes nothing, so open tabs keep their revision.
+ *
+ * An add also starts from the roster, which is another row. It is read for
+ * each try, and `catchUp` covers an upload that lands after that.
  */
 export async function saveGoalEdit(
   sources: GoalEditSources,
@@ -94,9 +99,6 @@ export async function saveGoalEdit(
     suggested: null,
   };
   if (edit.edit === "add") {
-    const { owned, weapons, error } = await readOwned(sources, userId);
-    if (error) return { status: "error", error };
-    Object.assign(context, { owned, weapons });
     if (edit.kind === "character") {
       context.suggested = await suggestedTarget(
         context.catalog,
@@ -110,13 +112,23 @@ export async function saveGoalEdit(
     const current = await sources.goals.read(userId, "goals");
     if (current.error) return { status: "error", error: current.error };
     const stored = parseGoalsState({ goals: current.data });
+    let rosterRev: string | null = null;
+    if (edit.edit === "add") {
+      const { rev, error, ...owned } = await readOwned(sources, userId);
+      if (error) return { status: "error", error };
+      Object.assign(context, owned);
+      rosterRev = rev;
+    }
     const result = applyGoalEdit(stored, edit, context);
     if (result.status !== "ok") return result;
     const { goals } = result.state;
     if (isDeepStrictEqual(goals, stored.goals)) return result;
 
     const written = await sources.goals.write(userId, { goals }, current.rev);
-    if (written.status === "written") return result;
+    if (written.status === "written") {
+      if (edit.edit === "add") await catchUp(sources, userId, rosterRev);
+      return result;
+    }
     if (written.status === "error") {
       return { status: "error", error: written.error };
     }
@@ -125,6 +137,39 @@ export async function saveGoalEdit(
     status: "error",
     error: new Error("goal change kept losing to other saves"),
   };
+}
+
+/**
+ * An upload saves the roster, then raises the stored goals. One that did both
+ * between an add's roster read and its write never saw the new goal, so raise
+ * the goals as it would have. One that saves its roster after this look sees
+ * the goal by itself. The add is saved either way, and the next upload also
+ * catches up, so a failure here only gets logged.
+ */
+async function catchUp(
+  sources: GoalEditSources,
+  userId: string,
+  usedRev: string | null,
+): Promise<void> {
+  const { owned, rev, error } = await readOwned(sources, userId);
+  if (error) return console.error("goal add, roster check:", error);
+  if (rev === usedRev) return;
+  for (let attempt = 0; attempt < WRITE_ATTEMPTS; attempt++) {
+    const current = await sources.goals.read(userId, "goals");
+    if (current.error) {
+      return console.error("goal add, catch up:", current.error);
+    }
+    const stored = parseGoalsState({ goals: current.data });
+    const raised = goalsAfterRoster(stored, owned);
+    if (raised === stored) return;
+    const { goals } = raised;
+    const written = await sources.goals.write(userId, { goals }, current.rev);
+    if (written.status === "written") return;
+    if (written.status === "error") {
+      return console.error("goal add, catch up:", written.error);
+    }
+  }
+  console.error("goal add, catch up: kept losing to other saves");
 }
 
 /** Everything a goal can be added for, owned first, in the planner's order. */
