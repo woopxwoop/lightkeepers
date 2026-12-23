@@ -85,8 +85,8 @@ it("leaves goals it has no levels for, and weapon goals", () => {
 it("finds the Traveler behind an element goal", () => {
   const next = goalsAfterRoster(
     { ...state(), goals: [createCharacterGoal("PlayerBoy-Pyro")] },
-    [owned("PlayerBoy", at(80, 5))],
+    [owned("PlayerBoy", at(80, 5, 9))],
   );
   const first = next.goals[0];
-  assert.equal(first?.start.level, 80);
+  assert.deepEqual(first?.start, at(80, 5));
 });

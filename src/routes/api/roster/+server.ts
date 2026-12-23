@@ -75,6 +75,7 @@ export const POST: RequestHandler = async ({
       ...(artifacts !== undefined ? { artifacts } : {}),
     },
     baseRev,
+    body.travelerElements === true,
   );
   return accountDocWriteResponse({
     label: "POST /api/roster",
@@ -82,6 +83,7 @@ export const POST: RequestHandler = async ({
     userId: user.id,
     column: "roster",
     result,
+    storedDiffers: result.storedDiffers,
     extra: result.inventoryOmitted ? { inventoryOmitted: true } : undefined,
   });
 };

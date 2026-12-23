@@ -23,6 +23,7 @@ import {
 import {
   clearLegacyRosterKeys,
   migrateLegacyRoster,
+  rosterTransport,
   watchInventoryRevision,
 } from "./roster-sync.ts";
 
@@ -244,4 +245,30 @@ describe("watchInventoryRevision", () => {
     assert.equal(cached(), false, "moved while the edits were unsent");
     stopOpened();
   });
+});
+
+it("updates goals only when the imported copy is accepted", async () => {
+  const imported = [{ name_id: "Bennett", isOwned: true }];
+  const accepted: unknown[] = [];
+  let conflict = true;
+  const transport = rosterTransport(
+    {
+      read: async () => ({ status: "error", message: "unexpected read" }),
+      write: async (_wire, _rev, _account, attach) => {
+        assert.equal(attach?.travelerElements, true);
+        return conflict
+          ? { status: "conflict", wire: [], rev: "2" }
+          : { status: "written", rev: "3" };
+      },
+    },
+    (wire, account) => accepted.push({ wire, account }),
+  );
+  const bag = { weapons: [], artifacts: [] };
+  await transport.write(imported, "1", "player", bag);
+  assert.deepEqual(accepted, []);
+  conflict = false;
+  await transport.write([], "2", "player");
+  assert.deepEqual(accepted, []);
+  await transport.write(imported, "2", "player", bag);
+  assert.deepEqual(accepted, [{ wire: imported, account: "player" }]);
 });

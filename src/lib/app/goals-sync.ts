@@ -16,7 +16,6 @@ import {
   parseGoalsState,
 } from "#lib/planner/calculator-goals.js";
 import { goalsAfterRoster } from "#lib/planner/goals-from-roster.js";
-import type { CharacterOwned } from "#lib/definitions.js";
 import {
   cancelGoalsSyncConflict,
   goalsSyncConflict,
@@ -198,7 +197,7 @@ export function goalsSync(): SyncedDoc<CalculatorGoalsState> {
  * the goals is left for the user to answer first.
  */
 export async function updateGoalsFromRoster(
-  roster: readonly CharacterOwned[],
+  roster: Parameters<typeof goalsAfterRoster>[1],
   sync = goalsSync(),
 ): Promise<void> {
   const { ready, account } = get(sync.view);

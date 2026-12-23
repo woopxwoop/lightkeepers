@@ -125,7 +125,7 @@
         importNote = "";
         return;
       }
-      if (result.status !== "ask") await updateGoalsFromRoster(next);
+      if (result.status === "local") await updateGoalsFromRoster(next);
       importNote = attachmentOmitted
         ? `Imported ${countLabel} — weapons and artifacts were not saved on the server`
         : result.status === "unsent"

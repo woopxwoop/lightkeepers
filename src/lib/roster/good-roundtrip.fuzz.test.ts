@@ -6,8 +6,6 @@
  * - a file with no characters is refused, even if it lists weapons;
  * - a weapon located at a character marks that character owned, so gear left
  *   on an unowned character brings them back;
- * - the site has one Traveler, so every element gets the best element's
- *   progress;
  * - an empty `unactivatedSubstats` list is dropped, as the server does.
  * Also not covered: one character listed twice with the same level and
  * constellation but different talents. The first one wins.
@@ -34,6 +32,7 @@ import {
   MAX_WEAPON_KEY_LENGTH,
 } from "./roster-progress.ts";
 import * as inv from "./roster-inventory.ts";
+import { knownTravelerElements } from "./traveler-elements.ts";
 import { serializeGoodDocument } from "./good-export.ts";
 import { parseGoodText, applyGoodRoster } from "./good-import.ts";
 
@@ -342,3 +341,36 @@ fuzz("hostile JSON never throws or escapes import bounds", ({ int }) => {
 });
 if (process.env.FUZZ_COUNT)
   it("reports inventory coverage", () => console.log(coverage));
+
+it("round trips every saved Traveler element", () => {
+  const traveler = {
+    name_id: "PlayerBoy",
+    name: "Traveler",
+    isOwned: true,
+    progress: {
+      element: "Geo",
+      level: 80,
+      ascension: 5,
+      constellation: 4,
+      talents: { normal: 2, skill: 7, burst: 8 },
+      weapon: null,
+      otherElements: {
+        Dendro: {
+          constellation: 6,
+          talents: { normal: 3, skill: 8, burst: 9 },
+        },
+      },
+    },
+  } as CharacterOwned;
+  const exported = serializeGoodDocument({ roster: [traveler] });
+  const parsed = parseGoodText(JSON.stringify(exported));
+  assert.ok(parsed.ok);
+  const restored = applyGoodRoster(
+    [{ ...traveler, isOwned: false, progress: null }],
+    parsed.characters,
+  )[0];
+  assert.deepEqual(
+    knownTravelerElements(restored?.progress),
+    knownTravelerElements(traveler.progress),
+  );
+});

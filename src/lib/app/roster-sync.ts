@@ -10,6 +10,7 @@
  */
 
 import { get } from "svelte/store";
+import { goalsSync, updateGoalsFromRoster } from "#lib/app/goals-sync.js";
 import type { Character } from "#lib/definitions.js";
 import {
   charactersHydrated,
@@ -140,6 +141,26 @@ function rosterWriteReport(body: Record<string, unknown>): WriteReport {
   return { attachmentOmitted: body.inventoryOmitted === true };
 }
 
+/** An inventory attachment identifies a GOOD import, including on a retry. */
+export function rosterTransport(
+  transport: SyncTransport,
+  importWritten: (wire: unknown, account: string) => void,
+): SyncTransport {
+  return {
+    ...transport,
+    async write(wire, baseRev, account, attach) {
+      const result = await transport.write(wire, baseRev, account, {
+        ...attach,
+        travelerElements: true,
+      });
+      if (result.status === "written" && attach?.weapons && attach.artifacts) {
+        importWritten(wire, account);
+      }
+      return result;
+    },
+  };
+}
+
 const offlineTransport: SyncTransport = {
   read: async () => ({ status: "error", message: "unavailable" }),
   write: async () => ({ status: "error", message: "unavailable" }),
@@ -181,17 +202,26 @@ export function rosterSync(): SyncedDoc<RosterDoc> {
   if (!instance) {
     const storage = browserSlotStorage();
     const pending = migrateLegacyRoster(legacyAwareStorage(storage));
+    const transport = fetchTransport(
+      rosterDocSpec.endpoint,
+      rosterDocSpec.field,
+      rosterWriteReport,
+    );
     instance = createSyncedDoc(rosterDocSpec, {
       storage: pending
         ? retainUntilStored(storage, pending.key, pending.slot, () =>
             clearLegacyRosterKeys(storage),
           )
         : storage,
-      transport: fetchTransport(
-        rosterDocSpec.endpoint,
-        rosterDocSpec.field,
-        rosterWriteReport,
-      ),
+      transport: rosterTransport(transport, (wire, account) => {
+        const goals = goalsSync();
+        if (get(goals.view).account !== account) return;
+        void updateGoalsFromRoster(parseRosterDoc(wire), goals).catch(
+          (err: unknown) => {
+            console.error("Updating goals after GOOD import:", err);
+          },
+        );
+      }),
     });
     watchInventoryRevision(instance.view);
   }
