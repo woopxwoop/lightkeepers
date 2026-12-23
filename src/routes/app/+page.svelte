@@ -11,7 +11,10 @@
   const synced = [
     ["Roster", "Characters, weapons and artifacts, each time you log in."],
     ["Achievements", "What you've finished, and how far along the rest are."],
-    ["Stygian teams", "Your best solo runs, if you say yes."],
+    [
+      "Battle teams",
+      "The teams you win with in Stygian, Theater and Abyss, if you say yes.",
+    ],
     ["Resin", "On your desktop only. It's never uploaded."],
   ];
 </script>
@@ -34,10 +37,6 @@
 <PageShell class="app-page">
   <header class="hero">
     <h1>Lightkeepers Desktop App</h1>
-    <p class="lede">
-      Log in to Genshin and your account is on Lightkeepers. Keep playing and it
-      counts your materials.
-    </p>
     <div class="get">
       {@render download()}
       <span class="quiet">Free, about 5 MB</span>
@@ -59,7 +58,7 @@
   <PickupDemo />
 
   <section>
-    <h2>Your whole plan, one key away</h2>
+    <h2>See what's left to farm without leaving the game</h2>
     <p class="quiet">
       Press Alt + ` in the game to see what's left and which domains are open
       today.
@@ -118,7 +117,7 @@
         </p>
       </div>
       <div>
-        <h3>What that means for you</h3>
+        <h3>Could I get banned?</h3>
         <p>
           We haven't heard of anyone being banned for using a tool like this,
           but we can't promise it won't happen.
@@ -240,11 +239,6 @@
     padding-top: 1.5rem;
     /* Pulls the first screenshot closer than the sections after it. */
     margin-bottom: -2.5rem;
-  }
-
-  .lede {
-    max-width: 36rem;
-    font-size: 1.15rem;
   }
 
   .quiet {
