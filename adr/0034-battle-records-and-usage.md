@@ -1,6 +1,7 @@
 # ADR-0034: Battle records and Lightkeepers usage
 
-- **Status:** Accepted (2026-12-21; rules 2 and 3 changed 2026-12-22)
+- **Status:** Accepted (2026-12-21; rules 1 to 3 replaced by
+  [ADR-0036](0036-battle-teams-from-the-game.md) 2026-12-22)
 - **Decider:** repo owner
 - **Enforced by:** review only
 
@@ -18,6 +19,9 @@ ones it owned in a past season.
 ## Decision
 
 **Records**
+
+The HoYoLAB import is gone: the companion reads teams from the game instead.
+Rules 1 to 3 describe it and no longer apply, except that the UID is never stored.
 
 1. `user_battle_records` holds one row per player, game server, mode and
    season. Importing a season again replaces its record. Seasons missing from an
@@ -101,6 +105,6 @@ to YSHelper.
   UID to prevent it.
 - Both tables need their deletes in `deleteAccountRows()`, in a release that
   follows the migration.
-- Records are already separate per server, as profiles would be
+- Records are separate per server, not per profile
   ([ADR-0032](0032-game-account-profiles.md)). Two game accounts on one server
   still replace each other's records.

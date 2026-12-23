@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import {
-  battleChronicleImportPayload,
+  battleChronicleFile,
   chronicleRequestAccount,
   decodeBattleChronicle,
   decodeObservedBattleChronicle,
@@ -14,8 +14,8 @@ const END = "1797325199";
 const closes = "2026-12-15T08:59:59.000Z";
 const account = { refreshedAt: closes, ownedCharacterIds: [11, 12] };
 
-test("the preview projects a saved refresh onto the allowed import fields", () => {
-  const result = battleChronicleImportPayload({
+test("a refresh file keeps only the allowed fields", () => {
+  const result = battleChronicleFile({
     profile: "synthetic-cookie",
     server: "os_usa",
     ...account,
@@ -79,13 +79,13 @@ test("the preview projects a saved refresh onto the allowed import fields", () =
   ]);
   assert.doesNotMatch(JSON.stringify(result), /synthetic-cookie/);
   assert.throws(
-    () => battleChronicleImportPayload({ ...result, theater: result.stygian }),
+    () => battleChronicleFile({ ...result, theater: result.stygian }),
     /Incorrect mode/,
   );
   assert.equal(result.server, "os_usa");
   for (const server of [undefined, "800000001"]) {
     assert.throws(
-      () => battleChronicleImportPayload({ ...result, server }),
+      () => battleChronicleFile({ ...result, server }),
       /Unknown game server/,
     );
   }
@@ -96,7 +96,7 @@ test("the preview projects a saved refresh onto the allowed import fields", () =
       seasons: [{ scheduleId, closes, floors: [] }],
     };
     assert.throws(
-      () => battleChronicleImportPayload({ ...result, abyss }),
+      () => battleChronicleFile({ ...result, abyss }),
       /at most 15 digits/,
     );
   }
@@ -127,7 +127,7 @@ test("stores both twins as one Traveler, with the element when reported", () => 
         ],
       },
     });
-    const saved = battleChronicleImportPayload({
+    const saved = battleChronicleFile({
       server: "os_usa",
       ...account,
       abyss: {

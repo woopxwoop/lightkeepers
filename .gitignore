@@ -42,6 +42,7 @@ DOCKER.md
 !/docs/sync-upload.md
 !/docs/sync-upload.example.json
 !/docs/sync-upload.v1.example.json
+!/docs/sync-connect.md
 !/docs/sync-goals.md
 !/docs/sync-goals.example.json
 !/docs/sync-battle-records.md

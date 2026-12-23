@@ -228,6 +228,8 @@ async function gotoSignedIn(
     confirmedAccount: "",
     hasSyncKey: false,
     syncKeyChanges: [] as [string, unknown][],
+    apps: [] as object[],
+    disconnected: [] as unknown[],
   };
   await page.route("**/api/auth/get-session*", (route) =>
     route.fulfill({
@@ -270,6 +272,13 @@ async function gotoSignedIn(
         roster: [{ name_id: "bennett", isOwned: true, progress: null }],
       },
     });
+  });
+  await page.route("**/api/sync/apps", (route) => {
+    if (route.request().method() === "DELETE") {
+      state.disconnected.push(route.request().postDataJSON());
+      return route.fulfill({ json: { ok: true } });
+    }
+    return route.fulfill({ json: { apps: state.apps } });
   });
   await page.route("**/api/sync/key", (route) => {
     const method = route.request().method();
@@ -484,6 +493,27 @@ test("a sync key is shown once and can be revoked", async ({ page }) => {
   ]);
 });
 
+test("a connected computer can be disconnected", async ({ page }) => {
+  const state = await gotoSignedIn(page, "unreachable");
+  const app = { createdAt: "2026-01-01T00:00:00.000Z", lastUsedAt: null };
+  state.apps = [
+    { id: "1", name: "Desk", ...app },
+    { id: "2", name: "Laptop", ...app },
+  ];
+  await page.reload();
+  await page.getByRole("button", { name: "Disconnect Desk" }).click();
+  await expect(page.getByText("Desk", { exact: true })).toHaveCount(0);
+  await expect(page.getByText("Laptop", { exact: true })).toBeVisible();
+  expect(state.disconnected).toEqual([{ account: "u1", id: "1" }]);
+
+  // Connected in another tab, then back to this one.
+  state.apps = [{ id: "3", name: "Tablet", ...app }];
+  await page.evaluate(() =>
+    document.dispatchEvent(new Event("visibilitychange")),
+  );
+  await expect(page.getByText("Tablet", { exact: true })).toBeVisible();
+});
+
 test("signed out, there is no sync key and companion requests are refused", async ({
   page,
   request,
@@ -506,6 +536,37 @@ test("signed out, there is no sync key and companion requests are refused", asyn
     expect(goals.status()).toBe(401);
     expect(await goals.json()).toMatchObject({ message: "Unauthorized" });
   }
+  // Only a connected app's key may change goals.
+  const secret = "a".repeat(43);
+  for (const [authorization, status] of [
+    ["", 401],
+    [`Bearer lksync_${secret}`, 403],
+  ] as const) {
+    const headers = { authorization };
+    const change = await request.post("/api/sync/goals", {
+      headers,
+      data: { edit: "remove", id: "a" },
+    });
+    expect(change.status()).toBe(status);
+    const choices = await request.get("/api/sync/goals/choices", { headers });
+    expect(choices.status()).toBe(status);
+  }
   const key = await request.post("/api/sync/key", { data: { account: "u1" } });
   expect(key.status()).toBe(401);
+  const connect = await request.post("/api/sync/apps", {
+    data: { account: "u1", name: "Desk", challenge: "c".repeat(43) },
+  });
+  expect(connect.status()).toBe(401);
+  const trade = await request.post("/api/sync/app", {
+    data: { code: "short", verifier: "v".repeat(43) },
+  });
+  expect(trade.status()).toBe(400);
+  // A pasted key isn't an app key, so it can't be ended this way.
+  const end = await request.delete("/api/sync/app", {
+    headers: {
+      authorization: `Bearer lksync_${"a".repeat(43)}`,
+      "content-type": "application/json",
+    },
+  });
+  expect(end.status()).toBe(401);
 });

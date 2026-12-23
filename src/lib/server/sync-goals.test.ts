@@ -77,23 +77,32 @@ const summaries = [
     id: "goal-1",
     name: "Furina",
     kind: "character",
+    item: "test",
     starred: true,
     summary: "Lv 1/20 → 70/70",
+    start: character.start,
+    target: character.target,
     icon: portrait,
   },
   {
     id: "b",
     name: "Sword",
     kind: "weapon",
+    item: "1",
     starred: true,
     summary: "Lv 1/20 → 90/90",
+    start: weapon.start,
+    target: weapon.target,
   },
   {
     id: "c",
     name: "Sword",
     kind: "weapon",
+    item: "1",
     starred: false,
     summary: "Lv 1/20 → 90/90",
+    start: ignored.start,
+    target: ignored.target,
   },
 ];
 
@@ -153,7 +162,7 @@ it("matches the documented response shape and omits zero EXP", async () => {
   const result = await syncGoals([character], async () => catalog);
   assert.deepEqual(result, {
     ...example,
-    goals: [{ ...example.goals[0], icon: portrait }],
+    goals: [{ ...example.goals[0], item: "test", icon: portrait }],
     mora: 5000,
     materials: [
       {

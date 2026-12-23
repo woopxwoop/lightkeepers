@@ -16,8 +16,8 @@ lose the earlier ones.
 
 ## Decision
 
-For teams the companion reads from the game, this replaces ADR-0034's rules 1
-and 2. Rule 6 below replaces its 7-day limit everywhere. Its other rules stay.
+This replaces ADR-0034's rules 1 to 3. The UID is still never stored, and its
+other rules stay.
 
 1. `user_battle_teams` has one row per team that has beaten a stage, for each
    player, server, mode, season, difficulty, stage and Traveler element. Uploads
@@ -40,8 +40,9 @@ and 2. Rule 6 below replaces its 7-day limit everywhere. Its other rules stay.
 7. A Theater team belongs to its stage and act. An Arcana Challenge can be taken
    on in different acts, so it is stored without one.
 
-Battle Chronicle imports keep their own format and records, as a check on what
-the companion reads.
+The site no longer imports HoYoLAB files. The tool that saves one stays, to check
+what the companion reads. Records imported earlier stay in the `record` column,
+unread, until the owner agrees to drop it.
 
 ## Consequences
 
