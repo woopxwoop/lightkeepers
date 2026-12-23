@@ -22,8 +22,11 @@ revoking deletes it.
   `GET` routes that return that player's game data (roster, planner goals and
   materials). It never becomes a session, returns no account details such as
   an email or sign-in provider, and changes nothing except through those uploads.
-  No read route exists yet; [ADR-0031](0031-planner-overlay.md) proposes the
-  first.
+  The planner overlay's `GET /api/sync/goals` is the first read route
+  ([ADR-0031](0031-planner-overlay.md)).
+- This is the pasted key. [ADR-0037](0037-edit-goals-from-the-companion.md)
+  adds app keys, made by connecting in the browser: one per PC, and they can
+  also edit planner goals. Not built yet.
 - The body is a GOOD file with `characters`, `weapons` and `artifacts`, all
   three required, and a number it can't read refuses the upload rather than
   saving a default over real levels. It can also hold `achievements`: which are
@@ -50,7 +53,8 @@ revoking deletes it.
   whose account it is.
   Revoking refuses every later request; an upload already accepted at that
   moment still finishes.
-- One key per account: a second computer uses the same key, or replaces it.
+- One pasted key per account: a second computer uses the same key, or replaces
+  it.
 - Levels set by hand on the site for characters in the game are replaced by the
   next upload. That is intended: the game is right about them.
 - Two game accounts uploading to one Lightkeepers account overwrite each other.

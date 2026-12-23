@@ -101,6 +101,6 @@ to YSHelper.
   UID to prevent it.
 - Both tables need their deletes in `deleteAccountRows()`, in a release that
   follows the migration.
-- Records are already separate per server, as profiles would be
+- Records are separate per server, not per profile
   ([ADR-0032](0032-game-account-profiles.md)). Two game accounts on one server
   still replace each other's records.
