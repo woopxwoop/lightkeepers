@@ -9,12 +9,22 @@
  */
 
 import { createHash, randomBytes } from "node:crypto";
+import { error as refuse } from "@sveltejs/kit";
 import type { ConnectedApp } from "#lib/app/app-connect.js";
+import { bearerSyncKey } from "#lib/server/sync-keys.js";
 
 export const APP_KEY_PREFIX = "lkapp_";
 /** Long enough for a slow browser; the app trades it at once. */
 export const CODE_LIFETIME_MS = 5 * 60_000;
 export const MAX_APPS = 10;
+
+/** 403 for a pasted sync key: it never gains what a connected app may do. */
+export function refusePastedKey(request: Request): void {
+  const key = bearerSyncKey(request);
+  if (key && !key.startsWith(APP_KEY_PREFIX)) {
+    throw refuse(403, "Connect the app to change goals.");
+  }
+}
 
 type Row = {
   id: string;

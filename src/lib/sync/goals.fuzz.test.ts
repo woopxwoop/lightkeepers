@@ -3,14 +3,15 @@
  *
  * `synced-doc.fuzz.test.ts` covers interleavings, but its edits only add, so
  * it cannot see a merge that deletes. This one uses the real goals spec and
- * cap, real removals, and three actors on one account:
+ * cap, real removals, and these actors on one account:
  *
  * - a current tab (100-goal cap, sends `goalLimit`) that also signs out,
  *   edits as a guest, and signs back in (the guest-vs-cloud question);
  * - an old tab from before the cap was raised (shows 64, sends no limit),
  *   on another device so it has its own storage;
  * - another device writing straight to the server;
- * - companion app uploads, which raise every goal's start on the server.
+ * - companion app uploads, which raise every goal's start on the server;
+ * - goal changes made in the companion app (ADR-0037), one at a time.
  *
  * The fake server applies the route's rule (`goalsForClientWrite`).
  *
@@ -52,8 +53,10 @@ import type {
   CalculatorGoal,
   CalculatorGoalsState,
 } from "../types/calculator-goals.ts";
+import type { UpgradeCostsCatalog } from "../types/upgrade-costs.ts";
 import { withGoalLimit } from "../app/goals-sync.ts";
 import { goalsDocSpec, mergeGoals } from "./goals-doc.ts";
+import { applyGoalEdit, type GoalEdit } from "../planner/goal-edit.ts";
 import { memorySlotStorage } from "./storage.ts";
 import {
   createSyncedDoc,
@@ -68,6 +71,12 @@ import type { SyncTransport } from "./transport.ts";
 const RUNS = Number(process.env.FUZZ_RUNS ?? 40);
 const STEPS = 60;
 const LEGACY = LEGACY_MAX_CALCULATOR_GOALS;
+
+/** Just enough for the app to add this character. */
+const catalog = {
+  characters: [{ name_id: "Hutao", name: "Hu Tao", promotes: [] }],
+  weapons: [],
+} as unknown as UpgradeCostsCatalog;
 
 /** Deterministic PRNG (mulberry32). */
 function prng(seed: number) {
@@ -222,7 +231,7 @@ async function run(seed: number): Promise<void> {
     const actor = rng.pick(actors);
     const v = view(actor);
     // A signed-out tab mostly adds: that is what reaches the cloud question.
-    const roll = v.account === null && rng.chance(0.6) ? 0 : rng.int(100);
+    const roll = v.account === null && rng.chance(0.6) ? 0 : rng.int(112);
     const where = `${actor.name}(${v.account ?? "guest"})`;
 
     if (roll < 22) {
@@ -282,6 +291,28 @@ async function run(seed: number): Promise<void> {
       uploaded.clear();
       await actor.doc.resolve(choice);
       await actor.doc.idle();
+    } else if (roll >= 100) {
+      const goals = server.goals();
+      const known = goals.length ? rng.pick(goals) : null;
+      const kind = rng.pick(["add", "star", "remove"] as const);
+      if (kind !== "add" && !known) continue;
+      const id = kind === "add" ? `p${++idN}` : known!.id;
+      const edit: GoalEdit =
+        kind === "add"
+          ? { edit: "add", id, kind: "character", item: "Hutao" }
+          : kind === "star"
+            ? { edit: "star", id, starred: !known!.starred }
+            : { edit: "remove", id };
+      const result = applyGoalEdit(parseGoalsState({ goals }), edit, {
+        catalog,
+        owned: [],
+        weapons: [],
+        suggested: null,
+      });
+      if (result.status !== "ok") continue;
+      if (kind === "remove") deleted.add(id);
+      log.push(`app ${kind} ${id}`);
+      server.put(result.state.goals);
     } else {
       // Every goal here is for one character, so an upload raises them all.
       const goals = server.goals();

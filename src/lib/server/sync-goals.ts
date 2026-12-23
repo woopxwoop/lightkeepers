@@ -1,3 +1,4 @@
+import { goalItem } from "#lib/planner/goal-edit.js";
 import { goalRowIcon, goalRowSummary } from "#lib/planner/goal-row.js";
 import { groupMaterials } from "#lib/planner/material-groups.js";
 import type { SyncGoalScope } from "#lib/server/validation/goals.js";
@@ -52,8 +53,11 @@ export async function syncGoals(
         id: goal.id,
         name,
         kind: goal.kind,
+        item: goalItem(goal),
         starred: !!goal.starred,
         summary: goalRowSummary(goal, catalog),
+        start: goal.start,
+        target: goal.target,
         ...(icon ? { icon } : {}),
       };
     }),

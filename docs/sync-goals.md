@@ -2,7 +2,8 @@
 
 Send `GET /api/sync/goals` with `Accept: application/json` and
 `Authorization: Bearer <sync key>`. Use the same key from Lightkeepers
-Settings as for [uploads](sync-upload.md). The key identifies the player.
+Settings as for [uploads](sync-upload.md), or the key of a
+[connected app](sync-connect.md). The key identifies the player.
 No body, game UID or login session is needed.
 
 ## Query parameters
@@ -25,8 +26,10 @@ companion compares them with local inventory. No inventory is uploaded.
 | `goals[].id` | Opaque string for the `goal` query parameter. |
 | `goals[].name` | Character or weapon name, falling back to its identifier if missing from the catalog. |
 | `goals[].kind` | `character` or `weapon`. |
+| `goals[].item` | What it raises: a character's `name_id` or a weapon's numeric ID as a string. |
 | `goals[].starred` | Boolean indicating whether the player starred the goal. |
 | `goals[].summary` | What the goal raises, worded as on the planner. A character's talents are attack, skill, burst. |
+| `goals[].start`, `goals[].target` | `level`, `ascension` (0 to 6) and, for a character, `talents` with `normal`, `skill` and `burst`. |
 | `goals[].icon` | Optional absolute URL on `https://api.lightkeepers.moe`. |
 | `mora` | Number of Mora required, including zero. |
 | `materials` | Array of positive material totals, excluding Mora and EXP items. |
@@ -51,13 +54,35 @@ opaque. The site currently serves WebP.
 If no goals match, including when a selected goal was deleted, `mora` is 0
 and `materials`, `groups` and `exp` are empty. The full `goals` list is still returned.
 
+## Changing goals
+
+Send `POST /api/sync/goals` with one change as JSON (ADR-0037). Only the key of
+a connected app works; a pasted sync key gets 403.
+
+| Body | Effect |
+| --- | --- |
+| `{ "edit": "add", "id", "kind", "item" }` | Adds a starred goal. The app makes the `id`, up to 64 characters. The site sets its start and target. |
+| `{ "edit": "target", "id", "target" }` | Sets the whole target, in the shape of `goals[].target`. It is raised where the start or its own levels need more. |
+| `{ "edit": "star", "id", "starred" }` | Stars or unstars it. |
+| `{ "edit": "remove", "id" }` | Removes it. Succeeds if it is already gone. |
+
+The change applies to the stored list, whatever the app last read, so read the
+goals again after it. Sending one again is safe.
+
+`GET /api/sync/goals/choices` lists what a goal can be added for, with the same
+key: `{ "choices": [{ "kind", "item", "name", "owned", "icon" }] }`, owned
+first. `icon` is optional.
+
 ## Responses and limits
 
 | Status | Response |
 | --- | --- |
-| 200 | JSON totals with `Cache-Control: private, no-store`. |
-| 400 | JSON `message` for an unknown scope or a missing or blank ID with `scope=goal`. |
+| 200 | JSON totals with `Cache-Control: private, no-store`, or `{"ok":true}` for a change. |
+| 400 | JSON `message` for an unknown scope or a missing or blank ID with `scope=goal`, or a malformed change. |
 | 401 | JSON `message` of `Unauthorized` for a missing, malformed, unknown or revoked key. |
+| 403 | JSON `message` for a pasted key where only a connected app may go. |
+| 404 | JSON `message` for a new target or star on a goal that was removed. |
+| 409 | JSON `message` for the player: 100 goals already, or something the planner doesn't know. |
 | 429 | JSON `message` when the shared API budget is exhausted. |
 | 500 | Internal failure reading the key, goals or planner costs. |
 

@@ -2,8 +2,8 @@
 
 - **Status:** Accepted (2026-12-22)
 - **Decider:** repo owner
-- **Enforced by:** review only until built; then tests on the edit route and a
-  seeded test of edits arriving in any order
+- **Enforced by:** `goal-edit.test.ts`, with seeded edits and saves in any order,
+  `goals.fuzz.test.ts` and `app-keys.test.ts`
   ([ADR-0035](0035-prove-logic-changes.md))
 
 ## Context

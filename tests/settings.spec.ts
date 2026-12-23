@@ -536,6 +536,21 @@ test("signed out, there is no sync key and companion requests are refused", asyn
     expect(goals.status()).toBe(401);
     expect(await goals.json()).toMatchObject({ message: "Unauthorized" });
   }
+  // Only a connected app's key may change goals.
+  const secret = "a".repeat(43);
+  for (const [authorization, status] of [
+    ["", 401],
+    [`Bearer lksync_${secret}`, 403],
+  ] as const) {
+    const headers = { authorization };
+    const change = await request.post("/api/sync/goals", {
+      headers,
+      data: { edit: "remove", id: "a" },
+    });
+    expect(change.status()).toBe(status);
+    const choices = await request.get("/api/sync/goals/choices", { headers });
+    expect(choices.status()).toBe(status);
+  }
   const key = await request.post("/api/sync/key", { data: { account: "u1" } });
   expect(key.status()).toBe(401);
   const connect = await request.post("/api/sync/apps", {

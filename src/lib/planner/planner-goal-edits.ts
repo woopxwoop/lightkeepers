@@ -68,6 +68,15 @@ export type WeaponSidePatch = Partial<{ level: number; ascension: number }>;
 
 const NOT_IN_CATALOG = "This character isn't in the planner catalog yet.";
 
+type NewGoalFields = { id?: string; starred?: boolean };
+
+function newGoalFields({ id, starred }: NewGoalFields) {
+  return {
+    ...(id ? { id } : {}),
+    ...(starred ? { starred: true as const } : {}),
+  };
+}
+
 /** True when target is ahead of start on at least one upgrade axis. */
 function characterTargetAhead(
   start: CharacterUpgradeConfig,
@@ -97,11 +106,11 @@ function characterGoalWithOwnedStart(
   nameId: string,
   start: CharacterUpgradeConfig,
   promotes: UpgradePromoteStep[],
-  starred?: boolean,
+  fields: NewGoalFields,
 ): CharacterCalculatorGoal {
   const base = createCharacterGoal(nameId, {
     start,
-    ...(starred ? { starred: true } : {}),
+    ...newGoalFields(fields),
   });
   let ordered = orderCharacterConfigs(base.start, base.target, promotes);
   if (!characterTargetAhead(ordered.start, ordered.target)) {
@@ -122,11 +131,11 @@ function weaponGoalWithOwnedStart(
   weaponId: number,
   start: { level: number; ascension: number },
   promotes: UpgradePromoteStep[],
-  starred?: boolean,
+  fields: NewGoalFields,
 ): WeaponCalculatorGoal {
   const base = createWeaponGoal(weaponId, {
     start,
-    ...(starred ? { starred: true } : {}),
+    ...newGoalFields(fields),
   });
   let ordered = orderWeaponConfigs(base.start, base.target, promotes);
   if (!weaponTargetAhead(ordered.start, ordered.target)) {
@@ -276,6 +285,8 @@ export function appendCatalogCharacterGoal(
     owned: readonly CharacterOwned[];
     weapons: readonly InventoryWeapon[] | null;
     starred?: boolean;
+    /** Made here when left out. */
+    id?: string;
   },
 ): AppendPlannerGoalResult {
   const resolved = resolveCatalogCharacterId(catalog, nameId);
@@ -292,11 +303,9 @@ export function appendCatalogCharacterGoal(
         resolved,
         progressToCharacterStart(progress),
         row.promotes,
-        opts.starred,
+        opts,
       )
-    : createCharacterGoal(resolved, {
-        ...(opts.starred ? { starred: true } : {}),
-      });
+    : createCharacterGoal(resolved, newGoalFields(opts));
   const next = appendGoal(state, goal);
   if (next.goals.length === state.goals.length) {
     return {
@@ -315,6 +324,8 @@ export function appendCatalogWeaponGoal(
     owned: readonly CharacterOwned[];
     weapons: readonly InventoryWeapon[] | null;
     starred?: boolean;
+    /** Made here when left out. */
+    id?: string;
   },
 ): AppendPlannerGoalResult {
   const row = catalog.weapons.find((w) => w.id === weaponId);
@@ -331,10 +342,8 @@ export function appendCatalogWeaponGoal(
   )?.progress?.weapon;
   const start = plannerStartFromOwnedWeapon(fromBag ?? fromRoster);
   const goal = start
-    ? weaponGoalWithOwnedStart(weaponId, start, row.promotes, opts.starred)
-    : createWeaponGoal(weaponId, {
-        ...(opts.starred ? { starred: true } : {}),
-      });
+    ? weaponGoalWithOwnedStart(weaponId, start, row.promotes, opts)
+    : createWeaponGoal(weaponId, newGoalFields(opts));
   const next = appendGoal(state, goal);
   if (next.goals.length === state.goals.length) {
     return {

@@ -11,10 +11,29 @@ import {
   challengeOf,
   CODE_LIFETIME_MS,
   MAX_APPS,
+  refusePastedKey,
   type AppKeyDb,
 } from "./app-keys.ts";
 
 type Row = Record<string, string | null>;
+
+describe("refusePastedKey", () => {
+  const request = (authorization?: string) =>
+    new Request(
+      "http://x",
+      authorization ? { headers: { authorization } } : {},
+    );
+
+  it("lets only an app key through to the lookup", () => {
+    refusePastedKey(request("Bearer lkapp_" + "a".repeat(43)));
+    // Without a key the lookup answers 401.
+    refusePastedKey(request());
+    assert.throws(
+      () => refusePastedKey(request("Bearer lksync_" + "a".repeat(43))),
+      (err: { status?: number }) => err.status === 403,
+    );
+  });
+});
 
 /** The table's CHECK: a row is a waiting code or a key, never both. */
 function checked(row: Row): Row {
