@@ -5,7 +5,7 @@
  */
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { get, readable } from "svelte/store";
+import { get, writable } from "svelte/store";
 import type { CharacterOwned } from "../definitions.ts";
 import type { CalculatorGoal } from "../types/calculator-goals.ts";
 import {
@@ -320,18 +320,22 @@ describe("updateGoalsFromRoster", () => {
     assert.equal(server.writes(), 0);
   });
 
-  it("doesn't save while a question is open", async () => {
+  it("updates goals once the open question is answered", async () => {
     const data = {
       version: 1 as const,
       goals: [createCharacterGoal("Bennett")],
       selectedId: null,
     };
     let commits = 0;
+    const view = writable({ ready: true, account: "u", status: "ask", data });
     await updateGoalsFromRoster(roster, {
-      view: readable({ ready: true, account: "u", status: "ask", data }),
+      view,
       refresh: async () => {},
       commit: async () => void commits++,
     } as unknown as ReturnType<typeof goalsSync>);
     assert.equal(commits, 0);
+    view.update((current) => ({ ...current, status: "synced" }));
+    await new Promise<void>((resolve) => setImmediate(resolve));
+    assert.equal(commits, 1);
   });
 });

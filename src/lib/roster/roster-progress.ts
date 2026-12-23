@@ -218,14 +218,13 @@ export function goodKeysForRosterName(name: string | null): string[] {
 
 /**
  * The Traveler as one element, for its goals. Starting values when that element
- * was never set; as saved when nobody knows whose numbers they are.
+ * was never set or when nobody knows whose numbers they are.
  */
 export function travelerProgressAs(
   progress: RosterProgress,
   element: string,
 ): RosterProgress {
   const { level, ascension, weapon } = progress;
-  if (!progress.element) return progress;
   const { constellation, talents } =
     progress.element === element
       ? progress

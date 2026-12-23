@@ -10,6 +10,7 @@
  */
 
 import { get } from "svelte/store";
+import { goalsSync, updateGoalsFromRoster } from "#lib/app/goals-sync.js";
 import type { Character } from "#lib/definitions.js";
 import {
   charactersHydrated,
@@ -140,6 +141,26 @@ function rosterWriteReport(body: Record<string, unknown>): WriteReport {
   return { attachmentOmitted: body.inventoryOmitted === true };
 }
 
+/** An inventory attachment identifies a GOOD import, including on a retry. */
+export function rosterTransport(
+  transport: SyncTransport,
+  importWritten: (wire: unknown, account: string) => void,
+): SyncTransport {
+  return {
+    ...transport,
+    async write(wire, baseRev, account, attach) {
+      const result = await transport.write(wire, baseRev, account, {
+        ...attach,
+        travelerElements: true,
+      });
+      if (result.status === "written" && attach?.weapons && attach.artifacts) {
+        importWritten("wire" in result ? result.wire : wire, account);
+      }
+      return result;
+    },
+  };
+}
+
 const offlineTransport: SyncTransport = {
   read: async () => ({ status: "error", message: "unavailable" }),
   write: async () => ({ status: "error", message: "unavailable" }),
@@ -169,6 +190,11 @@ export function watchInventoryRevision(
 }
 
 let instance: SyncedDoc<RosterDoc> | null = null;
+let guestImport: RosterDoc | null = null;
+
+export function rememberGuestImport(roster: RosterDoc): void {
+  guestImport = roster;
+}
 
 /** This tab's roster document. Server renders get a fresh, inert one. */
 export function rosterSync(): SyncedDoc<RosterDoc> {
@@ -181,17 +207,26 @@ export function rosterSync(): SyncedDoc<RosterDoc> {
   if (!instance) {
     const storage = browserSlotStorage();
     const pending = migrateLegacyRoster(legacyAwareStorage(storage));
+    const transport = fetchTransport(
+      rosterDocSpec.endpoint,
+      rosterDocSpec.field,
+      rosterWriteReport,
+    );
     instance = createSyncedDoc(rosterDocSpec, {
       storage: pending
         ? retainUntilStored(storage, pending.key, pending.slot, () =>
             clearLegacyRosterKeys(storage),
           )
         : storage,
-      transport: fetchTransport(
-        rosterDocSpec.endpoint,
-        rosterDocSpec.field,
-        rosterWriteReport,
-      ),
+      transport: rosterTransport(transport, (wire, account) => {
+        const goals = goalsSync();
+        if (get(goals.view).account !== account) return;
+        void updateGoalsFromRoster(parseRosterDoc(wire), goals).catch(
+          (err: unknown) => {
+            console.error("Updating goals after GOOD import:", err);
+          },
+        );
+      }),
     });
     watchInventoryRevision(instance.view);
   }
@@ -250,12 +285,23 @@ export function watchRosterConflicts(
     if (choice === "use-cloud") {
       // The cache has no roster-copy key. The import bag must not stay
       // beside the copy the user just chose.
+      if (view.account === null) guestImport = null;
       clearRosterInventory();
       await sync.resolve("remote", remote);
       return;
     }
     if (choice !== "upload-local") return;
     let result = await sync.resolve("local", remote);
+    if (result.status === "local" && result.stored && guestImport) {
+      const accepted = guestImport;
+      guestImport = null;
+      if (
+        get(sync.view).account === null &&
+        rosterDocSpec.equal(view.data, accepted)
+      ) {
+        await updateGoalsFromRoster(accepted);
+      }
+    }
     while (
       result.status === "unsent" &&
       result.account === get(sync.view).account

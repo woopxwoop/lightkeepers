@@ -38,7 +38,7 @@ export function goalReached(goal: CalculatorGoal): boolean {
  */
 export function goalsAfterRoster(
   state: CalculatorGoalsState,
-  roster: readonly CharacterOwned[],
+  roster: readonly Pick<CharacterOwned, "name_id" | "isOwned" | "progress">[],
 ): CalculatorGoalsState {
   let changed = false;
   const rows = [...roster];

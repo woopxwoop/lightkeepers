@@ -9,6 +9,8 @@ import { serverDb } from "#lib/server/supabaseServer.js";
 import type { InventoryArtifact, InventoryWeapon } from "#lib/definitions.js";
 import type { RosterEntry } from "#lib/server/validation/roster.js";
 import type { AccountDocWrite, BaseRev } from "#lib/server/account-doc.js";
+import { isTravelerNameId } from "#lib/roster/traveler-elements.js";
+import { writeRosterPreservingElements } from "#lib/server/roster-write.js";
 import { rosterDoc } from "#lib/server/account-doc-tables.js";
 
 export type RosterWriteRow = {
@@ -51,6 +53,7 @@ function rosterTable(): RosterQuery {
 
 export type WriteUserRosterResult = AccountDocWrite & {
   inventoryOmitted?: boolean;
+  storedRoster?: RosterEntry[];
 };
 
 /**
@@ -61,12 +64,28 @@ export type WriteUserRosterResult = AccountDocWrite & {
 export async function writeUserRoster(
   row: RosterWriteRow,
   baseRev: BaseRev,
+  travelerElements: boolean,
 ): Promise<WriteUserRosterResult> {
   const columns: Record<string, unknown> = { roster: row.roster };
   if (row.weapons !== undefined) columns.weapons = row.weapons;
   if (row.artifacts !== undefined) columns.artifacts = row.artifacts;
 
-  const first = await rosterDoc.write(row.user_id, columns, baseRev);
+  const mayHaveLostElements = row.roster.some(
+    ({ name_id, progress }) =>
+      isTravelerNameId(name_id) && progress != null && !progress.element,
+  );
+  const write = (payload: typeof columns) =>
+    travelerElements && !mayHaveLostElements
+      ? rosterDoc.write(row.user_id, payload, baseRev)
+      : writeRosterPreservingElements(
+          rosterDoc,
+          row.user_id,
+          row.roster,
+          payload,
+          baseRev,
+          travelerElements,
+        );
+  const first = await write(columns);
   if (
     first.status === "error" &&
     (row.weapons !== undefined || row.artifacts !== undefined) &&
@@ -75,11 +94,7 @@ export async function writeUserRoster(
     console.warn(
       "POST /api/roster: weapons/artifacts columns missing; saving roster only",
     );
-    const retry = await rosterDoc.write(
-      row.user_id,
-      { roster: row.roster },
-      baseRev,
-    );
+    const retry = await write({ roster: row.roster });
     return { ...retry, inventoryOmitted: true };
   }
   return first;

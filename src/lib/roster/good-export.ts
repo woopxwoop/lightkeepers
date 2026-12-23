@@ -7,6 +7,7 @@ import type {
   InventoryArtifact,
   InventoryWeapon,
 } from "#lib/definitions.js";
+import { knownTravelerElements } from "#lib/roster/traveler-elements.js";
 import { toGoodKey, travelerElementKey } from "#lib/utils.js";
 import type {
   IArtifact,
@@ -69,6 +70,26 @@ export function serializeGoodDocument(input: {
     const existing = byKey.get(key);
     if (!existing || isMoreAdvanced(record, existing)) {
       byKey.set(key, record);
+    }
+    for (const [element, kit] of Object.entries(
+      knownTravelerElements(progress),
+    )) {
+      if (element === progress?.element) continue;
+      const elementKey = `Traveler${element}` as ICharacter["key"];
+      const alternate: ICharacter = {
+        ...record,
+        key: elementKey,
+        constellation: kit.constellation,
+        talent: {
+          auto: kit.talents.normal,
+          skill: kit.talents.skill,
+          burst: kit.talents.burst,
+        },
+      };
+      const prior = byKey.get(elementKey);
+      if (!prior || isMoreAdvanced(alternate, prior)) {
+        byKey.set(elementKey, alternate);
+      }
     }
   }
   const characters = [...byKey.values()];
