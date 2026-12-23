@@ -237,6 +237,20 @@ describe("boards", () => {
     }
   });
 
+  it("aren't solved again for teams that don't exist", async () => {
+    const random = prng(1);
+    const from = sources(rosterFrom(random, 1), boardsFrom(random));
+    for (const mode of ["abyss", "stygian"] as const) {
+      const [best] = (await ask(from, { mode }))[mode]!.slots!;
+      const [pick] = best!.offers.filter((offer) => !offer.inUse);
+      for (const pins of [{ top: "gone" }, { ...pick!.pins, bottom: "gone" }]) {
+        const [slot] = (await ask(from, { mode, pins }))[mode]!.slots!;
+        // The kept board's own list, not an equal one.
+        assert.equal(slot!.offers, best!.offers);
+      }
+    }
+  });
+
   it("use the predicted teams, without usage, until there is data", async () => {
     const random = prng(2);
     const boards = boardsFrom(random);

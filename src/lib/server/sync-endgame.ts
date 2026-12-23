@@ -133,11 +133,20 @@ function solveOnce(source: object, key: string, solve: () => Board): Board {
   return board;
 }
 
+/**
+ * The solvers drop every pin when one team isn't there, for example after the
+ * usage data changed. Dropping them first reuses the best board.
+ */
+function usablePins(teams: (AbyssTeam | StygianTeam)[], pins: SlotPins) {
+  const keys = new Set(teams.map((team) => team.team_key));
+  return Object.values(pins).every((key) => keys.has(key!)) ? pins : {};
+}
+
 /** Owned teams aren't looked up: the solvers drop what the roster can't build. */
 function abyssOf(
   boards: StaticBoards,
   owned: CharacterOwned[],
-  pins: SlotPins,
+  asked: SlotPins,
   now: Date,
 ) {
   const forecast = currentAbyssForecast(
@@ -149,6 +158,7 @@ function abyssOf(
   const { buffName, openTime, ...halves } =
     forecast?.enemies ?? boards.abyssEnemies;
   const ownedNames = ownedNameIds(owned);
+  const pins = usablePins(teams, asked);
   const key = [...ownedNames].sort().join() + "#" + pinsKey(pins);
   const board = solveOnce(teams, key, () =>
     boardOf(
@@ -191,9 +201,10 @@ function abyssOf(
 function stygianOf(
   boards: StaticBoards,
   owned: CharacterOwned[],
-  pins: SlotPins,
+  asked: SlotPins,
 ) {
   const { allTeamsStygian: teams, stygianSchedule: schedule } = boards;
+  const pins = usablePins(teams, asked);
   const key = [...ownedNameIds(owned)].sort().join() + "#" + pinsKey(pins);
   const board = solveOnce(teams, key, () => {
     // The page's default mode, which needs no clear videos.
