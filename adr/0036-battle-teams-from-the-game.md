@@ -1,6 +1,6 @@
 # ADR-0036: Battle teams read from the game
 
-- **Status:** Proposed
+- **Status:** Accepted (2026-12-22)
 - **Decider:** repo owner
 - **Enforced by:** review only
 
