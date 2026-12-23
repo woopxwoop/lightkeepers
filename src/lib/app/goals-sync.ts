@@ -204,7 +204,21 @@ export async function updateGoalsFromRoster(
   if (!ready) return;
   await sync.refresh();
   const view = get(sync.view);
-  if (view.account !== account || view.status === "ask") return;
+  if (view.account !== account) return;
+  if (view.status === "ask") {
+    const stop = sync.view.subscribe((next) => {
+      if (next.account === account && next.status === "ask") return;
+      stop();
+      queueMicrotask(() => {
+        if (get(sync.view).account === account) {
+          void updateGoalsFromRoster(roster, sync).catch((err: unknown) => {
+            console.error("Updating goals after answering sync question:", err);
+          });
+        }
+      });
+    });
+    return;
+  }
   const raised = goalsAfterRoster(view.data, roster);
   if (raised !== view.data) await sync.commit(raised);
 }

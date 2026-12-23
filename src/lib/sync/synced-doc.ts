@@ -662,13 +662,18 @@ export function createSyncedDoc<T>(
         // Drop it only when it is still the one this request carried.
         if (attachments.get(account) === attach) attachments.delete(account);
         // Same document, but an attachment queued in flight has not been sent.
-        const dirty = !spec.equal(now.data, sent) || attachments.has(account);
+        const edited = !spec.equal(now.data, sent);
+        const written = "wire" in res ? spec.fromWire(res.wire, sent) : sent;
+        const dirty =
+          (edited && !spec.equal(now.data, written)) ||
+          attachments.has(account);
         setState(account, { offline: false, error: null });
         // Edits made while this was in flight wait for their own Save. A
         // device question asked meanwhile is not answered by this write.
         const stored = {
           ...(now.ask?.source === "device" ? now : withoutAsk(now)),
-          server: tracked(sent, res.rev),
+          data: edited || now.ask?.source === "device" ? now.data : written,
+          server: tracked(written, res.rev),
           dirty,
         };
         if (attachments.has(account)) stored.attach = attachments.get(account);

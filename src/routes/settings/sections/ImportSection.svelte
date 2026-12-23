@@ -7,7 +7,7 @@
     loadRosterWeapons,
     setRosterInventory,
   } from "#lib/app/roster-inventory.js";
-  import { rosterSync } from "#lib/app/roster-sync.js";
+  import { rememberGuestImport, rosterSync } from "#lib/app/roster-sync.js";
   import { authClient } from "#lib/auth-client.js";
   import { serializeGoodDocument } from "#lib/roster/good-export.js";
   import {
@@ -98,12 +98,10 @@
       const countLabel = `${ownedCount} owned character${ownedCount === 1 ? "" : "s"}`;
 
       // The inventory rides along with this one roster write when signed in.
-      const result = await rosterSync().commit(
-        rosterDocOf(next, $rosterView.data),
-        {
-          attach: $rosterView.account !== null ? inventory : undefined,
-        },
-      );
+      const draft = rosterDocOf(next, $rosterView.data);
+      const result = await rosterSync().commit(draft, {
+        attach: $rosterView.account !== null ? inventory : undefined,
+      });
       pasting = false;
       // The inventory cache has no account key: never fill it for another.
       if (result.account !== $rosterView.account) {
@@ -125,6 +123,8 @@
         importNote = "";
         return;
       }
+      if (result.status === "ask" && result.account === null)
+        rememberGuestImport(draft);
       if (result.status === "local") await updateGoalsFromRoster(next);
       importNote = attachmentOmitted
         ? `Imported ${countLabel} — weapons and artifacts were not saved on the server`

@@ -250,6 +250,7 @@ describe("watchInventoryRevision", () => {
 it("updates goals only when the imported copy is accepted", async () => {
   const imported = [{ name_id: "Bennett", isOwned: true }];
   const accepted: unknown[] = [];
+  const canonical = [...imported, { name_id: "PlayerBoy", isOwned: true }];
   let conflict = true;
   const transport = rosterTransport(
     {
@@ -258,7 +259,7 @@ it("updates goals only when the imported copy is accepted", async () => {
         assert.equal(attach?.travelerElements, true);
         return conflict
           ? { status: "conflict", wire: [], rev: "2" }
-          : { status: "written", rev: "3" };
+          : { status: "written", rev: "3", wire: canonical };
       },
     },
     (wire, account) => accepted.push({ wire, account }),
@@ -270,5 +271,5 @@ it("updates goals only when the imported copy is accepted", async () => {
   await transport.write([], "2", "player");
   assert.deepEqual(accepted, []);
   await transport.write(imported, "2", "player", bag);
-  assert.deepEqual(accepted, [{ wire: imported, account: "player" }]);
+  assert.deepEqual(accepted, [{ wire: canonical, account: "player" }]);
 });

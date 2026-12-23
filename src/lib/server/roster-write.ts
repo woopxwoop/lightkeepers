@@ -10,7 +10,7 @@ export async function writeRosterPreservingElements(
   columns: Record<string, unknown>,
   baseRev: BaseRev,
   travelerElements = false,
-): Promise<AccountDocWrite & { storedDiffers?: boolean }> {
+): Promise<AccountDocWrite & { storedRoster?: RosterEntry[] }> {
   if (baseRev === null) return table.write(userId, columns, baseRev);
   for (let attempt = 0; attempt < 5; attempt++) {
     const current = await table.read(userId, "roster");
@@ -33,6 +33,8 @@ export async function writeRosterPreservingElements(
         isOwned: incoming?.isOwned ?? false,
         progress: {
           ...(incoming?.progress ?? progress),
+          constellation: progress.constellation,
+          talents: progress.talents,
           element: progress.element,
           ...(progress.otherElements
             ? { otherElements: progress.otherElements }
@@ -47,7 +49,10 @@ export async function writeRosterPreservingElements(
       current.rev,
     );
     if (result.status !== "conflict" || baseRev !== undefined) {
-      return { ...result, storedDiffers };
+      return {
+        ...result,
+        ...(storedDiffers ? { storedRoster: [...seen.values()] } : {}),
+      };
     }
   }
   return {

@@ -24,6 +24,8 @@ export type TransportWrite =
   | {
       status: "written";
       rev: string;
+      /** Canonical document when the server saved a different shape. */
+      wire?: unknown;
       /** The document was stored and the attachment on this write was not. */
       attachmentOmitted?: boolean;
     }
@@ -132,6 +134,7 @@ export function fetchTransport(
           return {
             status: "written",
             rev: body.rev,
+            ...(field in body ? { wire: body[field] } : {}),
             ...(report?.attachmentOmitted ? { attachmentOmitted: true } : {}),
           };
         }

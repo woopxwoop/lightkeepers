@@ -77,14 +77,21 @@ export const POST: RequestHandler = async ({
     baseRev,
     body.travelerElements === true,
   );
+  const currentClient = body.travelerElements === true;
   return accountDocWriteResponse({
     label: "POST /api/roster",
     doc: rosterDoc,
     userId: user.id,
     column: "roster",
     result,
-    storedDiffers: result.storedDiffers,
-    extra: result.inventoryOmitted ? { inventoryOmitted: true } : undefined,
+    storedDiffers:
+      !currentClient && baseRev !== undefined && !!result.storedRoster,
+    extra: {
+      ...(result.inventoryOmitted ? { inventoryOmitted: true } : {}),
+      ...(currentClient && result.storedRoster
+        ? { roster: result.storedRoster }
+        : {}),
+    },
   });
 };
 

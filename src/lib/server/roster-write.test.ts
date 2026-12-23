@@ -43,7 +43,12 @@ it("keeps Traveler elements through consecutive old-client saves and a stale wri
     },
   };
   for (const level of [81, 82]) {
-    const roster = [{ ...oldEntry, progress: { ...oldEntry.progress, level } }];
+    const roster = [
+      {
+        ...oldEntry,
+        progress: { ...oldEntry.progress, level, talents: dendro.talents },
+      },
+    ];
     const result = await writeRosterPreservingElements(
       table,
       "user",
@@ -52,9 +57,10 @@ it("keeps Traveler elements through consecutive old-client saves and a stale wri
       rev,
     );
     assert.equal(result.status, "written");
-    assert.equal(result.storedDiffers, true);
+    assert.deepEqual(result.storedRoster, saved);
     assert.deepEqual(saved[0]?.progress, {
       ...roster[0]!.progress,
+      ...geo,
       element: "Geo",
       otherElements: { Dendro: dendro },
     });

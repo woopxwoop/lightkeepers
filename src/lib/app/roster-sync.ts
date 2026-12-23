@@ -154,7 +154,7 @@ export function rosterTransport(
         travelerElements: true,
       });
       if (result.status === "written" && attach?.weapons && attach.artifacts) {
-        importWritten(wire, account);
+        importWritten("wire" in result ? result.wire : wire, account);
       }
       return result;
     },
@@ -190,6 +190,11 @@ export function watchInventoryRevision(
 }
 
 let instance: SyncedDoc<RosterDoc> | null = null;
+let guestImport: RosterDoc | null = null;
+
+export function rememberGuestImport(roster: RosterDoc): void {
+  guestImport = roster;
+}
 
 /** This tab's roster document. Server renders get a fresh, inert one. */
 export function rosterSync(): SyncedDoc<RosterDoc> {
@@ -280,12 +285,23 @@ export function watchRosterConflicts(
     if (choice === "use-cloud") {
       // The cache has no roster-copy key. The import bag must not stay
       // beside the copy the user just chose.
+      if (view.account === null) guestImport = null;
       clearRosterInventory();
       await sync.resolve("remote", remote);
       return;
     }
     if (choice !== "upload-local") return;
     let result = await sync.resolve("local", remote);
+    if (result.status === "local" && result.stored && guestImport) {
+      const accepted = guestImport;
+      guestImport = null;
+      if (
+        get(sync.view).account === null &&
+        rosterDocSpec.equal(view.data, accepted)
+      ) {
+        await updateGoalsFromRoster(accepted);
+      }
+    }
     while (
       result.status === "unsent" &&
       result.account === get(sync.view).account

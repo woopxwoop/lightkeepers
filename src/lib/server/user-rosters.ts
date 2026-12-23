@@ -53,7 +53,7 @@ function rosterTable(): RosterQuery {
 
 export type WriteUserRosterResult = AccountDocWrite & {
   inventoryOmitted?: boolean;
-  storedDiffers?: boolean;
+  storedRoster?: RosterEntry[];
 };
 
 /**
