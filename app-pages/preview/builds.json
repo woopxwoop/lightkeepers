@@ -1,0 +1,474 @@
+{
+  "Furina": {
+    "title": "Endless Solo of Solitude",
+    "skills": {
+      "normal": "https://api.lightkeepers.moe/genshin/ui/UI_SkillIcon_Skill_A_01.webp",
+      "skill": "https://api.lightkeepers.moe/genshin/ui/UI_SkillIcon_Skill_S_Furina_01.webp",
+      "burst": "https://api.lightkeepers.moe/genshin/ui/UI_SkillIcon_Skill_E_Furina_01.webp"
+    },
+    "constellations": [
+      {
+        "name": "\"Love Is a Rebellious Bird That None Can Tame\"",
+        "icon": "https://api.lightkeepers.moe/genshin/ui/UI_Talent_S_Furina_01.webp"
+      },
+      {
+        "name": "\"A Woman Adapts Like Duckweed in Water\"",
+        "icon": "https://api.lightkeepers.moe/genshin/ui/UI_Talent_S_Furina_04.webp"
+      },
+      {
+        "name": "\"My Secret Is Hidden Within Me, No One Will Know My Name\"",
+        "icon": "https://api.lightkeepers.moe/genshin/ui/UI_Talent_U_Furina_02.webp"
+      },
+      {
+        "name": "\"They Know Not Life, Who Dwelt in the Netherworld Not!\"",
+        "icon": "https://api.lightkeepers.moe/genshin/ui/UI_Talent_S_Furina_03.webp"
+      },
+      {
+        "name": "\"His Name I Now Know, It Is...!\"",
+        "icon": "https://api.lightkeepers.moe/genshin/ui/UI_Talent_U_Furina_01.webp"
+      },
+      {
+        "name": "\"Hear Me — Let Us Raise the Chalice of Love!\"",
+        "icon": "https://api.lightkeepers.moe/genshin/ui/UI_Talent_S_Furina_02.webp"
+      }
+    ],
+    "outdated": false,
+    "builds": {
+      "weapons": [
+        {
+          "name": "Wolf-Fang",
+          "icon": "https://api.lightkeepers.moe/genshin/ui/UI_EquipIcon_Sword_Boreas_Awaken.webp"
+        },
+        {
+          "name": "Festering Desire",
+          "icon": "https://api.lightkeepers.moe/genshin/ui/UI_EquipIcon_Sword_Magnum_Awaken.webp"
+        },
+        {
+          "name": "Fleuve Cendre Ferryman",
+          "icon": "https://api.lightkeepers.moe/genshin/ui/UI_EquipIcon_Sword_Machination_Awaken.webp"
+        },
+        {
+          "name": "Favonius Sword",
+          "icon": "https://api.lightkeepers.moe/genshin/ui/UI_EquipIcon_Sword_Zephyrus_Awaken.webp"
+        }
+      ],
+      "sets": [
+        {
+          "name": "Golden Troupe",
+          "icons": [
+            "https://api.lightkeepers.moe/genshin/ui/UI_RelicIcon_15032_4.webp"
+          ],
+          "wants": [
+            {
+              "sets": [
+                "Golden Troupe"
+              ],
+              "count": 4
+            }
+          ]
+        },
+        {
+          "name": "Tenacity of the Millelith",
+          "icons": [
+            "https://api.lightkeepers.moe/genshin/ui/UI_RelicIcon_15017_4.webp"
+          ],
+          "wants": [
+            {
+              "sets": [
+                "Tenacity of the Millelith"
+              ],
+              "count": 4
+            }
+          ]
+        },
+        {
+          "name": "Golden Troupe + Heart of Depth",
+          "icons": [
+            "https://api.lightkeepers.moe/genshin/ui/UI_RelicIcon_15032_4.webp",
+            "https://api.lightkeepers.moe/genshin/ui/UI_RelicIcon_15016_4.webp"
+          ],
+          "wants": [
+            {
+              "sets": [
+                "Golden Troupe"
+              ],
+              "count": 2
+            },
+            {
+              "sets": [
+                "Heart of Depth",
+                "Nymph's Dream"
+              ],
+              "count": 2
+            }
+          ]
+        },
+        {
+          "name": "Silken Moon's Serenade",
+          "icons": [
+            "https://api.lightkeepers.moe/genshin/ui/UI_RelicIcon_15042_4.webp"
+          ],
+          "wants": [
+            {
+              "sets": [
+                "Silken Moon's Serenade"
+              ],
+              "count": 4
+            }
+          ]
+        }
+      ],
+      "mainStats": [
+        {
+          "slot": "Sands",
+          "icon": "https://api.lightkeepers.moe/genshin/ui/Icon_Sands_of_Eon.webp",
+          "stats": [
+            "HP%",
+            "Energy Recharge"
+          ]
+        },
+        {
+          "slot": "Goblet",
+          "icon": "https://api.lightkeepers.moe/genshin/ui/Icon_Goblet_of_Eonothem.webp",
+          "stats": [
+            "HP%",
+            "Hydro DMG"
+          ]
+        },
+        {
+          "slot": "Circlet",
+          "icon": "https://api.lightkeepers.moe/genshin/ui/Icon_Circlet_of_Logos.webp",
+          "stats": [
+            "CRIT DMG",
+            "CRIT Rate"
+          ]
+        }
+      ],
+      "substats": [
+        {
+          "name": "CRIT DMG",
+          "icon": "https://api.lightkeepers.moe/genshin/ui/critdmg.webp"
+        },
+        {
+          "name": "CRIT Rate",
+          "icon": "https://api.lightkeepers.moe/genshin/ui/critrate.webp"
+        },
+        {
+          "name": "Energy Recharge",
+          "icon": "https://api.lightkeepers.moe/genshin/ui/er.webp"
+        },
+        {
+          "name": "HP%",
+          "icon": "https://api.lightkeepers.moe/genshin/ui/hp.webp"
+        }
+      ],
+      "invest": [
+        {
+          "title": "Talents",
+          "fromGuide": false,
+          "rows": [
+            {
+              "name": "Burst",
+              "icon": "https://api.lightkeepers.moe/genshin/ui/UI_SkillIcon_Skill_E_Furina_01.webp",
+              "rank": null,
+              "gain": "+11.6%",
+              "tier": "Solid",
+              "bar": 100,
+              "tone": "strong",
+              "crown": "+1.5%",
+              "tip": [
+                "Talent level 1 → 9",
+                "+4.6% to +18.6% DPS across 7 teams"
+              ]
+            },
+            {
+              "name": "Skill",
+              "icon": "https://api.lightkeepers.moe/genshin/ui/UI_SkillIcon_Skill_S_Furina_01.webp",
+              "rank": null,
+              "gain": "+7.6%",
+              "tier": "Modest",
+              "bar": 66,
+              "tone": "mild",
+              "crown": "+1.1%",
+              "tip": [
+                "Talent level 1 → 9",
+                "+3.0% to +12.2% DPS across 7 teams"
+              ]
+            },
+            {
+              "name": "Normal",
+              "icon": "https://api.lightkeepers.moe/genshin/ui/UI_SkillIcon_Skill_A_01.webp",
+              "rank": null,
+              "gain": "+0.0%",
+              "tier": "Negligible",
+              "bar": 2,
+              "tone": "flat",
+              "crown": "+0.0%",
+              "tip": [
+                "Talent level 1 → 9",
+                "+0.0% to +0.0% DPS across 7 teams"
+              ]
+            }
+          ]
+        },
+        {
+          "title": "Level",
+          "fromGuide": false,
+          "rows": [
+            {
+              "name": "Level 90",
+              "icon": "https://api.lightkeepers.moe/genshin/ui/UI_ItemIcon_104003.webp",
+              "rank": null,
+              "gain": "+1.8%",
+              "tier": "Negligible",
+              "bar": 100,
+              "tone": "flat",
+              "crown": null,
+              "tip": [
+                "Level 80 → 90",
+                "+0.7% to +2.9% DPS across 7 teams"
+              ]
+            },
+            {
+              "name": "Ascension 6",
+              "icon": "https://api.lightkeepers.moe/genshin/ui/UI_ItemIcon_104104.webp",
+              "rank": null,
+              "gain": "+1.4%",
+              "tier": "Negligible",
+              "bar": 79,
+              "tone": "flat",
+              "crown": null,
+              "tip": [
+                "Level 80/80 → 80/90",
+                "+0.6% to +2.2% DPS across 7 teams"
+              ]
+            }
+          ]
+        },
+        {
+          "title": "Constellations",
+          "fromGuide": false,
+          "rows": [
+            {
+              "name": "\"Love Is a Rebellious Bird That None Can Tame\"",
+              "icon": "https://api.lightkeepers.moe/genshin/ui/UI_Talent_S_Furina_01.webp",
+              "rank": "C1",
+              "gain": "+9.1%",
+              "tier": "Modest",
+              "bar": 92,
+              "tone": "mild",
+              "crown": null,
+              "tip": [
+                "One constellation step",
+                "+3.6% to +14.6% DPS across 7 teams"
+              ]
+            },
+            {
+              "name": "\"A Woman Adapts Like Duckweed in Water\"",
+              "icon": "https://api.lightkeepers.moe/genshin/ui/UI_Talent_S_Furina_04.webp",
+              "rank": "C2",
+              "gain": "+9.8%",
+              "tier": "Modest",
+              "bar": 100,
+              "tone": "mild",
+              "crown": null,
+              "tip": [
+                "One constellation step",
+                "+3.9% to +15.7% DPS across 7 teams"
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "PlayerBoy-Pyro": {
+    "title": "",
+    "skills": {
+      "normal": "https://api.lightkeepers.moe/genshin/ui/UI_SkillIcon_Skill_A_01.webp",
+      "skill": "https://api.lightkeepers.moe/genshin/ui/UI_SkillIcon_Skill_S_PlayerFire_01.webp",
+      "burst": "https://api.lightkeepers.moe/genshin/ui/UI_SkillIcon_Skill_E_PlayerFire_01.webp"
+    },
+    "constellations": [
+      {
+        "name": "Starfire's Flowing Light",
+        "icon": "https://api.lightkeepers.moe/genshin/ui/UI_Talent_S_PlayerFire_01.webp"
+      },
+      {
+        "name": "Ever-Lit Candle",
+        "icon": "https://api.lightkeepers.moe/genshin/ui/UI_Talent_S_PlayerFire_02.webp"
+      },
+      {
+        "name": "Relayed Beacon",
+        "icon": "https://api.lightkeepers.moe/genshin/ui/UI_Talent_U_PlayerFire_01.webp"
+      },
+      {
+        "name": "Ravaging Flame",
+        "icon": "https://api.lightkeepers.moe/genshin/ui/UI_Talent_S_PlayerFire_03.webp"
+      },
+      {
+        "name": "The Fire Inextinguishable",
+        "icon": "https://api.lightkeepers.moe/genshin/ui/UI_Talent_U_PlayerFire_02.webp"
+      },
+      {
+        "name": "The Sacred Flame Imperishable",
+        "icon": "https://api.lightkeepers.moe/genshin/ui/UI_Talent_S_PlayerFire_04.webp"
+      }
+    ],
+    "outdated": false,
+    "builds": {
+      "weapons": [
+        {
+          "name": "Harbinger of Dawn",
+          "icon": "https://api.lightkeepers.moe/genshin/ui/UI_EquipIcon_Sword_Dawn_Awaken.webp"
+        },
+        {
+          "name": "Favonius Sword",
+          "icon": "https://api.lightkeepers.moe/genshin/ui/UI_EquipIcon_Sword_Zephyrus_Awaken.webp"
+        },
+        {
+          "name": "Sacrificial Sword",
+          "icon": "https://api.lightkeepers.moe/genshin/ui/UI_EquipIcon_Sword_Fossil_Awaken.webp"
+        }
+      ],
+      "sets": [
+        {
+          "name": "Scroll of the Hero of Cinder City",
+          "icons": [
+            "https://api.lightkeepers.moe/genshin/ui/UI_RelicIcon_15037_4.webp"
+          ],
+          "wants": [
+            {
+              "sets": [
+                "Scroll of the Hero of Cinder City"
+              ],
+              "count": 4
+            }
+          ]
+        }
+      ],
+      "mainStats": [
+        {
+          "slot": "Sands",
+          "icon": "https://api.lightkeepers.moe/genshin/ui/Icon_Sands_of_Eon.webp",
+          "stats": [
+            "Energy Recharge"
+          ]
+        },
+        {
+          "slot": "Goblet",
+          "icon": "https://api.lightkeepers.moe/genshin/ui/Icon_Goblet_of_Eonothem.webp",
+          "stats": [
+            "Pyro DMG"
+          ]
+        },
+        {
+          "slot": "Circlet",
+          "icon": "https://api.lightkeepers.moe/genshin/ui/Icon_Circlet_of_Logos.webp",
+          "stats": [
+            "CRIT Rate",
+            "CRIT DMG"
+          ]
+        }
+      ],
+      "substats": [
+        {
+          "name": "CRIT Rate",
+          "icon": "https://api.lightkeepers.moe/genshin/ui/critrate.webp"
+        },
+        {
+          "name": "Energy Recharge",
+          "icon": "https://api.lightkeepers.moe/genshin/ui/er.webp"
+        },
+        {
+          "name": "CRIT DMG",
+          "icon": "https://api.lightkeepers.moe/genshin/ui/critdmg.webp"
+        }
+      ],
+      "invest": [
+        {
+          "title": "Talents",
+          "fromGuide": false,
+          "rows": [
+            {
+              "name": "Skill",
+              "icon": "https://api.lightkeepers.moe/genshin/ui/UI_SkillIcon_Skill_S_PlayerFire_01.webp",
+              "rank": null,
+              "gain": "+0.3%",
+              "tier": "Negligible",
+              "bar": 100,
+              "tone": "flat",
+              "crown": "+0.1%",
+              "tip": [
+                "Talent level 1 → 9",
+                "+0.1% to +0.5% DPS across 7 teams"
+              ]
+            },
+            {
+              "name": "Normal",
+              "icon": "https://api.lightkeepers.moe/genshin/ui/UI_SkillIcon_Skill_A_01.webp",
+              "rank": null,
+              "gain": "+0.1%",
+              "tier": "Negligible",
+              "bar": 36,
+              "tone": "flat",
+              "crown": "+0.1%",
+              "tip": [
+                "Talent level 1 → 9",
+                "+0.0% to +0.2% DPS across 7 teams"
+              ]
+            },
+            {
+              "name": "Burst",
+              "icon": "https://api.lightkeepers.moe/genshin/ui/UI_SkillIcon_Skill_E_PlayerFire_01.webp",
+              "rank": null,
+              "gain": "0.0%",
+              "tier": "Negligible",
+              "bar": 2,
+              "tone": "flat",
+              "crown": "+0.2%",
+              "tip": [
+                "Talent level 1 → 9",
+                "+0.0% to +0.0% DPS across 7 teams"
+              ]
+            }
+          ]
+        },
+        {
+          "title": "Level",
+          "fromGuide": false,
+          "rows": [
+            {
+              "name": "Level 90",
+              "icon": "https://api.lightkeepers.moe/genshin/ui/UI_ItemIcon_104003.webp",
+              "rank": null,
+              "gain": "0.0%",
+              "tier": "Negligible",
+              "bar": 2,
+              "tone": "flat",
+              "crown": null,
+              "tip": [
+                "Level 80 → 90",
+                "+0.0% to +0.0% DPS across 7 teams"
+              ]
+            },
+            {
+              "name": "Ascension 6",
+              "icon": "https://api.lightkeepers.moe/genshin/ui/UI_ItemIcon_104104.webp",
+              "rank": null,
+              "gain": "+0.0%",
+              "tier": "Negligible",
+              "bar": 100,
+              "tone": "flat",
+              "crown": null,
+              "tip": [
+                "Level 80/80 → 80/90",
+                "+0.0% to +0.0% DPS across 7 teams"
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  }
+}
