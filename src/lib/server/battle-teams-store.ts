@@ -6,11 +6,7 @@
  */
 import { createHash } from "node:crypto";
 import { error } from "@sveltejs/kit";
-import {
-  battleRecordKey,
-  charactersUsed,
-  ownedForSeason,
-} from "#lib/boards/battle-records.js";
+import { battleRecordKey, ownedForSeason } from "#lib/boards/battle-records.js";
 import type {
   BattleTeam,
   BattleTeamsUpload,
@@ -18,7 +14,7 @@ import type {
 import {
   charactersInTeams,
   lockBattleRecords,
-  storedSeasons,
+  storedOwnedLists,
   type BattleRecordsPool,
 } from "#lib/server/battle-records-store.js";
 import { inTransaction } from "#lib/server/transaction.js";
@@ -142,18 +138,14 @@ export async function writeBattleTeams(
     if ((counted[0] as { teams: number }).teams > MAX_TEAMS)
       throw error(400, "Too many battle teams.");
 
-    const stored = await storedSeasons(client, userId);
+    const stored = await storedOwnedLists(client, userId);
     const used = await charactersInTeams(client, userId);
     const lists = seasons.flatMap(({ mode, scheduleId, closes }) => {
       if (closes === null) return [];
       const key = battleRecordKey({ server, mode, scheduleId });
-      const { record = null, owned: before = null } = stored.get(key) ?? {};
+      const before = stored.get(key) ?? null;
       const after = ownedForSeason({
-        // The Battle Chronicle record stays, so the list has to fit it too.
-        used: [
-          ...(used.get(key) ?? []),
-          ...(record ? charactersUsed(record) : []),
-        ],
+        used: used.get(key) ?? [],
         closes,
         owned,
         readAt,
@@ -171,7 +163,8 @@ export async function writeBattleTeams(
           ];
     });
     if (lists.length === 0) return answer;
-    // `record` is a Battle Chronicle import's; it stays as it is.
+    // `record` is what earlier HoYoLAB imports stored. Nothing reads it, but the
+    // column requires a value until it is dropped.
     await client.query(
       `INSERT INTO public.user_battle_records
          (user_id, server, mode, schedule_id, record, owned_character_ids,
