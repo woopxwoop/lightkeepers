@@ -1,0 +1,82 @@
+{
+  "achievements": {
+    "done": 2,
+    "total": 4,
+    "primogemsLeft": 10,
+    "categories": [
+      {
+        "id": 0,
+        "name": "Wonders of the World",
+        "icon": "https://api.lightkeepers.moe/genshin/ui/UI_AchievementIcon_O001.webp",
+        "done": 1,
+        "total": 3
+      },
+      {
+        "id": 1,
+        "name": "The Art of Adventure",
+        "icon": "https://api.lightkeepers.moe/genshin/ui/UI_AchievementIcon_A002.webp",
+        "done": 1,
+        "total": 1
+      }
+    ],
+    "todo": [
+      {
+        "id": 11,
+        "name": "Made-up series",
+        "description": "Open 50 chests.",
+        "primogems": 5,
+        "tiers": {
+          "done": 1,
+          "total": 2
+        },
+        "progress": {
+          "label": "45 / 50",
+          "part": 0.9
+        },
+        "finishedAt": null,
+        "category": 0
+      },
+      {
+        "id": 1,
+        "name": "Made-up feat",
+        "description": "Do it once.",
+        "primogems": 5,
+        "tiers": {
+          "done": 0,
+          "total": 1
+        },
+        "progress": null,
+        "finishedAt": null,
+        "category": 0
+      }
+    ],
+    "finished": [
+      {
+        "id": 10,
+        "name": "Made-up series",
+        "description": "Open 5 chests.",
+        "primogems": 5,
+        "tiers": {
+          "done": 1,
+          "total": 2
+        },
+        "progress": null,
+        "finishedAt": 1700000000,
+        "category": 0
+      },
+      {
+        "id": 20,
+        "name": "Made-up trip",
+        "description": "Go there.",
+        "primogems": 5,
+        "tiers": {
+          "done": 1,
+          "total": 1
+        },
+        "progress": null,
+        "finishedAt": null,
+        "category": 1
+      }
+    ]
+  }
+}

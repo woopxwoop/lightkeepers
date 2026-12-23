@@ -1,6 +1,7 @@
 /**
  * The game's achievements: names, categories, tiers and rewards. Loaded on
- * demand (about 70 KB compressed), only by the Achievements page.
+ * demand (about 70 KB compressed), by the Achievements page and for the
+ * companion app.
  */
 
 export type AchievementCategory = {
