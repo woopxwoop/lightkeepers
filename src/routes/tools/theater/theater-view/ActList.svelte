@@ -50,11 +50,8 @@
     background: var(--surface-raised);
   }
 
-  .section-title {
-    margin-bottom: var(--space-3);
-  }
-
   .acts {
+    margin-top: var(--space-3);
     display: flex;
     flex-direction: column;
     gap: var(--space-2);
