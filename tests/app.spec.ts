@@ -1,0 +1,42 @@
+import { test, expect } from "@playwright/test";
+import { installApiMocks, PRODUCTION_BUILD } from "./helpers";
+
+test.skip(PRODUCTION_BUILD, "dev only");
+
+test("the desktop app page offers the download and says it's unofficial", async ({
+  page,
+}) => {
+  await installApiMocks(page);
+  await page.goto("/app");
+
+  const downloads = page.getByRole("link", { name: "Download for Windows" });
+  await expect(downloads).toHaveCount(2);
+  await expect(downloads.first()).toHaveAttribute("href", "/app/download");
+
+  await page.getByRole("link", { name: "Is it safe to use?" }).click();
+  await expect(
+    page.getByText("terms don't allow third-party tools"),
+  ).toBeInViewport();
+});
+
+test("the pickup counter counts up to the goal", async ({ page }) => {
+  await installApiMocks(page);
+  await page.goto("/app");
+
+  const pick = page.getByRole("button", { name: "Pick up a Qingxin" });
+  const card = page.getByRole("status").filter({ hasText: "Qingxin" });
+  await expect(async () => {
+    if (await pick.isVisible()) await pick.click({ timeout: 500 });
+    await expect(card).toContainText("Reached", { timeout: 100 });
+  }).toPass();
+  await expect(card).toContainText("168 / 168");
+});
+
+test("the download goes to our releases", async ({ page }) => {
+  // The newest installer, or the releases page when GitHub can't be reached.
+  const res = await page.request.get("/app/download", { maxRedirects: 0 });
+  expect(res.status()).toBe(302);
+  expect(res.headers().location).toMatch(
+    /^https:\/\/github\.com\/woopxwoop\/lightkeepers-sync-releases\/releases\//,
+  );
+});
