@@ -218,17 +218,17 @@ SvelteKit 3 team finder for **Spiral Abyss** (2 halves) and **Stygian Onslaught*
 Supabase
   ├─ layout SSR             → characters + version numbers (not /api/static)
   ├─ GET  /api/static       → meta teams, enemies, schedules
-  │                           CF 5m + route-local L1 15m SWR (+ Valkey L2)
+  │                           CF 5m + L1 15m SWR (+ Valkey L2)
   ├─ POST /api/teams        → roster-filtered lists (rpcCache)
   ├─ POST /api/nearmiss     → pull suggestions (rpcCache)
-  ├─ GET  /api/tierlist     → tiers (route-local L1 SWR + Valkey)
+  ├─ GET  /api/tierlist     → tiers (L1 SWR + Valkey)
   ├─ GET  /api/investment   → CDN investment JSON (L1; also team-config / Valkey)
   ├─ GET  /api/character-index, /api/character-kit/[nameId],
   │       /api/character-summary/[key], /api/tcg-cards, /api/emotes, /api/upgrade-costs
   │                           → public CDN JSON via #lib/server/* loaders + loadFromCdn
   │                             (upgrade-costs merges live+beta)
   ├─ GET  /api/character-analytics?nameId&mode → per-character usage series + top teams
-  │                             (public meta, route-local L1/Valkey)
+  │                             (public meta, L1/Valkey)
   ├─ GET  /api/theater      → newest Imaginarium Theater seasons (public CDN JSON)
   ├─ GET  /api/stygian-enemy-teams?enemyId → historical top teams per boss
   ├─ POST /api/stygian-cheap-clears  → owned Stygian teams × clears, cost/time frontier
@@ -330,7 +330,7 @@ Before writing a route or page, name the lane and use its single entry point:
 - **Predicted Abyss teams** (ADR-0024, Proposed) → `abyssForecastBoard`, filled from `/api/static` while a new Abyss has no usage data. Only the Abyss page and `syncEndgame()` read it.
 - **Weapon / artifact data in UI** → `useWeapon()` / `useEquipmentData()`. Pages don't touch `weaponByKey` or `equipmentVersion`; "is an icon displayable" is `weaponIconSrc`.
 - **Roster-keyed DB read** → `require*` validation, then `cachedRosterRpc`.
-- **Public CDN JSON** (investment, character index/kit/summary, TCG cards, emotes, upgrade costs, Theater seasons) → fetch + L1/Valkey in a `#lib/server/*` loader, then `loadFromCdn` in the route. No route-file fetching or hand-rolled error mapping; a 404 for a missing entry stays in the handler.
+- **Public CDN JSON** (investment, character index/kit/summary, TCG cards, emotes, upgrade costs, Theater seasons) → fetch (through `server/cdn-file.ts`) + L1/Valkey in a `#lib/server/*` loader, then `loadFromCdn` in the route. No route-file fetching or hand-rolled error mapping; a 404 for a missing entry stays in the handler.
 - **Auth-scoped DB access** → `requireUser` + `assertNoDbError`; rows stay scoped to that id.
 - **Client roster save** → `rosterSync().commit(...)`; pages read `charactersOwned`. Calculator goals → `goalsSync()`. An import updates character goals through `goalsAfterRoster()` (`planner/goals-from-roster.ts`).
 - **GOOD inventory slices** → `loadRosterWeapons()` / `loadRosterArtifacts()` (`roster-inventory.ts` client module), on demand from the pages that need them (never bootstrap). Bootstrap still only loads the characters roster. `/inventory` browses the bag read-only (equip UI later). Import POST may include `weapons` / `artifacts`; roster-only Save must omit those keys so other columns stay.
@@ -369,9 +369,10 @@ fails the build when a lane rule is broken: static JSON imported outside
 imported from client code, `../` or extensionless `#lib` imports, a second
 writer to `charactersOwned`, a second caller of `/api/static`, a Svelte
 component over 600 lines (the few existing ones have a fixed budget they may
-shrink but not grow), or a Supabase/Valkey client created outside
+shrink but not grow), a Supabase/Valkey client created outside
 `supabaseServer.ts` / `valkey.ts` (those carry the request deadline and the
-bounded, fail-open commands). The messages say what to use instead.
+bounded, fail-open commands), or a server loader that calls `fetchWithTimeout`
+itself instead of using `server/cdn-file.ts`, which also bounds the body. The messages say what to use instead.
 
 Also: `pnpm check` (types + Svelte), `pnpm dlx knip@5` (dead code), and the
 Playwright suite in `tests/`.

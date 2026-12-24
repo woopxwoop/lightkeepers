@@ -12,7 +12,7 @@ deploys, backups or asset URLs. Never-break rules are in [`AGENTS.md`](../AGENTS
 - `getClientIp` — `CF-Connecting-IP` in prod; XFF only outside production
 - `serverDb` has a 20 s per-request deadline (`withDeadline` in `cdn-fetch.ts`, aborting with a final `AbortError` so postgrest-js does not re-send). Keep it: `getOrSet` coalesces callers behind one in-flight promise, so an unbounded stalled query hangs the whole route. Valkey commands are bounded the same way (1 s via `withinOr` in `server/bounded.ts`; a stall becomes a cache miss / in-process rate limit), and `LRUCache` warns on fills over 5 s with Valkey vs compute timings — check those logs first if a route stalls.
 
-Route-local caches (not exported from `cache.ts`): `/api/static`, `/api/tierlist`, investment/team-config. Cold `/api/static` can take several seconds — don’t put it on layout SSR.
+Data that is the same for every player is cached in its loader, never in the route: `static-boards.ts`, `tierlist.ts`, `character-analytics.ts`, `stygian-enemy-teams.ts`, `team-config.ts` and the other CDN loaders. Cold `/api/static` can take several seconds — don’t put it on layout SSR.
 
 ## Auth & DB security
 

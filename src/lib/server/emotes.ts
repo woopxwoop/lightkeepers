@@ -3,7 +3,7 @@
  * Source: `genshin/data/emotes.json` on the asset CDN.
  */
 import { LRUCache } from "#lib/server/cache.js";
-import { fetchWithTimeout } from "#lib/cdn-fetch.js";
+import { fetchCdnFile } from "#lib/server/cdn-file.js";
 import type { EmoteIndex } from "#lib/types/emote.js";
 
 const CDN_EMOTES = "https://api.lightkeepers.moe/genshin/data/emotes.json";
@@ -13,8 +13,7 @@ const cache = new LRUCache<EmoteIndex>(1, 15 * 60 * 1000, {
 });
 
 async function fetchEmoteIndex(): Promise<EmoteIndex> {
-  const res = await fetchWithTimeout(CDN_EMOTES);
-  if (!res.ok) throw new Error(`emotes CDN HTTP ${res.status}`);
+  const res = await fetchCdnFile(CDN_EMOTES, "emotes CDN");
   return (await res.json()) as EmoteIndex;
 }
 

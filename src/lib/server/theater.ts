@@ -4,7 +4,7 @@
  * `data/output/theater/latest.json`.
  */
 import { LRUCache } from "#lib/server/cache.js";
-import { CDN_FETCH_TIMEOUT_MS, fetchWithTimeout } from "#lib/cdn-fetch.js";
+import { fetchCdnFile } from "#lib/server/cdn-file.js";
 import type {
   TheaterAct,
   TheaterArcana,
@@ -92,12 +92,7 @@ const isSeason = shape<TheaterSeason>({
 });
 
 export async function fetchTheaterSeasons(): Promise<TheaterSeason[]> {
-  // `fetchWithTimeout` stops its own timer at the headers; this one also
-  // bounds the body, so a stalled download can't hold the cache fill open.
-  const res = await fetchWithTimeout(CDN_SEASONS, {
-    signal: AbortSignal.timeout(CDN_FETCH_TIMEOUT_MS),
-  });
-  if (!res.ok) throw new Error(`theater CDN HTTP ${res.status}`);
+  const res = await fetchCdnFile(CDN_SEASONS, "theater CDN");
   const seasons: unknown = await res.json();
   // Throwing keeps a malformed file out of the shared cache.
   if (!listOf(isSeason)(seasons)) {

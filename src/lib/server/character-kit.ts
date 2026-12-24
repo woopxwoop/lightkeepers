@@ -5,7 +5,7 @@
 import type { CharacterKit } from "#lib/types/character-kit.js";
 import { characterKitUrl, type CharacterKitChannel } from "#lib/asset-urls.js";
 import { LRUCache } from "#lib/server/cache.js";
-import { fetchWithTimeout } from "#lib/cdn-fetch.js";
+import { fetchOptionalCdnFile } from "#lib/server/cdn-file.js";
 import {
   mergeTravelerKits,
   travelerElementKitId,
@@ -60,17 +60,14 @@ async function loadKitFromCdn(nameId: string): Promise<CharacterKitResult> {
   // Try live first so release kits stay on the Dimbreath path; fall back to
   // beta for CB-only characters (Alyosha / Odette, …).
   for (const channel of ["live", "beta"] as const) {
-    const res = await fetchWithTimeout(characterKitUrl(nameId, channel));
-
     // A definitive "this file does not exist" is the only cacheable negative.
     // 5xx / transport / parse failures throw so callers can tell an absent
     // character from a CDN outage, and stay uncached so the next request retries.
-    if (res.status === 404 || res.status === 410) continue;
-    if (!res.ok) {
-      throw new Error(
-        `character kit ${nameId} unavailable (${channel}): HTTP ${res.status}`,
-      );
-    }
+    const res = await fetchOptionalCdnFile(
+      characterKitUrl(nameId, channel),
+      `character kit ${nameId} unavailable (${channel}):`,
+    );
+    if (!res) continue;
 
     const kit = (await res.json()) as CharacterKit;
     return { kit, channel };
