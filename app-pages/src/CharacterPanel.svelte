@@ -247,6 +247,9 @@
   }
   .wide .body {
     padding: 0.4286rem;
+  }
+  /* The build card fits the height. The goal editor may have to scroll. */
+  .wide .body:has(> :global(.stage)) {
     overflow: auto hidden;
   }
   .wide .body > :global(:not(.stage)) {
