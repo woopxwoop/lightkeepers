@@ -3,6 +3,7 @@
 Read this before changing anything a player sees. Tokens and shared classes live
 in `src/app.css`. The decisions behind these rules are in [`adr/`](../adr/README.md).
 
+- **Mock up first:** before a nontrivial visible change, follow the `mockup` skill and get the owner's pick before writing UI code.
 - **Show, don't tell** (ADR-0021): default to no explanatory text. Use an icon, number or clearer label first; add a line only if a player would get something wrong without it. One short sentence, under 10 words if possible; a test caps static UI text at 20. Never repeat the heading, describe what's on screen or explain our method. A tooltip adds one fact the screen can't show.
 - Tokens: `src/app.css`. Cream/neutral hairlines on `--background-mid`; gold (`--accent-1`) on page base or intentional accents.
 - **Never yellow/gold text on black** (`--accent-1` on `--background-color`) — reads murky; use cream foreground. Patch-notes popup uses black page base (`--background-color`), not `--background-mid`.
