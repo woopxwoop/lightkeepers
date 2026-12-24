@@ -1,4 +1,4 @@
-# ADR-0032: One profile per game account
+# ADR-0032: One game account per server
 
 - **Status:** Proposed
 - **Decider:** repo owner
@@ -6,35 +6,42 @@
 
 ## Context
 
-A Lightkeepers account holds one roster and one set of planner goals. Players
-often have more than one Genshin account, on different servers or on the same
-one. Their uploads replace each other ([ADR-0028](0028-sync-keys.md)).
+A Lightkeepers sign-in holds one roster and one set of planner goals. Players
+often have a Genshin account on more than one server. Their uploads replace
+each other ([ADR-0028](0028-sync-keys.md)).
 
 ## Decision
 
-For the future; not part of the first companion release.
+For the future; not part of the first companion release. The plan is
+[`docs/tasks/account-profiles.md`](../docs/tasks/account-profiles.md).
 
-1. A Lightkeepers account can hold one **profile** per game account, including
-   several on the same server. Each has its own server, roster, inventory and
-   planner goals. Existing data becomes the first profile.
-2. The site has a switcher, and people without the companion can add profiles
-   by hand.
-3. The site gives each profile an ID. The companion sends that ID and the
-   server with an upload, not the UID, which stays on the player's PC. It
-   remembers which UID goes with which profile and switches at login.
-4. A UID the companion hasn't seen gets a new profile without asking if the
-   account has none on that server. Otherwise the companion asks whether to add
-   a profile or use an existing one. It never replaces one without asking.
-5. Read routes for the companion, such as the overlay's
-   ([ADR-0031](0031-planner-overlay.md)), say which profile they mean, so that
-   adding profiles later doesn't change their shape.
+1. A sign-in starts with one game account, with no server. Existing data
+   becomes it. One account is always the **default**, the one that opens first.
+   The player can change which, and can't delete the default.
+2. Players can add accounts under the same sign-in, one for each game server:
+   America, Europe, Asia, and TW/HK/MO. Adding the first extra one also marks
+   the original with its server. This works without the companion.
+3. Each account has its own roster, inventory, planner goals, achievements and
+   battle records. Consent to share battle records and connected computers
+   belong to the sign-in.
+4. The companion reads the server from the UID and syncs to that server's
+   account, adding it if there is none. The UID stays on the player's PC. It
+   asks only when the sole account has characters and no server, or when that
+   PC has synced a different UID for the same server.
+5. A request that names no server means the account the sign-in started with,
+   whichever is the default. Once that account has a server, companion uploads
+   of characters or goals that name none are refused with a request to update.
+6. With several accounts, each shows its in-game profile picture, sent by the
+   companion, or its server's letters until then. With one, the sign-in's own
+   picture stays.
 
 ## Consequences
 
-- One Lightkeepers login covers all of a player's game accounts.
-- A second PC doesn't know which UID goes with which profile, so it asks once
-  for each game account that already has a profile on its server.
-- Rosters and goals need a profile column: a migration and
+- One Lightkeepers sign-in covers a player's accounts on every server, but not
+  two accounts on the same server. Those need separate sign-ins.
+- A PC that has never synced can't tell that a login is a second account on the
+  same server, so it replaces that server's roster without asking.
+- Rosters, goals and achievements need a server column: migrations and
   `pnpm update-types`, both the owner's steps.
-- Browser copies and conflict handling must be separated per profile. A mistake
-  there can write one profile over another.
+- Browser copies and conflict handling must be separated per server. A mistake
+  there can write one account over another.

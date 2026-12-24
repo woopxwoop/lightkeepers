@@ -386,7 +386,7 @@ PR 9 can only mark servers once PR 10 is on. Until then it treats every player a
 
 ## 7. Steps only the owner can do
 
-1. Accept the changed ADR-0032 (section 8) before PR 1.
+1. Accept ADR-0032 before PR 1.
 2. Look up the unique key names on `user_rosters` and `user_calculator_goals` in staging and production, and check they match.
 3. Run `pnpm update-types` after PR 1 reaches staging and before PR 2, and again after PR 4.
 4. Approve each merge to `develop`, and each release from `main`, which runs the migration on production.
@@ -394,15 +394,9 @@ PR 9 can only mark servers once PR 10 is on. Until then it treats every player a
 6. Sign and publish the desktop release (PR 9).
 7. Turn the feature on in production (PR 10).
 
-## 8. Changes ADR-0032 needs
+## 8. What changed in ADR-0032
 
-It allows several accounts on one server, gives each a site-made ID that the app has to remember, and asks "add or use an existing one". One account per server removes all three. It also leaves out achievements, deleting, guests, and what a request without a server means. Suggested decision text:
-
-> 1. A sign-in starts with one account, with no server. Existing data becomes it. One account is always the default, the one that opens first, and the player can change which. The default can't be deleted.
-> 2. Players can add accounts under the same sign-in, one for each game server: America, Europe, Asia, and TW/HK/MO. Adding the first extra one also marks the original with its server.
-> 3. Each account has its own roster, inventory, planner goals, achievements and battle records. Consent to share battle records and connected computers belong to the sign-in.
-> 4. The companion reads the server from the UID and syncs to that server's account, adding it if there is none. The UID stays on the player's PC. It asks only when the sole account has characters and no server, or when that PC has synced a different UID for the same server.
-> 5. A request that names no server means the account the sign-in started with, whichever is the default. Once it has a server, companion uploads that name none are refused with a request to update.
+[ADR-0032](../../adr/0032-game-account-profiles.md) now has the rules in this plan, still as Proposed. Its first draft allowed several accounts on one server, gave each a site-made ID that the app had to remember, and asked "add or use an existing one". One account per server removes all three. The new text adds achievements, the default account, profile pictures, and what a request without a server means.
 
 ## 9. Defaults to check
 
