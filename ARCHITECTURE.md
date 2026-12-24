@@ -274,8 +274,10 @@ Solver (client-side; pages memoize with `createMemo` + fingerprints):
 1. Force each of top `CANDIDATE_DEPTH=20` as first pick
 2. Slot-aware fill: best unused team × open slot by `usage × affinity` (`MIN_SLOT_RATE` = 10% hard floor — never seat below)
 3. Pairwise preferred-slot swaps; score `0.6×min + 0.4×mean` (recomputed after swaps). If no first pick filled every slot, `findFullBoard` (`full-board.ts`) searches every seating, so a full board is never missed. The top board's score can still be below the best possible
-4. Fallback: owned-only, then missing budget 0→4. Incomplete boards are hidden; pages CTA to Pulls instead
+4. Fallback: owned-only, then missing budget 0→4. Incomplete boards are hidden except in Stygian Video clears (ADR-0040); pages CTA to Pulls instead
 5. Pins (ADR-0014, Proposed): every entry point takes optional `SlotPins` (slot → team_key), seated first and never moved by the swap pass. Pages show one board, not a pager: `buildEndgameBoard` (`endgame-board.ts`) turns a mode's `EndgameSolver` (`abyssEndgameSolver`, `stygianEndgameSolver`) plus pins into the current board, per-slot offers and "Your pick" / "Adjusted" marks. A team is offered only if pinning it still yields a complete board with no more missing characters than the best board (`board-pins.ts`)
+
+Live Stygian (ADR-0040) uses the same cheap-clears lane with a schedule ID. Boss IDs match videos across cycles. Video clears shows partial boards in measured cycles too, still requiring usage there; `stygianClearedBosses` says which bosses anyone has cleared. Without usage, a Fearless clear at baseline makes a seat eligible. If the full solver fails, search every pair of fields, then single fields, minimizing total time at the best coverage. Offers must keep that coverage. Check each boss's clears independently of the roster so the board can distinguish missing videos from unavailable teams.
 
 Abyss filters `MIN_ABYSS_USAGE_TOTAL`; both modes require `usage_rate >= 0.1%`. Slot-rate and memo fingerprint helpers live in `board-solutions.ts`. Mode-specific markup (chamber strips vs field heroes) lives in `AbyssSolutionBoard.svelte` / `StygianSolutionBoard.svelte` and their child folders; shared slot UI (mode tabs, offers tray/sheet, mark tag) in `ui/components/endgame-board/`.
 
@@ -329,6 +331,7 @@ Before writing a route or page, name the lane and use its single entry point:
 
 - **Boards + versions that agree** → `ensureStaticBoards()`. Never re-derive SWR staleness or version rollover in a page.
 - **Imaginarium Theater** → `theaterReadiness()` for who can join, `theater-view.ts` for what the page shows (both in `roster/`). Season data comes from the pipeline's extractor; never hardcode a season or cast size.
+- **Live Stygian** (ADR-0040) → `liveStygianBoard` from `/api/static` only on `/tools/stygian`. The game schedule can lead usage. All measured stores and the desktop endgame route keep the latest YSHelper version.
 - **Predicted Abyss teams** (ADR-0024, Proposed) → `abyssForecastBoard`, filled from `/api/static` while a new Abyss has no usage data. Only the Abyss page and `syncEndgame()` read it.
 - **Weapon / artifact data in UI** → `useWeapon()` / `useEquipmentData()`. Pages don't touch `weaponByKey` or `equipmentVersion`; "is an icon displayable" is `weaponIconSrc`.
 - **Roster-keyed DB read** → `require*` validation, then `cachedRosterRpc`.

@@ -7,7 +7,7 @@
  *
  * Body: {
  *   characters: string[];
- *   stygianVersion: number;
+ *   stygianVersion: number; // or scheduleId for the live cycle
  *   enemyIds: number[];
  *   difficulty?: "Fearless" | "Dire";
  *   maxCost?: number; // inclusive scrape-cost filter for aggregation (default 0)
@@ -21,7 +21,6 @@ import { enforceApiRateLimit } from "#lib/server/rate-limit.js";
 import { isPlaywrightE2e } from "#lib/server/e2e.js";
 import {
   requireCharacterNameIds,
-  requireFiniteInteger,
   requireJsonObject,
   requireNumberInRange,
 } from "#lib/server/validation/core.js";
@@ -29,7 +28,7 @@ import {
   requireEnemyIds,
   requireStygianClearDifficulty,
 } from "#lib/server/validation/stygian.js";
-import { requireSupportedStygianVersion } from "#lib/server/version-validation.js";
+import { requireStygianClearSource } from "#lib/server/version-validation.js";
 import type {
   StygianCheapClearRow,
   StygianCheapClearsPayload,
@@ -50,10 +49,6 @@ export const POST: RequestHandler = async ({ request, getClientAddress }) => {
 
   const body = await requireJsonObject(request);
   const characters = requireCharacterNameIds(body.characters);
-  const stygianVersion = requireFiniteInteger(
-    body.stygianVersion,
-    "stygianVersion must be a number.",
-  );
   const enemyIds = requireEnemyIds(body.enemyIds);
   const difficulty = requireStygianClearDifficulty(body.difficulty);
   const maxCost =
@@ -66,21 +61,37 @@ export const POST: RequestHandler = async ({ request, getClientAddress }) => {
           `maxCost must be between 0 and ${MAX_COST_CAP}.`,
         );
 
-  await requireSupportedStygianVersion(stygianVersion);
+  const { live, id } = await requireStygianClearSource(body, enemyIds);
+  const args = {
+    p_name_ids: characters,
+    p_enemy_ids: enemyIds,
+    p_difficulty: difficulty,
+    p_max_cost: maxCost,
+  };
+  // Remove this local signature after the owner regenerates database types.
+  type LiveRpc = (
+    name: "get_live_stygian_clears_for_roster",
+    params: typeof args,
+  ) => PromiseLike<{
+    data: StygianCheapClearRow[] | null;
+    error: { message: string } | null;
+  }>;
 
   const enemyKey = [...enemyIds].sort((a, b) => a - b).join(",");
   const rows = await cachedRosterRpc<StygianCheapClearRow>({
-    cacheName: `stygian_cheap_clears:${difficulty}:c${maxCost}:${enemyKey}`,
-    versionNumber: stygianVersion,
+    cacheName: `stygian_cheap_clears:${live ? "schedule:" : ""}${difficulty}:c${maxCost}:${enemyKey}`,
+    versionNumber: id,
     characters,
     run: () =>
-      serverDb.rpc("get_stygian_cheap_clears_for_roster", {
-        p_name_ids: characters,
-        p_version_number: stygianVersion,
-        p_enemy_ids: enemyIds,
-        p_difficulty: difficulty,
-        p_max_cost: maxCost,
-      }),
+      live
+        ? (serverDb.rpc as unknown as LiveRpc)(
+            "get_live_stygian_clears_for_roster",
+            args,
+          )
+        : serverDb.rpc("get_stygian_cheap_clears_for_roster", {
+            ...args,
+            p_version_number: id,
+          }),
   });
 
   const payload: StygianCheapClearsPayload = { rows };

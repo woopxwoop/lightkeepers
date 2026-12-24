@@ -7,6 +7,7 @@
   } from "#lib/definitions.js";
 
   let {
+    videoOnly = false,
     changed,
     modeHint,
     solverMode,
@@ -14,6 +15,7 @@
     onreset,
   }: {
     /** The player pinned a slot, so the board differs from the best one. */
+    videoOnly?: boolean;
     changed: boolean;
     modeHint: string;
     solverMode: StygianSolverMode;
@@ -34,13 +36,17 @@
     {#if changed}
       <Button variant="secondary" onclick={onreset}>Reset</Button>
     {/if}
-    <Select
-      class="solver-mode-select"
-      aria-label="Stygian solution source"
-      fit="value"
-      options={[...STYGIAN_SOLVER_MODE_OPTIONS_RELEASE]}
-      bind:value={() => solverMode, onsolvermode}
-    />
+    {#if videoOnly}
+      <span class="page-meta">Video clears</span>
+    {:else}
+      <Select
+        class="solver-mode-select"
+        aria-label="Stygian solution source"
+        fit="value"
+        options={[...STYGIAN_SOLVER_MODE_OPTIONS_RELEASE]}
+        bind:value={() => solverMode, onsolvermode}
+      />
+    {/if}
   </div>
 </div>
 

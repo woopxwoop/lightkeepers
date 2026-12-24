@@ -52,7 +52,7 @@ type PinTeam = { team_key: string | null; members: string[] | null };
 
 export type EndgameSolver<TBoard extends PinBoard> = {
   slots: readonly string[];
-  /** The mode's own solve (fallbacks included); first complete board. */
+  /** The mode's own solve (fallbacks included); best board, possibly partial for Stygian video clears. */
   solve: (pins: SlotPins) => TBoard | undefined;
   /**
    * Solve used for offer lists. With `maxMissing` 0 a mode should solve over
@@ -106,7 +106,10 @@ export function buildEndgameBoard<TBoard extends PinBoard>(
   const maxMissing = boardMissingCount(best);
   let pins = requestedPins;
   let current = hasPins(pins) ? solver.solve(pins) : best;
-  if (!current || !isOfferableBoard(current, maxMissing)) {
+  if (
+    !current ||
+    !isOfferableBoard(current, maxMissing, best.unfilled.length)
+  ) {
     pins = {};
     current = best;
   }

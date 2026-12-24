@@ -17,11 +17,13 @@
     slot,
     enemy,
     assignment,
+    emptyMessage = "No team available for this field",
     mark,
     mapping,
   }: {
     slot: StygianBoardSlot;
     enemy: StygianEnemies[StygianBoardSlot] | undefined;
+    emptyMessage?: string;
     assignment: StygianAssignment | undefined;
     /** "Your pick" / "Adjusted" and who moved in (ADR-0014). */
     mark?: SlotMark;
@@ -42,8 +44,9 @@
   {/if}
   <h2 class="field-name">
     {#if enemy}
-      <a class="field-name-link" href={resolve(`tools/stygian/enemies/${enemy.id}`)}
-        >{fieldName}</a
+      <a
+        class="field-name-link"
+        href={resolve(`tools/stygian/enemies/${enemy.id}`)}>{fieldName}</a
       >
     {:else}
       {fieldName}
@@ -59,8 +62,8 @@
       missingCharacters={assignment.missingCharacters}
       highlighted={mark?.movedIn ?? []}
     />
-  {:else}
-    <p class="panel-empty">No team available for this field</p>
+  {:else if emptyMessage}
+    <p class="panel-empty">{emptyMessage}</p>
   {/if}
 </div>
 
