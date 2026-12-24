@@ -12,6 +12,7 @@ import {
   loadSourceFiles,
   modalShell,
   noBarrels,
+  oneCdnFetch,
   oneSupabaseClient,
   oneValkeyClient,
   resolveSpec,
@@ -443,5 +444,30 @@ describe("rule 11: short UI text", () => {
       { "src/routes/f.svelte": "warning" },
     );
     assert.deepEqual(violations, []);
+  });
+});
+
+describe("rule 12: one way to fetch a CDN file", () => {
+  it("repo has no violations", () => {
+    assert.deepEqual(oneCdnFetch(repo), []);
+  });
+
+  it("flags a server loader that calls fetchWithTimeout itself", () => {
+    const load = 'import { fetchWithTimeout } from "#lib/cdn-fetch.js";';
+    const violations = oneCdnFetch([
+      file("src/lib/server/x.ts", `// a loader\n${load}`),
+      file("src/lib/server/y.ts", `${load}\nAbortSignal.timeout(1);`),
+      file("src/lib/server/z.test.ts", load),
+      file("src/lib/server/cdn-file.ts", load),
+      file("src/lib/server/comment.ts", "// like fetchWithTimeout"),
+      file("src/lib/app/browser.ts", load),
+    ]);
+    assert.deepEqual(
+      violations.map((v) => [v.file, v.line]),
+      [
+        ["src/lib/server/x.ts", 2],
+        ["src/lib/server/y.ts", 1],
+      ],
+    );
   });
 });

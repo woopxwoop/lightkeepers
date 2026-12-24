@@ -1,10 +1,12 @@
 /**
  * Server helpers for /teams/configs/[slug] (slug = InvestmentSim.state_key).
  */
-import { gunzip } from "node:zlib";
-import { promisify } from "node:util";
 import { LRUCache } from "#lib/server/cache.js";
-import { fetchWithTimeout } from "#lib/cdn-fetch.js";
+import {
+  fetchCdnFile,
+  fetchOptionalCdnFile,
+  unzipText,
+} from "#lib/server/cdn-file.js";
 import { getSimConfigUrl, getSimRotationUrl } from "#lib/utils.js";
 import type {
   InvestmentFile,
@@ -15,7 +17,6 @@ import type {
   RotationSampleEvent,
 } from "#lib/types/investment.js";
 
-const gunzipAsync = promisify(gunzip);
 /** Max compressed rotation payload from CDN (512 KiB). */
 const MAX_ROTATION_GZIP_BYTES = 512 * 1024;
 /** Max decompressed rotation JSON (512 KiB). */
@@ -50,10 +51,6 @@ const ROTATION_ACTIONS = new Set<RotationAction>([
   "delay",
   "other",
 ]);
-
-function isGzipped(buf: Buffer): boolean {
-  return buf.length >= 2 && buf[0] === 0x1f && buf[1] === 0x8b;
-}
 
 /** Read a fetch body in bounded chunks; null when over maxBytes. */
 export async function readBoundedResponseBody(
@@ -125,12 +122,8 @@ export async function readBoundedResponseBody(
 }
 
 async function fetchInvestment(): Promise<InvestmentFile> {
-  const res = await fetchWithTimeout(CDN_INVESTMENT);
-  if (!res.ok) throw new Error(`investment CDN HTTP ${res.status}`);
-  const buf = Buffer.from(await res.arrayBuffer());
-  const raw = isGzipped(buf)
-    ? (await gunzipAsync(buf)).toString("utf-8")
-    : buf.toString("utf-8");
+  const res = await fetchCdnFile(CDN_INVESTMENT, "investment CDN");
+  const raw = await unzipText(Buffer.from(await res.arrayBuffer()));
   return JSON.parse(raw) as InvestmentFile;
 }
 
@@ -163,12 +156,11 @@ export async function getSimConfigText(
 }
 
 async function loadSimConfigFromCdn(stateKey: string): Promise<string | null> {
-  const res = await fetchWithTimeout(getSimConfigUrl(stateKey));
-  if (res.status === 404 || res.status === 410) return null;
-  if (!res.ok) {
-    throw new Error(`sim config ${stateKey} unavailable: HTTP ${res.status}`);
-  }
-  return res.text();
+  const res = await fetchOptionalCdnFile(
+    getSimConfigUrl(stateKey),
+    `sim config ${stateKey} unavailable:`,
+  );
+  return res && res.text();
 }
 
 /** Same caching as `getSimConfigText`. */
@@ -252,26 +244,18 @@ export function parseRotationSample(raw: unknown): RotationSample | null {
 async function loadSimRotationFromCdn(
   stateKey: string,
 ): Promise<RotationSample | null> {
-  const res = await fetchWithTimeout(getSimRotationUrl(stateKey));
-  if (res.status === 404 || res.status === 410) {
-    return null;
-  }
-  if (!res.ok) {
-    throw new Error(`sim rotation ${stateKey} unavailable: HTTP ${res.status}`);
-  }
+  const res = await fetchOptionalCdnFile(
+    getSimRotationUrl(stateKey),
+    `sim rotation ${stateKey} unavailable:`,
+  );
+  if (!res) return null;
   const buf = await readBoundedResponseBody(res, MAX_ROTATION_GZIP_BYTES);
   if (!buf) {
     return null;
   }
   let text: string;
   try {
-    text = isGzipped(buf)
-      ? (
-          await gunzipAsync(buf, { maxOutputLength: MAX_ROTATION_JSON_BYTES })
-        ).toString("utf-8")
-      : buf.length <= MAX_ROTATION_JSON_BYTES
-        ? buf.toString("utf-8")
-        : "";
+    text = await unzipText(buf, MAX_ROTATION_JSON_BYTES);
   } catch {
     return null;
   }

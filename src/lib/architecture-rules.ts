@@ -654,3 +654,30 @@ export function shortUiText(
         }));
     });
 }
+
+// ── Rule 12: one way to fetch a CDN file ────────────────────────────────────
+
+const CDN_FILE_OWNER = "src/lib/server/cdn-file.ts";
+
+/**
+ * `fetchWithTimeout` stops waiting once the headers arrive. `fetchCdn` also
+ * bounds the body (ADR-0007).
+ */
+export function oneCdnFetch(files: SourceFile[]): Violation[] {
+  const message =
+    "Fetch CDN files through #lib/server/cdn-file.js: fetchWithTimeout alone doesn't bound the body (ADR-0007).";
+  return files
+    .filter(
+      (f) =>
+        f.path.startsWith("src/lib/server/") &&
+        !isTest(f.path) &&
+        f.path !== CDN_FILE_OWNER,
+    )
+    .flatMap((f) => {
+      const text = strippedText(f);
+      const index = text.search(/\bfetchWithTimeout\b/);
+      if (index < 0) return [];
+      const line = text.slice(0, index).split("\n").length;
+      return [{ file: f.path, line, message }];
+    });
+}
