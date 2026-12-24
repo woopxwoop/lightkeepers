@@ -107,7 +107,7 @@
           <div class="caption">
             <div class="title">{weapon.name}</div>
             <div class="chips">
-              {#each weapon.stats as stat (stat.name)}
+              {#each weapon.stats as stat, i (i)}
                 <span>{@render picture(stat)}{stat.text}</span>
               {/each}
             </div>
