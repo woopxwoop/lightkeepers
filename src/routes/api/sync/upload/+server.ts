@@ -13,6 +13,7 @@ import type { RequestHandler } from "./$types";
 import { goalsDoc, rosterDoc } from "#lib/server/account-doc-tables.js";
 import { saveCapture, saveCaptureGoals } from "#lib/server/capture-upload.js";
 import { loadCharacters } from "#lib/server/characters.js";
+import { requireFormatVersion } from "#lib/server/format-version.js";
 import { enforceApiRateLimit } from "#lib/server/rate-limit.js";
 import { requireAppKeyUser } from "#lib/server/app-key-auth.js";
 import { userAchievements } from "#lib/server/user-achievements-table.js";
@@ -22,8 +23,13 @@ import {
   requireJsonObject,
 } from "#lib/server/validation/core.js";
 
-export const POST: RequestHandler = async ({ request, getClientAddress }) => {
+export const POST: RequestHandler = async ({
+  request,
+  url,
+  getClientAddress,
+}) => {
   await enforceApiRateLimit({ request, getClientAddress });
+  requireFormatVersion(url, 1);
   const userId = await requireAppKeyUser(request);
   const body = await requireJsonObject(request);
   const catalog = await loadCharacters();

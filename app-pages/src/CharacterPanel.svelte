@@ -177,7 +177,7 @@
         <p class="none">No builds yet.</p>
       {:else if builds?.failed && !builds.loading}
         <div class="none">
-          <p>Couldn't load builds.</p>
+          <p>{goals.outdated ? goals.offlineMessage : "Couldn't load builds."}</p>
           <button onclick={() => people.want(choice?.item ?? character.id)}>Try again</button>
         </div>
       {:else}
@@ -203,7 +203,7 @@
         {/if}
       </div>
       {#if goals.offline}
-        <span class="offline">You can't change goals while offline.</span>
+        <span class="offline">{goals.outdated ? "Update the app to change goals." : "You can't change goals while offline."}</span>
       {:else if goal}
         <button
           disabled={!goals.editable || goals.busy}

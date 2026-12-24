@@ -6,7 +6,6 @@
   import { iconOf } from "./live.ts";
 
   const PRIMOGEM = "https://api.lightkeepers.moe/genshin/ui/UI_ItemIcon_201.webp";
-  const OFFLINE = "Offline. This may be out of date.";
   const PAGE = 80;
   const SHOWS = [
     { id: "todo", label: "To do" },
@@ -20,7 +19,7 @@
   let list = $state<HTMLElement>();
 
   let { data, loading, failed } = $derived(feats.state);
-  let offline = $derived(failed || goals.offline);
+  let offline = $derived(failed || goals.offline || goals.outdated);
   let all = $derived(data?.achievements ?? null);
   let icons = $derived(new Map(all?.categories.map(({ id, icon }) => [id, icon])));
   let category = $derived(all?.categories.find(({ id }) => id === picked) ?? null);
@@ -78,7 +77,9 @@
 
 {#if !data}
   <div class="alone">
-    {#if failed && !loading}
+    {#if goals.outdated}
+      <h1>{goals.offlineMessage}</h1>
+    {:else if failed && !loading}
       <h1>Couldn't reach Lightkeepers</h1>
       <p>Check your internet connection, or try again in a minute.</p>
       <button class="primary" onclick={again}>Try again</button>
@@ -90,7 +91,7 @@
   <div class="alone">
     <h1>Log in to Genshin</h1>
     <p>Your achievements show here after you enter the game.</p>
-    {#if offline}<p role="status">{OFFLINE}</p>{/if}
+    {#if offline}<p role="status">{goals.offlineMessage}</p>{/if}
   </div>
 {:else}
   <div class="head">
@@ -105,7 +106,7 @@
     </div>
     <p class="note" role="status">
       {#if offline}
-        {OFFLINE}
+        {goals.offlineMessage}
       {:else}
         <img src={PRIMOGEM} alt="Primogems" draggable="false" onerror={fallback} />
         {count(all.primogemsLeft)} left

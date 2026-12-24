@@ -85,6 +85,8 @@ main { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 1.6re
 #summary { padding-top: 1.2rem; border-top: 1px solid #34343b; display: grid; gap: .2rem; }
 #hotkey { height: auto; min-height: 2.2rem; overflow-wrap: anywhere; }
 #setup { flex: 0 1 auto; width: min(100%, 37.14rem + 10px); margin-block: auto; }
+#local-roster, #connecting { display: grid; gap: .45rem; }
+#local-read, #local-sync, #hint { color: #bbb7b0; }
 [role=switch] { appearance: none; margin: 0; flex: none; width: 2.8rem; height: 1.5rem; padding: .2rem; border-radius: 1rem; background: #5b5b63; cursor: pointer; }
 [role=switch]::before { content: ""; display: block; width: 1.1rem; height: 1.1rem; border-radius: 50%; background: #fff; transition: transform .18s ease; }
 [role=switch]:checked { background: #7ee0a1; }
@@ -97,10 +99,9 @@ li > span { height: 2.3rem; border-radius: 50%; display: grid; place-items: cent
 .current strong, .done strong { color: #f4f1e8; }
 li div { padding-top: .36rem; display: grid; grid-template-columns: minmax(0, 1fr); gap: .43rem; max-width: 33rem; }
 li strong { font-size: 1.14rem; }
-#connecting { margin-top: .43rem; gap: .7rem; }
-#connecting { justify-content: flex-start; }
+#connecting .line { justify-content: flex-start; }
 #connect { padding: 0 1.43rem; }
-#connecting > * { height: 3.14rem; border-radius: .71rem; font-size: 1rem; }
+#connecting button { height: 3.14rem; border-radius: .71rem; font-size: 1rem; }
 
 html:has(.desktop) { font-size: 14px; background: #0f0f12; }
 .desktop { padding: 8px 24px 14px; gap: 20px; background: #0f0f12; }

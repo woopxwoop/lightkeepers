@@ -14,6 +14,7 @@ import "./tint.css";
 /** What the shell knows of the account. It gives this to `see`. */
 export type View = {
   has_key: boolean;
+  outdated?: boolean;
   uid: number | null;
   roster: { synced_at: number | null } | null;
 };
@@ -55,9 +56,10 @@ export async function start(
   mount(Endgame, { target: endgame });
 
   return {
-    see({ has_key, uid, roster }: View) {
+    see({ has_key, outdated = false, uid, roster }: View) {
       props.uid = uid;
       goals.connected = has_key;
+      goals.outdated = outdated;
       const next = has_key ? `synced ${roster?.synced_at ?? "never"}` : "";
       if (next === read) return;
       read = next;

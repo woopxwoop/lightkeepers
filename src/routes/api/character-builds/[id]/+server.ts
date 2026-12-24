@@ -14,15 +14,19 @@ import {
   PUBLIC_CDN_CACHE_HEADERS,
   loadFromCdn,
 } from "#lib/server/cdn-proxy.js";
+import { requireFormatVersion } from "#lib/server/format-version.js";
 import { enforcePublicReadRateLimit } from "#lib/server/rate-limit.js";
 import { plannerSimKey } from "#lib/utils.js";
 
 export const GET: RequestHandler = async ({
   params,
   request,
+  url,
   getClientAddress,
 }) => {
   await enforcePublicReadRateLimit({ request, getClientAddress });
+  // Only the desktop app reads this public route, and 0.2.0 omits v.
+  requireFormatVersion(url, 1);
   const { id } = params;
   const builds = await loadFromCdn({
     route: `/api/character-builds/${JSON.stringify(id)}`,

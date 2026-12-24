@@ -116,6 +116,7 @@ together.
 | 200    | `{"ok":true,"changed":true}` if the roster, inventory, planner goals or achievements changed. Otherwise `changed` is false. Character goals are brought up to the captured progress even if the roster already matches.                                |
 | 400    | JSON `message` for an unreadable body or rejected snapshot, such as missing arrays, missing required numbers, invalid achievements or no known listed character.                                                                                       |
 | 401    | JSON `message` of `Unauthorized` for a missing, malformed or unrecognized key, including a revoked key.                                                                                                                                                |
+| 410    | [Format too old](sync-versions.md). Update the app.                                                                                                                                                                                                    |
 | 429    | JSON `message` when the shared API budget is exhausted.                                                                                                                                                                                                |
 | 500    | Internal failure, including a failed key lookup, character catalog load or save. The roster, goals and achievements are saved separately in that order, so a later one can fail after an earlier one was saved. Sending the same upload again is safe. |
 

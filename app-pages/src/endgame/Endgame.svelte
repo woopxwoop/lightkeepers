@@ -40,7 +40,9 @@
 
 {#if !data}
   <div class="alone">
-    {#if failed && !loading}
+    {#if goals.outdated}
+      <h1>{goals.offlineMessage}</h1>
+    {:else if failed && !loading}
       <h1>Couldn't reach Lightkeepers</h1>
       <p>Check your internet connection, or try again in a minute.</p>
       <button class="primary" onclick={again}>Try again</button>
@@ -57,7 +59,7 @@
         {/each}
       </div>
       <p class="state" role="status">
-        {failed || goals.offline ? "Offline. This may be out of date." : ""}
+        {failed || goals.offline || goals.outdated ? goals.offlineMessage : ""}
       </p>
     </div>
     <div>

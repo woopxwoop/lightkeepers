@@ -8,6 +8,7 @@ import { error } from "@sveltejs/kit";
 import type { RequestHandler } from "./$types";
 import { rosterDoc } from "#lib/server/account-doc-tables.js";
 import { loadCharacters } from "#lib/server/characters.js";
+import { requireFormatVersion } from "#lib/server/format-version.js";
 import { enforceApiRateLimit } from "#lib/server/rate-limit.js";
 import { loadStaticBoards } from "#lib/server/static-boards.js";
 import { syncEndgame } from "#lib/server/sync-endgame.js";
@@ -23,6 +24,7 @@ export const GET: RequestHandler = async ({
 }) => {
   setHeaders({ "Cache-Control": "private, no-store" });
   await enforceApiRateLimit({ request, getClientAddress });
+  requireFormatVersion(url, 1);
   const userId = await requireAppKeyUser(request);
 
   const mode = url.searchParams.get("mode");
