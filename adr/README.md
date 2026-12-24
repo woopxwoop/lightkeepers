@@ -50,3 +50,4 @@ page, and add it to the table.
 | [0036](0036-battle-teams-from-the-game.md)              | Battle teams read from the game                        | Accepted |
 | [0037](0037-edit-goals-from-the-companion.md)           | The companion can edit planner goals                   | Accepted |
 | [0038](0038-app-pages-in-the-site-repo.md)              | The desktop app's pages live in the site repo          | Accepted |
+| [0039](0039-game-logic-does-not-import-the-app.md)      | Game logic doesn't import loading, stores or UI        | Accepted |
