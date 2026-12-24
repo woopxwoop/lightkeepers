@@ -7,6 +7,7 @@ import { describe, it } from "node:test";
 import {
   boardsLane,
   componentSize,
+  gameLogicImports,
   importStyle,
   importsOf,
   loadSourceFiles,
@@ -467,6 +468,39 @@ describe("rule 12: one way to fetch a CDN file", () => {
       [
         ["src/lib/server/x.ts", 2],
         ["src/lib/server/y.ts", 1],
+      ],
+    );
+  });
+});
+
+describe("rule 13: game logic doesn't reach up", () => {
+  it("repo has no violations", () => {
+    assert.deepEqual(gameLogicImports(repo), []);
+  });
+
+  it("flags app, stores, ui, server and route imports, types too", () => {
+    const from = (path: string, spec: string) =>
+      file(path, `import type { X } from "${spec}";`);
+    const violations = gameLogicImports([
+      from("src/lib/planner/a.ts", "#lib/app/x.js"),
+      from("src/lib/boards/b.ts", "#lib/stores/x.js"),
+      from("src/lib/characters/c.svelte.ts", "#lib/ui/x.js"),
+      from("src/lib/roster/d.ts", "#lib/server/x.js"),
+      from("src/lib/roster/e.ts", "../../routes/x.js"),
+      from("src/lib/planner/f.ts", "#lib/roster/x.js"),
+      from("src/lib/planner/g.ts", "#lib/utils.js"),
+      from("src/lib/planner/h.test.ts", "#lib/app/x.js"),
+      from("src/lib/app/i.ts", "#lib/stores/x.js"),
+      file("src/lib/planner/j.ts", '// import "#lib/app/x.js";'),
+    ]);
+    assert.deepEqual(
+      violations.map((v) => v.file),
+      [
+        "src/lib/planner/a.ts",
+        "src/lib/boards/b.ts",
+        "src/lib/characters/c.svelte.ts",
+        "src/lib/roster/d.ts",
+        "src/lib/roster/e.ts",
       ],
     );
   });
