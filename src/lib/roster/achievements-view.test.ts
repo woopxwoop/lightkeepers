@@ -4,6 +4,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import type { Achievements } from "../definitions.ts";
+import { prng } from "../testing/prng.ts";
 import {
   achievementCatalog,
   type AchievementCatalog,
@@ -13,6 +14,7 @@ import {
   achievementRows,
   filterAchievementRows,
   primogemsLeft,
+  type AchievementRow,
 } from "./achievements-view.ts";
 
 const tier = (id: number, total: number, description = `Do ${total}.`) => ({
@@ -117,6 +119,89 @@ describe("filterAchievementRows", () => {
     assert.deepEqual(names(1, ""), []);
     assert.deepEqual(names(0, " SERIES "), ["Series"]);
     assert.deepEqual(names(null, "80s"), ["Glider"]);
+  });
+
+  const row = (
+    id: number,
+    category: number,
+    name: string,
+    description: string,
+  ): AchievementRow => ({
+    id,
+    category: { id: category, name: "", icon: "" },
+    name,
+    description,
+    primogems: 5,
+    tiers: { done: 0, total: 1 },
+    progress: null,
+    finishedAt: null,
+  });
+
+  it("ignores accents, punctuation and word order", () => {
+    const vu = row(1, 0, '"...Smells Like Déjà Vu"', "Reach 80,000 points.");
+    for (const search of ["deja vu", "vu smells", "80000", "80,000", "DÉJÀ"]) {
+      assert.deepEqual(filterAchievementRows([vu], null, search), [vu], search);
+    }
+    assert.deepEqual(filterAchievementRows([vu], null, "deja liyue"), []);
+  });
+
+  it("shows a row exactly when its category and every word match", () => {
+    const WORDS = ["open", "chést", "wind", "liyue", "boss"];
+    let [shown, hidden] = [0, 0];
+    for (let seed = 1; seed <= 1000; seed++) {
+      const r = prng(seed);
+      const some = (most: number) =>
+        Array.from({ length: r.int(most + 1) }, () => r.int(WORDS.length));
+      const cases = Array.from({ length: r.int(12) }, (_, id) => {
+        const [name, description] = [some(2), some(4)];
+        const text = (ids: number[], gap: string) =>
+          ids.map((i) => WORDS[i]).join(gap);
+        return {
+          has: [...name, ...description],
+          row: row(
+            id,
+            r.int(3),
+            text(name, " ").toUpperCase(),
+            `${text(description, ", ")}.`,
+          ),
+        };
+      });
+      const category = r.int(2) ? r.int(3) : null;
+      const search = some(2);
+      const expected = cases
+        .filter(
+          ({ has, row }) =>
+            (category === null || row.category.id === category) &&
+            search.every((word) => has.includes(word)),
+        )
+        .map(({ row }) => row);
+      const found = filterAchievementRows(
+        cases.map(({ row }) => row),
+        category,
+        ` ${search.map((i) => WORDS[i].replace("é", "e")).join("  ")} `,
+      );
+      assert.deepEqual(found, expected, `seed ${seed}`);
+      shown += found.length;
+      hidden += cases.length - found.length;
+    }
+    assert.ok(shown > 500 && hidden > 500);
+  });
+
+  it("finds any piece of a real achievement's text", async () => {
+    const rows = achievementRows(
+      await achievementCatalog(),
+      { finished: [], inProgress: [] },
+      "todo",
+    );
+    const r = prng(1);
+    for (let i = 0; i < 300; i++) {
+      const target = rows[r.int(rows.length)];
+      const text = r.int(2) ? target.name : target.description;
+      const start = r.int(text.length);
+      const piece = text.slice(start, start + 1 + r.int(20));
+      const found = filterAchievementRows(rows, null, piece);
+      assert.ok(found.includes(target), `${target.name}: "${piece}"`);
+    }
   });
 });
 
