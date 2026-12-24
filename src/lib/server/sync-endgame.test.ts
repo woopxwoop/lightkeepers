@@ -182,7 +182,8 @@ describe("boards", () => {
             offers.map((offer) => ({ slot, offer })),
           );
           const { slot, offer } = choices[random.int(choices.length)]!;
-          const next = (await ask(from, { mode, pins: offer.pins }))[mode]!;
+          const pins = { ...offer.pins, v: "1" };
+          const next = (await ask(from, { mode, pins }))[mode]!;
           assert.deepEqual(at(next.slots!, slot).members, offer.members);
           assert.equal(next.changed, Object.keys(offer.pins).length > 0);
           assert.ok(missingIn(next.slots!) <= allowed);

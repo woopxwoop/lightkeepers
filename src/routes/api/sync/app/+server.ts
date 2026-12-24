@@ -10,6 +10,7 @@
 import { error } from "@sveltejs/kit";
 import type { RequestHandler } from "./$types";
 import { bearerAppKey } from "#lib/server/app-keys.js";
+import { requireFormatVersion } from "#lib/server/format-version.js";
 import { enforceApiRateLimit } from "#lib/server/rate-limit.js";
 import { appKeys } from "#lib/server/app-key-auth.js";
 import { requireConnectSecret } from "#lib/server/validation/app-connect.js";
@@ -20,8 +21,13 @@ import {
 
 const NO_STORE = { headers: { "Cache-Control": "no-store" } };
 
-export const POST: RequestHandler = async ({ request, getClientAddress }) => {
+export const POST: RequestHandler = async ({
+  request,
+  url,
+  getClientAddress,
+}) => {
   await enforceApiRateLimit({ request, getClientAddress });
+  requireFormatVersion(url, 1);
   const body = await requireJsonObject(request);
   const code = requireConnectSecret(body.code, "code");
   const verifier = requireConnectSecret(body.verifier, "verifier");
@@ -32,6 +38,7 @@ export const POST: RequestHandler = async ({ request, getClientAddress }) => {
   return Response.json({ key }, NO_STORE);
 };
 
+// Even an outdated app must be able to revoke its key.
 export const DELETE: RequestHandler = async ({ request, getClientAddress }) => {
   await enforceApiRateLimit({ request, getClientAddress });
   const key = bearerAppKey(request);

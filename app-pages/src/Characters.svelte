@@ -25,7 +25,7 @@
   /** The build card takes the page, with everyone in one row above it. */
   let row = $derived(tab === "You" && !!selected?.progress);
   let note = $derived.by(() => {
-    if (failed || goals.offline) return "Offline. This may be out of date.";
+    if (failed || goals.offline || goals.outdated) return goals.offlineMessage;
     const owned = everyone.filter((character) => character.owned).length;
     const out = everyone.filter((character) => character.owned || !character.beta).length;
     return data?.hasRoster ? `${owned} of ${out} owned` : "";
@@ -73,7 +73,9 @@
 
 {#if !data}
   <div class="alone">
-    {#if failed && !loading}
+    {#if goals.outdated}
+      <h1>{goals.offlineMessage}</h1>
+    {:else if failed && !loading}
       <h1>Couldn't reach Lightkeepers</h1>
       <p>Check your internet connection, or try again in a minute.</p>
       <button class="primary" onclick={again}>Try again</button>

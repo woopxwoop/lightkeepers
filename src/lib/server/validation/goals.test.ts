@@ -199,7 +199,7 @@ it("validates the companion goal scope and preserves opaque ids", () => {
     });
   }
   assert.deepEqual(
-    requireSyncGoalScope(new URLSearchParams("scope=goal&goal=a%2Bb")),
+    requireSyncGoalScope(new URLSearchParams("v=1&scope=goal&goal=a%2Bb")),
     { scope: "goal", goal: "a+b" },
   );
   for (const query of [

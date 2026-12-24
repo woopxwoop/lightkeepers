@@ -10,6 +10,7 @@ import type { RequestHandler } from "./$types";
 import { goalsDoc } from "#lib/server/account-doc-tables.js";
 import { saveGoalEdit } from "#lib/server/goal-edit.js";
 import { goalEditSources } from "#lib/server/goal-edit-sources.js";
+import { requireFormatVersion } from "#lib/server/format-version.js";
 import { enforceApiRateLimit } from "#lib/server/rate-limit.js";
 import { syncGoals } from "#lib/server/sync-goals.js";
 import { requireAppKeyUser } from "#lib/server/app-key-auth.js";
@@ -31,6 +32,7 @@ export const GET: RequestHandler = async ({
 }) => {
   setHeaders({ "Cache-Control": "private, no-store" });
   await enforceApiRateLimit({ request, getClientAddress });
+  requireFormatVersion(url, 1);
   const userId = await requireAppKeyUser(request);
   const scope = requireSyncGoalScope(url.searchParams);
   const { data, error: err } = await goalsDoc.read(userId, "goals");
@@ -38,8 +40,13 @@ export const GET: RequestHandler = async ({
   return Response.json(await syncGoals(data, getUpgradeCostsCatalog, scope));
 };
 
-export const POST: RequestHandler = async ({ request, getClientAddress }) => {
+export const POST: RequestHandler = async ({
+  request,
+  url,
+  getClientAddress,
+}) => {
   await enforceApiRateLimit({ request, getClientAddress });
+  requireFormatVersion(url, 1);
   const userId = await requireAppKeyUser(request);
   const edit = requireGoalEdit(await requireJsonObject(request));
   const result = await saveGoalEdit(goalEditSources, { userId, edit });

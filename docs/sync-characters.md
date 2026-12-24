@@ -60,7 +60,9 @@ Every image is an absolute URL on `https://api.lightkeepers.moe` or null.
 | Status   | Response                                                                                                                         |
 | -------- | -------------------------------------------------------------------------------------------------------------------------------- |
 | 200      | JSON. The player's characters come with `Cache-Control: private, no-store`; builds can be cached.                                |
+| 400      | Invalid `v`.                                                                                                                     |
 | 401      | `/api/sync/characters` without a valid key.                                                                                      |
 | 404      | `/api/character-builds` for an unknown ID.                                                                                       |
+| 410      | [Format too old](sync-versions.md). Update the app.                                                                              |
 | 429      | JSON `message`. Per client IP and minute: 60 for the player's characters, shared with the other sync routes, and 600 for builds. |
 | 500, 502 | JSON `message`: reading the account or the builds failed.                                                                        |

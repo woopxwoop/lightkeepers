@@ -10,7 +10,7 @@ import achievements from "./achievements.json";
 import { BUILDS, characters, endgame, goalFor, GROUPS } from "./data.ts";
 
 const STATES = [
-  "ready", "planned", "no-roster", "no-key", "connecting", "disconnected", "offline", "offline-empty", "loading",
+  "ready", "planned", "no-roster", "no-key", "connecting", "disconnected", "offline", "outdated", "offline-empty", "loading",
   "builds-fail", "edit-fail",
 ] as const;
 const asked = new URLSearchParams(location.search);
@@ -28,10 +28,15 @@ if (state === "planned") goals.push(goalFor("c", "Furina"));
 let selection: Selection = { scope: "starred" };
 let edits = 0;
 let calls = 0;
-const offline = () => state.startsWith("offline") && calls > 0;
+const losesSite = state === "offline" || state === "outdated";
+const offline = () => losesSite && calls > 0;
 
 function tracking() {
   const down = state === "offline-empty" || offline();
+  if (losesSite && !down && (asked.get("page") ?? "planner") === "planner") {
+    calls++;
+    setTimeout(tracking, 200);
+  }
   emit("tracking", {
     goals: down ? null : goals,
     selection,
@@ -51,6 +56,7 @@ const view = {
   queued: false,
   status: { kind: "idle" },
   has_key,
+  outdated: state === "outdated",
   disconnected: state === "disconnected",
   uid: has_key ? 600000001 : null,
   battles: { ask: false, on: false, error: null },
@@ -70,8 +76,8 @@ const commands: Record<string, (args: never) => unknown> = {
     await wait(100);
     if (state === "offline-empty" || offline()) throw "Couldn't reach Lightkeepers.";
     calls++;
-    // Offline is a site that went away after the first read.
-    if (state === "offline") setTimeout(tracking, 200);
+    // Offline and outdated lose the site after the first read.
+    if (losesSite) setTimeout(tracking, 200);
     return characters(hasRoster);
   },
   endgame: async ({ picks }: { picks: Picks | null }) => {
@@ -79,7 +85,7 @@ const commands: Record<string, (args: never) => unknown> = {
     await wait(picks ? 400 : 100);
     if (state === "offline-empty" || offline()) throw "Couldn't reach Lightkeepers.";
     calls++;
-    if (state === "offline") setTimeout(tracking, 200);
+    if (losesSite) setTimeout(tracking, 200);
     return endgame(hasRoster, picks);
   },
   achievements: async () => {
@@ -87,7 +93,7 @@ const commands: Record<string, (args: never) => unknown> = {
     await wait(100);
     if (state === "offline-empty" || offline()) throw "Couldn't reach Lightkeepers.";
     calls++;
-    if (state === "offline") setTimeout(tracking, 200);
+    if (losesSite) setTimeout(tracking, 200);
     return { achievements: hasRoster ? achievements : null };
   },
   character_builds: async ({ id }: { id: string }) => {

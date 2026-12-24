@@ -76,5 +76,6 @@ again after an upload.
 | 200    | JSON, with `Cache-Control: private, no-store`.                            |
 | 400    | JSON `message`: an unknown `mode` or a `utc_offset` beyond 14 hours.      |
 | 401    | No valid key.                                                             |
+| 410    | [Format too old](sync-versions.md). Update the app.                       |
 | 429    | JSON `message`: the shared limit of 60 requests per minute per client IP. |
 | 500    | JSON `message`: reading the account failed.                               |

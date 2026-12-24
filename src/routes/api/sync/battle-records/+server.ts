@@ -12,14 +12,20 @@ import type { RequestHandler } from "./$types";
 import { winsNotSaved } from "#lib/boards/battle-teams.js";
 import { writeBattleTeams } from "#lib/server/battle-teams-store.js";
 import { getPool } from "#lib/server/pool.js";
+import { requireFormatVersion } from "#lib/server/format-version.js";
 import { enforceApiRateLimit } from "#lib/server/rate-limit.js";
 import { requireAppKeyUser } from "#lib/server/app-key-auth.js";
 import { theaterSeasonsOrNone } from "#lib/server/theater.js";
 import { requireBattleTeams } from "#lib/server/validation/battle-records.js";
 import { requireJsonObject } from "#lib/server/validation/core.js";
 
-export const POST: RequestHandler = async ({ request, getClientAddress }) => {
+export const POST: RequestHandler = async ({
+  request,
+  url,
+  getClientAddress,
+}) => {
   await enforceApiRateLimit({ request, getClientAddress });
+  requireFormatVersion(url, 1);
   const userId = await requireAppKeyUser(request);
   const body = await requireJsonObject(request);
   const seasons = body.theater ? await theaterSeasonsOrNone() : [];

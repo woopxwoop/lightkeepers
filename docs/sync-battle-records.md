@@ -75,6 +75,7 @@ The answer is
 | 200    | The answer above.                                                                                          |
 | 400    | JSON `message`: the body isn't JSON, a field is invalid, or the account would hold more than 10,000 teams. |
 | 401    | JSON `message` of `Unauthorized`: the key is missing, malformed or revoked.                                |
+| 410    | [Format too old](sync-versions.md). Update the app.                                                        |
 | 429    | The shared API budget is used up: 60 requests per minute per client IP.                                    |
 | 500    | Nothing was saved. Sending the same upload again is safe.                                                  |
 

@@ -15,7 +15,10 @@ export type Tracking = {
 class Goals {
   all = $state.raw<LiveGoal[]>([]);
   selection = $state.raw<Selection>({ scope: "starred" });
-  note = $state("");
+  #note = $state("");
+  outdated = $state(false);
+  offlineMessage = $derived(this.outdated ? "Update the app to see the latest." : "Offline. This may be out of date.");
+  note = $derived(this.outdated ? this.offlineMessage : this.#note);
   connected = $state(false);
   /** Whether the site answered last time. */
   online = $state(false);
@@ -34,7 +37,7 @@ class Goals {
   hear({ goals, selection, note, offline, edits }: Tracking) {
     this.all = goals ?? this.all;
     this.selection = selection;
-    this.note = note;
+    this.#note = note;
     // Null without being offline means they are still loading.
     if (goals || offline) {
       this.online = !offline;

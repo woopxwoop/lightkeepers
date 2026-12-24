@@ -40,6 +40,7 @@ DOCKER.md
 # Other docs stay local, except these shared ones.
 /docs/*
 !/docs/server.md
+!/docs/sync-versions.md
 !/docs/sync-upload.md
 !/docs/sync-upload.example.json
 !/docs/sync-upload.v1.example.json

@@ -518,3 +518,29 @@ test("signed-out companion requests reject missing and invalid credentials", asy
   });
   expect(trade.status()).toBe(400);
 });
+
+test("desktop routes reject a bad format before reading credentials or data", async ({
+  request,
+}) => {
+  for (const [method, path] of [
+    ["GET", "sync/goals"],
+    ["GET", "sync/goals/choices"],
+    ["GET", "sync/characters"],
+    ["GET", "sync/achievements"],
+    ["GET", "sync/endgame"],
+    ["GET", "character-builds/Nahida"],
+    ["POST", "sync/goals"],
+    ["POST", "sync/upload"],
+    ["POST", "sync/battle-records"],
+    ["POST", "sync/app"],
+  ] as const) {
+    const response = await request.fetch("/api/" + path + "?v=0", {
+      method,
+      headers: { Accept: "application/json" },
+      data: method === "POST" ? {} : undefined,
+    });
+    expect(response.status()).toBe(400);
+    expect((await response.json()).message).toContain("integer v");
+    expect(response.headers()["cache-control"]).toContain("no-store");
+  }
+});
