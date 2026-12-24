@@ -1,6 +1,6 @@
 # ADR-0040: Show Stygian bosses when their cycle opens
 
-- **Status:** Proposed
+- **Status:** Accepted (2026-12-24)
 - **Decider:** repo owner
 - **Enforced by:** review, live-stygian.test.ts, solver.fuzz.test.ts and stygian.spec.ts
 
