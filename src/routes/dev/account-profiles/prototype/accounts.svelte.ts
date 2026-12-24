@@ -135,7 +135,10 @@ export function createAccounts(player: Player) {
     },
     setServer(id: string, server: Server) {
       const found = list.find((a) => a.id === id);
-      if (found) found.server = server;
+      if (!found || found.server === server) return;
+      found.server = server;
+      // The picture belongs to the old server's game account.
+      found.portrait = null;
     },
     remove(id: string) {
       if (id === defaultId) return;

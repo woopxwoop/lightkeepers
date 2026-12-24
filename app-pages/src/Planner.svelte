@@ -31,12 +31,14 @@
   } = $props();
 
   let now = $state(Date.now());
-  let open = $state<"editor" | "picker" | null>(null);
+  /** An editor names its goal, because the app takes a moment to show a new one. */
+  let open = $state<{ goal: string } | "picker" | null>(null);
   let choices = $state.raw<Choice[] | null>(null);
 
   let { selection, editable, busy } = $derived(goals);
   let shown = $derived(selection.scope === "goal" ? selection.goal : selection.scope);
   let one = $derived(goals.all.find(({ id }) => id === shown));
+  let editing = $derived(open !== null && open !== "picker" && open.goal === shown);
   let list = $derived(sections(groups ?? [], today(uid, now)));
   let rows = $derived(
     goals.all.map(({ icon, summary, ...goal }) => ({
@@ -85,7 +87,7 @@
     const id = await goals.add(kind, item);
     if (!id) return;
     show(id);
-    open = "editor";
+    open = { goal: id };
   }
 
   onMount(() => {
@@ -106,14 +108,14 @@
   onstar={editable ? star : undefined}
   onadd={editable ? pick : undefined}
   actions={editable ? actions : undefined}
-  editor={editable && open === "editor" && one?.start && one.target ? editor : false}
+  editor={editable && editing && one?.start && one.target ? editor : false}
   picker={editable && open === "picker" ? picker : false}
 />
 
 {#snippet actions()}
   {#if one}
     {#if one.start && one.target}
-      <button disabled={busy} onclick={() => (open = "editor")}>Edit goal</button>
+      <button disabled={busy} onclick={() => one && (open = { goal: one.id })}>Edit goal</button>
     {/if}
     <button disabled={busy} onclick={() => one && goals.change({ edit: "remove", id: one.id })}>
       Remove

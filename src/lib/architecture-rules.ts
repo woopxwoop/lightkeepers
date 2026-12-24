@@ -211,7 +211,7 @@ function lineAt(text: string, index: number): number {
 const IMPORT_PATTERNS = [
   /\b(?:import|export)\b[^;'"`()]*?\bfrom\s*(["'])([^"'\n]+)\1/g,
   /\bimport\s*(["'])([^"'\n]+)\1/g,
-  /\bimport\s*\(\s*(["'`])([^"'`\n]+)\1\s*\)/g,
+  /\bimport\s*\(\s*(["'`])([^"'`\n]+)\1\s*[,)]/g,
 ];
 
 export function importsOf(file: SourceFile): ImportRef[] {

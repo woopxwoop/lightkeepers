@@ -3,7 +3,7 @@
    * The whole feature: switch, add, move and delete game accounts. The
    * desktop menu and the phone sheet both show it.
    */
-  import { tick, untrack } from "svelte";
+  import { tick } from "svelte";
   import ActionMenu from "#lib/ui/components/ActionMenu.svelte";
   import AccountAvatar from "./AccountAvatar.svelte";
   import {
@@ -32,8 +32,8 @@
       : accounts.free.filter((server) => server.id !== placed),
   );
 
-  // A new view replaces the button that was focused.
-  let shown = untrack(() => view);
+  // A new view replaces the button that was focused, also when it opens first.
+  let shown: View = "list";
   $effect(() => {
     if (view === shown) return;
     shown = view;
