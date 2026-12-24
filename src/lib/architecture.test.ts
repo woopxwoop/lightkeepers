@@ -7,6 +7,7 @@ import { describe, it } from "node:test";
 import {
   boardsLane,
   componentSize,
+  desktopImports,
   gameLogicImports,
   importStyle,
   importsOf,
@@ -25,8 +26,10 @@ import {
   staticDataLane,
   type SourceFile,
 } from "./architecture-rules.ts";
+import { prng } from "./testing/prng.ts";
 
-const repo = loadSourceFiles(path.resolve(import.meta.dirname, "../.."));
+const root = path.resolve(import.meta.dirname, "../..");
+const repo = loadSourceFiles(root);
 
 const file = (filePath: string, text: string): SourceFile => ({
   path: filePath,
@@ -503,5 +506,117 @@ describe("rule 13: game logic doesn't reach up", () => {
         "src/lib/roster/e.ts",
       ],
     );
+  });
+});
+
+describe("rule 14: what the desktop pages can use", () => {
+  const page = (text: string) => file("app-pages/src/A.svelte", text);
+  const chains = (pages: SourceFile[], site: SourceFile[]) =>
+    desktopImports(pages, site).map(({ message }) =>
+      message.split("through ")[1].split(" → "),
+    );
+
+  it("repo has no violations", () => {
+    const pages = loadSourceFiles(root, "app-pages/src");
+    assert.ok(pages.length > 20);
+    assert.deepEqual(desktopImports(pages, repo), []);
+  });
+
+  it("flags site-only code and SvelteKit, however it's imported", () => {
+    const direct = [
+      "#lib/stores/roster.js",
+      "#lib/app/goals-sync.js",
+      "#lib/server/cache.js",
+      "#lib/api/http.js",
+      "#lib/auth-client.js",
+      "../../src/lib/stores/roster.ts",
+      "../../src/routes/characters/pane-data.ts",
+      "$app/state",
+      "$env/static/public",
+      "@sveltejs/kit",
+    ];
+    for (const spec of direct) {
+      const code = `<script>import { x } from "${spec}";</script>`;
+      assert.equal(chains([page(code)], []).length, 1, spec);
+    }
+    const allowed = [
+      "#lib/planner/x.js",
+      "#lib/utils.js",
+      "../../src/lib/data/weapon-index.json",
+      "svelte",
+      "@sveltejs/vite-plugin-svelte",
+      "./app/x.ts",
+    ];
+    for (const spec of allowed) {
+      const code = `<script>import { x } from "${spec}";</script>`;
+      assert.deepEqual(chains([page(code)], []), [], spec);
+    }
+  });
+
+  it("follows imports, and shows the way there", () => {
+    const site = [
+      file("src/lib/ui/Tip.svelte", '<script>import "./tip.js";</script>'),
+      // A cycle, with the store past it.
+      file(
+        "src/lib/ui/tip.ts",
+        'import "#lib/ui/Tip.svelte";\nimport "#lib/stores/preferences.js";',
+      ),
+      file(
+        "src/lib/ui/Plain.svelte",
+        '<script>import "#lib/utils.js";</script>',
+      ),
+      file("src/lib/utils.ts", "export const x = 1;"),
+    ];
+    const pages = [
+      page('<script>import "#lib/ui/Tip.svelte";</script>'),
+      page('<script>import "#lib/ui/Plain.svelte";</script>'),
+      file("app-pages/src/a.test.ts", 'import "#lib/ui/Tip.svelte";'),
+    ];
+    assert.deepEqual(chains(pages, site), [
+      [
+        "src/lib/ui/Tip.svelte",
+        "src/lib/ui/tip.js",
+        "src/lib/stores/preferences.js",
+      ],
+    ]);
+  });
+
+  it("flags a page exactly when it can reach a store, cycles included", () => {
+    let [flagged, clean] = [0, 0];
+    for (let seed = 1; seed <= 500; seed++) {
+      const r = prng(seed);
+      const n = 2 + r.int(7);
+      const name = (i: number) => `src/lib/roster/f${i}`;
+      const links = Array.from({ length: n }, () =>
+        Array.from({ length: r.int(3) }, () => r.int(n)),
+      );
+      const stored = links.map(() => r.int(5) === 0);
+      const site = links.map((to, i) =>
+        file(
+          `${name(i)}.ts`,
+          [
+            ...to.map((j) => `import "#lib/roster/f${j}.js";`),
+            ...(stored[i] ? ['import "#lib/stores/roster.js";'] : []),
+          ].join("\n"),
+        ),
+      );
+      // Slow and obvious: spread "reaches a store" until nothing changes.
+      const reaches = [...stored];
+      for (let round = 0; round < n; round++) {
+        links.forEach((to, i) => {
+          if (to.some((j) => reaches[j])) reaches[i] = true;
+        });
+      }
+      const pages = links.map((_, i) =>
+        file(`app-pages/src/p${i}.ts`, `import "#lib/roster/f${i}.js";`),
+      );
+      assert.deepEqual(
+        desktopImports(pages, site).map((v) => v.file),
+        pages.filter((_, i) => reaches[i]).map((p) => p.path),
+        `seed ${seed}`,
+      );
+      for (const hit of reaches) hit ? flagged++ : clean++;
+    }
+    assert.ok(flagged > 300 && clean > 300);
   });
 });

@@ -65,6 +65,11 @@ Set `APP_UI` to the absolute path of the companion's `app/ui/` to preview
 its real window and build into `app/ui/pages/`. The companion pins a commit
 of this repo. Players get changes when the pin moves and the app ships.
 
+The pages can import domain folders, `utils`, `types` and `data` from `#lib`.
+They can't reach stores, `app`, `api`, `server`, routes, sign-in or SvelteKit,
+not even through another file; a test follows the imports. Most of `ui/` still
+uses stores, so a component has to take its data as props before it is shared.
+
 ## Data flow
 
 ```
