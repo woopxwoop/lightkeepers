@@ -481,13 +481,11 @@ const MAX_COMPONENT_LINES = 600;
 // Only shrink these budgets or remove entries; never add or raise.
 const LARGE_COMPONENT_BUDGETS: Record<string, number> = {
   "src/lib/ui/components/PlannerItinerary.svelte": 1005,
-  "src/lib/ui/components/BuildPanel.svelte": 827,
   "src/routes/dev/ui/sections/SolutionBoardChrome.svelte": 783,
   "src/routes/teams/[slug]/+page.svelte": 759,
   "src/lib/ui/components/InvestmentBuildCard.svelte": 732,
   "src/routes/dev/ui/sections/StatGoalsLayout.svelte": 705,
   "src/lib/ui/components/character/CharacterKitPanel.svelte": 699,
-  "src/lib/ui/components/ResearchChat.svelte": 696,
   "src/lib/ui/components/NumberSliderField.svelte": 687,
 };
 
@@ -592,9 +590,7 @@ const LONG_UI_TEXT_ALLOWED: Record<string, string> = {
 };
 
 const isPlayerUi = (filePath: string) =>
-  filePath.endsWith(".svelte") &&
-  !filePath.startsWith("src/routes/dev/") &&
-  !/research/i.test(filePath);
+  filePath.endsWith(".svelte") && !filePath.startsWith("src/routes/dev/");
 
 const wordCount = (text: string) =>
   (text.match(/[\p{L}\p{N}][\p{L}\p{N}'’.%-]*/gu) ?? []).length;

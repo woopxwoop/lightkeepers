@@ -126,7 +126,6 @@ A second path for boards, equipment, inventory slices or auth-scoped data is a r
 - **Characters table on the server** → `loadCharacters()`.
 - **Equipment base stats** → `ensureBaseStatData()`. **Refinement text** → `ensureWeaponRefinements()`.
 - **GOOD key/name comparison** → `foldGoodKey()`.
-- **Research** → `research/research-answer.ts`; dev-only, never in production bundles.
 - **Modals and sheets** → `ModalSheet.svelte`, never a copied shell.
 
 If something genuinely needs a new boundary, extract the named helper _in the same change_; don't leave the one-off in the page and don't record it here as an exception.

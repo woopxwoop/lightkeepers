@@ -49,7 +49,7 @@
   import { resolve } from "$app/paths";
   import { DISCORD_INVITE_URL } from "#lib/site.js";
   import LighthouseBackground from "#lib/ui/components/LighthouseBackground.svelte";
-  import { browser, dev } from "$app/env";
+  import { browser } from "$app/env";
   import "../app.css";
 
   const patchNotesPath = resolve("patch-notes");
@@ -179,11 +179,6 @@
     when={$plannerItineraryOpen}
     load={() => import("#lib/ui/components/PlannerItinerarySheet.svelte")}
     onfail={() => plannerItineraryOpen.set(false)}
-  />
-  <!-- Dev-only: dynamic import keeps research out of production chunks. -->
-  <LoadOnFirstOpen
-    when={dev}
-    load={() => import("#lib/ui/components/ResearchChatSheet.svelte")}
   />
   {#if $rosterSyncConflict}
     <RosterSyncConflictPopup />
