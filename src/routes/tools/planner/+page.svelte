@@ -6,6 +6,7 @@
   import SectionTabs from "#lib/ui/components/SectionTabs.svelte";
   import LoadingState from "#lib/ui/components/LoadingState.svelte";
   import EmptyState from "#lib/ui/components/EmptyState.svelte";
+  import { loadCharacterSummary } from "#lib/app/character-summary.js";
   import { loadUpgradeCosts } from "#lib/app/upgrade-costs.js";
   import {
     getRosterWeaponsCached,
@@ -171,6 +172,7 @@
       catalog,
       nameId,
       goalId,
+      loadSummary: loadCharacterSummary,
     });
     if (seq !== autofillSeq || !next || goals.state !== base) return;
     commitGoals(next);

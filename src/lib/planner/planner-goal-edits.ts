@@ -3,7 +3,6 @@
  * Storage and sync stay in `#lib/app/goals-sync.js`.
  */
 
-import { loadCharacterSummary } from "#lib/app/character-summary.js";
 import {
   appendGoal,
   createCharacterGoal,
@@ -21,6 +20,7 @@ import type {
   CharacterCalculatorGoal,
   WeaponCalculatorGoal,
 } from "#lib/types/calculator-goals.js";
+import type { CharacterIndex } from "#lib/types/investment.js";
 import type {
   CharacterUpgradeConfig,
   UpgradeCostsCatalog,
@@ -51,6 +51,9 @@ import {
   orderCharacterConfigs,
   orderWeaponConfigs,
 } from "#lib/planner/upgrade-costs.js";
+
+/** A character's Builds summary by sim key; null when it has none. */
+export type LoadSummary = (simKey: string) => Promise<CharacterIndex | null>;
 
 export type PlannerPickOption = { value: string; label: string };
 
@@ -451,16 +454,18 @@ export function retargetWeaponGoal(
   };
 }
 
+/** The recommended target, or null when there is none or it can't be loaded. */
 export async function fetchPlannerTargetFromBuilds(
   promotes: UpgradePromoteStep[],
   simKey: string,
+  loadSummary: LoadSummary,
 ): Promise<CharacterUpgradeConfig | null> {
   try {
-    const builds = await loadCharacterSummary(simKey);
+    const builds = await loadSummary(simKey);
     if (builds?.upToDate === false) return null;
     return plannerTargetFromBuilds(builds, promotes);
   } catch (err) {
-    console.debug("[planner] loadCharacterSummary failed:", err);
+    console.debug("[planner] loading the summary failed:", err);
     return null;
   }
 }

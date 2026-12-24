@@ -247,8 +247,7 @@ Each one changes no behavior unless it says so. All of them run `pnpm check` and
 1. **PR 2:** approved, and done here.
 2. **Game logic importing `app`, `stores` or `ui`:** the owner agreed it
    shouldn't. [ADR-0039](../../adr/0039-game-logic-does-not-import-the-app.md)
-   is Accepted. One PR moves the four imports and adds the test, once the agents
-   working in `planner` and `characters` have finished.
+   is Accepted. The four imports have moved, and a test keeps it that way.
 3. **Caches in API routes:** not allowed. PR 8 moved the three there were into
    `server/` loaders, and is done here.
 4. **Achievement search:** the app's wins. The site should ignore accents,

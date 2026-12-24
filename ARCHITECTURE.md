@@ -368,7 +368,9 @@ component over 600 lines (the few existing ones have a fixed budget they may
 shrink but not grow), a Supabase/Valkey client created outside
 `supabaseServer.ts` / `valkey.ts` (those carry the request deadline and the
 bounded, fail-open commands), or a server loader that calls `fetchWithTimeout`
-itself instead of using `server/cdn-file.ts`, which also bounds the body. The messages say what to use instead.
+itself instead of using `server/cdn-file.ts`, which also bounds the body.
+It also fails when a domain folder imports `app`, `stores`, `ui`, `server` or a
+route (ADR-0039). The messages say what to use instead.
 
 Also: `pnpm check` (types + Svelte), `pnpm dlx knip@5` (dead code), and the
 Playwright suite in `tests/`.

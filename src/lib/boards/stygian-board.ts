@@ -43,8 +43,11 @@ import {
   clearTimeAtCostCeiling,
   floorTeamCost,
 } from "#lib/boards/team-cost.js";
-import type { CheapClearsStatus } from "#lib/app/stygian-cheap-clears.js";
 import { ownedNameIds } from "#lib/utils.js";
+
+/** Where the cheap clears stand; `unavailable` means too few bosses to ask. */
+export type CheapClearsStatus =
+  "idle" | "loading" | "ready" | "empty" | "error" | "unavailable";
 
 export const STYGIAN_BOARD_SLOTS = ["top", "middle", "bottom"] as const;
 export type StygianBoardSlot = (typeof STYGIAN_BOARD_SLOTS)[number];

@@ -13,14 +13,12 @@ import {
   STYGIAN_CHEAP_CLEARS_DEFAULT_MAX_COST,
   STYGIAN_CHEAP_CLEARS_DIFFICULTY,
 } from "#lib/definitions.js";
+import type { CheapClearsStatus } from "#lib/boards/stygian-board.js";
 import { raceAbort } from "#lib/app/race-abort.js";
 import { ownedNameIds } from "#lib/utils.js";
 
 const API_URL = "/api/stygian-cheap-clears";
 const FETCH_TIMEOUT_MS = 15_000;
-
-export type CheapClearsStatus =
-  "idle" | "loading" | "ready" | "empty" | "error" | "unavailable";
 
 export type CheapClearsFetchPhase = "idle" | "loading" | "settled" | "failed";
 

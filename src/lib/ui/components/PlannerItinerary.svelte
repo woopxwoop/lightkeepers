@@ -6,6 +6,7 @@
   import { onMount } from "svelte";
   import { page } from "$app/state";
   import { resolve } from "$app/paths";
+  import { loadCharacterSummary } from "#lib/app/character-summary.js";
   import { loadUpgradeCosts } from "#lib/app/upgrade-costs.js";
   import {
     getRosterWeaponsCached,
@@ -233,6 +234,7 @@
       catalog,
       nameId,
       goalId,
+      loadSummary: loadCharacterSummary,
     });
     if (seq !== autofillSeq || !next || draft.state !== base) return;
     applySavedGoals(next);

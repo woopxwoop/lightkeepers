@@ -677,3 +677,21 @@ export function oneCdnFetch(files: SourceFile[]): Violation[] {
       return [{ file: f.path, line, message }];
     });
 }
+
+// ── Rule 13: game logic doesn't reach up (ADR-0039) ─────────────────────────
+
+const GAME_LOGIC =
+  /^src\/lib\/(boards|characters|equipment|investment|patch-notes|planner|research|roster)\//;
+const ABOVE_GAME_LOGIC = /^src\/(lib\/(app|server|stores|ui)|routes)\//;
+
+export function gameLogicImports(files: SourceFile[]): Violation[] {
+  const message =
+    "Game logic can't import app, stores, ui, server or routes, not even a type: take the data as an argument, or move the type here (ADR-0039).";
+  return files
+    .filter((f) => !isTest(f.path) && GAME_LOGIC.test(f.path))
+    .flatMap((f) =>
+      resolvedImports(f)
+        .filter(({ target }) => target && ABOVE_GAME_LOGIC.test(target))
+        .map(({ line }) => ({ file: f.path, line, message })),
+    );
+}

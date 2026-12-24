@@ -21,7 +21,7 @@
   import LoadingState from "#lib/ui/components/LoadingState.svelte";
   import { filterAndSortCharacters } from "#lib/characters/character-filter.js";
   import { characterListAction } from "#lib/characters/character-list-keys.js";
-  import { CharacterListQuery } from "#lib/characters/character-list-query.svelte.js";
+  import { CharacterListQuery } from "./character-list-query.svelte.js";
   import { elementColor } from "#lib/characters/element-colors.js";
   import { addressUrl, nextSearchPath } from "#lib/query-state.js";
   import { getElementIcon, ownedNameIds } from "#lib/utils.js";

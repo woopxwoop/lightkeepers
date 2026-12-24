@@ -2,8 +2,7 @@
 
 - **Status:** Accepted (2026-12-23)
 - **Decider:** repo owner
-- **Enforced by:** review only until the four imports below move; then an
-  architecture test rule
+- **Enforced by:** architecture test rule
 
 ## Context
 
@@ -13,7 +12,7 @@ the game logic: `equipment`, `roster`, `planner`, `boards`, `characters`,
 that logic, but not the site's stores or SvelteKit
 ([ADR-0038](0038-app-pages-in-the-site-repo.md)).
 
-Four imports outside tests get in the way:
+Four imports outside tests got in the way:
 
 - `planner/planner-goal-edits.ts` calls the character summary loader in `app`.
 - `characters/character-list-query.svelte.ts` uses a page helper from `ui`.
@@ -29,9 +28,9 @@ it in.
 
 ## Consequences
 
-- The four imports move first: the two types go to the domain folder that uses
-  them, the summary is passed in, and the list query moves next to its page.
-- After that, a test checks the rule with no list of exceptions.
+- The four imports are gone: the two types live in the domain folder that uses
+  them, the summary loader is passed in, and the list query is next to its page.
+- A test checks the rule with no list of exceptions.
 - Callers of the goal helpers pass one more argument.
 - Domain folders can still import each other in both directions, as `planner` and
   `roster` do.
