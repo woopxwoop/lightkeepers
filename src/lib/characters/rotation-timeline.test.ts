@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
+import { prng } from "../testing/prng.ts";
 import type { RotationSampleEvent } from "#lib/types/investment.js";
 import {
   collapseRotationEvents,
@@ -228,6 +229,55 @@ describe("formatRotationPlaintext", () => {
         "Xingqiu E",
       ],
     );
+  });
+
+  it("splits where a rotation ends and starts on the same character", () => {
+    const events: RotationSampleEvent[] = [];
+    for (const t of [0, 10, 20]) {
+      events.push(
+        { t, char: "HuTao", action: "skill" },
+        { t: t + 2, char: "Yelan", action: "swap", label: "Yelan" },
+        { t: t + 2, char: "Yelan", action: "burst" },
+        { t: t + 4, char: "HuTao", action: "swap", label: "HuTao" },
+        { t: t + 4, char: "HuTao", action: "charge" },
+      );
+    }
+    assert.deepEqual(
+      formatRotationPlaintext(collapseRotationEvents(events), {
+        loopEndsS: [10, 20],
+      }),
+      Array(3).fill("HuTao E > Yelan Q > HuTao C"),
+    );
+  });
+
+  it("writes each rotation as it would read alone, on random samples", () => {
+    const actions = ["skill", "burst", "attack", "charge", "dash"] as const;
+    for (let seed = 1; seed <= 500; seed++) {
+      const rng = prng(seed);
+      const events: RotationSampleEvent[] = [];
+      let char = "A";
+      for (let t = 0; t < 30; t++) {
+        if (rng.int(3) === 0) {
+          char = "ABCD"[rng.int(4)]!;
+          events.push({ t, char, action: "swap", label: char });
+        }
+        events.push({ t, char, action: actions[rng.int(5)]! });
+      }
+      const collapsed = collapseRotationEvents(events);
+      const cuts = collapsed
+        .filter((e) => e.t > 0 && e.action !== "swap" && rng.int(6) === 0)
+        .map((e) => e.t);
+      const alone = [0, ...cuts].flatMap((from, i) =>
+        formatRotationPlaintext(
+          collapsed.filter((e) => e.t >= from && e.t < (cuts[i] ?? Infinity)),
+        ),
+      );
+      assert.deepEqual(
+        formatRotationPlaintext(collapsed, { loopEndsS: cuts }),
+        alone,
+        `seed ${seed}`,
+      );
+    }
   });
 });
 

@@ -189,9 +189,12 @@ export function formatRotationPlaintext(
 
     const first = collapsed[i]!;
     const char = first.char;
+    // The next rotation can start on the same character, without a swap.
+    const end = cuts.find((t) => t > first.t + 1e-9) ?? Infinity;
     const raw: string[] = [];
     while (i < collapsed.length && collapsed[i]!.char === char) {
       const event = collapsed[i]!;
+      if (event.t >= end - 1e-9) break;
       if (event.action !== "swap") {
         raw.push(...formatKqmActionTokens(event));
       }

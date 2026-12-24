@@ -527,105 +527,104 @@ function matchableEvents(events: readonly RotationSampleEvent[]): MatchTok[] {
   return out;
 }
 
-function restoreOverlay(overlay: ActionOverlay | null, snap: ActionOverlay) {
-  if (!overlay) return;
-  overlay.splice(0, overlay.length, ...snap);
-}
+/** Actions matched so far, newest first. */
+type MatchPath = { action: RotationAction; before: MatchPath } | null;
 
+/** Every token position a match can end at, with one way to get there. */
+type MatchEnds = Map<number, MatchPath>;
+
+/**
+ * Where `pat` can end when it starts at any of `from`. All ends are kept, since
+ * the longest branch can take actions that the next statement needs.
+ */
 function matchPat(
   pat: ScriptPat,
   toks: readonly MatchTok[],
-  i: number,
+  from: MatchEnds,
   party: readonly string[],
-  overlay: ActionOverlay | null,
-): number {
+): MatchEnds {
   switch (pat.kind) {
     case "act": {
+      const ends: MatchEnds = new Map();
       const key = resolveScriptChar(pat.char, party);
-      if (!key) return -1;
-      let pos = i;
-      for (let n = 0; n < pat.count; n++) {
-        const tok = toks[pos];
-        if (!tok || tok.char !== key || !actionsMatch(pat.action, tok.action)) {
-          return -1;
-        }
-        if (overlay) {
+      if (!key) return ends;
+      for (const [start, before] of from) {
+        let path = before;
+        let pos = start;
+        const end = start + pat.count;
+        while (pos < end) {
+          const tok = toks[pos];
+          if (!tok || tok.char !== key || !actionsMatch(pat.action, tok.action))
+            break;
           // Never downgrade a sampled hold_skill to script `skill`.
-          overlay[pos] =
+          const action =
             tok.action === "hold_skill" ? "hold_skill" : pat.action;
+          path = { action, before: path };
+          pos += 1;
         }
-        pos += 1;
+        if (pos === end) ends.set(end, path);
       }
-      return pos;
+      return ends;
     }
-    case "seq": {
-      const snap = overlay?.slice() ?? [];
-      let pos = i;
-      for (const item of pat.items) {
-        pos = matchPat(item, toks, pos, party, overlay);
-        if (pos < 0) {
-          restoreOverlay(overlay, snap);
-          return -1;
-        }
-      }
-      return pos;
-    }
+    case "seq":
+      return pat.items.reduce(
+        (ends, item) => matchPat(item, toks, ends, party),
+        from,
+      );
     case "alt": {
-      let best = -1;
-      let bestCopy: ActionOverlay | null = null;
-      const snapshot = overlay?.slice() ?? [];
+      const ends: MatchEnds = new Map();
       for (const item of pat.items) {
-        restoreOverlay(overlay, snapshot);
-        const end = matchPat(item, toks, i, party, overlay);
-        if (end > best) {
-          best = end;
-          bestCopy = overlay?.slice() ?? null;
-        }
+        addEnds(ends, matchPat(item, toks, from, party));
       }
-      if (best >= 0 && overlay && bestCopy) restoreOverlay(overlay, bestCopy);
-      else restoreOverlay(overlay, snapshot);
-      return best;
-    }
-    case "star": {
-      let pos = i;
-      while (true) {
-        const snap = overlay?.slice() ?? [];
-        const end = matchPat(pat.item, toks, pos, party, overlay);
-        if (end < 0 || end <= pos) {
-          restoreOverlay(overlay, snap);
-          break;
-        }
-        pos = end;
-      }
-      return pos;
+      return ends;
     }
     case "repeat": {
-      const snap = overlay?.slice() ?? [];
-      let pos = i;
-      for (let n = 0; n < pat.n; n++) {
-        pos = matchPat(pat.item, toks, pos, party, overlay);
-        if (pos < 0) {
-          restoreOverlay(overlay, snap);
-          return -1;
-        }
+      let ends = from;
+      for (let n = 0; n < pat.n && ends.size > 0; n++) {
+        ends = matchPat(pat.item, toks, ends, party);
       }
-      return pos;
+      return ends;
     }
+    case "star":
     case "repeatParam": {
-      // Unbound fn param — greedy like `while`.
-      let pos = i;
-      while (true) {
-        const snap = overlay?.slice() ?? [];
-        const end = matchPat(pat.item, toks, pos, party, overlay);
-        if (end < 0 || end <= pos) {
-          restoreOverlay(overlay, snap);
-          break;
-        }
-        pos = end;
+      // An unbound fn param repeats any number of times, like `while`.
+      const ends: MatchEnds = new Map(from);
+      let latest = from;
+      while (latest.size > 0) {
+        latest = addEnds(ends, matchPat(pat.item, toks, latest, party));
       }
-      return pos;
+      return ends;
     }
   }
+}
+
+/** Add ends not reached before, and return just those. */
+function addEnds(ends: MatchEnds, found: MatchEnds): MatchEnds {
+  const added: MatchEnds = new Map();
+  for (const [end, path] of found) {
+    if (ends.has(end)) continue;
+    ends.set(end, path);
+    added.set(end, path);
+  }
+  return added;
+}
+
+/** The longest match from `start`, noting its actions; -1 when none fits. */
+function matchLongest(
+  pat: ScriptPat,
+  toks: readonly MatchTok[],
+  start: number,
+  party: readonly string[],
+  overlay: ActionOverlay,
+): number {
+  const ends = matchPat(pat, toks, new Map([[start, null]]), party);
+  const end = Math.max(-1, ...ends.keys());
+  let path = ends.get(end) ?? null;
+  for (let i = end - 1; path; i--) {
+    overlay[i] = path.action;
+    path = path.before;
+  }
+  return end;
 }
 
 type ScriptAlign = {
@@ -695,7 +694,7 @@ function alignScript(
   let pos = 0;
   let hasSetup = false;
   if (patHasAct(parsed.setup)) {
-    const end = matchPat(parsed.setup, toks, 0, party, overlay);
+    const end = matchLongest(parsed.setup, toks, 0, party, overlay);
     if (end < 0) return null;
     hasSetup = end > 0;
     pos = end;
@@ -703,7 +702,7 @@ function alignScript(
 
   const starts: number[] = [];
   while (pos < toks.length) {
-    const end = matchPat(parsed.body, toks, pos, party, overlay);
+    const end = matchLongest(parsed.body, toks, pos, party, overlay);
     if (end < 0 || end <= pos) break;
     const t = toks[pos]?.t;
     if (t == null) break;

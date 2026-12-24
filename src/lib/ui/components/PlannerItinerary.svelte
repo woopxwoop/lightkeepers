@@ -145,7 +145,7 @@
   }
 
   onMount(() => {
-    // The day column moves at midnight. Re-reading goals on return is the
+    // The day column moves at the server reset. Re-reading goals on return is the
     // layout's job (one refresh for every surface).
     const onVisible = () => {
       if (document.visibilityState === "visible") weekdayTick += 1;
