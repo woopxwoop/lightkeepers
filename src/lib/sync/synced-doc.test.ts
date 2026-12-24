@@ -1091,6 +1091,59 @@ describe("durable questions", () => {
     assert.deepEqual(view().data.items, ["guest-1", "guest-2"]);
   });
 
+  it("a full-storage cleanup keeps the guest's other copy", async () => {
+    const { storage, synced, signIn, server, view } = setup({ ask: true });
+    signIn(null);
+    await synced.commit(doc("guest-1"));
+    storage.failWrites = true;
+    server.failWrites = true;
+    signIn("a");
+    await synced.idle();
+    signIn(null);
+    storage.failWrites = false;
+    // Two guest editors diverge: one copy is the one A took, the other is new.
+    await synced.commit(doc("guest-2"));
+    await synced.commit(doc("guest-1"), { basedOn: doc("older") });
+    assert.deepEqual(view().remote?.items, ["guest-2"]);
+    server.failReads = true;
+    server.failWrites = false;
+    signIn("a");
+    await synced.idle();
+    assert.equal((await synced.commit(view().data)).status, "sent");
+    signIn(null);
+    assert.deepEqual(view().remote?.items, ["guest-2"]);
+  });
+
+  for (const arrives of ["with", "before"]) {
+    it(`keeps guest data another tab's account slot lacks, ${arrives} its event`, async () => {
+      const { storage, synced, signIn, server, view } = setup();
+      server.put("a", ["x"]);
+      signIn(null);
+      await synced.commit(doc("guest-1"));
+      storage.failWrites = true;
+      signIn("a");
+      await synced.idle();
+      assert.deepEqual([...view().data.items].sort(), ["guest-1", "x"]);
+      storage.failWrites = false;
+      // The other tab read the server but never took the guest copy.
+      const other = {
+        schemaVersion: 1,
+        data: doc("x"),
+        server: { state: "known", data: doc("x"), rev: "r1" },
+        dirty: false,
+      };
+      if (arrives === "with") storage.emit("lk:t:a", other);
+      else storage.write("lk:t:a", other);
+      assert.equal(
+        (await synced.commit(doc("x", "y"), { basedOn: doc("x") })).status,
+        "sent",
+      );
+      assert.deepEqual(server.rows.get("a")?.items, ["x", "y"]);
+      signIn(null);
+      assert.deepEqual(view().data.items, ["guest-1"]);
+    });
+  }
+
   it("a read that finishes after sign-out does not clear the guest slot", async () => {
     const { synced, signIn, server, view } = setup({ ask: true });
     server.put("a", ["server"]);

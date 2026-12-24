@@ -281,6 +281,8 @@ export function createSyncedDoc<T>(
    * Guest data an account took while storage refused the account's slot, so
    * the guest slot still holds it. Emptied once the server has the data, or
    * a later read would offer it again and bring back goals removed since.
+   * Dropped when another tab's slot replaces the account's: that copy may not
+   * have the guest data.
    */
   const guestOwed = new Map<string, T>();
   let queue: Promise<void> = Promise.resolve();
@@ -402,6 +404,7 @@ export function createSyncedDoc<T>(
       slots.set(key, slot);
       unstored.delete(key);
       if (json !== null) lastSeen.set(key, json);
+      if (account !== null) guestOwed.delete(account);
       rememberStored(account, slot);
     }
     return slot;
@@ -732,8 +735,10 @@ export function createSyncedDoc<T>(
         storeSlot(account, stored);
         const taken = guestOwed.get(account);
         guestOwed.delete(account);
-        // Not when the guest slot has changed since: that data is new.
-        if (taken !== undefined && spec.equal(slotOf(null).data, taken))
+        // Not when the guest slot has changed since, or holds a second copy
+        // in an open question: that data is new.
+        const guest = slotOf(null);
+        if (taken !== undefined && !guest.ask && spec.equal(guest.data, taken))
           storeSlot(null, emptySlot());
         settle(tokens, {
           status: "sent",
@@ -779,6 +784,7 @@ export function createSyncedDoc<T>(
     const slot = decodeSlot(value);
     slots.set(key, slot);
     unstored.delete(key);
+    guestOwed.delete(key.slice(slotKey("").length));
     if (value === null) lastSeen.delete(key);
     else lastSeen.set(key, JSON.stringify(value));
     if (active !== undefined && key === slotKey(active)) {
