@@ -26,6 +26,12 @@
     view = "list";
   }
 
+  /** The focused row goes away with the menu. */
+  function finish() {
+    close();
+    triggerEl?.focus();
+  }
+
   /** The options menu is moved to `<body>`, but still belongs to this one. */
   const inside = (node: Node) =>
     !!rootEl?.contains(node) ||
@@ -45,8 +51,7 @@
   function closeOnEscape(event: KeyboardEvent) {
     if (!open || event.key !== "Escape" || event.defaultPrevented) return;
     event.preventDefault();
-    close();
-    triggerEl?.focus();
+    finish();
   }
 </script>
 
@@ -78,15 +83,14 @@
   </button>
   {#if open}
     <div id={panelId} class="panel">
-      {#if view !== "list"}
-        <ViewHead bind:view />
-        <Switcher {accounts} bind:view onclose={close} />
+      {#if view !== "list"}<ViewHead bind:view />{/if}
+      <!-- One switcher for every view, so it can move the focus between them. -->
+      {#if view !== "list" || accounts.several}
+        <Switcher {accounts} bind:view onclose={finish} />
       {:else}
-        {#if accounts.several}
-          <Switcher {accounts} bind:view onclose={close} />
-        {:else}
-          <p class="user">Lumine</p>
-        {/if}
+        <p class="user">Lumine</p>
+      {/if}
+      {#if view === "list"}
         <nav class="group" aria-label="Settings">
           {#each settingsLinks as link (link.id)}
             <a class="item" href={link.path}>{link.label}</a>

@@ -52,6 +52,8 @@ describe("scanner", () => {
           '// import f from "#lib/f.js";',
           '/* import("#lib/g.svelte") */',
           'const url = "https://example.com/x";',
+          'const h = import("#lib/h.js",);',
+          'const i = import("#lib/i.js", {});',
         ].join("\n"),
       ),
     );
@@ -61,6 +63,8 @@ describe("scanner", () => {
       { spec: "#lib/c.js", line: 5 },
       { spec: "#lib/d.css", line: 6 },
       { spec: "#lib/e.js", line: 7 },
+      { spec: "#lib/h.js", line: 11 },
+      { spec: "#lib/i.js", line: 12 },
     ]);
   });
 
