@@ -1,5 +1,11 @@
 import { test, expect } from "@playwright/test";
-import { installApiMocks } from "./helpers";
+import { e2eLiveStygian, e2eStaticPayload } from "../src/lib/e2e/fixtures";
+import {
+  STYGIAN_TEAM_TOP,
+  STYGIAN_TEAM_MIDDLE,
+  STYGIAN_TEAM_BOTTOM,
+  installApiMocks,
+} from "./helpers";
 
 test.beforeEach(async ({ page }) => {
   await installApiMocks(page);
@@ -16,4 +22,149 @@ test("stygian page shows board", async ({ page }) => {
   await expect(
     page.getByText("No team available for this field"),
   ).not.toBeVisible();
+});
+
+test("live bosses keep returning clears, offers and video links before usage arrives", async ({
+  page,
+}) => {
+  await page.addInitScript(() =>
+    localStorage.setItem(
+      "displayPreferences",
+      JSON.stringify({ stygianSolverMode: "hybrid" }),
+    ),
+  );
+  const liveStygian = e2eLiveStygian(Date.now());
+  await page.route("**/api/static", (route) =>
+    route.fulfill({ json: { ...e2eStaticPayload(), liveStygian } }),
+  );
+  const rows = [STYGIAN_TEAM_MIDDLE, STYGIAN_TEAM_BOTTOM, STYGIAN_TEAM_TOP].map(
+    (team, i) => ({
+      team_key: team.team_key,
+      members: team.members,
+      members_names: team.members_names,
+      usage_rate: null,
+      field_1_rate: null,
+      field_2_rate: null,
+      field_3_rate: null,
+      enemy_id: i === 1 ? 1009061 : 1012063,
+      min_cost: 0,
+      frontier: [{ c: 0, t: 80 + i }],
+    }),
+  );
+  await page.route("**/api/stygian-cheap-clears", (route) => {
+    const body = route.request().postDataJSON();
+    expect(body.scheduleId).toBe(liveStygian.scheduleId);
+    expect(body.stygianVersion).toBeUndefined();
+    expect(body.enemyIds).toEqual([1014061, 1012063, 1009061]);
+    return route.fulfill({ json: { rows } });
+  });
+  await page.route("**/api/stygian-clear-videos", (route) =>
+    route.fulfill({
+      json: {
+        clears: [
+          {
+            ...rows[0],
+            clear_key: "one",
+            difficulty: "Fearless",
+            video_url: "https://example.org/clear",
+          },
+        ],
+      },
+    }),
+  );
+  await page.goto("/tools/stygian");
+  await expect(page.getByText("Live winter cycle")).toBeVisible();
+  await expect(page.getByText(/^Started /)).toBeVisible();
+  await expect(page.getByText("No clears yet")).toHaveCount(1);
+  await expect(page.getByText("Chimeric Shellspinner")).toBeVisible();
+  await expect(page.getByText("80s", { exact: true })).toBeVisible();
+  await expect(page.getByText("81s", { exact: true })).toBeVisible();
+  await expect(page.getByText(/% usage/)).toHaveCount(0);
+  await expect(page.getByLabel("Stygian solution source")).toHaveCount(0);
+  await page.getByText("1 video", { exact: true }).click();
+  await expect(
+    page.locator('a[href="https://example.org/clear"]'),
+  ).toBeVisible();
+  await page.keyboard.press("Escape");
+  await page.getByRole("button", { name: /Other teams/ }).click();
+  await page.getByRole("button", { name: "Use this team for Field 2" }).click();
+  await expect(page.getByText("82s", { exact: true })).toBeVisible();
+  await expect(page.getByText("81s", { exact: true })).toBeVisible();
+  await expect(page.getByText("Your pick")).toBeVisible();
+  expect(
+    await page.evaluate(
+      () =>
+        JSON.parse(localStorage.getItem("displayPreferences")!)
+          .stygianSolverMode,
+    ),
+  ).toBe("hybrid");
+  await page.route("**/api/static", (route) =>
+    route.fulfill({ json: e2eStaticPayload() }),
+  );
+  await page.route("**/api/stygian-cheap-clears", (route) =>
+    route.fulfill({ json: { rows: [] } }),
+  );
+  await page.reload();
+  await expect(
+    page.getByText("Popular teams with low-investment Fearless clears."),
+  ).toBeVisible();
+});
+
+test("video clears keep other fields when a measured boss has no clears", async ({
+  page,
+}) => {
+  await page.addInitScript(() =>
+    localStorage.setItem(
+      "displayPreferences",
+      JSON.stringify({ stygianSolverMode: "video-c0r0" }),
+    ),
+  );
+  const payload = e2eStaticPayload();
+  const { top, middle, bottom } = payload.stygianEnemies;
+  await page.route("**/api/static", (route) =>
+    route.fulfill({
+      json: { ...payload, stygianClearedBosses: [middle!.id, bottom!.id] },
+    }),
+  );
+  await page.route("**/api/stygian-cheap-clears", (route) => {
+    expect(route.request().postDataJSON().enemyIds).toContain(top!.id);
+    return route.fulfill({
+      json: {
+        rows: [
+          {
+            ...STYGIAN_TEAM_MIDDLE,
+            enemy_id: middle!.id,
+            min_cost: 0,
+            frontier: [{ c: 0, t: 80 }],
+          },
+        ],
+      },
+    });
+  });
+  await page.goto("/tools/stygian");
+  await expect(page.getByText("80s", { exact: true })).toBeVisible();
+  await expect(page.getByText("No clears yet")).toHaveCount(1);
+  await expect(page.getByText("No matching team available")).toHaveCount(1);
+  await expect(page.getByLabel("Stygian solution source")).toBeVisible();
+});
+
+test("live bosses distinguish roster gaps from unavailable clears", async ({
+  page,
+}) => {
+  const liveStygian = e2eLiveStygian(Date.now());
+  await page.route("**/api/static", (route) =>
+    route.fulfill({ json: { ...e2eStaticPayload(), liveStygian } }),
+  );
+  await page.route(
+    "**/api/stygian-cheap-clears",
+    (route) => route.fulfill({ status: 500 }),
+    { times: 1 },
+  );
+  await page.goto("/tools/stygian");
+  await expect(
+    page.getByText("Could not load clears right now."),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Try again" }).click();
+  await expect(page.getByText("No matching team available")).toHaveCount(2);
+  await expect(page.getByText("No clears yet")).toHaveCount(1);
 });

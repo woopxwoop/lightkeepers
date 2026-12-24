@@ -525,3 +525,17 @@ export function e2eTheaterSeasons(now: Date): TheaterSeason[] {
   };
   return [season(0, ["Pyro", "Hydro"]), season(1, ["Anemo", "Electro"])];
 }
+
+export function e2eLiveStygian(now: number) {
+  return {
+    scheduleId: 5269014,
+    challengeName: "Live winter cycle",
+    openTime: new Date(now - 86400000).toISOString(),
+    closeTime: new Date(now + 86400000).toISOString(),
+    enemies: {
+      top: { ...e2eEnemy(1014061, "Chimeric Shellspinner"), hasClears: false },
+      middle: { ...e2eEnemy(1012063, "Guardian Blade"), hasClears: true },
+      bottom: { ...e2eEnemy(1009061, "Glacial Wolf"), hasClears: true },
+    },
+  };
+}

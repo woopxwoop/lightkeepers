@@ -457,7 +457,7 @@ const MIN_ABYSS_USAGE_TOTAL = 0.001;
 /** Drop near-zero meta teams — shown as "0.0% usage" and not worth recommending. */
 export const MIN_USAGE_RATE = 0.1;
 /** Bump when solver policy changes so page memos cannot reuse stale boards. */
-export const SOLVER_REVISION = 9;
+export const SOLVER_REVISION = 10;
 
 function teamUsageRate(team: { usage_rate?: number | null }): number {
   const value = Number(team.usage_rate);
@@ -974,13 +974,19 @@ export function solveStygianCheapClears(
   enforceCharacterFloor = false,
   maxCost = 0,
   pins?: SlotPins,
+  options: { partial?: boolean; withoutUsage?: boolean } = {},
 ): Solution<StygianAssignment>[] {
   const timeByPair = new Map<string, number>();
   const teamByKey = new Map<string, StygianTeam>();
 
   for (const row of rows) {
     if (!row.team_key) continue;
-    if (!isRecommendableTeam(row)) continue;
+    if (
+      options.withoutUsage
+        ? row.members.length !== 4
+        : !isRecommendableTeam(row)
+    )
+      continue;
     const time = enforceCharacterFloor
       ? clearTimeAtCostCeiling(
           row,
@@ -1004,7 +1010,8 @@ export function solveStygianCheapClears(
   };
 
   const canSeat = (team: StygianTeam, slot: StygianSlot): boolean => {
-    if (!team.team_key || !isSlotViable(team, slot)) return false;
+    if (!team.team_key || (!options.withoutUsage && !isSlotViable(team, slot)))
+      return false;
     return timeFor(team.team_key, slotEnemies[slot]) != null;
   };
 
@@ -1127,7 +1134,36 @@ export function solveStygianCheapClears(
       ),
     (seats) => sum(seats.map((seat) => seatTime(seat.team, seat.slot))),
   ).filter((sol) => sol.unfilled.length === 0);
-  if (complete.length === 0) return [];
+  // Preserve the full solver's choice. Only search smaller subsets if it failed.
+  if (!complete.length && options.partial) {
+    for (const size of [2, 1]) {
+      for (const field of STYGIAN_SLOT_ORDER) {
+        const slots = STYGIAN_SLOT_ORDER.filter((s) =>
+          size === 1 ? s === field : s !== field,
+        );
+        if (pinned.some((seat) => !slots.includes(seat.slot))) continue;
+        const seats = findFullBoard(
+          teams,
+          slots,
+          pinned,
+          (team, slot) => (canSeat(team, slot) ? -seatTime(team, slot) : null),
+          sum,
+        );
+        if (!seats) continue;
+        complete.push({
+          assignments: sortAssignments(seats, slots).map((seat) => ({
+            ...seat,
+            missingCharacters: [],
+          })),
+          score: sum(seats.map(({ team, slot }) => seatTime(team, slot))),
+          unfilled: STYGIAN_SLOT_ORDER.filter((s) => !slots.includes(s)),
+          isFallback: false,
+          neededCharacters: [],
+        });
+      }
+      if (complete.length) break;
+    }
+  }
 
   complete.sort((a, b) => a.score - b.score);
   return deduplicateSolutions(complete).slice(0, count);

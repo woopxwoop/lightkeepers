@@ -250,3 +250,91 @@ describe("board solvers against an exhaustive search", () => {
     });
   }
 });
+
+it("partial clear boards maximize coverage without repeats and keep full-board ranking", () => {
+  for (const withoutUsage of [true, false])
+    for (const seed of SEEDS) {
+      const { teams } = randomCase(seed, STYGIAN);
+      const rows = clearRows(seed, teams.slice(0, seed % 13));
+      const liveRows = rows.map((row) => ({
+        ...row,
+        usage_rate: 0,
+        field_1_rate: 0,
+        field_2_rate: 0,
+        field_3_rate: 0,
+      }));
+      const best = solveStygianCheapClears(
+        withoutUsage ? liveRows : rows,
+        ENEMIES,
+        1,
+        undefined,
+        false,
+        0,
+        undefined,
+        { partial: true, withoutUsage },
+      )[0];
+      const members = best?.assignments.flatMap((a) => a.team.members) ?? [];
+      assert.equal(
+        new Set(members).size,
+        members.length,
+        "repeated character seed " + seed,
+      );
+      let count = 0;
+      let fastest = 0;
+      function search(index: number, used: string[], time: number) {
+        if (index === 3) {
+          if (
+            used.length > count ||
+            (used.length === count && time < fastest)
+          ) {
+            count = used.length;
+            fastest = time;
+          }
+          return;
+        }
+        search(index + 1, used, time);
+        for (const row of rows) {
+          const point = (row.frontier as { c: number; t: number }[])[0]!;
+          if (
+            row.enemy_id !== ENEMIES[STYGIAN[index]!] ||
+            point.c > 0.5 ||
+            (!withoutUsage &&
+              ((row.usage_rate ?? 0) < 0.1 || !viable(row, STYGIAN[index]!))) ||
+            row.members.some((id) => used.includes(id))
+          )
+            continue;
+          search(index + 1, [...used, ...row.members], time + point.t);
+        }
+      }
+      search(0, [], 0);
+      assert.equal(members.length, count, "coverage seed " + seed);
+      if (count < 12)
+        assert.equal(best?.score ?? 0, fastest, "ranking seed " + seed);
+      const measured = solveStygianCheapClears(rows, ENEMIES, 1)[0];
+      if (measured)
+        assert.deepEqual(
+          solveStygianCheapClears(
+            rows,
+            ENEMIES,
+            1,
+            undefined,
+            false,
+            0,
+            undefined,
+            { partial: true },
+          )[0],
+          measured,
+        );
+      const full = solveStygianCheapClears(
+        liveRows,
+        ENEMIES,
+        1,
+        undefined,
+        false,
+        0,
+        undefined,
+        { withoutUsage: true },
+      )[0];
+      if (withoutUsage && full) assert.deepEqual(best, full);
+    }
+});

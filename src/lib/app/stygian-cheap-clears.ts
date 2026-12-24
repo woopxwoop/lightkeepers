@@ -63,7 +63,7 @@ function rosterKey(characters: string[]): string {
 
 function cacheKey(
   characters: string[],
-  stygianVersion: number,
+  stygianVersion: number | string,
   enemyIds: number[],
   difficulty: StygianClearDifficulty,
   maxCost: number,
@@ -78,6 +78,7 @@ function cacheKey(
  */
 export async function ensureCheapClears(opts: {
   owned: CharacterOwned[];
+  scheduleId?: number;
   stygianVersion: number;
   enemyIds: number[];
   difficulty?: StygianClearDifficulty;
@@ -92,7 +93,9 @@ export async function ensureCheapClears(opts: {
 
   const key = cacheKey(
     characters,
-    opts.stygianVersion,
+    opts.scheduleId == null
+      ? opts.stygianVersion
+      : "schedule:" + opts.scheduleId,
     enemyIds,
     difficulty,
     maxCost,
@@ -109,7 +112,9 @@ export async function ensureCheapClears(opts: {
         headers: { "content-type": "application/json" },
         body: JSON.stringify({
           characters,
-          stygianVersion: opts.stygianVersion,
+          ...(opts.scheduleId == null
+            ? { stygianVersion: opts.stygianVersion }
+            : { scheduleId: opts.scheduleId }),
           enemyIds,
           difficulty,
           maxCost,

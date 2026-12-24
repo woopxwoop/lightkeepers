@@ -16,6 +16,7 @@ import type {
   StygianEnemies,
   StygianSchedule,
 } from "#lib/definitions.js";
+import type { LiveStygian } from "#lib/boards/live-stygian.js";
 import type { AbyssForecast } from "#lib/types/abyss-forecast.js";
 import {
   currentAbyssForecast,
@@ -58,10 +59,29 @@ export const abyssEnemiesBoard = writable<AbyssEnemies>(emptyAbyssEnemies);
 export const stygianEnemiesBoard =
   writable<StygianEnemies>(emptyStygianEnemies);
 export const stygianScheduleBoard = writable<StygianSchedule>(null);
-/**
- * Predicted teams while a new Abyss has no usage data, else null. Only the
- * Abyss page reads it; every other surface keeps the latest measured teams.
- */
+/** Measured bosses anyone has cleared on Fearless; null when unknown. */
+export const stygianClearedBossesBoard = writable<number[] | null>(null);
+/** Only the Stygian board reads this. Measured stores stay on YSHelper. */
+export const liveStygianBoard = writable<LiveStygian | null>(null);
+let liveTimer: ReturnType<typeof setTimeout> | undefined;
+function setLiveStygian(live: LiveStygian | null) {
+  clearTimeout(liveTimer);
+  const now = Date.now();
+  if (
+    !live ||
+    !(Date.parse(live.openTime) <= now && now < Date.parse(live.closeTime))
+  ) {
+    liveStygianBoard.set(null);
+    return;
+  }
+  liveStygianBoard.set(live);
+  liveTimer = setTimeout(
+    () => setLiveStygian(live),
+    Math.min(MAX_TIMEOUT_MS, Date.parse(live.closeTime) - now),
+  );
+}
+
+/** Predicted teams while a new Abyss has no usage data. */
 export const abyssForecastBoard = writable<AbyssForecast | null>(null);
 /** As loaded; its Abyss may not be open yet. */
 let loadedAbyssForecast: AbyssForecast | null = null;
@@ -164,6 +184,8 @@ export function resetStaticBoards(): void {
   abyssEnemiesBoard.set(emptyAbyssEnemies);
   stygianEnemiesBoard.set(emptyStygianEnemies);
   stygianScheduleBoard.set(null);
+  stygianClearedBossesBoard.set(null);
+  setLiveStygian(null);
   loadedAbyssForecast = null;
   refreshAbyssForecast();
   staticBoardsPhase.set({ phase: "cold" });
@@ -285,6 +307,8 @@ type StaticBoardsPayload = {
   abyssEnemies?: AbyssEnemies;
   stygianEnemies?: StygianEnemies;
   stygianSchedule?: StygianSchedule;
+  liveStygian?: LiveStygian | null;
+  stygianClearedBosses?: number[] | null;
   abyssForecast?: AbyssForecast | null;
 };
 
@@ -343,7 +367,9 @@ function applyStaticBoardsPayload(
   abyssEnemiesBoard.set(data.abyssEnemies ?? emptyAbyssEnemies);
   stygianEnemiesBoard.set(data.stygianEnemies ?? emptyStygianEnemies);
   stygianScheduleBoard.set(data.stygianSchedule ?? null);
+  stygianClearedBossesBoard.set(data.stygianClearedBosses ?? null);
   setStaticBoardsVersions(abyssVer, stygianVer);
+  setLiveStygian(data.liveStygian ?? null);
   loadedAbyssForecast = data.abyssForecast ?? null;
   // Never move layout versions backwards if something else advanced them.
   setVersionNumbers(
@@ -373,6 +399,7 @@ function applyStaticBoardsPayload(
 export function setVersionNumbers(abyss: number, stygian: number): void {
   const previous = versionsForRosterRequest();
   writeVersionNumbers(abyss, stygian);
+  if (stygian > staticBoardsStygianVersion) setLiveStygian(null);
   refreshAbyssForecast();
   invalidateForRosterVersions(previous, versionsForRosterRequest());
   if (

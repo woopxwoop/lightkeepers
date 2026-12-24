@@ -113,6 +113,7 @@ A second path for boards, equipment, inventory slices or auth-scoped data is a r
 
 - **Boards + versions** → `ensureStaticBoards()`. Never re-derive SWR staleness or version rollover in a page.
 - **Imaginarium Theater** → `theaterReadiness()`, `theater-view.ts`. Never hardcode a season or cast size.
+- **Live Stygian** (ADR-0040, Proposed) → `liveStygianBoard` only on the Stygian board.
 - **Predicted Abyss teams** (ADR-0024, Proposed) → `abyssForecastBoard`; only the Abyss page reads it.
 - **Weapon / artifact data in UI** → `useWeapon()` / `useEquipmentData()`, never `weaponByKey` or `equipmentVersion`. Icons: `weaponIconSrc`.
 - **Roster-keyed DB read** → `require*` validation, then `cachedRosterRpc`.

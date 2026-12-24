@@ -6,6 +6,8 @@
  */
 
 import { error } from "@sveltejs/kit";
+import { loadStaticBoards } from "#lib/server/static-boards.js";
+import { requireFiniteInteger } from "#lib/server/validation/core.js";
 import { LRUCache } from "#lib/server/cache.js";
 import { serverDb } from "#lib/server/supabaseServer.js";
 
@@ -163,4 +165,36 @@ export async function requireSupportedAbyssAndStygianVersions(
     "version",
     unsupportedMessage,
   );
+}
+
+/** A schedule is valid only for its own live lineup. Never treat it as a usage version. */
+export async function requireStygianClearSource(
+  body: Record<string, unknown>,
+  enemyIds: number[],
+) {
+  if (body.scheduleId === undefined) {
+    const id = requireFiniteInteger(
+      body.stygianVersion,
+      "stygianVersion must be a number.",
+    );
+    await requireSupportedStygianVersion(id);
+    return { live: false, id };
+  }
+  const id = requireFiniteInteger(
+    body.scheduleId,
+    "scheduleId must be a number.",
+  );
+  if (body.stygianVersion !== undefined || id <= 0 || !Number.isSafeInteger(id))
+    throw error(400, "Invalid Stygian schedule.");
+  const { liveStygian } = await loadStaticBoards();
+  if (
+    !liveStygian ||
+    liveStygian.scheduleId !== id ||
+    !enemyIds.every((enemy) =>
+      Object.values(liveStygian.enemies).some((e) => e.id === enemy),
+    )
+  ) {
+    throw error(400, "Unsupported Stygian schedule or bosses.");
+  }
+  return { live: true, id };
 }

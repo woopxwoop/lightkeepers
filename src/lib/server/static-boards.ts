@@ -8,6 +8,11 @@
  *   - Valkey L2 when VALKEY_URL is set (shared across pm2 workers)
  */
 
+import {
+  loadClearedBosses,
+  loadLiveStygian,
+} from "#lib/server/live-stygian.js";
+import type { LiveStygian } from "#lib/boards/live-stygian.js";
 import { error } from "@sveltejs/kit";
 import { serverDb } from "#lib/server/supabaseServer.js";
 import { LRUCache } from "#lib/server/cache.js";
@@ -36,13 +41,16 @@ export type StaticBoards = {
   stygianEnemies: StygianEnemies;
   abyssEnemies: AbyssEnemies;
   stygianSchedule: StygianSchedule;
+  liveStygian: LiveStygian | null;
+  /** Measured bosses with a usable Fearless clear by anyone; null if unknown. */
+  stygianClearedBosses: number[] | null;
   abyssForecast: AbyssForecast | null;
 };
 
 // Single-entry cache — we only ever need the most recent fetch.
 // Valkey L2 when VALKEY_URL is set so pm2 workers share cold SSR hits.
 const staticCache = new LRUCache<StaticBoards>(1, 15 * 60 * 1000, {
-  redisNamespace: "static",
+  redisNamespace: "static:v2",
   staleWhileRevalidate: true,
 });
 const CACHE_KEY = "static";
@@ -252,6 +260,11 @@ async function fetchStaticBoards(): Promise<StaticBoards> {
       }
     : null;
 
+  const [liveStygian, stygianClearedBosses] = await Promise.all([
+    loadLiveStygian(stygianSchedule, latestStygianVersion.version_number),
+    loadClearedBosses(enemyIds),
+  ]);
+
   return {
     latestAbyssVersion,
     latestStygianVersion,
@@ -260,10 +273,16 @@ async function fetchStaticBoards(): Promise<StaticBoards> {
     stygianEnemies,
     abyssEnemies,
     stygianSchedule,
+    liveStygian,
+    stygianClearedBosses,
     abyssForecast,
   };
 }
 
-export function loadStaticBoards(): Promise<StaticBoards> {
-  return staticCache.getOrSet(CACHE_KEY, fetchStaticBoards);
+export async function loadStaticBoards(): Promise<StaticBoards> {
+  const boards = await staticCache.getOrSet(CACHE_KEY, fetchStaticBoards);
+  return boards.liveStygian &&
+    Date.now() >= Date.parse(boards.liveStygian.closeTime)
+    ? { ...boards, liveStygian: null }
+    : boards;
 }

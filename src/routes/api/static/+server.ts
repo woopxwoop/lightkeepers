@@ -5,6 +5,8 @@
  *   - latestAbyssVersion / latestStygianVersion
  *   - allTeamsAbyss / allTeamsStygian
  *   - abyssEnemies / stygianEnemies / stygianSchedule
+ *   - liveStygian: open game schedule ahead of measured usage, else null
+ *   - stygianClearedBosses: measured bosses anyone has cleared, null if unknown
  *   - abyssForecast: predicted teams while a new Abyss has no data, else null
  *
  * Built and cached in `server/static-boards.ts`; Cloudflare caches on top
