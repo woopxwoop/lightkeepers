@@ -3,10 +3,8 @@
    * A character's own page: the drawer's view at full width, rendered on the
    * server for search engines and shared links.
    */
-  import { dev } from "$app/env";
   import { useRosterDraft } from "#lib/app/roster-draft.svelte.js";
   import { animationsEnabled } from "#lib/stores/preferences.js";
-  import Button from "#lib/ui/components/Button.svelte";
   import PageShell from "#lib/ui/components/PageShell.svelte";
   import PageTrail from "#lib/ui/components/PageTrail.svelte";
   import type { Character } from "#lib/definitions.js";
@@ -20,8 +18,6 @@
 
   const roster = useRosterDraft(() => characters);
   confirmLeavingUnsaved(roster);
-
-  let buildResearchOpen = $state(false);
 </script>
 
 <PageShell class="char-detail {$animationsEnabled ? '' : 'no-page-anim'}">
@@ -32,11 +28,6 @@
         { label: data.kit.name },
       ]}
     />
-    {#if dev}
-      <Button variant="secondary" onclick={() => (buildResearchOpen = true)}
-        >Build</Button
-      >
-    {/if}
   </div>
   <CharacterPane
     nameId={data.kit.name_id}
@@ -48,17 +39,6 @@
 </PageShell>
 
 <RosterDraftBar {roster} />
-
-{#if dev}
-  <!-- Dev-only: dynamic import keeps research out of production chunks. -->
-  {#await import("#lib/ui/components/BuildResearchSheet.svelte") then { default: BuildResearchSheet }}
-    <BuildResearchSheet
-      bind:open={buildResearchOpen}
-      focusNameId={data.kit.name_id}
-      characterName={data.kit.name}
-    />
-  {/await}
-{/if}
 
 <style>
   .page-head {

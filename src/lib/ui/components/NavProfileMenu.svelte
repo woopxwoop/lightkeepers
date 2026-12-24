@@ -2,11 +2,9 @@
   /**
    * Avatar button and its menu: sign-in, settings and site links. A disclosure, not an ARIA menu: it holds ordinary links and buttons.
    */
-  import { dev } from "$app/env";
   import { page } from "$app/state";
   import { untrack } from "svelte";
   import { authClient } from "#lib/auth-client.js";
-  import { researchChatOpen } from "#lib/research/research-chat-open.js";
   import { DISCORD_INVITE_URL } from "#lib/site.js";
   import ProfileAvatar from "#lib/ui/components/ProfileAvatar.svelte";
   import IconChevronDown from "#lib/ui/icons/IconChevronDown.svelte";
@@ -55,11 +53,6 @@
   function signOut() {
     open = false;
     void authClient.signOut();
-  }
-
-  function openResearch() {
-    open = false;
-    researchChatOpen.set(true);
   }
 </script>
 
@@ -111,11 +104,6 @@
           target="_blank"
           rel="noopener noreferrer">Discord</a
         >
-        {#if dev}
-          <button type="button" class="profile-item" onclick={openResearch}
-            >Research (dev)</button
-          >
-        {/if}
       </div>
 
       {#if user}

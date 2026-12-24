@@ -8,8 +8,6 @@ import { defineEnvVars } from "@sveltejs/kit/env";
 export const variables = defineEnvVars({
   PUBLIC_SENTRY_DSN: { public: true, schema: (input) => input ?? "" },
   METRICS_TOKEN: { schema: (input) => input ?? "" },
-  RESEARCH_AGENT_URL: { schema: (input) => input ?? "" },
-  RESEARCH_API_TOKEN: { schema: (input) => input ?? "" },
   PUBLIC_SUPABASE_URL: { public: true, static: true },
   PUBLIC_SUPABASE_KEY: { public: true, static: true },
   PRIVATE_SUPABASE_KEY: { schema: (input) => input ?? "" },

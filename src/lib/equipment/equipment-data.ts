@@ -24,7 +24,7 @@ import {
   artifactPieceIconUrl,
   weaponIconUrl,
 } from "#lib/asset-urls.js";
-import { buildGoodKeyMap, foldGoodKey } from "#lib/utils.js";
+import { buildGoodKeyMap } from "#lib/utils.js";
 
 export interface WeaponData {
   id: number;
@@ -340,34 +340,6 @@ export function weaponName(weaponKey: string): string | null {
 /** Display name for a GOOD artifact set key; null while loading or unknown. */
 export function artifactSetName(setKey: string): string | null {
   return artifactSetByKey.get(setKey)?.name ?? null;
-}
-
-/**
- * Match free text (agent output, pasted names, odd casing) to a known GOOD key:
- * exact, then case-insensitive, then {@link foldGoodKey}. Null when nothing
- * matches or the tables have not loaded.
- */
-function resolveGoodKey(
-  raw: string,
-  table: ReadonlyMap<string, unknown>,
-): string | null {
-  if (table.has(raw)) return raw;
-  const lower = raw.toLowerCase();
-  for (const key of table.keys()) if (key.toLowerCase() === lower) return key;
-  const fold = foldGoodKey(raw);
-  if (!fold) return null;
-  for (const key of table.keys()) if (foldGoodKey(key) === fold) return key;
-  return null;
-}
-
-/** Free-text weapon name/key → GOOD weapon key (see `resolveGoodKey`). */
-export function resolveWeaponKey(raw: string): string | null {
-  return resolveGoodKey(raw, weaponByKey);
-}
-
-/** Free-text artifact set name/key → GOOD set key (see `resolveGoodKey`). */
-export function resolveArtifactSetKey(raw: string): string | null {
-  return resolveGoodKey(raw, artifactSetByKey);
 }
 
 /** Weapon rarity (1–5); null while loading or unknown. */
