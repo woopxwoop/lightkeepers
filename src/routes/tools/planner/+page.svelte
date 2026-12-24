@@ -6,30 +6,11 @@
   import SectionTabs from "#lib/ui/components/SectionTabs.svelte";
   import LoadingState from "#lib/ui/components/LoadingState.svelte";
   import EmptyState from "#lib/ui/components/EmptyState.svelte";
-  import { loadCharacterSummary } from "#lib/app/character-summary.js";
   import { loadUpgradeCosts } from "#lib/app/upgrade-costs.js";
-  import {
-    getRosterWeaponsCached,
-    loadRosterWeapons,
-  } from "#lib/app/roster-inventory.js";
-  import { ownedNameIds } from "#lib/utils.js";
-  import { charactersOwned } from "#lib/stores/roster.js";
-  import {
-    findGoal,
-    moveGoal,
-    replaceGoal,
-    starredGoals,
-    toggleGoalStarred,
-  } from "#lib/planner/calculator-goals.js";
-  import {
-    appendCatalogCharacterGoal,
-    appendCatalogWeaponGoal,
-    pickModalCharacter,
-    plannerCharacterOptions,
-    plannerWeaponOptions,
-    resolveCatalogCharacterId,
-  } from "#lib/planner/planner-goal-edits.js";
-  import { autofillCharacterGoalState } from "#lib/planner/calculator-goals-lifecycle.js";
+  import { loadRosterWeapons } from "#lib/app/roster-inventory.js";
+  import { findGoal, starredGoals } from "#lib/planner/calculator-goals.js";
+  import { resolveCatalogCharacterId } from "#lib/planner/planner-goal-edits.js";
+  import { GoalEditor } from "#lib/app/goal-editor.svelte.js";
   import {
     countChangedGoals,
     parseSavedGoalsJson,
@@ -41,33 +22,23 @@
   import { useGoalsDraft } from "#lib/app/goals-draft.svelte.js";
   import { isSaved } from "#lib/sync/synced-doc.js";
   import { addressUrl, nextSearchPath } from "#lib/query-state.js";
-  import type {
-    AggregatedUpgradeCosts,
-    CalculatorGoalsState,
-  } from "#lib/types/calculator-goals.js";
-  import type { UpgradeCostsCatalog } from "#lib/types/upgrade-costs.js";
-  import GoalConfigureModal from "#lib/ui/components/GoalConfigureModal.svelte";
-  import GoalPickModal from "#lib/ui/components/GoalPickModal.svelte";
+  import type { AggregatedUpgradeCosts } from "#lib/types/calculator-goals.js";
+  import GoalEditorModals from "#lib/ui/components/GoalEditorModals.svelte";
   import PlannerSaveBar from "./PlannerSaveBar.svelte";
   import PlannerGoalsPanel from "./PlannerGoalsPanel.svelte";
   import PlannerResultsPanel from "./PlannerResultsPanel.svelte";
 
-  let catalog = $state<UpgradeCostsCatalog | null>(null);
   let loadError = $state<string | null>(null);
   let loading = $state(true);
   /** The editable goals: follows storage, merges on Save (`goals-draft`). */
   const goals = useGoalsDraft();
+  const editor = new GoalEditor(goals, { selectConfigured: true });
+  let catalog = $derived(editor.catalog);
   let showSaved = $state(false);
   let savedGeneration = 0;
-  let addError = $state("");
   /** Character name_id from `?add=` — consumed after catalog + goals hydrate. */
   let pendingPlannerAdd = $state<string | null>(null);
   let costScope = $state<CostScope>("selected");
-  /** Character pick lists put roster-owned names first. */
-  let sortOwnedFirst = $state(true);
-  /** Configure dialog open (gear on a goal row). */
-  let configuring = $state(false);
-
   /** Dirty ignores selectedId — picking a row shouldn't demand Save. */
   let hasUnsavedChanges = $derived(goals.unsaved);
   /** Why the last read or send failed. */
@@ -92,7 +63,7 @@
     loadUpgradeCosts()
       .then((data) => {
         if (cancelled) return;
-        catalog = data;
+        editor.catalog = data;
       })
       .catch((err) => {
         if (cancelled) return;
@@ -121,7 +92,7 @@
     if (!nameId) return;
     if (loadError) {
       pendingPlannerAdd = null;
-      addError = "Couldn't load planner data.";
+      editor.addError = "Couldn't load planner data.";
       return;
     }
     if (!catalog || !goals.hydrated) return;
@@ -129,20 +100,12 @@
     addOrSelectCharacter(nameId);
   });
 
-  function commitGoals(next: CalculatorGoalsState) {
-    goals.state = next;
-  }
-
   function flashSaved() {
     const generation = ++savedGeneration;
     showSaved = true;
     setTimeout(() => {
       if (generation === savedGeneration) showSaved = false;
     }, 2000);
-  }
-
-  function cancelEdits() {
-    goals.cancel();
   }
 
   async function saveGoals() {
@@ -153,157 +116,27 @@
 
   let selectedGoal = $derived(findGoal(goals.state, goals.state.selectedId));
 
-  let ownedIds = $derived(ownedNameIds($charactersOwned));
-
-  let characterOptions = $derived(
-    plannerCharacterOptions(catalog, ownedIds, sortOwnedFirst),
-  );
-  let weaponOptions = $derived(plannerWeaponOptions(catalog));
-
-  let autofillSeq = 0;
-
-  async function autofillCharacterTarget(nameId: string, goalId: string) {
-    if (!catalog) return;
-    const seq = ++autofillSeq;
-    // Edits assign a new state object, so identity means the draft moved.
-    const base = goals.state;
-    const next = await autofillCharacterGoalState({
-      state: base,
-      catalog,
-      nameId,
-      goalId,
-      loadSummary: loadCharacterSummary,
-    });
-    if (seq !== autofillSeq || !next || goals.state !== base) return;
-    commitGoals(next);
-  }
-
-  /** Pick modal after + Character / + Weapon. */
-  let picking = $state<"character" | "weapon" | null>(null);
-  let pickQuery = $state("");
-
-  let pickOptions = $derived(
-    picking === "weapon" ? weaponOptions : characterOptions,
-  );
-
-  function beginPick(kind: "character" | "weapon") {
-    addError = "";
-    configuring = false;
-    picking = kind;
-    pickQuery = "";
-    void loadRosterWeapons().catch(() => {});
-  }
-
-  function cancelPick() {
-    picking = null;
-    pickQuery = "";
-  }
-
-  function choosePick(value: string) {
-    if (picking === "character") addCharacterWith(value);
-    else if (picking === "weapon") addWeaponWith(Number(value));
-  }
-
+  /** From `?add=`: configure the character's goal, adding it when there is none. */
   function addOrSelectCharacter(nameId: string) {
     if (!catalog) return;
     const resolved = resolveCatalogCharacterId(catalog, nameId) ?? nameId;
     const existing = goals.state.goals.find(
       (g) => g.kind === "character" && g.name_id === resolved,
     );
-    if (existing) {
-      cancelPick();
-      addError = "";
-      if (goals.state.selectedId !== existing.id) {
-        commitGoals({ ...goals.state, selectedId: existing.id });
-      }
-      beginConfigure();
+    if (!existing) {
+      editor.addCharacter(resolved);
       return;
     }
-    addCharacterWith(resolved);
-  }
-
-  function addCharacterWith(nameId: string) {
-    if (!catalog) return;
-    cancelPick();
-    const result = appendCatalogCharacterGoal(goals.state, catalog, nameId, {
-      owned: $charactersOwned,
-      weapons: getRosterWeaponsCached(),
-    });
-    if (!result.ok) {
-      addError = result.error;
-      return;
-    }
-    addError = "";
-    commitGoals(result.state);
-    beginConfigure();
-    void autofillCharacterTarget(
-      result.goal.kind === "character" ? result.goal.name_id : nameId,
-      result.goal.id,
-    );
-  }
-
-  function addWeaponWith(weaponId: number) {
-    if (!catalog) return;
-    cancelPick();
-    const result = appendCatalogWeaponGoal(goals.state, catalog, weaponId, {
-      owned: $charactersOwned,
-      weapons: getRosterWeaponsCached(),
-    });
-    if (!result.ok) {
-      addError = result.error;
-      return;
-    }
-    addError = "";
-    commitGoals(result.state);
-    beginConfigure();
-  }
-
-  function selectGoal(id: string) {
-    if (goals.state.selectedId === id) return;
-    cancelPick();
-    commitGoals({ ...goals.state, selectedId: id });
-  }
-
-  function beginConfigure() {
-    configuring = true;
-  }
-
-  function openConfigure(id: string) {
-    if (goals.pendingRemoveIds.has(id)) return;
-    cancelPick();
-    if (goals.state.selectedId !== id) {
-      commitGoals({ ...goals.state, selectedId: id });
-    }
-    beginConfigure();
-  }
-
-  function closeConfigure() {
-    configuring = false;
-  }
-
-  function deleteGoal(id: string) {
-    if (goals.state.selectedId === id) closeConfigure();
-    addError = "";
-    const next = new Set(goals.pendingRemoveIds);
-    if (next.has(id)) next.delete(id);
-    else next.add(id);
-    goals.pendingRemoveIds = next;
+    editor.cancelPick();
+    editor.addError = "";
+    editor.select(existing.id);
+    editor.configuringId = existing.id;
   }
 
   function clearGoals(ids: string[]) {
-    closeConfigure();
-    addError = "";
+    editor.closeConfigure();
+    editor.addError = "";
     goals.pendingRemoveIds = new Set([...goals.pendingRemoveIds, ...ids]);
-  }
-
-  function toggleStar(id: string) {
-    const current = findGoal(goals.state, id);
-    if (!current) return;
-    commitGoals(replaceGoal(goals.state, toggleGoalStarred(current)));
-  }
-
-  function portraitFor(nameId: string) {
-    return pickModalCharacter(nameId, catalog, $charactersOwned);
   }
 
   let starredGoalList = $derived(
@@ -349,7 +182,7 @@
         {savedVisible}
         {saveError}
         {changedCount}
-        onCancel={cancelEdits}
+        onCancel={() => goals.cancel()}
         onSave={saveGoals}
       />
     {/if}
@@ -360,14 +193,14 @@
         {catalog}
         selectedId={goals.state.selectedId}
         removedIds={goals.pendingRemoveIds}
-        {addError}
-        addCue={!selectedGoal && picking === null}
-        onPick={beginPick}
-        onSelect={selectGoal}
-        onStar={toggleStar}
-        onReorder={(from, to) => commitGoals(moveGoal(goals.state, from, to))}
-        onConfigure={openConfigure}
-        onRemove={deleteGoal}
+        addError={editor.addError}
+        addCue={!selectedGoal && editor.picking === null}
+        onPick={editor.beginPick}
+        onSelect={editor.select}
+        onStar={editor.toggleStar}
+        onReorder={editor.reorder}
+        onConfigure={editor.openConfigure}
+        onRemove={editor.toggleRemove}
         onClear={clearGoals}
       />
 
@@ -382,31 +215,7 @@
     </section>
   {/if}
 
-  <GoalConfigureModal
-    open={configuring && !!selectedGoal}
-    goal={selectedGoal}
-    {catalog}
-    {characterOptions}
-    {weaponOptions}
-    getCharacter={portraitFor}
-    onClose={closeConfigure}
-    onChange={(next) => commitGoals(replaceGoal(goals.state, next))}
-    onAutofillCharacter={(nameId, goalId) =>
-      void autofillCharacterTarget(nameId, goalId)}
-  />
-  <GoalPickModal
-    open={picking !== null}
-    kind={picking ?? "character"}
-    {catalog}
-    options={pickOptions}
-    bind:query={pickQuery}
-    bind:sortOwnedFirst
-    {ownedIds}
-    roster={$charactersOwned}
-    getCharacter={portraitFor}
-    onClose={cancelPick}
-    onChoose={choosePick}
-  />
+  <GoalEditorModals {editor} />
 </PageShell>
 
 <style>
