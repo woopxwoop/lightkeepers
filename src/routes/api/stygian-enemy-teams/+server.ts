@@ -6,38 +6,11 @@
  */
 
 import type { RequestHandler } from "./$types";
-import { serverDb } from "#lib/server/supabaseServer.js";
-import { LRUCache } from "#lib/server/cache.js";
+import { getStygianEnemyTeams } from "#lib/server/stygian-enemy-teams.js";
 import { enforceApiRateLimit } from "#lib/server/rate-limit.js";
 import { isPlaywrightE2e } from "#lib/server/e2e.js";
-import { assertNoDbError } from "#lib/server/validation/core.js";
 import { requireEnemyId } from "#lib/server/validation/stygian.js";
-import { TOP_TEAMS_LIMIT } from "#lib/boards/character-teams.js";
-import type { StygianEnemyTeamsPayload } from "#lib/definitions.js";
 import { e2eStygianEnemyTeamsPayload } from "#lib/e2e/fixtures.js";
-
-const enemyTeamsCache = new LRUCache<StygianEnemyTeamsPayload>(
-  256,
-  15 * 60 * 1000,
-  {
-    redisNamespace: "stygian-enemy-teams",
-    staleWhileRevalidate: true,
-  },
-);
-
-async function fetchEnemyTeams(
-  enemyId: number,
-): Promise<StygianEnemyTeamsPayload> {
-  const teamsRes = await serverDb.rpc("get_top_teams_for_stygian_enemy", {
-    p_enemy_id: enemyId,
-    p_limit: TOP_TEAMS_LIMIT,
-  });
-  assertNoDbError("stygian-enemy-teams", teamsRes.error);
-  return {
-    enemyId,
-    teams: teamsRes.data ?? [],
-  };
-}
 
 export const GET: RequestHandler = async ({
   request,
@@ -57,9 +30,7 @@ export const GET: RequestHandler = async ({
 
   await enforceApiRateLimit({ request, getClientAddress });
 
-  const payload = await enemyTeamsCache.getOrSet(String(enemyId), () =>
-    fetchEnemyTeams(enemyId),
-  );
+  const payload = await getStygianEnemyTeams(enemyId);
 
   return Response.json(payload, {
     headers: {
