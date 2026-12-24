@@ -1056,6 +1056,41 @@ describe("durable questions", () => {
     assert.deepEqual(guest?.data.items, ["guest-1"]);
   });
 
+  it("guest data taken while storage was full is not offered again", async () => {
+    const { storage, synced, signIn, server, view } = setup();
+    server.put("a", ["x"]);
+    signIn(null);
+    await synced.commit(doc("guest-1"));
+    storage.failWrites = true;
+    signIn("a");
+    await synced.idle();
+    await synced.commit(view().data);
+    // Removed on purpose: the guest copy must not bring it back.
+    await synced.commit(doc("x"));
+    await synced.refresh();
+    assert.deepEqual(view().data.items, ["x"]);
+    assert.equal(view().dirty, false);
+  });
+
+  it("guest edits made after a full-storage sign-in are kept", async () => {
+    const { storage, synced, signIn, server, view } = setup();
+    server.put("a", ["x"]);
+    signIn(null);
+    await synced.commit(doc("guest-1"));
+    storage.failWrites = true;
+    signIn("a");
+    await synced.idle();
+    signIn(null);
+    storage.failWrites = false;
+    await synced.commit(doc("guest-1", "guest-2"));
+    server.failReads = true;
+    signIn("a");
+    await synced.idle();
+    await synced.commit(view().data);
+    signIn(null);
+    assert.deepEqual(view().data.items, ["guest-1", "guest-2"]);
+  });
+
   it("a read that finishes after sign-out does not clear the guest slot", async () => {
     const { synced, signIn, server, view } = setup({ ask: true });
     server.put("a", ["server"]);
@@ -1239,6 +1274,30 @@ describe("open device questions", () => {
     assert.deepEqual(get(synced.view).data.items, ["x", "d1", "d2"]);
     assert.deepEqual(get(synced.view).remote?.items, ["x", "s1", "s2"]);
     synced.dispose();
+  });
+
+  it("saving an older draft during a question keeps the other saved edits", async () => {
+    const { synced, signIn, server, view } = setup({ ask: true });
+    server.put("a", ["x"]);
+    signIn("a");
+    await synced.idle();
+    const draftBase = view().data;
+    // Another page saves; the server has moved, so the player is asked.
+    server.put("a", ["x", "server"]);
+    await synced.commit(doc("x", "saved"));
+    assert.equal(view().status, "ask");
+    // The draft never contained "saved": it may answer for the server's copy,
+    // not drop that edit unasked.
+    const result = await synced.commit(doc("x", "draft"), {
+      basedOn: draftBase,
+    });
+    assert.equal(result.status, "ask");
+    assert.deepEqual(view().data.items, ["x", "draft"]);
+    assert.deepEqual(view().remote?.items, ["x", "saved"]);
+    assert.equal(view().remoteSource, "device");
+    await synced.resolve("remote");
+    await synced.commit(view().data);
+    assert.deepEqual(server.rows.get("a")?.items, ["x", "saved"]);
   });
 
   it("a question asked while a write is in flight survives the write", async () => {
