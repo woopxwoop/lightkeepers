@@ -23,12 +23,21 @@
 
   let rootEl: HTMLDivElement | null = $state(null);
   let movingId = $state("main");
+  /** The first account's server, saved only once another account is added. */
+  let placed = $state<Server | null>(null);
+
+  const choices = $derived(
+    view === "place"
+      ? SERVERS
+      : accounts.free.filter((server) => server.id !== placed),
+  );
 
   // A new view replaces the button that was focused.
   let shown = untrack(() => view);
   $effect(() => {
     if (view === shown) return;
     shown = view;
+    if (view === "list") placed = null;
     void tick().then(() => rootEl?.querySelector("button")?.focus());
   });
 
@@ -84,14 +93,14 @@
 
   function pick(server: Server) {
     if (view === "place") {
-      accounts.setServer("main", server);
+      placed = server;
       view = "add";
     } else if (view === "move") {
       accounts.setServer(movingId, server);
       view = "manage";
     } else {
       onclose();
-      accounts.add(server);
+      accounts.add(server, placed);
     }
   }
 </script>
@@ -170,7 +179,7 @@
       </div>
     {/each}
   {:else}
-    {#each view === "place" ? SERVERS : accounts.free as server (server.id)}
+    {#each choices as server (server.id)}
       <button type="button" class="row" onclick={() => pick(server.id)}>
         <AccountAvatar letters={server.short} size="2.5rem" />
         <span class="name">{server.label}</span>

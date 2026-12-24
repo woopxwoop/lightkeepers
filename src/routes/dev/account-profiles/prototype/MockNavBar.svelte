@@ -29,7 +29,7 @@
   }
 </script>
 
-<header class="bar" class:expanded>
+<header class="bar mock-nav-bar" class:expanded>
   <a href={homePath} class="brand">
     <img src="/lightkeepers-mark.png" alt="" width="32" height="32" />
     Lightkeepers
@@ -95,8 +95,9 @@
 </ModalSheet>
 
 <style>
-  /* The site's own bar would stay in the Tab order underneath. */
-  :global(header.nav-bar) {
+  /* The site's own bar would stay in the Tab order underneath. Only while this
+     one is on the page: the dev server keeps these styles after leaving it. */
+  :global(body:has(.mock-nav-bar) header.nav-bar) {
     visibility: hidden;
   }
 

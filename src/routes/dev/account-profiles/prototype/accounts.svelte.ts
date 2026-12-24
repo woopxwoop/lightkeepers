@@ -63,6 +63,7 @@ export function createAccounts(player: Player) {
   let defaultId = $state("main");
   let unsaved = $state(false);
   let dialog = $state<Dialog>(null);
+  let added = 0;
 
   const open = $derived(list.find((a) => a.id === openId) ?? list[0]);
   const sorted = $derived([
@@ -123,9 +124,14 @@ export function createAccounts(player: Player) {
     /** The first step of adding: a first account's server may be unknown. */
     addView: (): View =>
       list.some((a) => a.server === null) ? "place" : "add",
-    add(server: Server) {
-      list.push({ id: server, server, characters: 0, portrait: null });
-      switchTo(server);
+    /** `first` is the server of the only account, if it had none until now. */
+    add(server: Server, first: Server | null) {
+      const unset = list.find((a) => a.server === null);
+      if (unset) unset.server = first;
+      // Not the server: an account can move, and its old server be added again.
+      const id = `added-${++added}`;
+      list.push({ id, server, characters: 0, portrait: null });
+      switchTo(id);
     },
     setServer(id: string, server: Server) {
       const found = list.find((a) => a.id === id);
