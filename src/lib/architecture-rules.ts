@@ -12,7 +12,7 @@ export type ImportRef = { spec: string; line: number };
 
 const SOURCE_EXTENSIONS = new Set([".ts", ".js", ".svelte"]);
 
-export function loadSourceFiles(root: string): SourceFile[] {
+export function loadSourceFiles(root: string, folder = "src"): SourceFile[] {
   const files: SourceFile[] = [];
   const walk = (dir: string) => {
     for (const entry of readdirSync(dir, { withFileTypes: true })) {
@@ -26,7 +26,7 @@ export function loadSourceFiles(root: string): SourceFile[] {
       }
     }
   };
-  walk(path.join(root, "src"));
+  walk(path.join(root, folder));
   return files;
 }
 
@@ -697,5 +697,57 @@ export function gameLogicImports(files: SourceFile[]): Violation[] {
       resolvedImports(f)
         .filter(({ target }) => target && ABOVE_GAME_LOGIC.test(target))
         .map(({ line }) => ({ file: f.path, line, message })),
+    );
+}
+
+// ── Rule 14: what the desktop pages can use (ADR-0038) ──────────────────────
+
+const SITE_ONLY =
+  /^src\/(routes\/|lib\/(api|app|server|stores)\/|lib\/auth-client\b)/;
+const SVELTEKIT = /^(\$app|\$env|\$service-worker|@sveltejs\/kit)(\/|$)/;
+
+/**
+ * The desktop pages run without the site's routes, sign-in or stores. Follows
+ * every import, so a shared file can't bring one in further down.
+ */
+export function desktopImports(
+  pages: SourceFile[],
+  site: SourceFile[],
+): Violation[] {
+  const files = new Map(site.map((f) => [moduleId(f.path), f]));
+
+  /** The shortest way from an import to something only the site has. */
+  function chainTo(first: { spec: string; target: string | null }) {
+    const seen = new Set<string>();
+    const queue = [{ ...first, before: [] as string[] }];
+    for (const { spec, target, before } of queue) {
+      if (SVELTEKIT.test(spec)) return [...before, spec];
+      if (!target) continue;
+      const chain = [...before, target];
+      if (SITE_ONLY.test(target)) return chain;
+      const file = files.get(moduleId(target));
+      if (!file || seen.has(file.path)) continue;
+      seen.add(file.path);
+      for (const next of resolvedImports(file)) {
+        queue.push({ ...next, before: chain });
+      }
+    }
+    return null;
+  }
+
+  return pages
+    .filter((f) => !isTest(f.path))
+    .flatMap((f) =>
+      resolvedImports(f).flatMap(({ spec, target, line }) => {
+        const chain = chainTo({ spec, target });
+        if (!chain) return [];
+        return [
+          {
+            file: f.path,
+            line,
+            message: `Desktop pages can't use the site's stores, loaders, server code or SvelteKit; pass the data in instead (ADR-0038). Reached through ${chain.join(" → ")}`,
+          },
+        ];
+      }),
     );
 }
