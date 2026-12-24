@@ -1,6 +1,6 @@
 # ADR-0032: One game account per server
 
-- **Status:** Proposed
+- **Status:** Accepted (2026-12-24)
 - **Decider:** repo owner
 - **Enforced by:** review only
 
@@ -25,9 +25,10 @@ For the future; not part of the first companion release. The plan is
    battle records. Consent to share battle records and connected computers
    belong to the sign-in.
 4. The companion reads the server from the UID and syncs to that server's
-   account, adding it if there is none. The UID stays on the player's PC. It
-   asks only when the sole account has characters and no server, or when that
-   PC has synced a different UID for the same server.
+   account, adding it if there is none. The site keeps the UID with the
+   account, null until the companion sends it. If a login's UID differs from
+   the saved one, nothing is saved until the player confirms. The companion
+   also asks when the sole account has characters and no server.
 5. A request that names no server means the account the sign-in started with,
    whichever is the default. Once that account has a server, companion uploads
    of characters or goals that name none are refused with a request to update.
@@ -39,8 +40,12 @@ For the future; not part of the first companion release. The plan is
 
 - One Lightkeepers sign-in covers a player's accounts on every server, but not
   two accounts on the same server. Those need separate sign-ins.
-- A PC that has never synced can't tell that a login is a second account on the
-  same server, so it replaces that server's roster without asking.
+- The site stores UIDs, which [ADR-0034](0034-battle-records-and-usage.md) and
+  [ADR-0036](0036-battle-teams-from-the-game.md) rule out. This
+  changes that rule for game accounts only: battle records still hold none.
+  What players are told about UIDs must change before the companion sends one.
+- An account made by hand has no UID, so the first login on its server is taken
+  as that account without asking.
 - Rosters, goals and achievements need a server column: migrations and
   `pnpm update-types`, both the owner's steps.
 - Browser copies and conflict handling must be separated per server. A mistake

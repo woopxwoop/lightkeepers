@@ -1,7 +1,7 @@
 # Plan: one game account per server
 
 - **Status:** design only. Nothing here is built, and no migration has been written.
-- **Decision it plans:** [ADR-0032](../../adr/0032-game-account-profiles.md) (Proposed)
+- **Decision it plans:** [ADR-0032](../../adr/0032-game-account-profiles.md) (Accepted)
 - **Prototype:** `/dev/account-profiles` in `vite dev`, made-up data
 - **Read from:** site `develop` at `8f497d6`, desktop app `develop` at `9ac1993`. Line numbers are from those commits.
 
@@ -14,6 +14,7 @@
 - The player can change which account is the default. The default can't be deleted; they have to make another one the default first.
 - A new tab opens the default. Adding a second account also asks which server the first one is on.
 - Each server has its own planner goals.
+- The site keeps each account's UID, once the desktop app has sent it. If a login's UID differs from the saved one, the app asks before replacing anything.
 - With several accounts, each shows its in-game profile picture, sent by the desktop app. Until then it shows the server's letters. With one account, the Google or Discord picture stays.
 - The desktop app reads the server from the game and syncs to that server's account by itself.
 
@@ -144,12 +145,19 @@ One new table lists the accounts. The three tables that hold one row per user ge
 - `server`: `unset`, or America, Europe, Asia, TW/HK/MO.
 - `is_default`: the account to open first. Exactly one per sign-in. Changing it moves no data.
 - `first`: the account the sign-in started with. Old tabs and apps name no server, and this says which account they've always meant. It never moves. If that account is deleted, nothing takes its place, and those requests are refused.
+- `uid`: the game account's UID, or null. Only the desktop app sets it. It isn't unique across sign-ins, or one person could block another by claiming their UID.
 - `picture`: the number of the in-game profile picture, or null. Only the desktop app sets it.
 - `id`: a random ID, new each time. If Asia is deleted and added again, a device still holding the old Asia can tell it isn't the same one.
 
 The three tables' foreign key updates and deletes along with `game_accounts`. Marking the first account as America is one update that moves its roster, goals and achievements together. Their contents and revisions don't change, so open tabs can still save.
 
-The UID isn't stored on the site, not even as a hash. UIDs are nine or ten digits, so a hash can be reversed by trying them all.
+`unset` stands for "no server". A real null can't be part of a primary key, and `ON UPDATE CASCADE` doesn't follow one, so marking an account wouldn't move its roster with it.
+
+The UID is stored as it is. It's visible to other players in the game, and a hash of a nine or ten digit number can be reversed by trying them all. Only the account's owner and their desktop app ever get it back. It's never logged or sent to analytics, and it goes when the account or sign-in is deleted. Today the site promises not to have it, so these change with it:
+
+- `src/routes/app/+page.svelte:157` lists it under what isn't sent
+- ADR-0034 and ADR-0036 say it's never stored
+- `docs/sync-battle-records.md:6`, `docs/sync-upload.md` and the desktop app's README
 
 `is_default` and `first` start on the same row but must stay separate. If old tabs followed the default, making Asia the default would send an old America tab's next save to Asia.
 
@@ -175,10 +183,12 @@ CREATE TABLE public.game_accounts (
   id uuid NOT NULL DEFAULT gen_random_uuid(),
   is_default boolean NOT NULL DEFAULT false,
   first boolean NOT NULL DEFAULT false,
+  uid bigint CHECK (uid > 0),
   picture integer CHECK (picture > 0),
   created_at timestamptz NOT NULL DEFAULT now(),
   PRIMARY KEY (user_id, server),
-  CHECK (first OR server <> 'unset')
+  CHECK (first OR server <> 'unset'),
+  CHECK (uid IS NULL OR server <> 'unset')
 );
 CREATE UNIQUE INDEX game_accounts_first_key
   ON public.game_accounts (user_id) WHERE first;
@@ -271,16 +281,24 @@ If the old rule turns out to be a plain unique index and not a constraint, the l
 
 ### Desktop app
 
-The app works out the server from the UID (`src/battles.rs:266-274`). Version 2 of each `/api/sync/` route takes `v=2` and a required server. On that PC, the app remembers the last UID it synced for each server, in place of today's single one. It goes by the game's login and ignores the default.
+The app works out the server from the UID (`src/battles.rs:266-274`). Version 2 of each `/api/sync/` route takes `v=2` and a required server. It goes by the game's login and ignores the default.
 
-| The game logs in to                                            | What the app does                                                                                                                                 |
-| -------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
-| A server that has an account                                   | syncs to it                                                                                                                                       |
-| A server with no account, when the others are marked           | adds it and syncs                                                                                                                                 |
-| Any server, when the only account is empty and has no server   | marks it with that server and syncs                                                                                                               |
-| Any server, when the only account has characters and no server | asks once: "Is this the account you saved on Lightkeepers?" Yes marks it and syncs. No asks which server the saved one is on, then adds this one. |
-| A server where this PC has synced a different UID              | asks "Replace your America account?", as it does now                                                                                              |
-| A server it can't tell (China, or no UID)                      | doesn't upload, and says the server isn't supported                                                                                               |
+Uploads of characters and battle teams also carry the UID. The site compares it with the saved one, with the account's row locked:
+
+- **Same:** save.
+- **None saved:** save, and keep this UID.
+- **Different:** save nothing and answer **409** with `code: "other_uid"` and the saved UID. The app asks. If the player says yes, it sends the upload again naming the UID it replaces. The site refuses that too if the saved UID has changed since.
+
+The site does the check, so it works on a PC that has never synced. The app no longer needs its own saved UID.
+
+| The game logs in to                                            | What the app does                                                                                                                                  |
+| -------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| A server that has an account, with the same UID or none        | syncs to it                                                                                                                                        |
+| A server with no account, when the others are marked           | adds it and syncs                                                                                                                                  |
+| Any server, when the only account is empty and has no server   | marks it with that server and syncs                                                                                                                |
+| Any server, when the only account has characters and no server | asks once: "Is this the account you saved on Lightkeepers?" Yes marks it and syncs. No asks which server the saved one is on, then adds this one.  |
+| A server whose saved UID is different                          | asks "This isn't the America account you saved. Replace it?" and shows both UIDs. No uploads nothing. Yes replaces the characters, as it does now. |
+| A server it can't tell (China, or no UID)                      | doesn't upload, and says the server isn't supported                                                                                                |
 
 The fourth row is the only new question. That account's server is unknown, so guessing wrong would overwrite a different account's characters.
 
@@ -327,7 +345,7 @@ Rolling the code back past the new-key release after step two breaks saving achi
 | **Switch while offline**                            | Works if this browser has a copy. Otherwise it says the account couldn't load and stays put.                                                                                                                        |
 | **Change the default**                              | Nothing moves and the open account stays open. It decides what new tabs, browsers and devices start on.                                                                                                             |
 | **Delete the default**                              | Not offered. Another account has to be made the default first.                                                                                                                                                      |
-| **Wrong server picked**                             | It can be changed to a free one. The roster, goals and achievements move with it. Battle records stay with the server they were fought on.                                                                          |
+| **Wrong server picked**                             | It can be changed to a free one. The roster, goals and achievements move with it. Battle records stay with the server they were fought on. The UID and picture are cleared, since they belong to the old server.    |
 | **Delete an account**                               | Any except the default. The site deletes first, then the browser clears that slot. Other devices get 410.                                                                                                           |
 | **Down to one account again**                       | It keeps its server and is the default.                                                                                                                                                                             |
 | **Delete the sign-in**                              | All accounts go. The browser keeps the open one's characters and goals as a guest copy, as today, and removes the others. The dialog says so.                                                                       |
@@ -359,6 +377,7 @@ Main rule: **data written for one server never appears in another, in the databa
 | Mark the first account as America on the same database                                                    | Roster, goals and achievements all move, revisions unchanged                  | removing `ON UPDATE CASCADE`                |
 | Delete an account while a save is waiting                                                                 | No rows come back                                                             | removing the foreign key                    |
 | Upload with a picture, then one without                                                                   | The picture stays, and only on that server's account                          | writing null when it's missing              |
+| Upload a different UID, answer no, then yes; two PCs answer at once                                       | Nothing changes until yes, and a late yes can't replace a newer account       | comparing without the lock                  |
 | New page against an old site version                                                                      | A named server fails with 404 and the first account is unchanged              | using `?server=`                            |
 | Playwright: switch with unsaved changes, all three answers; two tabs on different servers                 | As in section 4                                                               | skipping the draft check                    |
 | Desktop app: each row of its table, and an upload running during a login change                           | The upload goes where it started, and nothing is replaced unasked             | reading the current server when sending     |
@@ -367,18 +386,18 @@ Main rule: **data written for one server never appears in another, in the databa
 
 Each PR can be released alone. Until PR 10, players see no change. One at a time, since most of these touch synced data.
 
-| #   | PR                                                                                                                                                  | Safe alone because                                                                   |
-| --- | --------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
-| 1   | Migration, step one                                                                                                                                 | It only adds. The old code doesn't notice.                                           |
-| 2   | Site functions take a server, always the first account's. New keys, `game_accounts` in account deletion, old `DELETE` limited to the first account. | The old keys still allow one row per user.                                           |
-| 3   | Sync engine identity becomes user plus server, always the first account. Fuzz test extended.                                                        | Storage keys and requests don't change.                                              |
-| 4   | Migration, step two                                                                                                                                 | PR 2 already uses the new keys. **Must be in a later production release than PR 2.** |
-| 5   | `/api/accounts` (list, add, change server, change default, delete) and `/api/accounts/<server>/…`, off unless a setting is on                       | Unused, and off in production                                                        |
-| 6   | Desktop routes version 2 (with the optional picture), and the 410 for old uploads once a server is marked                                           | Nothing is marked yet                                                                |
-| 7   | Open account in the page: slots, inventory cache, guest and unsaved-changes questions                                                               | Same setting                                                                         |
-| 8   | Switcher in the avatar menu, and the list of picture icons                                                                                          | Same setting                                                                         |
-| 9   | Desktop app: version 2, sending the picture, the table in section 2, handle 410, reload its pages on a switch                                       | Works with one account. Needs PR 6 live.                                             |
-| 10  | Turn the setting on                                                                                                                                 | It can be turned off again without touching data                                     |
+| #   | PR                                                                                                                                                            | Safe alone because                                                                   |
+| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| 1   | Migration, step one                                                                                                                                           | It only adds. The old code doesn't notice.                                           |
+| 2   | Site functions take a server, always the first account's. New keys, `game_accounts` in account deletion, old `DELETE` limited to the first account.           | The old keys still allow one row per user.                                           |
+| 3   | Sync engine identity becomes user plus server, always the first account. Fuzz test extended.                                                                  | Storage keys and requests don't change.                                              |
+| 4   | Migration, step two                                                                                                                                           | PR 2 already uses the new keys. **Must be in a later production release than PR 2.** |
+| 5   | `/api/accounts` (list, add, change server, change default, delete) and `/api/accounts/<server>/…`, off unless a setting is on                                 | Unused, and off in production                                                        |
+| 6   | Desktop routes version 2 (with the UID check and the optional picture), and the 410 for old uploads once a server is marked                                   | Nothing is marked yet                                                                |
+| 7   | Open account in the page: slots, inventory cache, guest and unsaved-changes questions                                                                         | Same setting                                                                         |
+| 8   | Switcher in the avatar menu, and the list of picture icons                                                                                                    | Same setting                                                                         |
+| 9   | Desktop app: version 2, sending the UID and picture, with the text about UIDs changed first, the table in section 2, handle 410, reload its pages on a switch | Works with one account. Needs PR 6 live.                                             |
+| 10  | Turn the setting on                                                                                                                                           | It can be turned off again without touching data                                     |
 
 PRs 5, 7 and 8 need Playwright as well as `pnpm check` and `pnpm test:unit`. PRs 2, 3, 6 and 7 need the sync-change checklist.
 
@@ -386,7 +405,7 @@ PR 9 can only mark servers once PR 10 is on. Until then it treats every player a
 
 ## 7. Steps only the owner can do
 
-1. Accept ADR-0032 before PR 1.
+1. Accept ADR-0032 before PR 1. Done, 2026-12-24.
 2. Look up the unique key names on `user_rosters` and `user_calculator_goals` in staging and production, and check they match.
 3. Run `pnpm update-types` after PR 1 reaches staging and before PR 2, and again after PR 4.
 4. Approve each merge to `develop`, and each release from `main`, which runs the migration on production.
@@ -396,7 +415,7 @@ PR 9 can only mark servers once PR 10 is on. Until then it treats every player a
 
 ## 8. What changed in ADR-0032
 
-[ADR-0032](../../adr/0032-game-account-profiles.md) now has the rules in this plan, still as Proposed. Its first draft allowed several accounts on one server, gave each a site-made ID that the app had to remember, and asked "add or use an existing one". One account per server removes all three. The new text adds achievements, the default account, profile pictures, and what a request without a server means.
+[ADR-0032](../../adr/0032-game-account-profiles.md) now has the rules in this plan. Its first draft allowed several accounts on one server, gave each a site-made ID that the app had to remember, and asked "add or use an existing one". One account per server removes all three. The new text adds achievements, the default account, profile pictures, and what a request without a server means.
 
 ## 9. Defaults to check
 
@@ -418,4 +437,4 @@ The prototype at `/dev/account-profiles` shows it, with made-up data.
 2. **Marking the first account.** This renames it while tabs and devices may hold unsent edits for it. This is the hardest part, and needs the most testing.
 3. **Dropping the old keys in the same release as PR 2, or rolling back past it.** Saves would fail until it was fixed.
 4. **Guest data entering a new empty account.** Today's rule sends it without asking.
-5. **Two accounts on one server.** The desktop app only notices on a PC that has synced the other one. On a new PC it would replace the roster without asking.
+5. **An account made by hand has no UID.** The first login on its server is taken as that account, without asking. If it's a second account on the same server, it replaces the characters entered by hand.
