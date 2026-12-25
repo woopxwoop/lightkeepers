@@ -20,7 +20,11 @@ function pairKey(teamKey: string, enemyId: number): string {
 }
 
 /** Cached clears keyed by team_key|enemy_id (empty array = known miss). */
-const cache = new Map<string, StygianClearVideo[]>();
+const VIDEO_TTL_MS = 5 * 60_000;
+const cache = new Map<
+  string,
+  { videos: StygianClearVideo[]; expiresAt: number }
+>();
 const inflight = new Map<string, Promise<void>>();
 
 /** YouTube video id from a watch / youtu.be / Shorts URL, or null. */
@@ -68,11 +72,11 @@ export function getClearVideosCached(
   teamKey: string,
   enemyId: number,
 ): StygianClearVideo[] | undefined {
-  return cache.get(pairKey(teamKey, enemyId));
+  return cache.get(pairKey(teamKey, enemyId))?.videos;
 }
 
 /**
- * Ensure clear videos for these pairs are cached. Only requests missing keys.
+ * Ensure clear videos for these pairs are cached. Requests missing or expired keys.
  * Returns a map of pairKey → clears (empty arrays for misses).
  */
 export async function ensureClearVideos(
@@ -89,7 +93,8 @@ export async function ensureClearVideos(
   const missing: StygianClearVideoPair[] = [];
   const waits: Promise<void>[] = [];
   for (const [key, pair] of unique) {
-    if (cache.has(key)) continue;
+    const hit = cache.get(key);
+    if (hit && hit.expiresAt > Date.now()) continue;
     const pending = inflight.get(key);
     if (pending) {
       waits.push(pending);
@@ -123,7 +128,7 @@ export async function ensureClearVideos(
         else byPair.set(key, [row]);
       }
       for (const [key, list] of byPair) {
-        cache.set(key, list);
+        cache.set(key, { videos: list, expiresAt: Date.now() + VIDEO_TTL_MS });
       }
     })();
 
@@ -150,7 +155,7 @@ export async function ensureClearVideos(
 
   const out = new Map<string, StygianClearVideo[]>();
   for (const key of unique.keys()) {
-    out.set(key, cache.get(key) ?? []);
+    out.set(key, cache.get(key)?.videos ?? []);
   }
   return raceAbort(Promise.resolve(out), signal);
 }

@@ -146,6 +146,8 @@ export function staticBoardsView(phase: StaticBoardsPhase): StaticBoardsView {
   return { kind: "board", notice: null };
 }
 
+const LIVE_REFRESH_MS = 5 * 60_000;
+let nextLiveRefresh = 0;
 let staticBoardsInFlight: Promise<void> | null = null;
 /** Bumped by reset so an older fetch cannot write boards or schedule a retry. */
 let staticBoardsGeneration = 0;
@@ -232,6 +234,8 @@ function scheduleStaticBoardsRetry(): void {
  */
 export async function ensureStaticBoards(opts?: {
   force?: boolean;
+  /** Stygian visits can discover a schedule ahead of usage. */
+  refreshLive?: boolean;
 }): Promise<void> {
   if (opts?.force) {
     clearStaticBoardsRetry();
@@ -239,7 +243,9 @@ export async function ensureStaticBoards(opts?: {
     // A failed load stays failed until the user chooses Try again.
     return;
   }
-  if (staticBoardsMatchCurrentVersions()) return;
+  const refreshLive = staticBoardsMatchCurrentVersions();
+  if (refreshLive && (!opts?.refreshLive || Date.now() < nextLiveRefresh))
+    return;
   // Backoff after a stale/failed fetch — skip whether boards loaded or not.
   if (Date.now() < staticBoardsRetryAfterMs) return;
   if (staticBoardsInFlight) return staticBoardsInFlight;
@@ -251,12 +257,22 @@ export async function ensureStaticBoards(opts?: {
     (phase.phase === "error" && phase.retained);
   const generation = staticBoardsGeneration;
   if (!keepBoards) staticBoardsPhase.set({ phase: "loading" });
-  else if (phase.phase === "current") staticBoardsPhase.set({ phase: "stale" });
+  else if (!refreshLive && phase.phase === "current")
+    staticBoardsPhase.set({ phase: "stale" });
 
   const pending = (async () => {
     try {
       const data = await fetchStaticBoardsPayload(false);
       if (generation !== staticBoardsGeneration) return;
+      if (
+        refreshLive &&
+        staticBoardsMatchCurrentVersions() &&
+        data.latestAbyssVersion?.version_number === abyssVersionNumber &&
+        data.latestStygianVersion?.version_number === stygianVersionNumber
+      ) {
+        setLiveStygian(data.liveStygian ?? null);
+        return;
+      }
       if (applyStaticBoardsIfCurrent(data)) return;
 
       // Edge/CDN may still be serving the previous cycle — bust once.
@@ -282,11 +298,15 @@ export async function ensureStaticBoards(opts?: {
       scheduleStaticBoardsRetry();
     } catch (err) {
       if (generation !== staticBoardsGeneration) return;
+      if (refreshLive && staticBoardsMatchCurrentVersions()) return;
       staticBoardsPhase.set({
         phase: "error",
         retained: staticBoardsRetained(),
       });
       throw err;
+    } finally {
+      if (generation === staticBoardsGeneration)
+        nextLiveRefresh = Date.now() + LIVE_REFRESH_MS;
     }
   })();
 

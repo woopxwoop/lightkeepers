@@ -84,6 +84,53 @@ describe("ensureStaticBoards", () => {
     assert.equal(get(allTeamsAbyss)[0]?.team_key, "abyss-6");
   });
 
+  for (const closesAfter of [0, 240_000, 600_000]) {
+    it(`discovers a new live cycle after a visit (previous lifetime ${closesAfter}ms)`, async (t) => {
+      const now = Date.UTC(2026, 11, 24);
+      t.mock.timers.enable({ apis: ["Date", "setTimeout"], now });
+      let calls = 0;
+      const visit = () => ensureStaticBoards({ refreshLive: true });
+      globalThis.fetch = async () => {
+        calls++;
+        return jsonResponse({
+          ...payload(6, 3),
+          liveStygian:
+            calls === 1 && !closesAfter
+              ? null
+              : {
+                  scheduleId: calls,
+                  openTime: new Date(Date.now()).toISOString(),
+                  closeTime: new Date(
+                    now + (calls === 1 ? closesAfter : DAY),
+                  ).toISOString(),
+                },
+        });
+      };
+      await ensureStaticBoards();
+      const measured = get(allTeamsStygian);
+      t.mock.timers.tick(299_999);
+      await visit();
+      assert.equal(calls, 1);
+      t.mock.timers.tick(1);
+      assert.equal(calls, 1);
+      const pending = visit();
+      assert.equal(get(staticBoardsPhase).phase, "current");
+      await pending;
+      assert.equal(get(liveStygianBoard)?.scheduleId, 2);
+      assert.equal(get(allTeamsStygian), measured);
+      t.mock.timers.tick(300_000);
+      globalThis.fetch = async () => {
+        calls++;
+        return new Response(null, { status: 503 });
+      };
+      await visit();
+      await visit();
+      assert.equal(calls, 3);
+      assert.equal(get(staticBoardsPhase).phase, "current");
+      assert.equal(get(liveStygianBoard)?.scheduleId, 2);
+    });
+  }
+
   it("keeps measured teams and drops the live lineup at close or a version bump", async (t) => {
     const now = Date.UTC(2026, 11, 24);
     t.mock.timers.enable({ apis: ["Date", "setTimeout"], now });

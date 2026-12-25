@@ -11,6 +11,8 @@ import {
   ensureCheapClears,
 } from "./stygian-cheap-clears.ts";
 
+import { ensureClearVideos } from "./stygian-clear-videos.ts";
+
 const realFetch = globalThis.fetch;
 
 afterEach(() => {
@@ -145,4 +147,43 @@ describe("ensureCheapClears", () => {
     });
     assert.deepEqual(rows, []);
   });
+});
+
+it("refreshes empty and partial live clears once, keeping rows on failure", async (t) => {
+  t.mock.timers.enable({ apis: ["Date"] });
+  const opts = {
+    owned: owned("Live"),
+    scheduleId: 12,
+    stygianVersion: 1,
+    enemyIds: [1, 2, 3],
+  };
+  let calls = 0;
+  globalThis.fetch = async () => {
+    calls++;
+    if (calls === 3) return new Response(null, { status: 500 });
+    return Response.json({ rows: calls === 1 ? [] : [{ team_key: "new" }] });
+  };
+  await ensureCheapClears(opts);
+  t.mock.timers.tick(299999);
+  assert.deepEqual(await ensureCheapClears(opts), []);
+  t.mock.timers.tick(1);
+  const ac = new AbortController();
+  const aborted = ensureCheapClears({ ...opts, signal: ac.signal });
+  ac.abort();
+  const rows = await ensureCheapClears(opts);
+  await assert.rejects(aborted, { name: "AbortError" });
+  assert.equal(calls, 2);
+  assert.equal(rows[0]?.team_key, "new");
+  t.mock.timers.tick(300000);
+  assert.deepEqual(await ensureCheapClears(opts), rows);
+  assert.equal(calls, 3);
+});
+it("rechecks a missing video for the same team and boss", async (t) => {
+  t.mock.timers.enable({ apis: ["Date"] });
+  const pair = { team_key: "team", enemy_id: 1 };
+  globalThis.fetch = async () => Response.json({ clears: [] });
+  await ensureClearVideos([pair]);
+  t.mock.timers.tick(300000);
+  globalThis.fetch = async () => Response.json({ clears: [pair] });
+  assert.deepEqual((await ensureClearVideos([pair])).get("team|1"), [pair]);
 });

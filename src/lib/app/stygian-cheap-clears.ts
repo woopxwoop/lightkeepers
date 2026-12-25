@@ -50,7 +50,9 @@ export function cheapClearsStatus(input: {
   return "ready";
 }
 
+const LIVE_TTL_MS = 5 * 60_000;
 type CacheEntry = {
+  expiresAt: number;
   rows: StygianCheapClearRow[];
 };
 
@@ -101,7 +103,12 @@ export async function ensureCheapClears(opts: {
     maxCost,
   );
   const hit = cache.get(key);
-  if (hit) return raceAbort(Promise.resolve(hit.rows), opts.signal);
+  const now = Date.now();
+  for (const [other, entry] of cache) {
+    if (entry.expiresAt <= now && other !== key) cache.delete(other);
+  }
+  if (hit && hit.expiresAt > now)
+    return raceAbort(Promise.resolve(hit.rows), opts.signal);
 
   let fetchPromise = inflight.get(key);
   if (!fetchPromise) {
@@ -126,9 +133,16 @@ export async function ensureCheapClears(opts: {
       }
       const payload = (await res.json()) as StygianCheapClearsPayload;
       const rows = payload.rows ?? [];
-      cache.set(key, { rows });
+      cache.set(key, {
+        rows,
+        expiresAt:
+          opts.scheduleId == null ? Infinity : Date.now() + LIVE_TTL_MS,
+      });
       return rows;
-    })();
+    })().catch((error) => {
+      if (!hit) throw error;
+      return hit.rows;
+    });
     inflight.set(key, fetchPromise);
     void fetchPromise
       .finally(() => {

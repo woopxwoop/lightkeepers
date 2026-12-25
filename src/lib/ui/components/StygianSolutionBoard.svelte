@@ -135,7 +135,7 @@
   let boards = $derived(staticBoardsView($staticBoardsPhase));
 
   $effect(() => {
-    ensureStaticBoards().catch(() => {});
+    ensureStaticBoards({ refreshLive: true }).catch(() => {});
     // Versions seed from layout / static boards — don't POST /api/teams with -1.
     // Re-subscribe when boards settle so we retry after setVersionNumbers.
     // Wait for roster seed too: an empty character list is the all-teams sentinel.
