@@ -299,26 +299,6 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
-                },"sync_keys": {
-                  Row: {
-                    "created_at": string,"key_hash": string,"last_used_at": string | null,"user_id": string
-                  }
-                  ComputedFields: never
-                  Insert: {
-                    "created_at"?: string,"key_hash": string,"last_used_at"?: string | null,"user_id": string
-                  }
-                  Update: {
-                    "created_at"?: string,"key_hash"?: string,"last_used_at"?: string | null,"user_id"?: string
-                  }
-                  Relationships: [
-                    {
-      foreignKeyName: "sync_keys_user_id_fkey"
-      columns: ["user_id"]
-isOneToOne: true
-      referencedRelation: "user"
-      referencedColumns: ["id"]
-    }
-                  ]
                 },"team_characters": {
                   Row: {
                     "character_id": number,"team_key": string
@@ -647,6 +627,11 @@ isOneToOne: false
 "get_character_usage_series_stygian":
 { Args: { "p_name_id": string }; Returns: {
               "ownership": number,"ownership_rate": number,"usage": number,"usage_rate": number,"version_name": string,"version_number": number
+            }[]
+                           },
+"get_live_stygian_clears_for_roster":
+{ Args: { "p_difficulty": string,"p_enemy_ids": (number)[],"p_max_cost": number,"p_name_ids": (string)[] }; Returns: {
+              "avg_usage_rate": number,"enemy_id": number,"field_1_rate": number,"field_2_rate": number,"field_3_rate": number,"frontier": Json,"has_total": number,"members": (string)[],"members_names": (string)[],"min_cost": number,"team_key": string,"usage_rate": number,"usage_total": number,"version_number": number
             }[]
                            },
 "get_near_miss_stygian_pairs":

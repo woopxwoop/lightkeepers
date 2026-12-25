@@ -68,15 +68,6 @@ export const POST: RequestHandler = async ({ request, getClientAddress }) => {
     p_difficulty: difficulty,
     p_max_cost: maxCost,
   };
-  // Remove this local signature after the owner regenerates database types.
-  type LiveRpc = (
-    name: "get_live_stygian_clears_for_roster",
-    params: typeof args,
-  ) => PromiseLike<{
-    data: StygianCheapClearRow[] | null;
-    error: { message: string } | null;
-  }>;
-
   const enemyKey = [...enemyIds].sort((a, b) => a - b).join(",");
   const rows = await cachedRosterRpc<StygianCheapClearRow>({
     cacheName: `stygian_cheap_clears:${live ? "schedule:" : ""}${difficulty}:c${maxCost}:${enemyKey}`,
@@ -84,10 +75,7 @@ export const POST: RequestHandler = async ({ request, getClientAddress }) => {
     characters,
     run: () =>
       live
-        ? (serverDb.rpc as unknown as LiveRpc)(
-            "get_live_stygian_clears_for_roster",
-            args,
-          )
+        ? serverDb.rpc("get_live_stygian_clears_for_roster", args)
         : serverDb.rpc("get_stygian_cheap_clears_for_roster", {
             ...args,
             p_version_number: id,
