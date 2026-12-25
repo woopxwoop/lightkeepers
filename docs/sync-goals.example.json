@@ -35,6 +35,7 @@
       "materials": ["sweet-flower"]
     }
   ],
+  "crafting": [],
   "exp": [
     {
       "kind": "character",

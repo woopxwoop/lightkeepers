@@ -1,6 +1,7 @@
 /** Made-up data for `pnpm app:dev`. Nothing the app builds from imports this folder. */
 import type { Builds, Character, Characters, Element, Progress } from "../src/characters.ts";
 import type { Answer, Endgame, Picks } from "../src/endgame/endgame.ts";
+import type { Chain } from "../src/crafting.ts";
 import type { Group, LiveGoal } from "../src/live.ts";
 import builds from "./builds.json";
 import answer from "./endgame.json";
@@ -167,6 +168,7 @@ export const goalFor = (id: string, item: string): LiveGoal => {
 };
 
 const material = (name: string, id: number, held: number, needed: number) => ({
+  id: `material/${id}`,
   name,
   icon: `${CDN}ui/UI_ItemIcon_${id}.webp`,
   held,
@@ -182,6 +184,11 @@ export const GROUPS: Group[] = [
   { kind: "weekly", name: "Narwhal", days: null, rows: [material("Lightless Silk String", 113060, 1, 4)] },
   { kind: "enemy", name: "Whopperflowers", days: null, rows: [material("Whopperflower Nectar", 112041, 12, 30)] },
   { kind: "exp", name: "Mora", days: null, rows: [{ ...material("Mora", 202, 1_250_000, 2_100_000) }] },
+];
+
+const rank = (id: number, held: number, needed = 0) => ({ id: `material/${id}`, held, needed });
+export const CHAINS: Chain[] = [
+  [rank(104338, 64), rank(104339, 4, 21), rank(104340, 2, 12)],
 ];
 
 const ENDGAME = answer as Endgame;
