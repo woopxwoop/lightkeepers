@@ -1,5 +1,6 @@
 <script lang="ts">
   import { onMount } from "svelte";
+  import { crafted, type Chain } from "./crafting.ts";
   import { dismiss } from "./escape.ts";
   import GoalEditor from "./GoalEditor.svelte";
   import GoalPicker from "./GoalPicker.svelte";
@@ -21,14 +22,21 @@
   let {
     groups,
     readAt,
+    chains,
     uid,
   }: {
     /** Null until the inventory has been read. */
     groups: Group[] | null;
     /** When the counts were read, if that was in an earlier session. */
     readAt: number | null;
+    /** What crafts into what, with how many the player holds. */
+    chains: Chain[];
     uid: number | null;
   } = $props();
+
+  const KEPT = "craft";
+  let craft = $state(localStorage.getItem(KEPT) === "on");
+  let crafting = $derived(craft && chains.length > 0);
 
   let now = $state(Date.now());
   /** An editor names its goal, because the app takes a moment to show a new one. */
@@ -39,7 +47,7 @@
   let shown = $derived(selection.scope === "goal" ? selection.goal : selection.scope);
   let one = $derived(goals.all.find(({ id }) => id === shown));
   let editing = $derived(open !== null && open !== "picker" && open.goal === shown);
-  let list = $derived(sections(groups ?? [], today(uid, now)));
+  let list = $derived(sections(crafting ? crafted(groups ?? [], chains) : (groups ?? []), today(uid, now)));
   let rows = $derived(
     goals.all.map(({ icon, summary, ...goal }) => ({
       ...goal,
@@ -61,6 +69,11 @@
     open = null;
     goals.problem = "";
     void tauri.core.invoke("tracking", { selection: next });
+  }
+
+  function setCraft(on: boolean) {
+    craft = on;
+    localStorage.setItem(KEPT, on ? "on" : "off");
   }
 
   function star(id: string) {
@@ -90,11 +103,18 @@
     open = { goal: id };
   }
 
+  // The app's window and the one over the game share this.
+  function follow({ key, newValue }: StorageEvent) {
+    if (key === KEPT) craft = newValue === "on";
+  }
+
   onMount(() => {
     const timer = setInterval(() => (now = Date.now()), 60_000);
     return () => clearInterval(timer);
   });
 </script>
+
+<svelte:window onstorage={follow} />
 
 <PlannerView
   {rows}
@@ -104,6 +124,8 @@
   {busy}
   problem={goals.problem}
   empty={list.length ? "" : goals.note || "You have everything these goals need."}
+  {crafting}
+  oncraft={list.length && chains.length ? setCraft : undefined}
   onshow={show}
   onstar={editable ? star : undefined}
   onadd={editable ? pick : undefined}

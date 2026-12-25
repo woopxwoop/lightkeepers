@@ -485,7 +485,10 @@ const CRAFT_RANK_RATIO = 3;
 
 const craftChainsCache = new WeakMap<UpgradeCostsCatalog, number[][]>();
 
-function craftChainsFromCatalog(catalog: UpgradeCostsCatalog): number[][] {
+/** Material ids that craft into each other, lowest rank first. */
+export function craftChainsFromCatalog(
+  catalog: UpgradeCostsCatalog,
+): number[][] {
   const cached = craftChainsCache.get(catalog);
   if (cached) return cached;
   const into = new Map<number, number>();

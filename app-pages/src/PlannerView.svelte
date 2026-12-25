@@ -20,6 +20,8 @@
     sections,
     status,
     empty,
+    crafting = false,
+    oncraft,
     onshow,
     onstar,
     onadd,
@@ -36,6 +38,10 @@
     status: string;
     /** Said when there is nothing to list. */
     empty: string;
+    /** The counts are what crafting would leave. */
+    crafting?: boolean;
+    /** Without it there is no switch. */
+    oncraft?: (on: boolean) => void;
     onshow: (what: string) => void;
     /** Without it the stars only show. */
     onstar?: (id: string) => void;
@@ -83,9 +89,20 @@
 <div class="head">
   <h1>Planner</h1>
   {#if problem}<p role="alert" class="problem">{problem}</p>{:else}<p role="status">{status}</p>{/if}
+  {#if oncraft}
+    <label class="craft">
+      Craft spare materials
+      <input
+        type="checkbox"
+        role="switch"
+        checked={crafting}
+        onchange={(event) => oncraft(event.currentTarget.checked)}
+      />
+    </label>
+  {/if}
 </div>
 
-<div class="body">
+<div class={["body", { crafting }]}>
   <div class="goals" role="group" aria-label="Goals">
     <button class="all" aria-pressed={shown === "starred"} onclick={() => onshow("starred")}>
       Starred goals <span>{starred}</span>
@@ -170,9 +187,12 @@
   .head {
     display: flex;
     align-items: center;
-    justify-content: space-between;
+    gap: 1.4286rem;
     min-height: 2.5714rem;
     color: #f5f5f6;
+  }
+  h1 {
+    margin-right: auto;
   }
   .head p {
     color: #b6b6bb;
@@ -180,7 +200,26 @@
   .head .problem {
     color: #ffb4ab;
   }
+  .craft {
+    display: flex;
+    align-items: center;
+    gap: 0.7143rem;
+    height: 2.5714rem;
+    padding: 0 0.7143rem 0 1rem;
+    border-radius: 0.7143rem;
+    background: rgb(255 255 255 / 0.09);
+    font-weight: 600;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+  .craft:hover {
+    background: rgb(255 255 255 / 0.16);
+  }
+  .craft input:checked {
+    background: #7db8ff;
+  }
   .body {
+    --done: #7ee0a1;
     flex: 1;
     min-height: 0;
     display: grid;
@@ -188,6 +227,10 @@
     grid-template-rows: minmax(0, 1fr);
     gap: 1.7143rem;
     color: #f5f5f6;
+  }
+  /* Blue all over, so it's clear these aren't the counts in the bag. */
+  .body.crafting {
+    --done: #7db8ff;
   }
   button,
   .line-up :global(button) {
@@ -383,7 +426,7 @@
     color: #b6b6bb;
   }
   .top .today {
-    color: #7ee0a1;
+    color: var(--done);
   }
   .shut .needs,
   .shut h3 {
@@ -419,7 +462,7 @@
   .amount svg {
     width: 0.9286rem;
     stroke-width: 3;
-    color: #7ee0a1;
+    color: var(--done);
   }
   .met img {
     opacity: 0.5;
@@ -440,7 +483,7 @@
     background: #e4e4e7;
   }
   .met .bar span {
-    background: #7ee0a1;
+    background: var(--done);
   }
   .single {
     grid-template-columns: minmax(0, 1fr);

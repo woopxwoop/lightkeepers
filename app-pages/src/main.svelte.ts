@@ -5,6 +5,7 @@ import { teams } from "./endgame/endgame.svelte.ts";
 import Endgame from "./endgame/Endgame.svelte";
 import { feats } from "./feats.svelte.ts";
 import { goals, type Tracking } from "./goals.svelte.ts";
+import type { Chain } from "./crafting.ts";
 import type { Group } from "./live.ts";
 import { people } from "./people.svelte.ts";
 import Planner from "./Planner.svelte";
@@ -32,6 +33,7 @@ export async function start(
   const props = $state({
     groups: null as Group[] | null,
     readAt: null as number | null,
+    chains: [] as Chain[],
     uid: null as number | null,
   });
   /** The account and upload that `opened` was read for. */
@@ -46,8 +48,9 @@ export async function start(
       if (!payload.goals || payload.offline) return;
       for (const source of opened) if (source.state.failed) void source.load();
     }),
-    tauri.event.listen<[Group[] | null, number | null]>("groups", ({ payload }) => {
-      [props.groups, props.readAt] = payload;
+    tauri.event.listen<[Group[] | null, number | null, number | null, Chain[]?]>("groups", ({ payload }) => {
+      // The third is for the shell.
+      [props.groups, props.readAt, , props.chains = []] = payload;
     }),
   ]);
   mount(Planner, { target: planner, props });
