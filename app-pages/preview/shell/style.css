@@ -69,7 +69,7 @@ button:disabled, input:disabled { opacity: .55; cursor: default; }
 .primary:hover { background: #fff6e3; }
 header button { flex: none; width: 2.4rem; height: 2.4rem; padding: 0; background: none; color: #d5d0c6; display: grid; place-items: center; }
 #close:hover { background: #a63535; color: white; }
-#back { margin-left: .6rem; width: auto; display: flex; gap: .7rem; color: inherit; font-size: 1rem; }
+#back { margin: 0 -.3rem 0 0; padding: 0 .3rem 0 .8rem; width: auto; display: flex; gap: .7rem; color: inherit; font-size: 1rem; }
 kbd { padding: .3rem .5rem; border-radius: .35rem; background: #2c2c32; font: 600 .9rem Manrope, sans-serif; }
 footer { font-size: .9rem; color: #a5a199; flex-wrap: wrap; }
 #attention { padding: .8rem 1rem; background: #24242b; border-radius: .6rem; flex: none; }
