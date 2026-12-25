@@ -80,6 +80,7 @@ first. `icon` is optional.
 | 401    | JSON `message` of `Unauthorized` for a missing, malformed, unknown or revoked key.                     |
 | 404    | JSON `message` for a new target or star on a goal that was removed.                                    |
 | 409    | JSON `message` for the player: 100 goals already, or something the planner doesn't know.               |
+| 410    | [Format too old](sync-versions.md). Update the app.                                                    |
 | 429    | JSON `message` when the shared API budget is exhausted.                                                |
 | 500    | Internal failure reading the key, goals or planner costs.                                              |
 

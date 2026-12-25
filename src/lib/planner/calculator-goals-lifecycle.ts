@@ -16,6 +16,7 @@ import { captureGoals } from "#lib/planner/calculator-goals-snapshot.js";
 import {
   fetchPlannerTargetFromBuilds,
   simKeyForCatalogCharacter,
+  type LoadSummary,
 } from "#lib/planner/planner-goal-edits.js";
 import type { CalculatorGoalsState } from "#lib/types/calculator-goals.js";
 import type { UpgradeCostsCatalog } from "#lib/types/upgrade-costs.js";
@@ -65,12 +66,14 @@ export async function autofillCharacterGoalState(input: {
   catalog: UpgradeCostsCatalog;
   nameId: string;
   goalId: string;
+  loadSummary: LoadSummary;
 }): Promise<CalculatorGoalsState | null> {
   const row = input.catalog.characters.find((c) => c.name_id === input.nameId);
   if (!row) return null;
   const target = await fetchPlannerTargetFromBuilds(
     row.promotes,
     simKeyForCatalogCharacter(input.catalog, input.nameId),
+    input.loadSummary,
   );
   if (!target) return null;
   const current = findGoal(input.state, input.goalId);

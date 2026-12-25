@@ -43,8 +43,11 @@ import {
   clearTimeAtCostCeiling,
   floorTeamCost,
 } from "#lib/boards/team-cost.js";
-import type { CheapClearsStatus } from "#lib/app/stygian-cheap-clears.js";
 import { ownedNameIds } from "#lib/utils.js";
+
+/** Where the cheap clears stand; `unavailable` means too few bosses to ask. */
+export type CheapClearsStatus =
+  "idle" | "loading" | "ready" | "empty" | "error" | "unavailable";
 
 export const STYGIAN_BOARD_SLOTS = ["top", "middle", "bottom"] as const;
 export type StygianBoardSlot = (typeof STYGIAN_BOARD_SLOTS)[number];
@@ -74,7 +77,7 @@ export function stygianSlotEnemies(
 
 /** Identity of one cheap-clears request (board × roster × retry attempt). */
 export function cheapClearsRequestKey(input: {
-  boardVersion: number;
+  boardVersion: number | string;
   difficulty: string;
   fetchMaxCost: number;
   board: BoardEnemies;
@@ -94,6 +97,7 @@ export function cheapClearsRequestKey(input: {
 }
 
 type SolveInput = {
+  liveScheduleId?: number;
   solverMode: StygianSolverMode;
   maxCost: number;
   owned: CharacterOwned[];
@@ -114,6 +118,7 @@ export function stygianSolutionsKey(input: SolveInput): string {
       : cheapStatus;
   return [
     SOLVER_REVISION,
+    input.liveScheduleId ?? "measured",
     input.solverMode,
     String(input.maxCost),
     rosterFingerprint(input.owned),
@@ -175,24 +180,43 @@ export function stygianEndgameSolver(
   if (solverMode === "video-c0r0") {
     if (cheapStatus !== "ready" || !settledRows || !slotEnemies) return null;
     const rows = settledRows;
+    const live = input.liveScheduleId != null;
     const solve = (pins: SlotPins) =>
-      firstCompleteBoard(
-        solveStygianCheapClears(
-          rows,
-          slotEnemies,
-          1,
-          mapping,
-          true,
-          input.maxCost,
-          pins,
-        ),
-      );
+      solveStygianCheapClears(
+        rows,
+        slotEnemies,
+        1,
+        mapping,
+        true,
+        input.maxCost,
+        pins,
+        // A boss nobody has cleared must not hide the other fields' teams.
+        { partial: true, withoutUsage: live },
+      )[0];
     return {
       slots,
       solve,
       offerSolve: solve,
       candidates: (slot, _maxMissing, blocked) =>
-        slotCandidates(rows, slot, blocked),
+        live
+          ? rows
+              .filter(
+                (row) =>
+                  row.enemy_id === slotEnemies[slot as StygianBoardSlot] &&
+                  !row.members.some((id) => blocked.has(id)),
+              )
+              .map((row) => ({
+                row,
+                time: clearTimeAtCostCeiling(
+                  row,
+                  floorTeamCost(row.members, mapping),
+                ),
+              }))
+              .filter((entry) => entry.time != null)
+              .sort((a, b) => a.time! - b.time!)
+              .slice(0, 20)
+              .map((entry) => entry.row)
+          : slotCandidates(rows, slot, blocked),
     };
   }
 

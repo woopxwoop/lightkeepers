@@ -5,6 +5,7 @@
 import type { CalculatorGoal } from "#lib/types/calculator-goals.js";
 import { costsForGoal } from "#lib/planner/calculator-goals.js";
 import { assetUrl } from "#lib/asset-urls.js";
+import { nearestServerOffset } from "#lib/roster/theater-view.js";
 import { getCharacterPortrait } from "#lib/utils.js";
 import type {
   UpgradeCostsCatalog,
@@ -102,8 +103,14 @@ export type FarmWeekDay = {
   places: FarmPlace[];
 };
 
-export function todayWeekday(now = new Date()): UpgradeMaterialWeekday {
-  return JS_DAY_TO_WEEKDAY[now.getDay()] ?? "Sun";
+/** Weekday in the game, where a day starts at 4 AM on the server. */
+export function todayWeekday(
+  now = new Date(),
+  utcOffset = -now.getTimezoneOffset() / 60,
+): UpgradeMaterialWeekday {
+  const hours = nearestServerOffset(utcOffset) - 4;
+  const day = new Date(now.getTime() + hours * 3_600_000).getUTCDay();
+  return JS_DAY_TO_WEEKDAY[day]!;
 }
 
 function daysKey(days?: UpgradeMaterialWeekday[]): string {

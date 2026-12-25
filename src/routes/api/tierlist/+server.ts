@@ -9,36 +9,9 @@
  */
 
 import type { RequestHandler } from "./$types";
-import { serverDb } from "#lib/server/supabaseServer.js";
-import { LRUCache } from "#lib/server/cache.js";
-import { loadCharacters } from "#lib/server/characters.js";
-import { assertNoDbError } from "#lib/server/validation/core.js";
+import { getTierList } from "#lib/server/tierlist.js";
 import { isPlaywrightE2e } from "#lib/server/e2e.js";
 import { e2eTierListPayload } from "#lib/e2e/fixtures.js";
-import {
-  computeTierList,
-  usageRowsFromView,
-  type TierListPayload,
-} from "#lib/boards/tierlist.js";
-
-const tierListCache = new LRUCache<TierListPayload>(1, 15 * 60 * 1000, {
-  redisNamespace: "tierlist",
-  staleWhileRevalidate: true,
-});
-const CACHE_KEY = "tierlist-cream-v3";
-
-async function fetchTierList(): Promise<TierListPayload> {
-  const [usageRes, characters] = await Promise.all([
-    serverDb
-      .from("character_usage_avg_stygian")
-      .select("character_id, avg_usage_rate, cycles"),
-    loadCharacters(),
-  ]);
-
-  assertNoDbError("tierlist character_usage_avg_stygian", usageRes.error);
-
-  return computeTierList(usageRowsFromView(usageRes.data), characters);
-}
 
 export const GET: RequestHandler = async () => {
   if (isPlaywrightE2e()) {
@@ -50,7 +23,7 @@ export const GET: RequestHandler = async () => {
     });
   }
 
-  const payload = await tierListCache.getOrSet(CACHE_KEY, fetchTierList);
+  const payload = await getTierList();
 
   return Response.json(payload, {
     headers: {

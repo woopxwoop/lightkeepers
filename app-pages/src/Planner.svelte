@@ -1,0 +1,156 @@
+<script lang="ts">
+  import { onMount } from "svelte";
+  import { dismiss } from "./escape.ts";
+  import GoalEditor from "./GoalEditor.svelte";
+  import GoalPicker from "./GoalPicker.svelte";
+  import { goals } from "./goals.svelte.ts";
+  import {
+    fromSite,
+    iconOf,
+    sections,
+    today,
+    toSite,
+    type Choice,
+    type Group,
+    type Selection,
+  } from "./live.ts";
+  import { unfinished } from "./planner.ts";
+  import PlannerView from "./PlannerView.svelte";
+  import { tauri } from "./tauri.ts";
+
+  let {
+    groups,
+    readAt,
+    uid,
+  }: {
+    /** Null until the inventory has been read. */
+    groups: Group[] | null;
+    /** When the counts were read, if that was in an earlier session. */
+    readAt: number | null;
+    uid: number | null;
+  } = $props();
+
+  let now = $state(Date.now());
+  /** An editor names its goal, because the app takes a moment to show a new one. */
+  let open = $state<{ goal: string } | "picker" | null>(null);
+  let choices = $state.raw<Choice[] | null>(null);
+
+  let { selection, editable, busy } = $derived(goals);
+  let shown = $derived(selection.scope === "goal" ? selection.goal : selection.scope);
+  let one = $derived(goals.all.find(({ id }) => id === shown));
+  let editing = $derived(open !== null && open !== "picker" && open.goal === shown);
+  let list = $derived(sections(groups ?? [], today(uid, now)));
+  let rows = $derived(
+    goals.all.map(({ icon, summary, ...goal }) => ({
+      ...goal,
+      element: null,
+      icon: iconOf(icon),
+      summary: summary ?? "",
+    })),
+  );
+  let status = $derived.by(() => {
+    const read = readAt
+      ? `Last read ${new Date(readAt * 1000).toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}`
+      : "";
+    return [read, goals.note || (list.length ? unfinished(list) : "")].filter(Boolean).join(" / ");
+  });
+
+  function show(what: string) {
+    const next: Selection =
+      what === "starred" || what === "all" ? { scope: what } : { scope: "goal", goal: what };
+    open = null;
+    goals.problem = "";
+    void tauri.core.invoke("tracking", { selection: next });
+  }
+
+  function star(id: string) {
+    const goal = goals.all.find((goal) => goal.id === id);
+    if (goal) void goals.change({ edit: "star", id, starred: !goal.starred });
+  }
+
+  async function pick() {
+    open = "picker";
+    goals.problem = "";
+    try {
+      choices = await tauri.core.invoke<Choice[]>("goal_choices");
+    } catch (error) {
+      if (choices) return;
+      open = null;
+      goals.problem = String(error);
+    }
+  }
+
+  /** Shows the goal there is already, or adds one and opens its target. */
+  async function add({ kind, item }: Choice) {
+    const existing = goals.of(kind, item);
+    if (existing) return show(existing.id);
+    const id = await goals.add(kind, item);
+    if (!id) return;
+    show(id);
+    open = { goal: id };
+  }
+
+  onMount(() => {
+    const timer = setInterval(() => (now = Date.now()), 60_000);
+    return () => clearInterval(timer);
+  });
+</script>
+
+<PlannerView
+  {rows}
+  {shown}
+  sections={list}
+  {status}
+  {busy}
+  problem={goals.problem}
+  empty={list.length ? "" : goals.note || "You have everything these goals need."}
+  onshow={show}
+  onstar={editable ? star : undefined}
+  onadd={editable ? pick : undefined}
+  actions={editable ? actions : undefined}
+  editor={editable && editing && one?.start && one.target ? editor : false}
+  picker={editable && open === "picker" ? picker : false}
+/>
+
+{#snippet actions()}
+  {#if one}
+    {#if one.start && one.target}
+      <button disabled={busy} onclick={() => one && (open = { goal: one.id })}>Edit goal</button>
+    {/if}
+    <button disabled={busy} onclick={() => one && goals.change({ edit: "remove", id: one.id })}>
+      Remove
+    </button>
+  {/if}
+{/snippet}
+
+{#snippet editor()}
+  {#if one?.start && one.target}
+    {#key one.id}
+      <div {@attach dismiss(() => (open = null))}>
+        <GoalEditor
+          name={one.name}
+          start={fromSite(one.start)}
+          target={fromSite(one.target)}
+          action="Save"
+          {busy}
+          onsave={async (target) => {
+            const id = shown;
+            const saved = await goals.change({ edit: "target", id, target: toSite(target) });
+            if (saved && shown === id) open = null;
+          }}
+          oncancel={() => (open = null)}
+        />
+      </div>
+    {/key}
+  {/if}
+{/snippet}
+
+{#snippet picker()}
+  <GoalPicker
+    {choices}
+    chosen={(choice) => !!goals.of(choice.kind, choice.item)}
+    {busy}
+    onpick={add}
+    oncancel={() => (open = null)}
+  />
+{/snippet}

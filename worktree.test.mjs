@@ -147,14 +147,14 @@ describe("mergeEnvText", () => {
   it("appends keys develop does not have", () => {
     const merged = mergeEnvText(
       "PUBLIC_SUPABASE_URL=http://local\n",
-      "PUBLIC_SUPABASE_URL=http://other\nRESEARCH_API_TOKEN=secret\n",
+      "PUBLIC_SUPABASE_URL=http://other\nEXTRA_TOKEN=secret\n",
       "implicit-states",
     );
-    assert.deepEqual(merged.added, ["RESEARCH_API_TOKEN"]);
+    assert.deepEqual(merged.added, ["EXTRA_TOKEN"]);
     assert.deepEqual(merged.existing, ["PUBLIC_SUPABASE_URL"]);
     assert.match(merged.text, /PUBLIC_SUPABASE_URL=http:\/\/local\n/);
     assert.match(merged.text, /# Added from worktree implicit-states\n/);
-    assert.match(merged.text, /RESEARCH_API_TOKEN=secret\n/);
+    assert.match(merged.text, /EXTRA_TOKEN=secret\n/);
     assert.equal(merged.text.includes("http://other"), false);
   });
 

@@ -1,0 +1,22 @@
+/* Element colors, as red green blue, for anything inside. */
+[data-element="Pyro"] {
+  --tint: 240 123 74;
+}
+[data-element="Hydro"] {
+  --tint: 94 184 245;
+}
+[data-element="Anemo"] {
+  --tint: 109 213 168;
+}
+[data-element="Electro"] {
+  --tint: 196 138 213;
+}
+[data-element="Dendro"] {
+  --tint: 177 217 76;
+}
+[data-element="Cryo"] {
+  --tint: 143 213 229;
+}
+[data-element="Geo"] {
+  --tint: 245 194 66;
+}

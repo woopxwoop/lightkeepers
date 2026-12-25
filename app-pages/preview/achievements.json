@@ -1,0 +1,757 @@
+{
+ "done": 43,
+ "total": 73,
+ "primogemsLeft": 360,
+ "categories": [
+  {
+   "id": 0,
+   "name": "Wonders of the World",
+   "icon": "https://api.lightkeepers.moe/genshin/ui/UI_AchievementIcon_O001.webp",
+   "done": 8,
+   "total": 15
+  },
+  {
+   "id": 17,
+   "name": "Memories of the Heart",
+   "icon": "https://api.lightkeepers.moe/genshin/ui/UI_AchievementIcon_E001.webp",
+   "done": 3,
+   "total": 6
+  },
+  {
+   "id": 1,
+   "name": "Mortal Travails: Series I",
+   "icon": "https://api.lightkeepers.moe/genshin/ui/UI_AchievementIcon_A001.webp",
+   "done": 5,
+   "total": 6
+  },
+  {
+   "id": 2,
+   "name": "The Art of Adventure",
+   "icon": "https://api.lightkeepers.moe/genshin/ui/UI_AchievementIcon_A002.webp",
+   "done": 4,
+   "total": 7
+  },
+  {
+   "id": 5,
+   "name": "Liyue: The Harbor of Stone and Contracts",
+   "icon": "https://api.lightkeepers.moe/genshin/ui/UI_AchievementIcon_A005.webp",
+   "done": 4,
+   "total": 13
+  },
+  {
+   "id": 6,
+   "name": "Elemental Specialist: Series I",
+   "icon": "https://api.lightkeepers.moe/genshin/ui/UI_AchievementIcon_B001.webp",
+   "done": 5,
+   "total": 9
+  },
+  {
+   "id": 8,
+   "name": "Challenger: Series I",
+   "icon": "https://api.lightkeepers.moe/genshin/ui/UI_AchievementIcon_B004.webp",
+   "done": 1,
+   "total": 4
+  },
+  {
+   "id": 4,
+   "name": "Mondstadt: The City of Wind and Song",
+   "icon": "https://api.lightkeepers.moe/genshin/ui/UI_AchievementIcon_A004.webp",
+   "done": 13,
+   "total": 13
+  }
+ ],
+ "todo": [
+  {
+   "id": 80048,
+   "name": "Lithic Guide",
+   "description": "Follow 40 Seelie in Liyue to their Seelie Courts (The Chasm and Chenyu Vale are counted separately).",
+   "primogems": 10,
+   "tiers": {
+    "done": 1,
+    "total": 3
+   },
+   "progress": {
+    "label": "37 / 40",
+    "part": 0.925
+   },
+   "finishedAt": null,
+   "category": 5
+  },
+  {
+   "id": 80142,
+   "name": "It's Yesterday Once More",
+   "description": "Activate 10 tunes in the Serenitea Pot using the Euphonium Unbound furnishing series.",
+   "primogems": 5,
+   "tiers": {
+    "done": 0,
+    "total": 3
+   },
+   "progress": {
+    "label": "7 / 10",
+    "part": 0.7
+   },
+   "finishedAt": null,
+   "category": 0
+  },
+  {
+   "id": 82021,
+   "name": "Cool It!",
+   "description": "Keep an opponent Frozen for over 10s (×10).",
+   "primogems": 20,
+   "tiers": {
+    "done": 2,
+    "total": 3
+   },
+   "progress": {
+    "label": "7 / 10",
+    "part": 0.7
+   },
+   "finishedAt": null,
+   "category": 6
+  },
+  {
+   "id": 81026,
+   "name": "QUEST CLEAR",
+   "description": "Complete 3 Bounties.",
+   "primogems": 5,
+   "tiers": {
+    "done": 0,
+    "total": 3
+   },
+   "progress": {
+    "label": "2 / 3",
+    "part": 0.6666666666666666
+   },
+   "finishedAt": null,
+   "category": 0
+  },
+  {
+   "id": 80046,
+   "name": "Sanctuary Pilgrim: Liyue",
+   "description": "Unlock all the Shrines of Depths in Liyue.",
+   "primogems": 10,
+   "tiers": {
+    "done": 0,
+    "total": 1
+   },
+   "progress": {
+    "label": "5 / 10",
+    "part": 0.5
+   },
+   "finishedAt": null,
+   "category": 5
+  },
+  {
+   "id": 80009,
+   "name": "Survival Expert",
+   "description": "Grasp how 20 different dishes are made.",
+   "primogems": 10,
+   "tiers": {
+    "done": 1,
+    "total": 3
+   },
+   "progress": {
+    "label": "9 / 20",
+    "part": 0.45
+   },
+   "finishedAt": null,
+   "category": 2
+  },
+  {
+   "id": 80129,
+   "name": "Zoo Tycoon",
+   "description": "Use the Omni-Ubiquity Net item to capture 100 wild animals.",
+   "primogems": 20,
+   "tiers": {
+    "done": 2,
+    "total": 3
+   },
+   "progress": {
+    "label": "32 / 100",
+    "part": 0.32
+   },
+   "finishedAt": null,
+   "category": 0
+  },
+  {
+   "id": 80051,
+   "name": "Rock-Steady Treasure Hunter",
+   "description": "Open 400 chests in Liyue (The Chasm and Chenyu Vale are counted separately).",
+   "primogems": 10,
+   "tiers": {
+    "done": 1,
+    "total": 3
+   },
+   "progress": {
+    "label": "119 / 400",
+    "part": 0.2975
+   },
+   "finishedAt": null,
+   "category": 5
+  },
+  {
+   "id": 80054,
+   "name": "Rock-Steady Adventurer",
+   "description": "Complete 20 Open World mechanism-activated Time Trial Challenges in Liyue (The Chasm and Chenyu Vale are counted separately).",
+   "primogems": 10,
+   "tiers": {
+    "done": 1,
+    "total": 3
+   },
+   "progress": {
+    "label": "3 / 20",
+    "part": 0.15
+   },
+   "finishedAt": null,
+   "category": 5
+  },
+  {
+   "id": 84101,
+   "name": "The Power of Luck",
+   "description": "Activate the mechanisms and obtain the treasure without making any mistakes.",
+   "primogems": 5,
+   "tiers": {
+    "done": 0,
+    "total": 1
+   },
+   "progress": null,
+   "finishedAt": null,
+   "category": 17
+  },
+  {
+   "id": 84104,
+   "name": "Evil Is Banished",
+   "description": "Complete \"Signs of Evil\" and unlock all endings.",
+   "primogems": 20,
+   "tiers": {
+    "done": 0,
+    "total": 1
+   },
+   "progress": null,
+   "finishedAt": null,
+   "category": 17
+  },
+  {
+   "id": 84107,
+   "name": "Red Hot Chili Popsicles",
+   "description": "Make a popsicle using the wrong recipe and provoke Chongyun's Pure-Yang Spirit.",
+   "primogems": 5,
+   "tiers": {
+    "done": 0,
+    "total": 1
+   },
+   "progress": null,
+   "finishedAt": null,
+   "category": 17
+  },
+  {
+   "id": 80002,
+   "name": "Of Mountains High",
+   "description": "Obtain the power of Geo.",
+   "primogems": 5,
+   "tiers": {
+    "done": 0,
+    "total": 1
+   },
+   "progress": null,
+   "finishedAt": null,
+   "category": 1
+  },
+  {
+   "id": 80007,
+   "name": "Taking Shape",
+   "description": "Forge a 4-star weapon.",
+   "primogems": 10,
+   "tiers": {
+    "done": 0,
+    "total": 1
+   },
+   "progress": null,
+   "finishedAt": null,
+   "category": 2
+  },
+  {
+   "id": 80043,
+   "name": "Continental Explorer: Liyue",
+   "description": "Light up the map in the following zones: Bishui Plain, Qiongji Estuary, Minlin, Lisha, Sea of Clouds.",
+   "primogems": 5,
+   "tiers": {
+    "done": 0,
+    "total": 1
+   },
+   "progress": null,
+   "finishedAt": null,
+   "category": 5
+  },
+  {
+   "id": 80045,
+   "name": "Unmovable Mountain",
+   "description": "Upgrade the Statues of The Seven in Liyue to their maximum level.",
+   "primogems": 20,
+   "tiers": {
+    "done": 0,
+    "total": 1
+   },
+   "progress": null,
+   "finishedAt": null,
+   "category": 5
+  },
+  {
+   "id": 82025,
+   "name": "Season's Greetings",
+   "description": "Freeze 4 opponents within 2s (×1).",
+   "primogems": 5,
+   "tiers": {
+    "done": 0,
+    "total": 3
+   },
+   "progress": null,
+   "finishedAt": null,
+   "category": 6
+  },
+  {
+   "id": 82004,
+   "name": "Full Metal What Now?",
+   "description": "Shatter the Geo Crystal Ward of a Large Geo Slime.",
+   "primogems": 5,
+   "tiers": {
+    "done": 0,
+    "total": 1
+   },
+   "progress": null,
+   "finishedAt": null,
+   "category": 8
+  },
+  {
+   "id": 82006,
+   "name": "Rhythm Tengoku",
+   "description": "Stop an Abyss Mage from regenerating its Ward.",
+   "primogems": 5,
+   "tiers": {
+    "done": 0,
+    "total": 1
+   },
+   "progress": null,
+   "finishedAt": null,
+   "category": 8
+  },
+  {
+   "id": 82007,
+   "name": "Blazing Dadaupa",
+   "description": "Set a Wooden Shieldwall Mitachurl's shield on fire.",
+   "primogems": 5,
+   "tiers": {
+    "done": 0,
+    "total": 1
+   },
+   "progress": null,
+   "finishedAt": null,
+   "category": 8
+  }
+ ],
+ "finished": [
+  {
+   "id": 81002,
+   "name": "\"Seeds of Stories, Brought by the Wind...\"",
+   "description": "Reach the nameless island northeast of Mondstadt.",
+   "primogems": 5,
+   "tiers": {
+    "done": 1,
+    "total": 1
+   },
+   "progress": null,
+   "finishedAt": 1787000484,
+   "category": 0
+  },
+  {
+   "id": 81000,
+   "name": "Overlooking View",
+   "description": "Reach the very top of Qingyun Peak.",
+   "primogems": 5,
+   "tiers": {
+    "done": 1,
+    "total": 1
+   },
+   "progress": null,
+   "finishedAt": 1784150612,
+   "category": 0
+  },
+  {
+   "id": 80005,
+   "name": "The Drunkard and the Wolf",
+   "description": "Collect the entire \"A Drunkard's Tale\" series.",
+   "primogems": 5,
+   "tiers": {
+    "done": 1,
+    "total": 1
+   },
+   "progress": null,
+   "finishedAt": 1775463651,
+   "category": 1
+  },
+  {
+   "id": 80044,
+   "name": "Surveyor of Stone",
+   "description": "Unlock all Teleport Waypoints in Liyue (The Chasm and Chenyu Vale are counted separately).",
+   "primogems": 5,
+   "tiers": {
+    "done": 1,
+    "total": 1
+   },
+   "progress": null,
+   "finishedAt": 1771872587,
+   "category": 5
+  },
+  {
+   "id": 80001,
+   "name": "The Wind and The Star Traveler",
+   "description": "Blow seeds off a Dandelion using Anemo.",
+   "primogems": 5,
+   "tiers": {
+    "done": 1,
+    "total": 1
+   },
+   "progress": null,
+   "finishedAt": 1760078259,
+   "category": 1
+  },
+  {
+   "id": 80053,
+   "name": "Rock-Steady Adventurer",
+   "description": "Complete 10 Open World mechanism-activated Time Trial Challenges in Liyue (The Chasm and Chenyu Vale are counted separately).",
+   "primogems": 5,
+   "tiers": {
+    "done": 1,
+    "total": 3
+   },
+   "progress": null,
+   "finishedAt": 1753467107,
+   "category": 5
+  },
+  {
+   "id": 81001,
+   "name": "The Remains of the Gale",
+   "description": "Reach the top of the tower in Stormterror's Lair.",
+   "primogems": 5,
+   "tiers": {
+    "done": 1,
+    "total": 1
+   },
+   "progress": null,
+   "finishedAt": 1750267521,
+   "category": 0
+  },
+  {
+   "id": 81004,
+   "name": "Initiating Warp Drive!",
+   "description": "Pass through the time tunnel in the skies of Cape Oath.",
+   "primogems": 5,
+   "tiers": {
+    "done": 1,
+    "total": 1
+   },
+   "progress": null,
+   "finishedAt": 1744224399,
+   "category": 0
+  },
+  {
+   "id": 80033,
+   "name": "Sanctuary Pilgrim: Mondstadt",
+   "description": "Unlock all the Shrines of Depths in Mondstadt.",
+   "primogems": 10,
+   "tiers": {
+    "done": 1,
+    "total": 1
+   },
+   "progress": null,
+   "finishedAt": 1743841170,
+   "category": 4
+  },
+  {
+   "id": 80031,
+   "name": "Brush of a Thousand Winds",
+   "description": "Unlock all Teleport Waypoints in Mondstadt (excluding Dragonspine, Windrest Peak, and the Temple of Space).",
+   "primogems": 5,
+   "tiers": {
+    "done": 1,
+    "total": 1
+   },
+   "progress": null,
+   "finishedAt": 1742194094,
+   "category": 4
+  },
+  {
+   "id": 80003,
+   "name": "The Voice of Flowing Water",
+   "description": "Collect the entire \"Heart of Clear Springs\" series.",
+   "primogems": 5,
+   "tiers": {
+    "done": 1,
+    "total": 1
+   },
+   "progress": null,
+   "finishedAt": 1731419595,
+   "category": 1
+  },
+  {
+   "id": 82020,
+   "name": "Cool It!",
+   "description": "Keep an opponent Frozen for over 10s (×5).",
+   "primogems": 10,
+   "tiers": {
+    "done": 2,
+    "total": 3
+   },
+   "progress": null,
+   "finishedAt": 1725733238,
+   "category": 6
+  },
+  {
+   "id": 84028,
+   "name": "Behold, Mine Evil-Espying Eye!",
+   "description": "Correctly interpret all clues.",
+   "primogems": 5,
+   "tiers": {
+    "done": 1,
+    "total": 1
+   },
+   "progress": null,
+   "finishedAt": 1722722557,
+   "category": 17
+  },
+  {
+   "id": 80091,
+   "name": "Tales of Monstrous Madness",
+   "description": "Collect the entire \"Toki Alley Tales\" series.",
+   "primogems": 5,
+   "tiers": {
+    "done": 1,
+    "total": 1
+   },
+   "progress": null,
+   "finishedAt": 1718937937,
+   "category": 0
+  },
+  {
+   "id": 81003,
+   "name": "Unswerving",
+   "description": "Open the chest in the middle of the heart-shaped rock formation.",
+   "primogems": 5,
+   "tiers": {
+    "done": 1,
+    "total": 1
+   },
+   "progress": null,
+   "finishedAt": 1717068484,
+   "category": 0
+  },
+  {
+   "id": 80039,
+   "name": "Wind-Chasing Treasure Hunter",
+   "description": "Open 400 chests in Mondstadt (excluding Dragonspine, Windrest Peak, and the Temple of Space).",
+   "primogems": 20,
+   "tiers": {
+    "done": 3,
+    "total": 3
+   },
+   "progress": null,
+   "finishedAt": 1710699659,
+   "category": 4
+  },
+  {
+   "id": 80032,
+   "name": "Let the Wind Lead",
+   "description": "Upgrade the Statues of The Seven in Mondstadt to their maximum level.",
+   "primogems": 20,
+   "tiers": {
+    "done": 1,
+    "total": 1
+   },
+   "progress": null,
+   "finishedAt": 1699376870,
+   "category": 4
+  },
+  {
+   "id": 80006,
+   "name": "Spring, White Horse and Moonlight",
+   "description": "Collect the entire \"Moonlit Bamboo Forest\" series.",
+   "primogems": 5,
+   "tiers": {
+    "done": 1,
+    "total": 1
+   },
+   "progress": null,
+   "finishedAt": 1689687292,
+   "category": 1
+  },
+  {
+   "id": 80050,
+   "name": "Rock-Steady Treasure Hunter",
+   "description": "Open 200 chests in Liyue (The Chasm and Chenyu Vale are counted separately).",
+   "primogems": 5,
+   "tiers": {
+    "done": 1,
+    "total": 3
+   },
+   "progress": null,
+   "finishedAt": 1680478557,
+   "category": 5
+  },
+  {
+   "id": 80008,
+   "name": "Survival Expert",
+   "description": "Grasp how 10 different dishes are made.",
+   "primogems": 5,
+   "tiers": {
+    "done": 1,
+    "total": 3
+   },
+   "progress": null,
+   "finishedAt": 1678312156,
+   "category": 2
+  },
+  {
+   "id": 80030,
+   "name": "Continental Explorer: Mondstadt",
+   "description": "Light up the entire Mondstadt map (excluding Dragonspine, Windrest Peak, and the Temple of Space).",
+   "primogems": 5,
+   "tiers": {
+    "done": 1,
+    "total": 1
+   },
+   "progress": null,
+   "finishedAt": 1666223592,
+   "category": 4
+  },
+  {
+   "id": 80042,
+   "name": "Wind-Chasing Adventurer",
+   "description": "Complete 15 Open World mechanism-activated Time Trial Challenges in Mondstadt (excluding Dragonspine, Windrest Peak, and the Temple of Space).",
+   "primogems": 20,
+   "tiers": {
+    "done": 3,
+    "total": 3
+   },
+   "progress": null,
+   "finishedAt": 1664386898,
+   "category": 4
+  },
+  {
+   "id": 80128,
+   "name": "Zoo Tycoon",
+   "description": "Use the Omni-Ubiquity Net item to capture 30 wild animals.",
+   "primogems": 10,
+   "tiers": {
+    "done": 2,
+    "total": 3
+   },
+   "progress": null,
+   "finishedAt": 1661017419,
+   "category": 0
+  },
+  {
+   "id": 82005,
+   "name": "Are Plasma Globes Still in Fashion?",
+   "description": "Break an Electro Cicin Mage's Ward.",
+   "primogems": 5,
+   "tiers": {
+    "done": 1,
+    "total": 1
+   },
+   "progress": null,
+   "finishedAt": 1652463396,
+   "category": 8
+  },
+  {
+   "id": 80047,
+   "name": "Lithic Guide",
+   "description": "Follow 20 Seelie in Liyue to their Seelie Courts (The Chasm and Chenyu Vale are counted separately).",
+   "primogems": 5,
+   "tiers": {
+    "done": 1,
+    "total": 3
+   },
+   "progress": null,
+   "finishedAt": 1646824401,
+   "category": 5
+  },
+  {
+   "id": 80036,
+   "name": "Guiding Wind",
+   "description": "Follow 40 Seelie in Mondstadt to their Seelie Courts (excluding Dragonspine, Windrest Peak, and the Temple of Space).",
+   "primogems": 20,
+   "tiers": {
+    "done": 3,
+    "total": 3
+   },
+   "progress": null,
+   "finishedAt": 1645067664,
+   "category": 4
+  },
+  {
+   "id": 80013,
+   "name": "Star Chef",
+   "description": "Master 40 Recipes.",
+   "primogems": 20,
+   "tiers": {
+    "done": 3,
+    "total": 3
+   },
+   "progress": null,
+   "finishedAt": 1632223700,
+   "category": 2
+  },
+  {
+   "id": 84100,
+   "name": "Archaic Lord of Lightning and Blitz",
+   "description": "Witness the awesome meteorological power of Bennett's phenomenally bad luck.",
+   "primogems": 5,
+   "tiers": {
+    "done": 1,
+    "total": 1
+   },
+   "progress": null,
+   "finishedAt": 1629891117,
+   "category": 17
+  },
+  {
+   "id": 82024,
+   "name": "Go With the Wind!",
+   "description": "Trigger Cryo, Hydro, Pyro and Electro Swirl Reactions at least once each within 2s (×10).",
+   "primogems": 20,
+   "tiers": {
+    "done": 3,
+    "total": 3
+   },
+   "progress": null,
+   "finishedAt": 1628633855,
+   "category": 6
+  },
+  {
+   "id": 80004,
+   "name": "The Divine Halberd Mocks the Heavens",
+   "description": "Collect the entire \"Legend of the Shattered Halberd\" series.",
+   "primogems": 5,
+   "tiers": {
+    "done": 1,
+    "total": 1
+   },
+   "progress": null,
+   "finishedAt": 1624388835,
+   "category": 1
+  },
+  {
+   "id": 84026,
+   "name": "Fantastic Voyage: Prologue",
+   "description": "Complete \"Fantastic Voyage\" and unlock all endings.",
+   "primogems": 20,
+   "tiers": {
+    "done": 1,
+    "total": 1
+   },
+   "progress": null,
+   "finishedAt": 1621004933,
+   "category": 17
+  }
+ ]
+}

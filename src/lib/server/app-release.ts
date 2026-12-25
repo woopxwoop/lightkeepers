@@ -4,11 +4,7 @@
  * also read to update themselves.
  */
 import { LRUCache } from "#lib/server/cache.js";
-import {
-  CDN_FETCH_TIMEOUT_MS,
-  fetchWithTimeout,
-  withDeadline,
-} from "#lib/cdn-fetch.js";
+import { fetchCdn } from "#lib/server/cdn-file.js";
 
 const REPO = "https://github.com/woopxwoop/lightkeepers-sync-releases";
 const LATEST = `${REPO}/releases/latest/download/latest.json`;
@@ -38,14 +34,8 @@ export function installerUrl(manifest: unknown): string {
   return parsed.href;
 }
 
-/** The deadline covers the body too, which `fetchWithTimeout` alone doesn't. */
-export async function fetchInstaller(
-  timeoutMs = CDN_FETCH_TIMEOUT_MS,
-): Promise<string> {
-  const res = await withDeadline(
-    (input, init) => fetchWithTimeout(input, init, timeoutMs),
-    timeoutMs,
-  )(LATEST);
+export async function fetchInstaller(timeoutMs?: number): Promise<string> {
+  const res = await fetchCdn(LATEST, timeoutMs);
   if (!res.ok) throw new Error(`latest.json: HTTP ${res.status}`);
   return installerUrl(await res.json());
 }

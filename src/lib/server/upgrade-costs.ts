@@ -7,7 +7,7 @@
  */
 import { error } from "@sveltejs/kit";
 import { LRUCache } from "#lib/server/cache.js";
-import { fetchWithTimeout } from "#lib/cdn-fetch.js";
+import { fetchCdn, isMissing } from "#lib/server/cdn-file.js";
 import {
   upgradeCostsFileUrl,
   type UpgradeCostsChannel,
@@ -33,7 +33,7 @@ async function fetchJson<T>(
   file: CatalogFile,
   channel: UpgradeCostsChannel,
 ): Promise<T> {
-  const res = await fetchWithTimeout(upgradeCostsFileUrl(file, channel));
+  const res = await fetchCdn(upgradeCostsFileUrl(file, channel));
   if (!res.ok) {
     throw error(502, `CDN ${channel}/${file} returned HTTP ${res.status}`);
   }
@@ -53,8 +53,8 @@ async function fetchLiveCatalog(): Promise<UpgradeCostsCatalog> {
 /** One beta file, or null when absent / failing (logged). Never throws. */
 async function tryFetchBetaJson<T>(file: CatalogFile): Promise<T | null> {
   try {
-    const res = await fetchWithTimeout(upgradeCostsFileUrl(file, "beta"));
-    if (res.status === 404 || res.status === 410) return null;
+    const res = await fetchCdn(upgradeCostsFileUrl(file, "beta"));
+    if (isMissing(res)) return null;
     if (!res.ok) {
       console.warn(
         `/api/upgrade-costs: beta ${file} HTTP ${res.status} — skipping beta merge`,

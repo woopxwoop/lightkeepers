@@ -35,6 +35,8 @@ again after an upload.
 | Status | Response                                                                  |
 | ------ | ------------------------------------------------------------------------- |
 | 200    | JSON with `Cache-Control: private, no-store`.                             |
+| 400    | Invalid `v`.                                                              |
 | 401    | No valid key.                                                             |
+| 410    | [Format too old](sync-versions.md). Update the app.                       |
 | 429    | JSON `message`: the shared limit of 60 requests per minute per client IP. |
 | 500    | JSON `message`: reading the key or the achievements failed.               |

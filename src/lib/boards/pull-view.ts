@@ -1,5 +1,4 @@
 import type { Character, StygianTeam } from "#lib/definitions.js";
-import type { RosterFetchStatus } from "#lib/stores/teams.js";
 import type {
   NearMissPairTeam,
   NearMissStygianTeam,
@@ -11,6 +10,9 @@ import {
   computePullSuggestions,
 } from "#lib/boards/pullSuggestions.js";
 import type { TierListEntry } from "#lib/boards/tierlist.js";
+
+/** Where a request for the player's teams stands. */
+export type RosterFetchStatus = "idle" | "loading" | "ready" | "error";
 
 export type PullPageState = "waiting" | "done" | "empty" | "error";
 

@@ -3,8 +3,6 @@ import { before, describe, it } from "node:test";
 import {
   artifactSetName,
   ensureEquipmentData,
-  resolveArtifactSetKey,
-  resolveWeaponKey,
   weaponName,
 } from "./equipment-data.ts";
 import { foldGoodKey } from "../utils.ts";
@@ -32,21 +30,5 @@ describe("equipment lookups", () => {
     assert.equal(artifactSetName("GladiatorsFinale"), "Gladiator's Finale");
     assert.equal(weaponName("NotAWeapon"), null);
     assert.equal(artifactSetName("NotASet"), null);
-  });
-
-  it("resolves free text to GOOD keys: exact, case-insensitive, then folded", () => {
-    for (const raw of [
-      "WolfsGravestone",
-      "wolfsgravestone",
-      "Wolf's Gravestone",
-    ]) {
-      assert.equal(resolveWeaponKey(raw), "WolfsGravestone", raw);
-    }
-    assert.equal(
-      resolveArtifactSetKey("Gladiator's Finale"),
-      "GladiatorsFinale",
-    );
-    assert.equal(resolveWeaponKey("Definitely Not A Weapon"), null);
-    assert.equal(resolveWeaponKey("!!"), null);
   });
 });

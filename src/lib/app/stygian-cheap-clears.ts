@@ -13,14 +13,12 @@ import {
   STYGIAN_CHEAP_CLEARS_DEFAULT_MAX_COST,
   STYGIAN_CHEAP_CLEARS_DIFFICULTY,
 } from "#lib/definitions.js";
+import type { CheapClearsStatus } from "#lib/boards/stygian-board.js";
 import { raceAbort } from "#lib/app/race-abort.js";
 import { ownedNameIds } from "#lib/utils.js";
 
 const API_URL = "/api/stygian-cheap-clears";
 const FETCH_TIMEOUT_MS = 15_000;
-
-export type CheapClearsStatus =
-  "idle" | "loading" | "ready" | "empty" | "error" | "unavailable";
 
 export type CheapClearsFetchPhase = "idle" | "loading" | "settled" | "failed";
 
@@ -52,7 +50,9 @@ export function cheapClearsStatus(input: {
   return "ready";
 }
 
+const LIVE_TTL_MS = 5 * 60_000;
 type CacheEntry = {
+  expiresAt: number;
   rows: StygianCheapClearRow[];
 };
 
@@ -65,7 +65,7 @@ function rosterKey(characters: string[]): string {
 
 function cacheKey(
   characters: string[],
-  stygianVersion: number,
+  stygianVersion: number | string,
   enemyIds: number[],
   difficulty: StygianClearDifficulty,
   maxCost: number,
@@ -80,6 +80,7 @@ function cacheKey(
  */
 export async function ensureCheapClears(opts: {
   owned: CharacterOwned[];
+  scheduleId?: number;
   stygianVersion: number;
   enemyIds: number[];
   difficulty?: StygianClearDifficulty;
@@ -94,13 +95,20 @@ export async function ensureCheapClears(opts: {
 
   const key = cacheKey(
     characters,
-    opts.stygianVersion,
+    opts.scheduleId == null
+      ? opts.stygianVersion
+      : "schedule:" + opts.scheduleId,
     enemyIds,
     difficulty,
     maxCost,
   );
   const hit = cache.get(key);
-  if (hit) return raceAbort(Promise.resolve(hit.rows), opts.signal);
+  const now = Date.now();
+  for (const [other, entry] of cache) {
+    if (entry.expiresAt <= now && other !== key) cache.delete(other);
+  }
+  if (hit && hit.expiresAt > now)
+    return raceAbort(Promise.resolve(hit.rows), opts.signal);
 
   let fetchPromise = inflight.get(key);
   if (!fetchPromise) {
@@ -111,7 +119,9 @@ export async function ensureCheapClears(opts: {
         headers: { "content-type": "application/json" },
         body: JSON.stringify({
           characters,
-          stygianVersion: opts.stygianVersion,
+          ...(opts.scheduleId == null
+            ? { stygianVersion: opts.stygianVersion }
+            : { scheduleId: opts.scheduleId }),
           enemyIds,
           difficulty,
           maxCost,
@@ -123,9 +133,16 @@ export async function ensureCheapClears(opts: {
       }
       const payload = (await res.json()) as StygianCheapClearsPayload;
       const rows = payload.rows ?? [];
-      cache.set(key, { rows });
+      cache.set(key, {
+        rows,
+        expiresAt:
+          opts.scheduleId == null ? Infinity : Date.now() + LIVE_TTL_MS,
+      });
       return rows;
-    })();
+    })().catch((error) => {
+      if (!hit) throw error;
+      return hit.rows;
+    });
     inflight.set(key, fetchPromise);
     void fetchPromise
       .finally(() => {

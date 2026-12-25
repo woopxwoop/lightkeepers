@@ -4,7 +4,7 @@
  *
  * Mode-agnostic: a mode hands in `solve(pins)` (its solver with seats fixed)
  * and a ranked candidate list per slot. The offer rule lives here: a team is
- * offered for a slot only when pinning it still yields a complete board with
+ * offered only when pinning it keeps as many seats filled and requires
  * no more missing characters than the best board has.
  */
 
@@ -62,9 +62,15 @@ export function boardMissingCount(board: PinBoard): number {
   );
 }
 
-/** Complete, and no worse on missing characters than the best board. */
-export function isOfferableBoard(board: PinBoard, maxMissing: number): boolean {
-  return board.unfilled.length === 0 && boardMissingCount(board) <= maxMissing;
+/** No more gaps or missing characters than the best board. */
+export function isOfferableBoard(
+  board: PinBoard,
+  maxMissing: number,
+  maxGaps = 0,
+): boolean {
+  return (
+    board.unfilled.length <= maxGaps && boardMissingCount(board) <= maxMissing
+  );
 }
 
 export function hasPins(pins: SlotPins): boolean {
@@ -110,7 +116,8 @@ export function slotAlternatives<TSeat extends PinSeat>(input: {
     }
     if (others >= limit) continue;
     const board = solve({ ...pins, [slot]: key });
-    if (!board || !isOfferableBoard(board, maxMissing)) continue;
+    if (!board || !isOfferableBoard(board, maxMissing, current.unfilled.length))
+      continue;
     const seat = seatFor(board, slot);
     if (seat?.team.team_key !== key) continue;
     list.push({

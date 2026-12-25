@@ -20,6 +20,7 @@ routes, so service keys and caches stay on the server.
 ## Layout
 
 ```
+app-pages/           desktop Svelte pages and browser preview
 src/
   routes/            pages + API routes (src/routes/api/*)
   lib/
@@ -29,7 +30,6 @@ src/
     boards/          team solver, board helpers, tier list, pull suggestions
     characters/      kits, builds, Traveler kits, rotations, TCG cards, emotes
     investment/      investment sims and build cards
-    research/        dev-only research assistant helpers
     patch-notes/     patch-note catalog + "seen" state
     stores/          client stores, one module per concern
     app/             client bootstrap, roster/goals sync, chunk recovery
@@ -51,8 +51,24 @@ kebab-case folder named after it (`ui/components/roster-build-card/`), or beside
 the route for page files (`routes/tools/pulls/LedgerRow.svelte`); pure logic
 moves to a tested module in the domain folder. The parent keeps its path and
 props, so callers don't change. `RosterBuildCard`, `StygianSolutionBoard`,
-`SummaryTool`, `CharacterBuildsPanel`, `ResearchAnswer`, and the pulls and
+`SummaryTool`, `CharacterBuildsPanel`, and the pulls and
 planner pages follow this shape.
+
+## Desktop pages
+
+The companion bundles Planner, Endgame, Characters and Achievements from
+`app-pages/` ([ADR-0038](adr/0038-app-pages-in-the-site-repo.md)). Run
+`pnpm app:dev` to preview them with sample data, `pnpm app:check` to check
+types and `pnpm app:build` to write the bundle to `app-pages/dist/`.
+
+Set `APP_UI` to the absolute path of the companion's `app/ui/` to preview
+its real window and build into `app/ui/pages/`. The companion pins a commit
+of this repo. Players get changes when the pin moves and the app ships.
+
+The pages can import domain folders, `utils`, `types` and `data` from `#lib`.
+They can't reach stores, `app`, `api`, `server`, routes, sign-in or SvelteKit,
+not even through another file; a test follows the imports. Most of `ui/` still
+uses stores, so a component has to take its data as props before it is shared.
 
 ## Data flow
 
@@ -136,7 +152,7 @@ return Response.json({ rows });
 ```
 
 Validators live in `server/validation/` (`core.ts` for shared primitives, one
-file per domain: `roster`, `goals`, `stygian`, `research`). Add yours to its
+file per domain: `roster`, `goals`, `stygian`). Add yours to its
 domain file.
 
 **Proxy new CDN JSON.** Write a loader in `src/lib/server/` (fetch + L1/Valkey
@@ -206,17 +222,17 @@ SvelteKit 3 team finder for **Spiral Abyss** (2 halves) and **Stygian Onslaught*
 Supabase
   ├─ layout SSR             → characters + version numbers (not /api/static)
   ├─ GET  /api/static       → meta teams, enemies, schedules
-  │                           CF 5m + route-local L1 15m SWR (+ Valkey L2)
+  │                           CF 5m + L1 15m SWR (+ Valkey L2)
   ├─ POST /api/teams        → roster-filtered lists (rpcCache)
   ├─ POST /api/nearmiss     → pull suggestions (rpcCache)
-  ├─ GET  /api/tierlist     → tiers (route-local L1 SWR + Valkey)
+  ├─ GET  /api/tierlist     → tiers (L1 SWR + Valkey)
   ├─ GET  /api/investment   → CDN investment JSON (L1; also team-config / Valkey)
   ├─ GET  /api/character-index, /api/character-kit/[nameId],
   │       /api/character-summary/[key], /api/tcg-cards, /api/emotes, /api/upgrade-costs
   │                           → public CDN JSON via #lib/server/* loaders + loadFromCdn
   │                             (upgrade-costs merges live+beta)
   ├─ GET  /api/character-analytics?nameId&mode → per-character usage series + top teams
-  │                             (public meta, route-local L1/Valkey)
+  │                             (public meta, L1/Valkey)
   ├─ GET  /api/theater      → newest Imaginarium Theater seasons (public CDN JSON)
   ├─ GET  /api/stygian-enemy-teams?enemyId → historical top teams per boss
   ├─ POST /api/stygian-cheap-clears  → owned Stygian teams × clears, cost/time frontier
@@ -235,7 +251,6 @@ Supabase
   ├─ POST /api/sync/goals, GET /api/sync/goals/choices → one goal change, and what can be added; app keys only (ADR-0037)
   ├─ GET/POST/DELETE /api/calculator-goals → auth-gated upgrade-goal sync (mirrors /api/roster)
   ├─ GET  /api/asset-proxy?u= → same-origin image proxy (allowlisted host) for html-to-image
-  ├─ GET/POST /api/research → dev only (404 in production)
   ├─ POST /api/account-deleted → does this account still exist (lost deletion reply)
   ├─ GET  /api/health       → readiness
   └─ /api/auth/[...all]     → Better Auth
@@ -259,25 +274,26 @@ Solver (client-side; pages memoize with `createMemo` + fingerprints):
 1. Force each of top `CANDIDATE_DEPTH=20` as first pick
 2. Slot-aware fill: best unused team × open slot by `usage × affinity` (`MIN_SLOT_RATE` = 10% hard floor — never seat below)
 3. Pairwise preferred-slot swaps; score `0.6×min + 0.4×mean` (recomputed after swaps). If no first pick filled every slot, `findFullBoard` (`full-board.ts`) searches every seating, so a full board is never missed. The top board's score can still be below the best possible
-4. Fallback: owned-only, then missing budget 0→4. Incomplete boards are hidden; pages CTA to Pulls instead
+4. Fallback: owned-only, then missing budget 0→4. Incomplete boards are hidden except in Stygian Video clears (ADR-0040); pages CTA to Pulls instead
 5. Pins (ADR-0014, Proposed): every entry point takes optional `SlotPins` (slot → team_key), seated first and never moved by the swap pass. Pages show one board, not a pager: `buildEndgameBoard` (`endgame-board.ts`) turns a mode's `EndgameSolver` (`abyssEndgameSolver`, `stygianEndgameSolver`) plus pins into the current board, per-slot offers and "Your pick" / "Adjusted" marks. A team is offered only if pinning it still yields a complete board with no more missing characters than the best board (`board-pins.ts`)
+
+Live Stygian (ADR-0040) uses the same cheap-clears lane with a schedule ID. Boss IDs match videos across cycles. Video clears shows partial boards in measured cycles too, still requiring usage there; `stygianClearedBosses` says which bosses anyone has cleared. Without usage, a Fearless clear at baseline makes a seat eligible. If the full solver fails, search every pair of fields, then single fields, minimizing total time at the best coverage. Offers must keep that coverage. Check each boss's clears independently of the roster so the board can distinguish missing videos from unavailable teams.
 
 Abyss filters `MIN_ABYSS_USAGE_TOTAL`; both modes require `usage_rate >= 0.1%`. Slot-rate and memo fingerprint helpers live in `board-solutions.ts`. Mode-specific markup (chamber strips vs field heroes) lives in `AbyssSolutionBoard.svelte` / `StygianSolutionBoard.svelte` and their child folders; shared slot UI (mode tabs, offers tray/sheet, mark tag) in `ui/components/endgame-board/`.
 
 ## Modules and stores in detail
 
-**Layout (`src/lib`).** Grouped by domain: `equipment/`, `roster/`, `planner/`, `boards/`, `characters/`, `investment/`, `research/`, `patch-notes/`, plus `stores/`, `server/`, `sync/`, `app/`, `ui/`, `api/`, `types/`, `data/`. Only cross-domain basics stay top-level (`utils`, `definitions`, `site`, `asset-urls`, `cdn-fetch`, `query-state`, `nav-history`, `auth-client`). Put a new module in its domain folder with its test beside it; file names keep their domain prefix (`#lib/equipment/equipment-data.js`), so module names in these docs still grep. A component past ~500 lines splits into a kebab-case child folder (`ui/components/roster-build-card/`, or beside the route for pages) plus tested pure-logic modules in its domain folder; the parent keeps its path and props.
+**Layout (`src/lib`).** Grouped by domain: `equipment/`, `roster/`, `planner/`, `boards/`, `characters/`, `investment/`, `patch-notes/`, plus `stores/`, `server/`, `sync/`, `app/`, `ui/`, `api/`, `types/`, `data/`. Only cross-domain basics stay top-level (`utils`, `definitions`, `site`, `asset-urls`, `cdn-fetch`, `query-state`, `nav-history`, `auth-client`). Put a new module in its domain folder with its test beside it; file names keep their domain prefix (`#lib/equipment/equipment-data.js`), so module names in these docs still grep. A component past ~500 lines splits into a kebab-case child folder (`ui/components/roster-build-card/`, or beside the route for pages) plus tested pure-logic modules in its domain folder; the parent keeps its path and props.
 
 **Stores (`src/lib/stores/`).** One module per concern: `preferences.ts`, `roster.ts`, `boards.ts` (static boards, `ensureStaticBoards()`, and `setVersionNumbers()` — the only public version setter, which also invalidates roster reads), `teams.ts` (owned + near-miss), `tierlist.ts`, and `versions.ts` (a leaf: module-level version ints, no reactions). No barrel; import the module you need. Request-id counters drop stale team/nearmiss responses. Invalidate owned/nearmiss only after a successful roster commit.
 
-- `equipment-data.ts` — dynamic import of weapons/artifact JSON + pure lookups (`weaponIconSrc`, `displayWeaponRefinement`, `formatInvestmentCR`, `weaponName`, `weaponStars`, `artifactSetName`, `artifactSetIconSrc`, `artifactPieceIconSrc`, `resolveWeaponKey`, `resolveArtifactSetKey`); second on-demand table group via `ensureBaseStatData()` (character/weapon bases, level curves, artifact main stats — not auto-started)
+- `equipment-data.ts` — dynamic import of weapons/artifact JSON + pure lookups (`weaponIconSrc`, `displayWeaponRefinement`, `formatInvestmentCR`, `weaponName`, `weaponStars`, `artifactSetName`, `artifactSetIconSrc`, `artifactPieceIconSrc`); second on-demand table group via `ensureBaseStatData()` (character/weapon bases, level curves, artifact main stats — not auto-started)
 - `equipment-data.svelte.ts` — component entry: `useEquipmentData()` (load + track `equipmentVersion`) and `useWeapon(() => key)` (reactive `weapon` / `icon`)
 - `is-new-character.ts` — keep bootstrap free of heavy client modules
 - `src/lib/app/roster-inventory.ts` — `loadRosterWeapons()` / `loadRosterArtifacts()` (not layout SSR); pure inventory helpers (clone, equip lookups) live in `src/lib/roster/roster-inventory.ts`
 - `src/lib/app/roster-sync.ts` — `rosterSync()`, the only feeder of `charactersOwned`; `src/lib/app/goals-sync.ts` — `goalsSync()` (same pattern)
 - `src/lib/server/characters.ts` — `loadCharacters()`, only loader for `charactersCache`
 - `src/lib/utils.ts` — `foldGoodKey()` (loose GOOD key/name comparison) next to `toGoodKey`
-- `src/lib/research/research-answer.ts` — research citation + entity helpers (`citeTokens`, `citeDisplayNumbers`, `citeSupsHtml`, `indexResearchEntities`, `resolveGearEntity`, …); research UI dev-only, sheets dynamic-`import()`ed inside `{#if dev}`
 - `src/lib/roster/good-export.ts` — rebuild `IGOOD` (`source: "Lightkeepers"`, no materials) from roster + slices
 - Large surfaces still to split: `PlannerItinerary.svelte` (~1,000 lines), `BuildPanel.svelte` — prefer extraction over growing further
 - Do not add an unused `#lib` barrel (`src/lib/index.ts` is not used)
@@ -303,7 +319,7 @@ const rows = await cachedRosterRpc({
 return Response.json({ rows });
 ```
 
-Server helpers: `server/rate-limit.ts` (`enforceApiRateLimit`), `server/validation/` (`core.ts`: `requireUser` / `assertNoDbError` / `requireJsonObject` / `requireFiniteInteger` / `requireNumberInRange` / `requireCharacterNameIds`; domain files `roster.ts` (`requireRosterEntries`, inventory), `goals.ts`, `stygian.ts`, `research.ts` — add a validator to its domain file), `server/version-validation.ts` (`requireSupported*`, cached version sets), `server/cached-rpc.ts` (`cachedRosterRpc` — key + `[]` fallback + generic 500), `server/cdn-proxy.ts` (`loadFromCdn` — generic 502 for CDN loaders; `PUBLIC_CDN_CACHE_HEADERS`). Keep short-circuits visible: the `isPlaywrightE2e()` early return stays in the handler.
+Server helpers: `server/rate-limit.ts` (`enforceApiRateLimit`), `server/validation/` (`core.ts`: `requireUser` / `assertNoDbError` / `requireJsonObject` / `requireFiniteInteger` / `requireNumberInRange` / `requireCharacterNameIds`; domain files `roster.ts` (`requireRosterEntries`, inventory), `goals.ts`, `stygian.ts` — add a validator to its domain file), `server/version-validation.ts` (`requireSupported*`, cached version sets), `server/cached-rpc.ts` (`cachedRosterRpc` — key + `[]` fallback + generic 500), `server/cdn-proxy.ts` (`loadFromCdn` — generic 502 for CDN loaders; `PUBLIC_CDN_CACHE_HEADERS`). Keep short-circuits visible: the `isPlaywrightE2e()` early return stays in the handler.
 
 - **Components:** props → `$derived` → markup. Lazy-equipment reactivity belongs in leaf components (`WeaponBadge`, `WeaponIcon`, `WeaponName`, `InvestmentCR`), each via `useWeapon` / `useEquipmentData` from `equipment-data.svelte.ts` — callers should not need `{#key $equipmentVersion}`.
 - **Client save flows:** roster data has one entry point, the synced document `rosterSync()` in `src/lib/app/roster-sync.ts` (design: `docs/design/account-sync.md`, a local-only file that may be missing from your checkout). The root layout calls `setAccount`, `refresh`, `feedRosterStores`, `watchRosterConflicts`; roster edits (the Characters page's edit mode and drawer) save through `useRosterDraft` (`roster-draft.svelte.ts`), which wraps `rosterSync()`; pages read `charactersOwned`, which only this module feeds. Calculator goals use the same pattern via `goalsSync()` (`src/lib/app/goals-sync.ts`).
@@ -315,15 +331,17 @@ Before writing a route or page, name the lane and use its single entry point:
 
 - **Boards + versions that agree** → `ensureStaticBoards()`. Never re-derive SWR staleness or version rollover in a page.
 - **Imaginarium Theater** → `theaterReadiness()` for who can join, `theater-view.ts` for what the page shows (both in `roster/`). Season data comes from the pipeline's extractor; never hardcode a season or cast size.
+- **Live Stygian** (ADR-0040) → `liveStygianBoard` from `/api/static` only on `/tools/stygian`. The game schedule can lead usage. All measured stores and the desktop endgame route keep the latest YSHelper version.
 - **Predicted Abyss teams** (ADR-0024, Proposed) → `abyssForecastBoard`, filled from `/api/static` while a new Abyss has no usage data. Only the Abyss page and `syncEndgame()` read it.
 - **Weapon / artifact data in UI** → `useWeapon()` / `useEquipmentData()`. Pages don't touch `weaponByKey` or `equipmentVersion`; "is an icon displayable" is `weaponIconSrc`.
 - **Roster-keyed DB read** → `require*` validation, then `cachedRosterRpc`.
-- **Public CDN JSON** (investment, character index/kit/summary, TCG cards, emotes, upgrade costs, Theater seasons) → fetch + L1/Valkey in a `#lib/server/*` loader, then `loadFromCdn` in the route. No route-file fetching or hand-rolled error mapping; a 404 for a missing entry stays in the handler.
+- **Public CDN JSON** (investment, character index/kit/summary, TCG cards, emotes, upgrade costs, Theater seasons) → fetch (through `server/cdn-file.ts`) + L1/Valkey in a `#lib/server/*` loader, then `loadFromCdn` in the route. No route-file fetching or hand-rolled error mapping; a 404 for a missing entry stays in the handler.
 - **Auth-scoped DB access** → `requireUser` + `assertNoDbError`; rows stay scoped to that id.
 - **Client roster save** → `rosterSync().commit(...)`; pages read `charactersOwned`. Calculator goals → `goalsSync()`. An import updates character goals through `goalsAfterRoster()` (`planner/goals-from-roster.ts`).
 - **GOOD inventory slices** → `loadRosterWeapons()` / `loadRosterArtifacts()` (`roster-inventory.ts` client module), on demand from the pages that need them (never bootstrap). Bootstrap still only loads the characters roster. `/inventory` browses the bag read-only (equip UI later). Import POST may include `weapons` / `artifacts`; roster-only Save must omit those keys so other columns stay.
 - **Battle teams** → the companion reads them from the game and sends them to `POST /api/sync/battle-records`. They go through `boards/battle-teams.ts` and `writeBattleTeams()` (`server/battle-teams-store.ts`) into `user_battle_teams`, in one locked transaction (`server/transaction.ts`, on `getPool()`): one row per team and stage, linked by `team_key` to the `teams` the usage stats use. `user_battle_records` holds only each season's owned characters; `boards/stygian-seasons.ts` and `boards/abyss-seasons.ts` list the seasons and need new ones each game version; Theater stages are looked up in the pipeline's season file (`server/theater.ts`). No page shows them yet. The only HoYoLAB decoder, `boards/battle-chronicle.ts`, serves a local tool that writes a file and never uploads ([`BATTLE-CHRONICLE.md`](BATTLE-CHRONICLE.md)).
 - **Achievements** → `loadAchievements()` (`app/achievements.ts`) for the player's, `achievementCatalog()` (`roster/achievement-catalog.ts`) for names and rewards, `roster/achievements-view.ts` for what the page shows. The companion app gets the same view from `GET /api/sync/achievements` through `syncAchievements()` (`server/sync-achievements.ts`). Only the companion upload writes them. `achievements.json` comes from the pipeline's `extract-achievements.ts`; rerun it after a game update.
+- **Companion app formats** (ADR-0038) → Call `requireFormatVersion(url, 1)` after the rate limit and before reading the key, body or data. [Format versions](docs/sync-versions.md) also cover public character builds. Skip the browser's `/api/sync/apps` and key revocation (`DELETE /api/sync/app`).
 - **Companion app upload** (ADR-0028, Proposed) → `POST /api/sync/upload`: `requireAppKeyUser`, `requireCapture`, then `saveCapture()` and `saveCaptureGoals()` (`server/capture-upload.ts`), then `userAchievements.save()` (`server/user-achievements.ts`).
 - **Desktop app page** → `/app`, dev-only until the app is released. Its button is `GET /app/download`, which redirects to the newest installer through `latestInstaller()` (`server/app-release.ts`).
 - **Companion planner read** (ADR-0031, Proposed) → `GET /api/sync/goals`: `requireAppKeyUser`, `goalsDoc.read`, then `syncGoals()` with the planner catalog.
@@ -336,11 +354,11 @@ Before writing a route or page, name the lane and use its single entry point:
 - **Recommended main stats** → `mainStatOptions()` in the same module (either crit circlet, unless CRIT Rate is for a Favonius weapon or the set already grants it). Don't read `builds.main_stats` for what passes or what to show.
 - **The game's own recommended artifacts** → already in `recommendedSets()` / `mainStatOptions()` and `substatOptions()` (ADR-0027, Proposed): after ours, marked `inGame`. The data is `game-builds.json`, attached as `game_build` by `withGameBuild()` (`server/game-builds.ts`) and written only by the pipeline. It may pass gear in the audit, never fail it.
 - **Owned-character sets** → `ownedGoodKeys` / `ownedNameIds`.
+- **Editing planner goals** (add, star, configure, remove) → `new GoalEditor(useGoalsDraft())` from `app/goal-editor.svelte.ts` with `GoalEditorModals.svelte`. The Planner page and the itinerary both use it.
 - **Characters table on the server** → `loadCharacters()` (`src/lib/server/characters.ts`), the only loader for `charactersCache` (layout SSR and `/api/tierlist` both use it).
 - **Equipment base stats** (character/weapon bases, level curves, artifact main stats) → `ensureBaseStatData()` in `equipment-data.ts`, not auto-started; stat-sheet components use `useEquipmentData({ baseStats: true })`.
 - **Weapon refinement text** → `ensureWeaponRefinements()`, started when a tooltip first opens (`HoverTooltip`'s `onopen`), read via `weaponRefinements()`. `weapon-index.json` / `weapon-refinements.json` are derived from the pipeline's `weapons.json` by `pnpm data:split-weapons`; never edit them by hand (a sync test fails when they drift).
 - **GOOD key/name comparison** → `foldGoodKey()` in `src/lib/utils.ts` (loose form, next to `toGoodKey`).
-- **Research rendering** → citation numbering + entity lookup helpers in `src/lib/research/research-answer.ts`. Research UI is dev-only; its sheets load via dynamic `import()` inside `{#if dev}` so production bundles never include them.
 
 A change that adds a _second_ path for boards, equipment, inventory slices, or auth-scoped data is a regression even when the feature works.
 
@@ -356,9 +374,12 @@ fails the build when a lane rule is broken: static JSON imported outside
 imported from client code, `../` or extensionless `#lib` imports, a second
 writer to `charactersOwned`, a second caller of `/api/static`, a Svelte
 component over 600 lines (the few existing ones have a fixed budget they may
-shrink but not grow), or a Supabase/Valkey client created outside
+shrink but not grow), a Supabase/Valkey client created outside
 `supabaseServer.ts` / `valkey.ts` (those carry the request deadline and the
-bounded, fail-open commands). The messages say what to use instead.
+bounded, fail-open commands), or a server loader that calls `fetchWithTimeout`
+itself instead of using `server/cdn-file.ts`, which also bounds the body.
+It also fails when a domain folder imports `app`, `stores`, `ui`, `server` or a
+route (ADR-0039). The messages say what to use instead.
 
 Also: `pnpm check` (types + Svelte), `pnpm dlx knip@5` (dead code), and the
 Playwright suite in `tests/`.

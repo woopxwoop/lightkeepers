@@ -43,10 +43,12 @@ page, and add it to the table.
 | [0029](0029-parallel-agent-work.md)                     | Agents work in parallel from written briefs            | Proposed |
 | [0030](0030-companion-distribution.md)                  | Distribute the companion app                           | Proposed |
 | [0031](0031-planner-overlay.md)                         | The companion shows planner progress over the game     | Proposed |
-| [0032](0032-game-account-profiles.md)                   | One profile per game account                           | Proposed |
+| [0032](0032-game-account-profiles.md)                   | One game account per server                            | Accepted |
 | [0033](0033-companion-upload-format.md)                 | The site owns the companion upload format              | Proposed |
 | [0034](0034-battle-records-and-usage.md)                | Battle records and Lightkeepers usage                  | Accepted |
 | [0035](0035-prove-logic-changes.md)                     | Logic changes are proved by tests that can fail        | Accepted |
 | [0036](0036-battle-teams-from-the-game.md)              | Battle teams read from the game                        | Accepted |
 | [0037](0037-edit-goals-from-the-companion.md)           | The companion can edit planner goals                   | Accepted |
 | [0038](0038-app-pages-in-the-site-repo.md)              | The desktop app's pages live in the site repo          | Accepted |
+| [0039](0039-game-logic-does-not-import-the-app.md)      | Game logic doesn't import loading, stores or UI        | Accepted |
+| [0040](0040-live-stygian.md)                           | Show Stygian bosses when their cycle opens             | Accepted |

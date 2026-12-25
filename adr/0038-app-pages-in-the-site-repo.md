@@ -2,8 +2,8 @@
 
 - **Status:** Accepted (2026-12-23)
 - **Decider:** repo owner
-- **Enforced by:** review only until built; then a test for each supported
-  format version
+- **Enforced by:** architecture test (what the pages import); a test for each
+  supported format version once built
 
 ## Context
 

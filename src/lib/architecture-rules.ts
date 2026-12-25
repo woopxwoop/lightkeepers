@@ -12,7 +12,7 @@ export type ImportRef = { spec: string; line: number };
 
 const SOURCE_EXTENSIONS = new Set([".ts", ".js", ".svelte"]);
 
-export function loadSourceFiles(root: string): SourceFile[] {
+export function loadSourceFiles(root: string, folder = "src"): SourceFile[] {
   const files: SourceFile[] = [];
   const walk = (dir: string) => {
     for (const entry of readdirSync(dir, { withFileTypes: true })) {
@@ -26,7 +26,7 @@ export function loadSourceFiles(root: string): SourceFile[] {
       }
     }
   };
-  walk(path.join(root, "src"));
+  walk(path.join(root, folder));
   return files;
 }
 
@@ -211,7 +211,7 @@ function lineAt(text: string, index: number): number {
 const IMPORT_PATTERNS = [
   /\b(?:import|export)\b[^;'"`()]*?\bfrom\s*(["'])([^"'\n]+)\1/g,
   /\bimport\s*(["'])([^"'\n]+)\1/g,
-  /\bimport\s*\(\s*(["'`])([^"'`\n]+)\1\s*\)/g,
+  /\bimport\s*\(\s*(["'`])([^"'`\n]+)\1\s*[,)]/g,
 ];
 
 export function importsOf(file: SourceFile): ImportRef[] {
@@ -481,13 +481,11 @@ const MAX_COMPONENT_LINES = 600;
 // Only shrink these budgets or remove entries; never add or raise.
 const LARGE_COMPONENT_BUDGETS: Record<string, number> = {
   "src/lib/ui/components/PlannerItinerary.svelte": 1005,
-  "src/lib/ui/components/BuildPanel.svelte": 827,
   "src/routes/dev/ui/sections/SolutionBoardChrome.svelte": 783,
   "src/routes/teams/[slug]/+page.svelte": 759,
   "src/lib/ui/components/InvestmentBuildCard.svelte": 732,
   "src/routes/dev/ui/sections/StatGoalsLayout.svelte": 705,
   "src/lib/ui/components/character/CharacterKitPanel.svelte": 699,
-  "src/lib/ui/components/ResearchChat.svelte": 696,
   "src/lib/ui/components/NumberSliderField.svelte": 687,
 };
 
@@ -592,9 +590,7 @@ const LONG_UI_TEXT_ALLOWED: Record<string, string> = {
 };
 
 const isPlayerUi = (filePath: string) =>
-  filePath.endsWith(".svelte") &&
-  !filePath.startsWith("src/routes/dev/") &&
-  !/research/i.test(filePath);
+  filePath.endsWith(".svelte") && !filePath.startsWith("src/routes/dev/");
 
 const wordCount = (text: string) =>
   (text.match(/[\p{L}\p{N}][\p{L}\p{N}'’.%-]*/gu) ?? []).length;
@@ -653,4 +649,101 @@ export function shortUiText(
           message: `UI text is ${MAX_UI_TEXT_WORDS} words at most (this has ${words}): show it instead, or cut it (ADR-0021).`,
         }));
     });
+}
+
+// ── Rule 12: one way to fetch a CDN file ────────────────────────────────────
+
+const CDN_FILE_OWNER = "src/lib/server/cdn-file.ts";
+
+/**
+ * `fetchWithTimeout` stops waiting once the headers arrive. `fetchCdn` also
+ * bounds the body (ADR-0007).
+ */
+export function oneCdnFetch(files: SourceFile[]): Violation[] {
+  const message =
+    "Fetch CDN files through #lib/server/cdn-file.js: fetchWithTimeout alone doesn't bound the body (ADR-0007).";
+  return files
+    .filter(
+      (f) =>
+        f.path.startsWith("src/lib/server/") &&
+        !isTest(f.path) &&
+        f.path !== CDN_FILE_OWNER,
+    )
+    .flatMap((f) => {
+      const text = strippedText(f);
+      const index = text.search(/\bfetchWithTimeout\b/);
+      if (index < 0) return [];
+      const line = text.slice(0, index).split("\n").length;
+      return [{ file: f.path, line, message }];
+    });
+}
+
+// ── Rule 13: game logic doesn't reach up (ADR-0039) ─────────────────────────
+
+const GAME_LOGIC =
+  /^src\/lib\/(boards|characters|equipment|investment|patch-notes|planner|research|roster)\//;
+const ABOVE_GAME_LOGIC = /^src\/(lib\/(app|server|stores|ui)|routes)\//;
+
+export function gameLogicImports(files: SourceFile[]): Violation[] {
+  const message =
+    "Game logic can't import app, stores, ui, server or routes, not even a type: take the data as an argument, or move the type here (ADR-0039).";
+  return files
+    .filter((f) => !isTest(f.path) && GAME_LOGIC.test(f.path))
+    .flatMap((f) =>
+      resolvedImports(f)
+        .filter(({ target }) => target && ABOVE_GAME_LOGIC.test(target))
+        .map(({ line }) => ({ file: f.path, line, message })),
+    );
+}
+
+// ── Rule 14: what the desktop pages can use (ADR-0038) ──────────────────────
+
+const SITE_ONLY =
+  /^src\/(routes\/|lib\/(api|app|server|stores)\/|lib\/auth-client\b)/;
+const SVELTEKIT = /^(\$app|\$env|\$service-worker|@sveltejs\/kit)(\/|$)/;
+
+/**
+ * The desktop pages run without the site's routes, sign-in or stores. Follows
+ * every import, so a shared file can't bring one in further down.
+ */
+export function desktopImports(
+  pages: SourceFile[],
+  site: SourceFile[],
+): Violation[] {
+  const files = new Map(site.map((f) => [moduleId(f.path), f]));
+
+  /** The shortest way from an import to something only the site has. */
+  function chainTo(first: { spec: string; target: string | null }) {
+    const seen = new Set<string>();
+    const queue = [{ ...first, before: [] as string[] }];
+    for (const { spec, target, before } of queue) {
+      if (SVELTEKIT.test(spec)) return [...before, spec];
+      if (!target) continue;
+      const chain = [...before, target];
+      if (SITE_ONLY.test(target)) return chain;
+      const file = files.get(moduleId(target));
+      if (!file || seen.has(file.path)) continue;
+      seen.add(file.path);
+      for (const next of resolvedImports(file)) {
+        queue.push({ ...next, before: chain });
+      }
+    }
+    return null;
+  }
+
+  return pages
+    .filter((f) => !isTest(f.path))
+    .flatMap((f) =>
+      resolvedImports(f).flatMap(({ spec, target, line }) => {
+        const chain = chainTo({ spec, target });
+        if (!chain) return [];
+        return [
+          {
+            file: f.path,
+            line,
+            message: `Desktop pages can't use the site's stores, loaders, server code or SvelteKit; pass the data in instead (ADR-0038). Reached through ${chain.join(" → ")}`,
+          },
+        ];
+      }),
+    );
 }

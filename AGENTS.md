@@ -17,11 +17,12 @@ Guidance for coding agents working in this repo. This is the canonical agent gui
 
 ```bash
 pnpm dev                 # vite dev server
+pnpm app:dev             # app-pages/ preview
 pnpm build               # production → build/
 pnpm check               # svelte-check + TypeScript
 pnpm check:watch
 pnpm update-types        # HUMAN ONLY — agents must never run this (see Hard rules)
-pnpm test:unit           # all unit tests (globs *.test.mjs, agent-hooks/*.test.mjs, src/**/*.test.ts)
+pnpm test:unit           # all unit tests
 pnpm exec playwright test
 pnpm test                # unit + Playwright
 ```
@@ -112,6 +113,7 @@ A second path for boards, equipment, inventory slices or auth-scoped data is a r
 
 - **Boards + versions** → `ensureStaticBoards()`. Never re-derive SWR staleness or version rollover in a page.
 - **Imaginarium Theater** → `theaterReadiness()`, `theater-view.ts`. Never hardcode a season or cast size.
+- **Live Stygian** (ADR-0040) → `liveStygianBoard` only on the Stygian board.
 - **Predicted Abyss teams** (ADR-0024, Proposed) → `abyssForecastBoard`; only the Abyss page reads it.
 - **Weapon / artifact data in UI** → `useWeapon()` / `useEquipmentData()`, never `weaponByKey` or `equipmentVersion`. Icons: `weaponIconSrc`.
 - **Roster-keyed DB read** → `require*` validation, then `cachedRosterRpc`.
@@ -125,7 +127,6 @@ A second path for boards, equipment, inventory slices or auth-scoped data is a r
 - **Characters table on the server** → `loadCharacters()`.
 - **Equipment base stats** → `ensureBaseStatData()`. **Refinement text** → `ensureWeaponRefinements()`.
 - **GOOD key/name comparison** → `foldGoodKey()`.
-- **Research** → `research/research-answer.ts`; dev-only, never in production bundles.
 - **Modals and sheets** → `ModalSheet.svelte`, never a copied shell.
 
 If something genuinely needs a new boundary, extract the named helper _in the same change_; don't leave the one-off in the page and don't record it here as an exception.

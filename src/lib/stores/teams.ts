@@ -18,6 +18,7 @@ import type {
   NearMissStygianTeam,
   NearMissPairTeam,
 } from "#lib/boards/pullSuggestions.js";
+import type { RosterFetchStatus } from "#lib/boards/pull-view.js";
 import { postJson } from "#lib/api/http.js";
 import {
   assertVersionsSeeded,
@@ -37,8 +38,6 @@ export const teamsOwnedStygian = writable<StygianTeam[]>([]);
  * empty-roster short-circuit, whose key is `""`. `error` clears the lists
  * and does not match any roster, so the next ensure retries.
  */
-export type RosterFetchStatus = "idle" | "loading" | "ready" | "error";
-
 export const teamsOwnedStatus = writable<RosterFetchStatus>("idle");
 
 // ── Near-miss stores ───────────────────────────────────────────────────────

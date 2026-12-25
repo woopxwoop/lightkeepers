@@ -469,4 +469,19 @@ describe("todayWeekday", () => {
       ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"],
     );
   });
+
+  it("changes at 4 AM on the server, not at midnight", () => {
+    const at = (iso: string, utcOffset: number) =>
+      todayWeekday(new Date(iso), utcOffset);
+    // Tuesday 03:59 and 04:00 in New York, on the America server.
+    assert.equal(at("2026-12-22T08:59:00Z", -5), "Mon");
+    assert.equal(at("2026-12-22T09:00:00Z", -5), "Tue");
+    // The same moment is 01:00 in Los Angeles, on the same server.
+    assert.equal(at("2026-12-22T09:00:00Z", -8), "Tue");
+    // 04:00 in Berlin and in Shanghai.
+    assert.equal(at("2026-12-22T02:59:00Z", 1), "Mon");
+    assert.equal(at("2026-12-22T03:00:00Z", 1), "Tue");
+    assert.equal(at("2026-12-21T19:59:00Z", 8), "Mon");
+    assert.equal(at("2026-12-21T20:00:00Z", 8), "Tue");
+  });
 });

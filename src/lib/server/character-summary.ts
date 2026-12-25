@@ -7,8 +7,6 @@
  * absences (404/410/empty body) are cached as null; transport / 5xx failures
  * stay uncached so the next request retries.
  */
-import { gunzip } from "node:zlib";
-import { promisify } from "node:util";
 import type {
   CharacterIndex,
   CharacterIndexFile,
@@ -20,10 +18,8 @@ import {
   getSimCharactersIndexUrl,
 } from "#lib/utils.js";
 import { LRUCache } from "#lib/server/cache.js";
+import { fetchCdn, isMissing, unzipText } from "#lib/server/cdn-file.js";
 import { withGameBuild } from "#lib/server/game-builds.js";
-import { fetchWithTimeout } from "#lib/cdn-fetch.js";
-
-const gunzipAsync = promisify(gunzip);
 
 const summaryCache = new LRUCache<CharacterIndex | null>(200, 15 * 60 * 1000);
 const summaryInflight = new Map<string, Promise<CharacterIndex | null>>();
@@ -171,9 +167,9 @@ async function getSimSummary(goodKey: string): Promise<CharacterIndex | null> {
 async function loadSummaryFromCdn(
   goodKey: string,
 ): Promise<CharacterIndex | null> {
-  const res = await fetchWithTimeout(getSimCharacterSummaryUrl(goodKey));
+  const res = await fetchCdn(getSimCharacterSummaryUrl(goodKey));
 
-  if (res.status === 404 || res.status === 410) {
+  if (isMissing(res)) {
     summaryCache.set(goodKey, null);
     return null;
   }
@@ -211,10 +207,6 @@ async function loadSummaryFromCdn(
   return summary;
 }
 
-function isGzipped(buf: Buffer): boolean {
-  return buf.length >= 2 && buf[0] === 0x1f && buf[1] === 0x8b;
-}
-
 /**
  * Normalize the aggregate `characters.json` map: drop tombstones, fill legacy
  * shapes, skip malformed rows.
@@ -242,15 +234,12 @@ export function normalizeCharacterIndexFile(
 }
 
 async function fetchCharacterIndexFile(): Promise<CharacterIndexFile> {
-  const res = await fetchWithTimeout(getSimCharactersIndexUrl());
+  const res = await fetchCdn(getSimCharactersIndexUrl());
   if (!res.ok) {
     cancelUpstreamBody(res);
     throw new Error(`character index CDN HTTP ${res.status}`);
   }
-  const buf = Buffer.from(await res.arrayBuffer());
-  const text = isGzipped(buf)
-    ? (await gunzipAsync(buf)).toString("utf-8")
-    : buf.toString("utf-8");
+  const text = await unzipText(Buffer.from(await res.arrayBuffer()));
   let parsed: unknown;
   try {
     parsed = JSON.parse(text);

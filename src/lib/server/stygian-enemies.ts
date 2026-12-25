@@ -4,6 +4,7 @@
 
 import { error } from "@sveltejs/kit";
 import { serverDb } from "#lib/server/supabaseServer.js";
+import { loadStaticBoards } from "#lib/server/static-boards.js";
 import { assertNoDbError } from "#lib/server/validation/core.js";
 import type {
   Enemy,
@@ -104,7 +105,12 @@ export async function loadStygianEnemy(enemyId: number): Promise<Enemy> {
     .limit(1);
   assertNoDbError("enemy detail appearances", appearanceRes.error);
   if (!appearanceRes.data?.length) {
-    throw error(404, "Enemy has no Stygian appearances");
+    // A new boss is on the live board, which links here, before any version is.
+    const { liveStygian } = await loadStaticBoards();
+    const isLive = Object.values(liveStygian?.enemies ?? {}).some(
+      (enemy) => enemy.id === enemyId,
+    );
+    if (!isLive) throw error(404, "Enemy has no Stygian appearances");
   }
 
   return enemyRes.data;

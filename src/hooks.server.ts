@@ -65,6 +65,15 @@ const authHandle: Handle = async ({ event, resolve }) => {
 
   const response = await resolve(event);
 
+  // A 410 can be cached by default, even after a route changes formats.
+  if (
+    (response.status === 400 || response.status === 410) &&
+    (pathname.startsWith("/api/sync/") ||
+      pathname.startsWith("/api/character-builds/"))
+  ) {
+    response.headers.set("Cache-Control", "no-store");
+  }
+
   // Cache anonymous HTML pages at the CDN edge.
   // Cloudflare respects s-maxage for HTML when no session cookie is present.
   // Logged-in users get uncached responses (private, no-cache below).

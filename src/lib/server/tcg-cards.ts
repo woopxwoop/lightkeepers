@@ -3,7 +3,7 @@
  * Source: `characters/tcg-cards.json` on the asset CDN.
  */
 import { LRUCache } from "#lib/server/cache.js";
-import { fetchWithTimeout } from "#lib/cdn-fetch.js";
+import { fetchOptionalCdnFile } from "#lib/server/cdn-file.js";
 import {
   mergeTcgCardNameIds,
   tcgCardsPayloadFromCdn,
@@ -25,11 +25,8 @@ const cache = new LRUCache<TcgCardsPayload>(1, 15 * 60 * 1000, {
 });
 
 async function fetchTcgCardsFile(): Promise<TcgCardsPayload> {
-  const res = await fetchWithTimeout(CDN_TCG_CARDS);
-  if (res.status === 404 || res.status === 410) {
-    return { name_ids: mergeTcgCardNameIds([]), provisional: true };
-  }
-  if (!res.ok) throw new Error(`tcg-cards CDN HTTP ${res.status}`);
+  const res = await fetchOptionalCdnFile(CDN_TCG_CARDS, "tcg-cards CDN");
+  if (!res) return { name_ids: mergeTcgCardNameIds([]), provisional: true };
   return tcgCardsPayloadFromCdn(await res.json());
 }
 

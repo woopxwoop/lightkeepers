@@ -277,9 +277,22 @@ export function createSyncedDoc<T>(
   const transients = new Map<string, Transient<T>>();
   /** `undefined` until the layout knows the session. */
   let active: string | null | undefined = undefined;
+  /**
+   * Guest data an account took while storage refused the account's slot, so
+   * the guest slot still holds it. Emptied once the server has the data, or
+   * a later read would offer it again and bring back goals removed since.
+   * Dropped when another tab's slot replaces the account's: that copy may not
+   * have the guest data.
+   */
+  const guestOwed = new Map<string, T>();
   let queue: Promise<void> = Promise.resolve();
   /** Extra body fields for an account's next write. Memory only. */
   const attachments = new Map<string, Record<string, unknown>>();
+  /**
+   * Writes that got no answer, with the revision they were sent against. The
+   * server may have stored one (a timeout after the commit). Memory only.
+   */
+  const unanswered = new Map<string, { data: T; baseRev: string | null }[]>();
   /**
    * Saves waiting for a push that has not started. A push collects them when
    * it begins; a follow-up push keeps the ones it was given and leaves newer
@@ -391,6 +404,7 @@ export function createSyncedDoc<T>(
       slots.set(key, slot);
       unstored.delete(key);
       if (json !== null) lastSeen.set(key, json);
+      if (account !== null) guestOwed.delete(account);
       rememberStored(account, slot);
     }
     return slot;
@@ -527,6 +541,44 @@ export function createSyncedDoc<T>(
 
   // ── Reconcile a server copy into an account's slot ──────────────────────
 
+  /** Remember a write that failed: the server may have stored it anyway. */
+  function rememberUnanswered(
+    account: string,
+    data: T,
+    baseRev: string | null,
+  ): void {
+    const known = (unanswered.get(account) ?? []).filter(
+      (sent) => sent.baseRev === baseRev && !spec.equal(sent.data, data),
+    );
+    unanswered.set(account, [...known, { data, baseRev }]);
+  }
+
+  /**
+   * The server holds a write that got no answer: that copy is the agreed one,
+   * as if the reply had arrived. Without this, edits made since would merge
+   * against the older base, and a removal or an undo would come back.
+   * Not while an attachment is pending (the copy says nothing about it) or a
+   * question is open.
+   */
+  function confirmUnanswered(
+    account: string,
+    wire: unknown,
+    rev: string | null,
+  ): void {
+    const sent = unanswered.get(account);
+    if (!sent || wire === null || rev === null) return;
+    const slot = slotOf(account);
+    if (!slot.dirty || slot.ask || attachments.has(account)) return;
+    const remote = spec.fromWire(wire, slot.data);
+    const stored = sent.some(
+      ({ data, baseRev }) =>
+        baseRev === revOf(slot.server) && spec.equal(data, remote),
+    );
+    if (!stored) return;
+    unanswered.delete(account);
+    storeSlot(account, { ...slot, server: tracked(remote, rev) });
+  }
+
   /**
    * Fold a server copy into the slot. The decision is `decideReconcile`
    * (`reconcile.ts`); this applies it. A read passes `continueSave: null`
@@ -539,6 +591,7 @@ export function createSyncedDoc<T>(
     continueSave: number | null,
     carried: Token[],
   ): void {
+    confirmUnanswered(account, wire, rev);
     const plan = decideReconcile(spec, {
       slot: slotOf(account),
       // Only the active account may be offered the guest slot. A response
@@ -562,6 +615,7 @@ export function createSyncedDoc<T>(
       const base = plan.slot ?? current;
       const next = ask ? { ...base, ask } : withoutAsk(base);
       const wrote = storeSlot(account, next);
+      if (plan.clearGuest && !wrote) guestOwed.set(account, slotOf(null).data);
       // The guest copy is the only other durable copy. Drop it only after
       // the destination write landed.
       if (plan.clearGuest && wrote) storeSlot(null, emptySlot());
@@ -679,6 +733,13 @@ export function createSyncedDoc<T>(
         if (attachments.has(account)) stored.attach = attachments.get(account);
         else delete stored.attach;
         storeSlot(account, stored);
+        const taken = guestOwed.get(account);
+        guestOwed.delete(account);
+        // Not when the guest slot has changed since, or holds a second copy
+        // in an open question: that data is new.
+        const guest = slotOf(null);
+        if (taken !== undefined && !guest.ask && spec.equal(guest.data, taken))
+          storeSlot(null, emptySlot());
         settle(tokens, {
           status: "sent",
           rev: res.rev,
@@ -705,6 +766,7 @@ export function createSyncedDoc<T>(
         return;
       }
       emit({ account, step: "write", detail: `error: ${res.message}` });
+      rememberUnanswered(account, sent, askedAt);
       setState(account, { error: res.message });
       settle(tokens, unsent(account, res.message));
     } catch (err) {
@@ -722,6 +784,7 @@ export function createSyncedDoc<T>(
     const slot = decodeSlot(value);
     slots.set(key, slot);
     unstored.delete(key);
+    guestOwed.delete(key.slice(slotKey("").length));
     if (value === null) lastSeen.delete(key);
     else lastSeen.set(key, JSON.stringify(value));
     if (active !== undefined && key === slotKey(active)) {
@@ -762,6 +825,8 @@ export function createSyncedDoc<T>(
     unstored.delete(key);
     transients.delete(key);
     attachments.delete(account);
+    unanswered.delete(account);
+    guestOwed.delete(account);
   }
 
   // ── Public surface ───────────────────────────────────────────────────────
@@ -853,7 +918,8 @@ export function createSyncedDoc<T>(
         opts?.basedOn ?? (shown?.account === account ? shown.data : undefined);
       if (
         basedOn !== undefined &&
-        !pendingAsk &&
+        // The branch above already merged onto the open question's copies.
+        !(pendingAsk && spec.saveAnswersAsk === false) &&
         !spec.equal(basedOn, slot.data)
       ) {
         const merged = spec.merge(basedOn, next, slot.data);

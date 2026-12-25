@@ -1,5 +1,8 @@
 <script lang="ts">
-  import { stygianScheduleBoard } from "#lib/stores/boards.js";
+  import {
+    liveStygianBoard,
+    stygianScheduleBoard,
+  } from "#lib/stores/boards.js";
   import PageShell from "#lib/ui/components/PageShell.svelte";
   import StygianSolutionBoard from "#lib/ui/components/StygianSolutionBoard.svelte";
   import SectionTabs from "#lib/ui/components/SectionTabs.svelte";
@@ -7,7 +10,7 @@
 
   let { data } = $props();
   let mapping = $derived(data.mapping);
-  let schedule = $derived($stygianScheduleBoard);
+  let schedule = $derived($liveStygianBoard ?? $stygianScheduleBoard);
 
   let updatedLabel = $derived.by(() => {
     if (!schedule?.openTime) return "";
@@ -21,7 +24,9 @@
   let metaParts = $derived(
     [
       schedule?.challengeName,
-      updatedLabel ? `Updated ${updatedLabel}` : "",
+      updatedLabel
+        ? `${$liveStygianBoard ? "Started" : "Updated"} ${updatedLabel}`
+        : "",
     ].filter((part): part is string => Boolean(part)),
   );
 </script>
@@ -53,7 +58,7 @@
     </div>
   </header>
 
-  <StygianSolutionBoard {mapping} />
+  <StygianSolutionBoard {mapping} live={$liveStygianBoard} />
 </PageShell>
 
 <style>

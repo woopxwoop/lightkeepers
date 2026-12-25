@@ -1,4 +1,8 @@
 <script lang="ts">
+  import {
+    liveFieldMessage,
+    type LiveStygian,
+  } from "#lib/boards/live-stygian.js";
   import { untrack } from "svelte";
   import {
     teamsOwnedStygian,
@@ -8,6 +12,7 @@
   import {
     allTeamsStygian,
     stygianEnemiesBoard,
+    stygianClearedBossesBoard,
     staticBoardsPhase,
     staticBoardsView,
     ensureStaticBoards,
@@ -101,23 +106,41 @@
   const memoBoard = createMemo<EndgameBoardView<StygianBoardSolution> | null>();
   const mode = ENDGAME_MODES.stygian;
 
-  let { mapping }: { mapping: Map<string, Character> } = $props();
+  let {
+    mapping,
+    live = null,
+  }: { mapping: Map<string, Character>; live?: LiveStygian | null } = $props();
 
-  let enemies = $derived($stygianEnemiesBoard);
+  let enemies = $derived(live?.enemies ?? $stygianEnemiesBoard);
   let storedSolverMode = $derived($displayPreferences.stygianSolverMode);
-  let solverMode = $derived(toStygianSolverModeRelease(storedSolverMode));
+  let solverMode = $derived(
+    live ? "video-c0r0" : toStygianSolverModeRelease(storedSolverMode),
+  );
   let videoClearsMode = $derived(solverMode === "video-c0r0");
   let needsCheapClears = $derived(videoClearsMode || solverMode === "hybrid");
-  let modeHint = $derived(STYGIAN_SOLVER_MODE_HELP[solverMode]);
+  /** Why a video-clears field is empty; undefined falls back to the default. */
+  function emptyMessage(slot: Slot): string | undefined {
+    if (live)
+      return liveFieldMessage(live.enemies[slot].hasClears, cheapStatus);
+    const id = enemies?.[slot]?.id;
+    const cleared = $stygianClearedBossesBoard;
+    if (!videoClearsMode || id == null || !cleared) return undefined;
+    return liveFieldMessage(cleared.includes(id), cheapStatus);
+  }
+  let modeHint = $derived(
+    live
+      ? "Usage rate and Balanced will return when usage data arrives."
+      : STYGIAN_SOLVER_MODE_HELP[solverMode],
+  );
   let boards = $derived(staticBoardsView($staticBoardsPhase));
 
   $effect(() => {
-    ensureStaticBoards().catch(() => {});
+    ensureStaticBoards({ refreshLive: true }).catch(() => {});
     // Versions seed from layout / static boards — don't POST /api/teams with -1.
     // Re-subscribe when boards settle so we retry after setVersionNumbers.
     // Wait for roster seed too: an empty character list is the all-teams sentinel.
     void $staticBoardsPhase;
-    if (!$charactersHydrated) return;
+    if (!$charactersHydrated || live) return;
     if (abyssVersionNumber < 0 || stygianVersionNumber < 0) return;
     ensureTeamsOwned($charactersOwned).catch(console.error);
   });
@@ -174,7 +197,7 @@
   let cheapRequestKey = $derived.by(() => {
     void $staticBoardsPhase;
     return cheapClearsRequestKey({
-      boardVersion: cheapBoardVersion,
+      boardVersion: live ? "schedule:" + live.scheduleId : cheapBoardVersion,
       difficulty: clearDifficulty,
       fetchMaxCost: cheapClearsFetchMaxCost,
       board: enemies,
@@ -228,6 +251,7 @@
     ensureCheapClears({
       owned,
       stygianVersion: cheapBoardVersion,
+      scheduleId: live?.scheduleId,
       enemyIds: ids,
       maxCost: cheapClearsFetchMaxCost,
       difficulty: clearDifficulty,
@@ -253,6 +277,7 @@
       return null;
     }
     return {
+      liveScheduleId: live?.scheduleId,
       solverMode,
       maxCost,
       owned: $charactersOwned,
@@ -398,7 +423,7 @@
       <Button variant="secondary" onclick={retryStaticBoards}>Try again</Button>
     {/snippet}
   </EmptyState>
-{:else if showRosterSetup}
+{:else if showRosterSetup && !live}
   <EmptyState
     message="Set up your roster to find Stygian clears that match what you own."
   >
@@ -409,6 +434,7 @@
 {:else}
   <div class="solution-board">
     <BoardHead
+      videoOnly={!!live}
       {changed}
       {modeHint}
       {solverMode}
@@ -417,7 +443,10 @@
       onreset={() => (pins = {})}
     />
 
-    {#if boardStatus !== "board"}
+    {#if live && showRosterSetup}
+      <PullsCta href={rosterPath}>Configure roster</PullsCta>
+    {/if}
+    {#if boardStatus !== "board" && !(live && boardStatus === "none")}
       <Surface flush>
         <BoardStatus
           status={boardStatus}
@@ -426,7 +455,8 @@
           onretryclears={retryCheapClears}
         />
       </Surface>
-    {:else}
+    {/if}
+    {#if boardStatus === "board" || live || (videoClearsMode && boardStatus === "none")}
       <div class="board-body">
         {#each STYGIAN_BOARD_SLOTS as slot (slot)}
           {@const time = videoClearsMode ? timeForSlot(slot) : null}
@@ -440,6 +470,7 @@
                 {slot}
                 enemy={enemies?.[slot]}
                 {assignment}
+                emptyMessage={emptyMessage(slot)}
                 mark={view?.marks[slot]}
                 {mapping}
               />
@@ -463,7 +494,7 @@
                     onshowmore={() => showMoreClears(slot)}
                   />
                 {/if}
-                {#if assignment}
+                {#if assignment && !live}
                   <span
                     >{boardSlotRate(assignment.team, slot).toFixed(0)}% usage</span
                   >

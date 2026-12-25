@@ -133,16 +133,26 @@ export function achievementRows(
     : rows.sort((a, b) => (b.progress?.part ?? 0) - (a.progress?.part ?? 0));
 }
 
-/** Rows in the category (null: any) whose name or description has the text. */
+/** Lower case, without accents or punctuation. Spaces stay. */
+const plain = (text: string) =>
+  text
+    .normalize("NFD")
+    .replace(/[^\p{L}\p{N} ]/gu, "")
+    .toLowerCase();
+
+/**
+ * Rows in the category (null: any) with every word searched for in the name or
+ * description. The desktop app searches the same way.
+ */
 export function filterAchievementRows(
   rows: AchievementRow[],
   category: number | null,
   search: string,
 ): AchievementRow[] {
-  const text = search.trim().toLowerCase();
-  return rows.filter(
-    (row) =>
-      (category === null || row.category.id === category) &&
-      `${row.name} ${row.description}`.toLowerCase().includes(text),
-  );
+  const words = plain(search).split(" ").filter(Boolean);
+  return rows.filter((row) => {
+    if (category !== null && row.category.id !== category) return false;
+    const text = plain(`${row.name} ${row.description}`);
+    return words.every((word) => text.includes(word));
+  });
 }

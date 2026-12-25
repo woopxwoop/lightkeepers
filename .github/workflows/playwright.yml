@@ -28,6 +28,9 @@ jobs:
           PUBLIC_SUPABASE_URL: ${{ secrets.PUBLIC_SUPABASE_URL }}
           PUBLIC_SUPABASE_KEY: ${{ secrets.PUBLIC_SUPABASE_KEY }}
 
+      - name: Build desktop pages
+        run: pnpm app:build
+
       - name: Run unit tests
         run: pnpm test:unit
 

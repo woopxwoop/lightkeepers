@@ -7,11 +7,14 @@ import { describe, it } from "node:test";
 import {
   boardsLane,
   componentSize,
+  desktopImports,
+  gameLogicImports,
   importStyle,
   importsOf,
   loadSourceFiles,
   modalShell,
   noBarrels,
+  oneCdnFetch,
   oneSupabaseClient,
   oneValkeyClient,
   resolveSpec,
@@ -23,8 +26,10 @@ import {
   staticDataLane,
   type SourceFile,
 } from "./architecture-rules.ts";
+import { prng } from "./testing/prng.ts";
 
-const repo = loadSourceFiles(path.resolve(import.meta.dirname, "../.."));
+const root = path.resolve(import.meta.dirname, "../..");
+const repo = loadSourceFiles(root);
 
 const file = (filePath: string, text: string): SourceFile => ({
   path: filePath,
@@ -47,6 +52,8 @@ describe("scanner", () => {
           '// import f from "#lib/f.js";',
           '/* import("#lib/g.svelte") */',
           'const url = "https://example.com/x";',
+          'const h = import("#lib/h.js",);',
+          'const i = import("#lib/i.js", {});',
         ].join("\n"),
       ),
     );
@@ -56,6 +63,8 @@ describe("scanner", () => {
       { spec: "#lib/c.js", line: 5 },
       { spec: "#lib/d.css", line: 6 },
       { spec: "#lib/e.js", line: 7 },
+      { spec: "#lib/h.js", line: 11 },
+      { spec: "#lib/i.js", line: 12 },
     ]);
   });
 
@@ -443,5 +452,175 @@ describe("rule 11: short UI text", () => {
       { "src/routes/f.svelte": "warning" },
     );
     assert.deepEqual(violations, []);
+  });
+});
+
+describe("rule 12: one way to fetch a CDN file", () => {
+  it("repo has no violations", () => {
+    assert.deepEqual(oneCdnFetch(repo), []);
+  });
+
+  it("flags a server loader that calls fetchWithTimeout itself", () => {
+    const load = 'import { fetchWithTimeout } from "#lib/cdn-fetch.js";';
+    const violations = oneCdnFetch([
+      file("src/lib/server/x.ts", `// a loader\n${load}`),
+      file("src/lib/server/y.ts", `${load}\nAbortSignal.timeout(1);`),
+      file("src/lib/server/z.test.ts", load),
+      file("src/lib/server/cdn-file.ts", load),
+      file("src/lib/server/comment.ts", "// like fetchWithTimeout"),
+      file("src/lib/app/browser.ts", load),
+    ]);
+    assert.deepEqual(
+      violations.map((v) => [v.file, v.line]),
+      [
+        ["src/lib/server/x.ts", 2],
+        ["src/lib/server/y.ts", 1],
+      ],
+    );
+  });
+});
+
+describe("rule 13: game logic doesn't reach up", () => {
+  it("repo has no violations", () => {
+    assert.deepEqual(gameLogicImports(repo), []);
+  });
+
+  it("flags app, stores, ui, server and route imports, types too", () => {
+    const from = (path: string, spec: string) =>
+      file(path, `import type { X } from "${spec}";`);
+    const violations = gameLogicImports([
+      from("src/lib/planner/a.ts", "#lib/app/x.js"),
+      from("src/lib/boards/b.ts", "#lib/stores/x.js"),
+      from("src/lib/characters/c.svelte.ts", "#lib/ui/x.js"),
+      from("src/lib/roster/d.ts", "#lib/server/x.js"),
+      from("src/lib/roster/e.ts", "../../routes/x.js"),
+      from("src/lib/planner/f.ts", "#lib/roster/x.js"),
+      from("src/lib/planner/g.ts", "#lib/utils.js"),
+      from("src/lib/planner/h.test.ts", "#lib/app/x.js"),
+      from("src/lib/app/i.ts", "#lib/stores/x.js"),
+      file("src/lib/planner/j.ts", '// import "#lib/app/x.js";'),
+    ]);
+    assert.deepEqual(
+      violations.map((v) => v.file),
+      [
+        "src/lib/planner/a.ts",
+        "src/lib/boards/b.ts",
+        "src/lib/characters/c.svelte.ts",
+        "src/lib/roster/d.ts",
+        "src/lib/roster/e.ts",
+      ],
+    );
+  });
+});
+
+describe("rule 14: what the desktop pages can use", () => {
+  const page = (text: string) => file("app-pages/src/A.svelte", text);
+  const chains = (pages: SourceFile[], site: SourceFile[]) =>
+    desktopImports(pages, site).map(({ message }) =>
+      message.split("through ")[1].split(" → "),
+    );
+
+  it("repo has no violations", () => {
+    const pages = loadSourceFiles(root, "app-pages/src");
+    assert.ok(pages.length > 20);
+    assert.deepEqual(desktopImports(pages, repo), []);
+  });
+
+  it("flags site-only code and SvelteKit, however it's imported", () => {
+    const direct = [
+      "#lib/stores/roster.js",
+      "#lib/app/goals-sync.js",
+      "#lib/server/cache.js",
+      "#lib/api/http.js",
+      "#lib/auth-client.js",
+      "../../src/lib/stores/roster.ts",
+      "../../src/routes/characters/pane-data.ts",
+      "$app/state",
+      "$env/static/public",
+      "@sveltejs/kit",
+    ];
+    for (const spec of direct) {
+      const code = `<script>import { x } from "${spec}";</script>`;
+      assert.equal(chains([page(code)], []).length, 1, spec);
+    }
+    const allowed = [
+      "#lib/planner/x.js",
+      "#lib/utils.js",
+      "../../src/lib/data/weapon-index.json",
+      "svelte",
+      "@sveltejs/vite-plugin-svelte",
+      "./app/x.ts",
+    ];
+    for (const spec of allowed) {
+      const code = `<script>import { x } from "${spec}";</script>`;
+      assert.deepEqual(chains([page(code)], []), [], spec);
+    }
+  });
+
+  it("follows imports, and shows the way there", () => {
+    const site = [
+      file("src/lib/ui/Tip.svelte", '<script>import "./tip.js";</script>'),
+      // A cycle, with the store past it.
+      file(
+        "src/lib/ui/tip.ts",
+        'import "#lib/ui/Tip.svelte";\nimport "#lib/stores/preferences.js";',
+      ),
+      file(
+        "src/lib/ui/Plain.svelte",
+        '<script>import "#lib/utils.js";</script>',
+      ),
+      file("src/lib/utils.ts", "export const x = 1;"),
+    ];
+    const pages = [
+      page('<script>import "#lib/ui/Tip.svelte";</script>'),
+      page('<script>import "#lib/ui/Plain.svelte";</script>'),
+      file("app-pages/src/a.test.ts", 'import "#lib/ui/Tip.svelte";'),
+    ];
+    assert.deepEqual(chains(pages, site), [
+      [
+        "src/lib/ui/Tip.svelte",
+        "src/lib/ui/tip.js",
+        "src/lib/stores/preferences.js",
+      ],
+    ]);
+  });
+
+  it("flags a page exactly when it can reach a store, cycles included", () => {
+    let [flagged, clean] = [0, 0];
+    for (let seed = 1; seed <= 500; seed++) {
+      const r = prng(seed);
+      const n = 2 + r.int(7);
+      const name = (i: number) => `src/lib/roster/f${i}`;
+      const links = Array.from({ length: n }, () =>
+        Array.from({ length: r.int(3) }, () => r.int(n)),
+      );
+      const stored = links.map(() => r.int(5) === 0);
+      const site = links.map((to, i) =>
+        file(
+          `${name(i)}.ts`,
+          [
+            ...to.map((j) => `import "#lib/roster/f${j}.js";`),
+            ...(stored[i] ? ['import "#lib/stores/roster.js";'] : []),
+          ].join("\n"),
+        ),
+      );
+      // Slow and obvious: spread "reaches a store" until nothing changes.
+      const reaches = [...stored];
+      for (let round = 0; round < n; round++) {
+        links.forEach((to, i) => {
+          if (to.some((j) => reaches[j])) reaches[i] = true;
+        });
+      }
+      const pages = links.map((_, i) =>
+        file(`app-pages/src/p${i}.ts`, `import "#lib/roster/f${i}.js";`),
+      );
+      assert.deepEqual(
+        desktopImports(pages, site).map((v) => v.file),
+        pages.filter((_, i) => reaches[i]).map((p) => p.path),
+        `seed ${seed}`,
+      );
+      for (const hit of reaches) hit ? flagged++ : clean++;
+    }
+    assert.ok(flagged > 300 && clean > 300);
   });
 });

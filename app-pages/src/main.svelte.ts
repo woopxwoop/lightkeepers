@@ -1,0 +1,82 @@
+import { mount } from "svelte";
+import Achievements from "./Achievements.svelte";
+import Characters from "./Characters.svelte";
+import { teams } from "./endgame/endgame.svelte.ts";
+import Endgame from "./endgame/Endgame.svelte";
+import { feats } from "./feats.svelte.ts";
+import { goals, type Tracking } from "./goals.svelte.ts";
+import type { Group } from "./live.ts";
+import { people } from "./people.svelte.ts";
+import Planner from "./Planner.svelte";
+import { tauri } from "./tauri.ts";
+import "./tint.css";
+
+/** What the shell knows of the account. It gives this to `see`. */
+export type View = {
+  has_key: boolean;
+  outdated?: boolean;
+  uid: number | null;
+  roster: { synced_at: number | null } | null;
+};
+
+/**
+ * Starts the pages in their elements. The shell shows one at a time, and says
+ * when the account changed and which page came into view.
+ */
+export async function start(
+  planner: HTMLElement,
+  characters: HTMLElement,
+  achievements: HTMLElement,
+  endgame: HTMLElement,
+) {
+  const props = $state({
+    groups: null as Group[] | null,
+    readAt: null as number | null,
+    uid: null as number | null,
+  });
+  /** The account and upload that `opened` was read for. */
+  let read = "";
+  /** What the pages opened so far show from the site. */
+  const opened = new Set<typeof people | typeof feats | typeof teams>();
+
+  await Promise.all([
+    tauri.event.listen<Tracking>("tracking", ({ payload }) => {
+      goals.hear(payload);
+      // The site is back.
+      if (!payload.goals || payload.offline) return;
+      for (const source of opened) if (source.state.failed) void source.load();
+    }),
+    tauri.event.listen<[Group[] | null, number | null]>("groups", ({ payload }) => {
+      [props.groups, props.readAt] = payload;
+    }),
+  ]);
+  mount(Planner, { target: planner, props });
+  mount(Characters, { target: characters });
+  mount(Achievements, { target: achievements });
+  mount(Endgame, { target: endgame });
+
+  return {
+    see({ has_key, outdated = false, uid, roster }: View) {
+      props.uid = uid;
+      goals.connected = has_key;
+      goals.outdated = outdated;
+      const next = has_key ? `synced ${roster?.synced_at ?? "never"}` : "";
+      if (next === read) return;
+      read = next;
+      for (const source of opened) {
+        if (has_key) void source.load();
+        else source.clear();
+      }
+    },
+    /** A page came into view. */
+    look(page: string) {
+      const source = { characters: people, achievements: feats, endgame: teams }[page];
+      if (!source) return;
+      opened.add(source);
+      if (!goals.connected) return;
+      // Reading the teams again would drop the player's picks.
+      if (source === teams) teams.open();
+      else void source.load();
+    },
+  };
+}

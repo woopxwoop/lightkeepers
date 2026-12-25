@@ -27,4 +27,5 @@ form from another site and answers 403.
 | 200    | `{ "key" }`, or `{ "ok": true }` for `DELETE`.                                                  |
 | 400    | JSON `message`: malformed, or the code is unknown, used, expired or another app's. Start again. |
 | 401    | `DELETE` without an app key.                                                                    |
+| 410    | `POST` only. [Format too old](sync-versions.md). Update the app.                                |
 | 429    | Over 60 requests a minute from one address.                                                     |
