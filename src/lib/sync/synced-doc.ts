@@ -852,7 +852,32 @@ export function createSyncedDoc<T>(
       let slot = slotOf(account);
       // Guests have device questions too. Ignoring them lets Save drop the
       // other copy while the in-memory question stays open.
-      const pendingAsk = stateOf(account).ask ?? slot.ask;
+      let pendingAsk = stateOf(account).ask ?? slot.ask;
+      // Without a draft base, the edit was made from what this tab showed.
+      const basedOn =
+        opts?.basedOn ?? (shown?.account === account ? shown.data : undefined);
+      if (
+        account === null &&
+        pendingAsk?.source === "device" &&
+        spec.saveAnswersAsk === false &&
+        basedOn !== undefined &&
+        !spec.equal(basedOn, slot.data)
+      ) {
+        // Another tab opened a question while this draft was being edited.
+        // Keep the opposite side if we edited the question's remote copy.
+        if (spec.equal(basedOn, pendingAsk.remote)) {
+          pendingAsk = { ...pendingAsk, remote: slot.data };
+        } else {
+          // Rebase onto the stored draft before trying the other side.
+          const rebased = spec.merge(basedOn, next, slot.data);
+          if (rebased === "ask") {
+            // Neither stored copy can be discarded to make room for a third.
+            publish(account);
+            return Promise.resolve({ status: "ask", account });
+          }
+          next = rebased;
+        }
+      }
       if (account !== null && opts?.attach) {
         attachments.set(account, {
           ...attachments.get(account),
@@ -912,10 +937,6 @@ export function createSyncedDoc<T>(
         setState(account, { ask: null });
         slot = answerAsk(slot, pendingAsk, "local");
       }
-      // Without a draft base, the edit was made from what this tab showed.
-      // Another tab may have stored newer data since (its event is late).
-      const basedOn =
-        opts?.basedOn ?? (shown?.account === account ? shown.data : undefined);
       if (
         basedOn !== undefined &&
         // The branch above already merged onto the open question's copies.
