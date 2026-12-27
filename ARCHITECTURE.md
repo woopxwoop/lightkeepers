@@ -30,6 +30,7 @@ src/
     boards/          team solver, board helpers, tier list, pull suggestions
     characters/      kits, builds, Traveler kits, rotations, TCG cards, emotes
     investment/      investment sims and build cards
+    pulls/           wish history: UIGF files, merging pulls, pity and guarantee
     patch-notes/     patch-note catalog + "seen" state
     stores/          client stores, one module per concern
     app/             client bootstrap, roster/goals sync, chunk recovery
@@ -283,7 +284,7 @@ Abyss filters `MIN_ABYSS_USAGE_TOTAL`; both modes require `usage_rate >= 0.1%`. 
 
 ## Modules and stores in detail
 
-**Layout (`src/lib`).** Grouped by domain: `equipment/`, `roster/`, `planner/`, `boards/`, `characters/`, `investment/`, `patch-notes/`, plus `stores/`, `server/`, `sync/`, `app/`, `ui/`, `api/`, `types/`, `data/`. Only cross-domain basics stay top-level (`utils`, `definitions`, `site`, `asset-urls`, `cdn-fetch`, `query-state`, `nav-history`, `auth-client`). Put a new module in its domain folder with its test beside it; file names keep their domain prefix (`#lib/equipment/equipment-data.js`), so module names in these docs still grep. A component past ~500 lines splits into a kebab-case child folder (`ui/components/roster-build-card/`, or beside the route for pages) plus tested pure-logic modules in its domain folder; the parent keeps its path and props.
+**Layout (`src/lib`).** Grouped by domain: `equipment/`, `roster/`, `planner/`, `boards/`, `characters/`, `investment/`, `pulls/`, `patch-notes/`, plus `stores/`, `server/`, `sync/`, `app/`, `ui/`, `api/`, `types/`, `data/`. Only cross-domain basics stay top-level (`utils`, `definitions`, `site`, `asset-urls`, `cdn-fetch`, `query-state`, `nav-history`, `auth-client`). Put a new module in its domain folder with its test beside it; file names keep their domain prefix (`#lib/equipment/equipment-data.js`), so module names in these docs still grep. A component past ~500 lines splits into a kebab-case child folder (`ui/components/roster-build-card/`, or beside the route for pages) plus tested pure-logic modules in its domain folder; the parent keeps its path and props.
 
 **Stores (`src/lib/stores/`).** One module per concern: `preferences.ts`, `roster.ts`, `boards.ts` (static boards, `ensureStaticBoards()`, and `setVersionNumbers()` — the only public version setter, which also invalidates roster reads), `teams.ts` (owned + near-miss), `tierlist.ts`, and `versions.ts` (a leaf: module-level version ints, no reactions). No barrel; import the module you need. Request-id counters drop stale team/nearmiss responses. Invalidate owned/nearmiss only after a successful roster commit.
 

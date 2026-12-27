@@ -1,0 +1,138 @@
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
+import { parseUigfText, type ItemLookup } from "./uigf-import.ts";
+
+const ID = "1700000000000000001";
+const item = (over: object = {}) => ({
+  uigf_gacha_type: "301",
+  gacha_type: "301",
+  item_id: "11501",
+  rank_type: "5",
+  time: "2026-01-02 03:04:05",
+  id: ID,
+  ...over,
+});
+const v4 = (over: object = {}, account: object = {}) =>
+  JSON.stringify({
+    info: { version: "v4.2" },
+    hk4e: [{ uid: "600000001", timezone: -5, list: [item(over)], ...account }],
+  });
+const v3 = (over: object = {}, info: object = {}) =>
+  JSON.stringify({
+    info: { uid: "600000001", uigf_version: "v3.0", ...info },
+    list: [item(over)],
+  });
+
+function pull(text: string, lookup?: ItemLookup) {
+  const result = parseUigfText(text, lookup);
+  assert.ok(result.ok, JSON.stringify(result));
+  return result.accounts[0].pulls[0];
+}
+function refuses(text: string, message: RegExp) {
+  const result = parseUigfText(text);
+  assert.ok(!result.ok, "expected a refusal");
+  assert.match(result.message, message);
+}
+
+describe("parseUigfText", () => {
+  it("reads both layouts to the same pull", () => {
+    const expected = {
+      id: ID,
+      banner: "301",
+      itemId: "11501",
+      rank: 5,
+      time: "2026-01-02 03:04:05",
+    };
+    assert.deepEqual(pull(v4()), expected);
+    assert.deepEqual(pull(v3()), expected);
+  });
+
+  it("keeps accounts apart and ignores other games", () => {
+    const result = parseUigfText(
+      JSON.stringify({
+        info: { version: "v4.0" },
+        hk4e: [
+          { uid: 600000001, timezone: -5, list: [item()] },
+          { uid: "1800000001", timezone: 8, list: [item({ id: "7" })] },
+          { uid: "700000001", timezone: 1, list: [] },
+        ],
+        hkrpg: [{ uid: "600000009", timezone: -5, list: [{}] }],
+      }),
+    );
+    assert.ok(result.ok);
+    assert.deepEqual(
+      result.accounts.map(({ uid, pulls }) => [uid, pulls.map((p) => p.id)]),
+      [
+        ["600000001", [ID]],
+        ["1800000001", ["7"]],
+      ],
+    );
+  });
+
+  it("counts the second character banner as the first", () => {
+    assert.equal(pull(v4({ gacha_type: "400" })).banner, "301");
+    assert.equal(
+      pull(v3({ gacha_type: "400", uigf_gacha_type: undefined })).banner,
+      "301",
+    );
+  });
+
+  it("moves times to the server's own clock", () => {
+    assert.equal(pull(v4({}, { timezone: 8 })).time, "2026-01-01 14:04:05");
+    assert.equal(
+      pull(v3({}, { region_time_zone: 8 })).time,
+      "2026-01-01 14:04:05",
+    );
+  });
+
+  it("works out a missing rarity, or refuses", () => {
+    assert.equal(pull(v4({ rank_type: undefined })).rank, 5);
+    const character = { rank_type: undefined, item_id: "10000042" };
+    assert.equal(
+      pull(v4(character), ({ itemId }) => ({ itemId, rank: 5 })).rank,
+      5,
+    );
+    refuses(v4(character), /rarity/);
+    refuses(v4({ rank_type: "2" }), /rarity/);
+  });
+
+  it("finds items a 2.2 file only names", () => {
+    const named = v3(
+      { item_id: undefined, rank_type: undefined, name: "刻晴" },
+      { uigf_version: "v2.2" },
+    );
+    const lookup: ItemLookup = ({ itemId, name }) =>
+      !itemId && name === "刻晴" ? { itemId: "10000042", rank: 5 } : undefined;
+    const { itemId, rank } = pull(named, lookup);
+    assert.deepEqual({ itemId, rank }, { itemId: "10000042", rank: 5 });
+    refuses(named, /rarity/);
+  });
+
+  it("keeps a pull whose item the tracker didn't know", () => {
+    assert.equal(pull(v4({ item_id: "" })).itemId, "");
+  });
+
+  it("refuses the whole file over one bad record", () => {
+    refuses(v4({ id: undefined }), /valid ID/);
+    refuses(v4({ id: 1700000000000000001 }), /valid ID/);
+    refuses(v4({ id: "001" }), /valid ID/);
+    refuses(v4({ id: "17000000000000000011" }), /valid ID/);
+    refuses(v4({ time: "2026-02-30 00:00:00" }), /valid date/);
+    refuses(v4({ time: "2026-01-02" }), /valid date/);
+    refuses(v4({ uigf_gacha_type: "600" }), /don't know/);
+    refuses(v4({ uigf_gacha_type: "302" }), /two different banners/);
+    refuses(v4({ uid: "600000002" }), /different accounts/);
+    refuses(v4({}, { uid: "123" }), /valid UID/);
+    refuses(v4({}, { timezone: undefined }), /time zone/);
+    refuses(v4({}, { list: undefined }), /no list/);
+  });
+
+  it("refuses files it can't use", () => {
+    refuses("{", /isn't a UIGF file/);
+    refuses("[]", /isn't a UIGF file/);
+    refuses(v3({}, { uigf_version: "v2.1" }), /version/);
+    refuses(JSON.stringify({ info: { version: "v5.0" } }), /version/);
+    refuses(JSON.stringify({ info: { version: "v4.0" } }), /no Genshin/);
+    refuses(" ".repeat(10 * 1024 * 1024 + 1), /too large/);
+  });
+});
