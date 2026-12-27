@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { parseUigfText } from "./uigf-import.ts";
+import { parseUigfText, type ItemLookup } from "./uigf-import.ts";
 
 const ID = "1700000000000000001";
 const item = (over: object = {}) => ({
@@ -23,8 +23,8 @@ const v3 = (over: object = {}, info: object = {}) =>
     list: [item(over)],
   });
 
-function pull(text: string, rankOf?: (id: string) => number | undefined) {
-  const result = parseUigfText(text, rankOf);
+function pull(text: string, lookup?: ItemLookup) {
+  const result = parseUigfText(text, lookup);
   assert.ok(result.ok, JSON.stringify(result));
   return result.accounts[0].pulls[0];
 }
@@ -88,9 +88,24 @@ describe("parseUigfText", () => {
   it("works out a missing rarity, or refuses", () => {
     assert.equal(pull(v4({ rank_type: undefined })).rank, 5);
     const character = { rank_type: undefined, item_id: "10000042" };
-    assert.equal(pull(v4(character), () => 5).rank, 5);
+    assert.equal(
+      pull(v4(character), ({ itemId }) => ({ itemId, rank: 5 })).rank,
+      5,
+    );
     refuses(v4(character), /rarity/);
     refuses(v4({ rank_type: "2" }), /rarity/);
+  });
+
+  it("finds items a 2.2 file only names", () => {
+    const named = v3(
+      { item_id: undefined, rank_type: undefined, name: "刻晴" },
+      { uigf_version: "v2.2" },
+    );
+    const lookup: ItemLookup = ({ itemId, name }) =>
+      !itemId && name === "刻晴" ? { itemId: "10000042", rank: 5 } : undefined;
+    const { itemId, rank } = pull(named, lookup);
+    assert.deepEqual({ itemId, rank }, { itemId: "10000042", rank: 5 });
+    refuses(named, /rarity/);
   });
 
   it("keeps a pull whose item the tracker didn't know", () => {

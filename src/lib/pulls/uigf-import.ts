@@ -20,8 +20,14 @@ export const MAX_UIGF_FILE_BYTES = 10 * 1024 * 1024;
 export type UigfParseResult =
   { ok: true; accounts: PullBatch[] } | { ok: false; message: string };
 
-/** Rarity by item ID, for files that leave `rank_type` out. */
-export type RankLookup = (itemId: string) => number | undefined;
+/**
+ * Finds an item by ID, or by name when the ID is empty. Used when a record
+ * lacks its item ID or rarity: 2.2 files may name items only in Chinese.
+ */
+export type ItemLookup = (item: {
+  itemId: string;
+  name: string;
+}) => { itemId: string; rank: number } | undefined;
 
 type Json = Record<string, unknown>;
 
@@ -88,23 +94,31 @@ function readBanner(item: Json): WishBanner {
   return banner as WishBanner;
 }
 
-function readRank(item: Json, itemId: string, rankOf?: RankLookup): 3 | 4 | 5 {
+function readItem(
+  item: Json,
+  lookup?: ItemLookup,
+): Pick<Pull, "itemId" | "rank"> {
+  const givenId = text(item.item_id);
+  const givenRank = text(item.rank_type);
+  const found =
+    givenId && givenRank
+      ? undefined
+      : lookup?.({ itemId: givenId, name: text(item.name) });
+  const itemId = givenId || found?.itemId || "";
   // Weapon IDs have five digits; the third is the rarity.
-  const fromId = /^1\d[1-5]\d{2}$/.test(itemId) ? Number(itemId[2]) : undefined;
-  const rank = text(item.rank_type)
-    ? Number(text(item.rank_type))
-    : (fromId ?? rankOf?.(itemId));
+  const fromId = /^1\d[1-5]\d{2}$/.test(itemId) ? itemId[2] : found?.rank;
+  const rank = Number(givenRank || fromId);
   if (rank !== 3 && rank !== 4 && rank !== 5) {
     throw new UigfError("A pull in this file has no rarity.");
   }
-  return rank;
+  return { itemId, rank };
 }
 
 function readAccount(
   uid: string,
   offset: number,
   list: unknown,
-  rankOf?: RankLookup,
+  lookup?: ItemLookup,
 ): PullBatch {
   if (!Array.isArray(list)) {
     throw new UigfError("This file has no list of pulls.");
@@ -119,19 +133,17 @@ function readAccount(
     if (typeof id !== "string" || !/^[1-9]\d{0,18}$/.test(id)) {
       throw new UigfError("A pull in this file has no valid ID.");
     }
-    const itemId = text(item.item_id);
     return {
       id,
       banner: readBanner(item),
-      itemId,
-      rank: readRank(item, itemId, rankOf),
+      ...readItem(item, lookup),
       time: readTime(item.time, shift),
     };
   });
   return { uid, pulls };
 }
 
-function readDocument(json: unknown, rankOf?: RankLookup): PullBatch[] {
+function readDocument(json: unknown, lookup?: ItemLookup): PullBatch[] {
   if (!isObject(json) || !isObject(json.info)) {
     throw new UigfError("This isn't a UIGF file.");
   }
@@ -151,7 +163,7 @@ function readDocument(json: unknown, rankOf?: RankLookup): PullBatch[] {
         uid,
         readOffset(account.timezone),
         account.list,
-        rankOf,
+        lookup,
       );
     });
   }
@@ -162,7 +174,7 @@ function readDocument(json: unknown, rankOf?: RankLookup): PullBatch[] {
       info.region_time_zone === undefined
         ? serverOffset(uid)
         : readOffset(info.region_time_zone);
-    return [readAccount(uid, offset, json.list, rankOf)];
+    return [readAccount(uid, offset, json.list, lookup)];
   }
 
   throw new UigfError("This UIGF version isn't supported.");
@@ -171,7 +183,7 @@ function readDocument(json: unknown, rankOf?: RankLookup): PullBatch[] {
 /** Read a UIGF document from file contents. Accounts without pulls are left out. */
 export function parseUigfText(
   source: string,
-  rankOf?: RankLookup,
+  lookup?: ItemLookup,
 ): UigfParseResult {
   if (new TextEncoder().encode(source).length > MAX_UIGF_FILE_BYTES) {
     return { ok: false, message: "This file is too large (max 10 MB)." };
@@ -183,7 +195,7 @@ export function parseUigfText(
     return { ok: false, message: "This isn't a UIGF file." };
   }
   try {
-    const accounts = readDocument(json, rankOf).filter(
+    const accounts = readDocument(json, lookup).filter(
       (account) => account.pulls.length > 0,
     );
     return accounts.length > 0
