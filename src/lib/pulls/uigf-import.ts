@@ -9,6 +9,12 @@
  * leave a hole, and every count after it would be wrong.
  */
 import {
+  formatPullTime,
+  isBanner,
+  isItemId,
+  isPullId,
+  isPullTime,
+  isUid,
   WISH_BANNERS,
   type Pull,
   type PullBatch,
@@ -33,8 +39,6 @@ type Json = Record<string, unknown>;
 
 class UigfError extends Error {}
 
-const BANNERS = new Set<string>(Object.values(WISH_BANNERS));
-
 function isObject(value: unknown): value is Json {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
@@ -47,7 +51,7 @@ function text(value: unknown): string {
 
 function readUid(value: unknown): string {
   const uid = text(value);
-  if (!/^[1-9]\d{8,9}$/.test(uid)) {
+  if (!isUid(uid)) {
     throw new UigfError("This file has no valid UID.");
   }
   return uid;
@@ -69,36 +73,32 @@ function readOffset(value: unknown): number {
 /** Check the time and move it from the file's UTC offset to the server's. */
 function readTime(value: unknown, shiftHours: number): string {
   const time = text(value);
-  if (/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/.test(time)) {
-    const format = (ms: number) =>
-      new Date(ms).toISOString().slice(0, 19).replace("T", " ");
-    const ms = Date.parse(`${time.replace(" ", "T")}Z`);
-    // Date.parse accepts February 30 and rolls it over.
-    if (!Number.isNaN(ms) && format(ms) === time) {
-      return format(ms + shiftHours * 3_600_000);
-    }
+  if (!isPullTime(time)) {
+    throw new UigfError("A pull in this file has no valid date.");
   }
-  throw new UigfError("A pull in this file has no valid date.");
+  const ms = Date.parse(`${time.replace(" ", "T")}Z`);
+  return formatPullTime(ms + shiftHours * 3_600_000);
 }
 
 function readBanner(item: Json): WishBanner {
   const gachaType = text(item.gacha_type);
   const fromGame = gachaType === "400" ? WISH_BANNERS.character : gachaType;
   const banner = text(item.uigf_gacha_type) || fromGame;
-  if (!BANNERS.has(banner)) {
+  if (!isBanner(banner)) {
     throw new UigfError("This file has a banner we don't know yet.");
   }
-  if (BANNERS.has(fromGame) && fromGame !== banner) {
+  if (isBanner(fromGame) && fromGame !== banner) {
     throw new UigfError("A pull in this file names two different banners.");
   }
-  return banner as WishBanner;
+  return banner;
 }
 
 function readItem(
   item: Json,
   lookup?: ItemLookup,
 ): Pick<Pull, "itemId" | "rank"> {
-  const givenId = text(item.item_id);
+  // Anything but a number is a tracker's stand-in for an item it didn't know.
+  const givenId = isItemId(text(item.item_id)) ? text(item.item_id) : "";
   const givenRank = text(item.rank_type);
   const found =
     givenId && givenRank
@@ -130,7 +130,7 @@ function readAccount(
       throw new UigfError("This file mixes pulls from different accounts.");
     }
     const id = item.id;
-    if (typeof id !== "string" || !/^[1-9]\d{0,18}$/.test(id)) {
+    if (!isPullId(id)) {
       throw new UigfError("A pull in this file has no valid ID.");
     }
     return {
