@@ -95,6 +95,8 @@ describe("pulls on a real database", { skip: !SERVER }, () => {
   const name = `pulls_test_${process.pid}`;
   let admin: Pool;
   let pool: Pool;
+  /** One pool per server process, so saves meet at the database's lock. */
+  let processes: Pool[];
 
   before(async () => {
     const url = new URL(SERVER!);
@@ -105,7 +107,11 @@ describe("pulls on a real database", { skip: !SERVER }, () => {
     admin = new Pool({ connectionString: url.href, max: 1 });
     await admin.query(`CREATE DATABASE ${name}`);
     url.pathname = `/${name}`;
-    pool = new Pool({ connectionString: url.href, max: 8 });
+    processes = Array.from(
+      { length: 4 },
+      () => new Pool({ connectionString: url.href, max: 4 }),
+    );
+    pool = processes[0]!;
     for (const role of ["anon", "authenticated", "service_role"]) {
       await pool.query(
         `DO $$ BEGIN CREATE ROLE ${role}; EXCEPTION WHEN duplicate_object THEN NULL; END $$`,
@@ -135,7 +141,7 @@ describe("pulls on a real database", { skip: !SERVER }, () => {
   });
 
   after(async () => {
-    await pool?.end();
+    await Promise.all((processes ?? []).map((p) => p.end()));
     await admin?.query(`DROP DATABASE IF EXISTS ${name}`);
     await admin?.end();
   });
@@ -160,7 +166,9 @@ describe("pulls on a real database", { skip: !SERVER }, () => {
       );
       const twice = shuffle(rng, [...saves, ...saves]);
       const results = await Promise.all(
-        twice.map(({ user, ...batch }) => savePulls(pool, user, batch)),
+        twice.map(({ user, ...batch }, i) =>
+          savePulls(processes[i % 4]!, user, batch),
+        ),
       );
       for (const user of [a!, b!]) {
         const want = expected(saves, user);
@@ -221,7 +229,7 @@ describe("pulls on a real database", { skip: !SERVER }, () => {
         { uid: uid!, pulls: full.map((pull) => ({ ...pull, itemId: "" })) },
         { uid: uid!, pulls: full.slice(5) },
         { uid: otherUid!, pulls: full },
-      ].map((batch) => savePulls(pool, a!, batch));
+      ].map((batch, p) => savePulls(processes[p]!, a!, batch));
       const deletion = deleteAccountRows(pool, a!);
       await Promise.allSettled(imports);
       await deletion;
@@ -229,26 +237,14 @@ describe("pulls on a real database", { skip: !SERVER }, () => {
     }
   });
 
-  it("denies the browser's roles, and lets no role but the owner delete pulls", async () => {
+  it("gives no PostgREST role any rights", async () => {
     const { rows } = await pool.query(
-      `SELECT grantee, table_name, string_agg(privilege_type, ' ' ORDER BY privilege_type) AS can
+      `SELECT grantee, table_name, privilege_type
        FROM information_schema.role_table_grants
        WHERE table_name IN ('user_pulls', 'user_pull_reads')
-         AND grantee IN ('PUBLIC', 'anon', 'authenticated', 'service_role')
-       GROUP BY 1, 2 ORDER BY 2`,
+         AND grantee IN ('PUBLIC', 'anon', 'authenticated', 'service_role')`,
     );
-    assert.deepEqual(rows, [
-      {
-        grantee: "service_role",
-        table_name: "user_pull_reads",
-        can: "DELETE INSERT SELECT UPDATE",
-      },
-      {
-        grantee: "service_role",
-        table_name: "user_pulls",
-        can: "INSERT SELECT UPDATE",
-      },
-    ]);
+    assert.deepEqual(rows, []);
     const rls = await pool.query(
       `SELECT count(*)::int AS on FROM pg_class
        WHERE relname IN ('user_pulls', 'user_pull_reads') AND relrowsecurity`,

@@ -34,8 +34,10 @@ as later work.
    for about a day. `/api/pulls` has no field for them, refuses fields it doesn't
    know, and checks the rest against strict patterns. Files are read in the
    browser.
-6. **One save per user at a time**, in a transaction on the direct pool.
-   Database errors are logged by code only, because the full text repeats the row.
+6. **One save per user at a time**, in a transaction on the direct pool. Later
+   ones wait before taking a connection, because sign-in uses the same pool.
+   PostgREST has no rights on either table, the service role included. Database
+   errors are logged by code only, because the full text repeats the row.
 
 ## Consequences
 
@@ -44,6 +46,7 @@ as later work.
 - Every pull is kept, about 100 bytes each, because pity needs the 3-stars too.
   An account can hold 100,000.
 - Joining reads (rule 4) can turn an exact count into a minimum if a later
-  import disagrees. It never does the reverse.
+  import disagrees. It never does the reverse. Importing one of the joined
+  files again restores its own read, so a retry can keep more counts exact.
 - An import with a wrong pull can't be undone except by deleting the account.
 - The database test needs a local Postgres, so CI skips it.

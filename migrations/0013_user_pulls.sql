@@ -4,8 +4,7 @@
 -- The game UID is stored because it is what keeps two game accounts apart, even
 -- on one server. Pulls are only ever added; deleting the account removes them.
 --
--- RLS is on with no policies, so anon and authenticated are denied. The app
--- uses its direct Postgres pool.
+-- RLS is on with no policies, and no PostgREST role has any rights here.
 
 CREATE TABLE IF NOT EXISTS public.user_pulls (
   user_id text NOT NULL REFERENCES public."user" (id) ON DELETE CASCADE,
@@ -40,13 +39,7 @@ CREATE TABLE IF NOT EXISTS public.user_pull_reads (
 ALTER TABLE public.user_pulls ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.user_pull_reads ENABLE ROW LEVEL SECURITY;
 
--- No DELETE on user_pulls for the service role: nothing but account deletion,
--- which uses the direct pool, may remove a pull.
+-- Not even the service role: the app uses its direct pool, so PostgREST never
+-- needs these UIDs and pulls.
 REVOKE ALL ON TABLE public.user_pulls, public.user_pull_reads
   FROM PUBLIC, anon, authenticated, service_role;
-GRANT SELECT, INSERT, UPDATE ON TABLE public.user_pulls TO service_role;
-GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE public.user_pull_reads
-  TO service_role;
-
--- PostgREST finds the new tables without a restart.
-NOTIFY pgrst, 'reload schema';

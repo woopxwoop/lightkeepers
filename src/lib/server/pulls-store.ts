@@ -123,6 +123,31 @@ export async function loadPulls(
   });
 }
 
+/** The last save each user has running or waiting, for each pool. */
+const saving = new WeakMap<PullsPool, Map<string, Promise<unknown>>>();
+
+/**
+ * Wait for the user's earlier saves before taking a connection. Waiting on the
+ * database's lock instead would let one player's imports hold every connection
+ * that sign-in needs too. The lock still covers the other server processes.
+ */
+async function afterEarlierSaves<T>(
+  pool: PullsPool,
+  userId: string,
+  save: () => Promise<T>,
+): Promise<T> {
+  const users = saving.get(pool) ?? new Map<string, Promise<unknown>>();
+  saving.set(pool, users);
+  const result = (users.get(userId) ?? Promise.resolve()).then(save);
+  const settled = result.catch(() => {});
+  users.set(userId, settled);
+  try {
+    return await result;
+  } finally {
+    if (users.get(userId) === settled) users.delete(userId);
+  }
+}
+
 function changedPulls(before: PullHistory, after: PullHistory): Pull[] {
   const saved = new Map(before.pulls.map((pull) => [pull.id, pull]));
   return after.pulls.filter((pull) => {
@@ -137,6 +162,16 @@ function changedPulls(before: PullHistory, after: PullHistory): Pull[] {
 
 /** Add a read to the user's saved pulls: all of it, or nothing when it disagrees with them. */
 export async function savePulls(
+  pool: PullsPool,
+  userId: string,
+  batch: PullBatch,
+): Promise<{ added: number }> {
+  return afterEarlierSaves(pool, userId, () =>
+    savePullsNow(pool, userId, batch),
+  );
+}
+
+async function savePullsNow(
   pool: PullsPool,
   userId: string,
   batch: PullBatch,

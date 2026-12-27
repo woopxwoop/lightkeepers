@@ -82,6 +82,37 @@ it("saves nothing when a pull disagrees with a saved one", async () => {
   assert.equal(pool.log().at(-1), "ROLLBACK");
 });
 
+it("holds one connection however many imports a player sends at once", async () => {
+  let held = 0;
+  let most = 0;
+  const fake = fakePool();
+  const pool = {
+    async connect() {
+      most = Math.max(most, ++held);
+      const client = await fake.connect();
+      return { ...client, release: () => void held-- };
+    },
+  };
+  const save = (user: string, id: string) =>
+    savePulls(pool, user, { uid: UID, pulls: [pull(id)] });
+  await Promise.all(["1", "2", "3", "4"].map((id) => save("u1", id)));
+  assert.equal(most, 1);
+  await Promise.all([save("u1", "1"), save("u2", "1")]);
+  assert.equal(most, 2, "players don't wait for each other");
+});
+
+it("goes on with the next import after one fails", async () => {
+  const pool = fakePool({
+    saved: [{ uid: UID, ...pull("1"), latestTime: null }],
+  });
+  const [bad, good] = await Promise.allSettled([
+    savePulls(pool, "u1", { uid: UID, pulls: [pull("1", { rank: 5 })] }),
+    savePulls(pool, "u1", { uid: UID, pulls: [pull("2")] }),
+  ]);
+  assert.equal(bad.status, "rejected");
+  assert.equal(good.status, "fulfilled");
+});
+
 it("logs a database error without the row it repeats", async () => {
   const logged = mock.method(console, "error", () => {});
   try {

@@ -73,11 +73,12 @@ function readOffset(value: unknown): number {
 /** Check the time and move it from the file's UTC offset to the server's. */
 function readTime(value: unknown, shiftHours: number): string {
   const time = text(value);
-  if (!isPullTime(time)) {
-    throw new UigfError("A pull in this file has no valid date.");
+  if (isPullTime(time)) {
+    const ms = Date.parse(`${time.replace(" ", "T")}Z`);
+    const shifted = formatPullTime(ms + shiftHours * 3_600_000);
+    if (isPullTime(shifted)) return shifted;
   }
-  const ms = Date.parse(`${time.replace(" ", "T")}Z`);
-  return formatPullTime(ms + shiftHours * 3_600_000);
+  throw new UigfError("A pull in this file has no valid date.");
 }
 
 function readBanner(item: Json): WishBanner {
