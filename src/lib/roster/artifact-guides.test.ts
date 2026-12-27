@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { it } from "node:test";
+import { gearGoals } from "./gear-goals.ts";
 import { prng } from "../testing/prng.ts";
 import {
   ensureBaseStatData,
@@ -214,9 +215,33 @@ it("shield Zhongli excludes every damage pick, including reversed pairs and flat
     const view = rosterBuildViewFromOwned(character("Zhongli"), [], gear);
     const audit = auditArtifacts({ view, builds, guide: guide("Zhongli") })!;
     assert.equal(audit.set.ok, false);
+    const goals = gearGoals(builds, audit);
+    const approved = goals.find((g) => g.kind === "set")!;
+    assert.deepEqual(approved.equipped, []);
+    assert.ok(
+      !approved.approved.some((s) => s.kind === "single" && s.key === emblem),
+    );
+    for (const goal of goals)
+      if (goal.kind === "main") assert.deepEqual(goal.wanted, ["hp_"]);
     assert.equal(audit.mains.length, 3);
     assert.equal(audit.rolls?.rolls, 0);
   }
+});
+
+it("removes only the banned pairing from the approved set list", () => {
+  const builds = summary("Zhongli", emblem, ["hp_", "hp_", "hp_"], []);
+  builds.set_pairs = [
+    { sets: [["NoblesseOblige", "GoldenTroupe"], ["ArchaicPetra"]], teams: 1 },
+  ];
+  const gear = pieces("Zhongli", "ArchaicPetra", ["hp_", "hp_", "hp_"]);
+  for (const p of gear.slice(0, 2)) p.setKey = "GoldenTroupe";
+  const view = rosterBuildViewFromOwned(character("Zhongli"), [], gear);
+  const audit = auditArtifacts({ view, builds, guide: guide("Zhongli") })!;
+  const goal = gearGoals(builds, audit).find((g) => g.kind === "set")!;
+  assert.deepEqual(goal.equipped, ["GoldenTroupe", "ArchaicPetra"]);
+  for (const set of goal.approved)
+    if (set.kind === "pair")
+      assert.ok(!set.halves.flat().includes("NoblesseOblige"));
 });
 
 it("each build keeps exactly the allowed sim picks and never scores below the sim after exclusions", () => {
@@ -395,6 +420,8 @@ it("accepts each guide's first set and mains against a different sim, with no cr
       assert.equal(auditArtifacts({ view, builds })!.set.ok, false);
       const audit = auditArtifacts({ view, builds, guide: g })!;
       assert.ok(audit.set.ok, key);
+      const goal = gearGoals(builds, audit).find((g) => g.kind === "set")!;
+      assert.deepEqual(goal.equipped, [set.key]);
       assert.deepEqual(audit.mains, [], key);
     }
   }

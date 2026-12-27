@@ -128,6 +128,11 @@ export type ArtifactRollAudit = {
 
 export type ArtifactAudit = {
   buildName?: string;
+  recommendations?: {
+    approved: ReturnType<typeof guidedSets>["approved"];
+    equipped: string[];
+    mains: Record<(typeof MAIN_SLOTS)[number], string[]>;
+  };
   mainsMild?: boolean;
   set: ArtifactCheck & { needs?: Teammate };
   /** Main-stat problems by slot (only failing slots). */
@@ -416,6 +421,13 @@ function gradeBuild(
 
   const checklist = artifactsNegligible(builds);
   const gear = critGear(view);
+  const wanted = build
+    ? {
+        sands: guidedMains(builds, build, "sands", gear.onFavonius),
+        goblet: guidedMains(builds, build, "goblet", gear.onFavonius),
+        circlet: guidedMains(builds, build, "circlet", gear.onFavonius),
+      }
+    : undefined;
   const mains = MAIN_SLOTS.filter((slot) => {
     if (mainStatSlotOk(view, builds, slot)) {
       const key = view.piecesBySlot[slot]?.mainStatKey;
@@ -424,16 +436,14 @@ function gradeBuild(
       );
     }
     return (
-      !build ||
-      !guidedMains(builds, build, slot, gear.onFavonius).includes(
-        view.piecesBySlot[slot]?.mainStatKey ?? "",
-      )
+      !wanted ||
+      !wanted[slot].includes(view.piecesBySlot[slot]?.mainStatKey ?? "")
     );
   }).map((slot) => {
     const piece = view.piecesBySlot[slot];
     const want = (
-      build
-        ? guidedMains(builds, build, slot, gear.onFavonius)
+      wanted
+        ? wanted[slot]
         : mainStatOptions(builds, slot, {
             limit: MAIN_OK_MAX_RANK,
             ...gear,
@@ -478,6 +488,14 @@ function gradeBuild(
 
   return {
     buildName: build?.name,
+    recommendations:
+      sets && wanted
+        ? {
+            approved: sets.approved,
+            equipped: setOk ? sets.equipped : [],
+            mains: wanted,
+          }
+        : undefined,
     mainsMild: checklist,
     set,
     mains,

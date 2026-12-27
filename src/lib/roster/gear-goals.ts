@@ -56,14 +56,15 @@ function setGoal(
   builds: CharacterIndex,
   audit: ArtifactAudit | null,
 ): GearGoal | null {
-  const approved = recommendedSets(builds);
+  const approved = audit?.recommendations?.approved ?? recommendedSets(builds);
   if (approved.length === 0) return null;
   const owned = (key: string) =>
     audit?.pieces.filter((p) => p.piece?.setKey === key).length ?? 0;
   return {
     kind: "set",
     label: "Set",
-    equipped: equippedApprovedSets(owned, builds),
+    equipped:
+      audit?.recommendations?.equipped ?? equippedApprovedSets(owned, builds),
     approved,
     reached: audit ? audit.set.ok : null,
   };
@@ -76,10 +77,12 @@ function mainGoals(
   // Artifacts barely matter in checklist mode, so main stats aren't checked.
   if (artifactsNegligible(builds)) return [];
   return MAIN_SLOTS.flatMap((slot): GearGoal[] => {
-    const wanted = mainStatOptions(builds, slot, {
-      limit: MAIN_OK_MAX_RANK,
-      ...audit?.critGear,
-    });
+    const wanted =
+      audit?.recommendations?.mains[slot] ??
+      mainStatOptions(builds, slot, {
+        limit: MAIN_OK_MAX_RANK,
+        ...audit?.critGear,
+      });
     if (wanted.length === 0) return [];
     const piece = audit?.pieces.find((p) => p.slot === slot)?.piece;
     return [

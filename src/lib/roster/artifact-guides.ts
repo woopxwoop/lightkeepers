@@ -1,5 +1,6 @@
 import {
   fillHalves,
+  isSameSet,
   mainStatOptions,
   recommendedSets,
   type RecommendedSet,
@@ -83,9 +84,42 @@ export function guidedSets(
     ),
     ...recommendedSets(summary),
   ];
-  const allowed = picks.filter(
-    (s) => s.kind === "pair" || !excluded.includes(s.key),
-  );
+  const bannedPairs = excluded.filter((s): s is Pair => typeof s !== "string");
+  const allowed = picks
+    .flatMap((pick): typeof picks => {
+      if (pick.kind === "single") {
+        if (excluded.includes(pick.key)) return [];
+        return [
+          pick.needs && "element" in pick.needs
+            ? { ...pick, needsElement: pick.needs.element }
+            : pick,
+        ];
+      }
+      // Keep the other combinations when a sim group contains a banned pair.
+      const [left, right] = pick.halves;
+      const remaining = left.map((a) =>
+        right.filter(
+          (b) =>
+            b !== a &&
+            !bannedPairs.some((pair) =>
+              fillHalves(pair.halves, (k) => k === a || k === b),
+            ),
+        ),
+      );
+      if (
+        remaining.every(
+          (keys, i) =>
+            keys.length === right.filter((k) => k !== left[i]).length,
+        )
+      )
+        return [pick];
+      return remaining.flatMap((keys, i) =>
+        keys.length
+          ? [{ ...pick, halves: [[left[i]!], keys] as SetHalves }]
+          : [],
+      );
+    })
+    .filter((s, i, all) => all.findIndex((other) => isSameSet(s, other)) === i);
   // Exclude the particular pair even if a broader sim group also fits.
   const bannedPair = excluded.some(
     (s) => typeof s !== "string" && wearsPair(s),
@@ -95,6 +129,13 @@ export function guidedSets(
   );
   return {
     top: allowed[0],
+    approved: allowed,
+    equipped:
+      match?.kind === "pair"
+        ? (fillHalves(match.halves, (key) => count(key) >= 2) ?? [])
+        : match
+          ? [match.key]
+          : [],
     match,
     needs:
       match?.needs ??
