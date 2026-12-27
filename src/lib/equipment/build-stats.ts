@@ -14,13 +14,14 @@
  * - {@link computeBuildSheetStats} — gcsim / investment builds (L90 bake)
  * - {@link computeRosterSheetStats} — GOOD inventory + roster level curve
  *
- * Does **not** include artifact set bonuses or weapon passives (conditional).
+ * Includes unconditional two-piece sheet bonuses. Other set effects and weapon passives are omitted.
  *
  * Tables are lazy (`ensureBaseStatData()` in equipment-data). UI leaves get
  * them via `useEquipmentData({ baseStats: true })` and re-derive on
  * `equipment.version`; until then sheets return null / L90 fallbacks.
  */
 import {
+  artifactSetByKey,
   artifactMainStats,
   characterBaseByKey,
   characterStatCurves,
@@ -428,6 +429,42 @@ function finalizeSheet(
   };
 }
 
+// The site stores two-piece effects as game text. Match whole descriptions
+// so a conditional buff or a four-piece effect cannot leak into the sheet.
+const SHEET_BONUSES: Readonly<Record<string, readonly [string, number]>> = {
+  "ATK +18%": ["atk_", 0.18],
+  "HP +20%": ["hp_", 0.2],
+  "DEF +30%": ["def_", 0.3],
+  "Max HP increased by 1,000": ["hp", 1000],
+  "DEF increased by 100": ["def", 100],
+  "CRIT Rate +12%": ["critRate_", 0.12],
+  "Increases Elemental Mastery by 80": ["eleMas", 80],
+  "Energy Recharge +20%": ["enerRech_", 0.2],
+  "Character Healing Effectiveness +15%": ["heal_", 0.15],
+  "Healing Bonus +15%": ["heal_", 0.15],
+  "Cryo DMG Bonus +15%": ["cryo_dmg_", 0.15],
+  "Anemo DMG Bonus +15%": ["anemo_dmg_", 0.15],
+  "Electro DMG Bonus +15%": ["electro_dmg_", 0.15],
+  "Pyro DMG Bonus +15%": ["pyro_dmg_", 0.15],
+  "Gain a 15% Geo DMG Bonus": ["geo_dmg_", 0.15],
+  "Hydro DMG Bonus +15%": ["hydro_dmg_", 0.15],
+  "Dendro DMG Bonus +15%": ["dendro_dmg_", 0.15],
+  "Physical DMG +25%": ["physical_dmg_", 0.25],
+  "Physical DMG is increased by 25%": ["physical_dmg_", 0.25],
+};
+
+function applySetBonuses(acc: SheetAccum, counts: ReadonlyMap<string, number>) {
+  for (const [key, count] of counts) {
+    if (count < 2) continue;
+    const two = artifactSetByKey
+      .get(key)
+      ?.bonuses.find((b) => b.needCount === 2);
+    if (!two) continue;
+    const bonus = SHEET_BONUSES[two.description.replace(/\.$/, "")];
+    if (bonus) applySheetStat(acc, ...bonus);
+  }
+}
+
 /**
  * Compute approximate total stats for one CharacterBuild.
  * Returns null when the character base row is missing.
@@ -442,6 +479,10 @@ export function computeBuildSheetStats(
 
   applyAscension(acc, base);
   applyWeaponSub(acc, weapon);
+  const sets = new Map([[build.set.key, build.set.count]]);
+  if (build.set2)
+    sets.set(build.set2, (sets.get(build.set2) ?? 0) + (build.set2_count ?? 2));
+  applySetBonuses(acc, sets);
 
   // Investment builds always assume a full +20 flower / plume.
   acc.flatHp += FLOWER_HP;
@@ -512,8 +553,10 @@ export function computeRosterSheetStats(
     if (good) applySheetStat(acc, good, resolvedWeapon.subStat.value);
   }
 
+  const sets = new Map<string, number>();
   for (const piece of input.pieces) {
     if (!piece) continue;
+    sets.set(piece.setKey, (sets.get(piece.setKey) ?? 0) + 1);
     const mainVal = artifactMainValue(
       piece.mainStatKey,
       piece.rarity ?? 5,
@@ -529,6 +572,7 @@ export function computeRosterSheetStats(
     }
   }
 
+  applySetBonuses(acc, sets);
   return finalizeSheet(acc, base, resolvedWeapon?.baseAtk ?? 0);
 }
 
