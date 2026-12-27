@@ -1,7 +1,7 @@
 /**
  * GET/POST /api/pulls
  *
- * The signed-in user's wish history (ADR-0041), one entry per game UID.
+ * The signed-in user's wish history (ADR-0043), one entry per game UID.
  * GET → { account, histories }, for `bannerPity`.
  * POST { account, uid, pulls } → { ok, added }. Only ever adds: sending pulls
  * again changes nothing. 409 when they disagree with the saved ones.

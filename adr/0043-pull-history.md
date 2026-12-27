@@ -1,4 +1,4 @@
-# ADR-0041: Pull history
+# ADR-0043: Pull history
 
 - **Status:** Proposed
 - **Decider:** repo owner

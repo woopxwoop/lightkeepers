@@ -1,5 +1,5 @@
 /**
- * Reads and writes `user_pulls` and `user_pull_reads` (ADR-0041), always for
+ * Reads and writes `user_pulls` and `user_pull_reads` (ADR-0043), always for
  * one user. `mergePulls` decides what a save changes; this keeps saves one at
  * a time and stores the result.
  *

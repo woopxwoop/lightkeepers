@@ -1,4 +1,4 @@
--- A player's wish history (ADR-0041): one row per pull, and the reads that say
+-- A player's wish history (ADR-0043): one row per pull, and the reads that say
 -- which stretches have no missing pulls.
 --
 -- The game UID is stored because it is what keeps two game accounts apart, even
