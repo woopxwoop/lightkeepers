@@ -16,7 +16,12 @@
     parseGoodText,
     readGoodFile,
   } from "#lib/roster/good-import.js";
-  import { charactersHydrated, charactersOwned } from "#lib/stores/roster.js";
+  import {
+    rosterLoadFailed,
+    charactersHydrated,
+    charactersOwned,
+  } from "#lib/stores/roster.js";
+  import RosterLoadError from "#lib/ui/components/RosterLoadError.svelte";
   import { rosterDocOf } from "#lib/sync/roster-doc.js";
   import Button from "#lib/ui/components/Button.svelte";
   import GoodImportModal from "#lib/ui/components/GoodImportModal.svelte";
@@ -190,6 +195,9 @@
 </script>
 
 <SettingsSection id="import" title="Import & export">
+  {#if $rosterLoadFailed}
+    <RosterLoadError />
+  {/if}
   <div
     class="drop"
     class:dragging

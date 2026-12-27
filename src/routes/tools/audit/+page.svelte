@@ -28,12 +28,12 @@
   import { goalsSync } from "#lib/app/goals-sync.js";
   import { useGoalsDraft } from "#lib/app/goals-draft.svelte.js";
   import {
+    rosterLoadFailed,
     charactersHydrated,
     charactersOwned,
-    hasSavedRoster,
+    showRosterSetup,
   } from "#lib/stores/roster.js";
-  import { authClient } from "#lib/auth-client.js";
-  import { needsRosterSetup } from "#lib/roster/roster-setup.js";
+  import RosterLoadError from "#lib/ui/components/RosterLoadError.svelte";
   import {
     ensureTierList,
     tierList,
@@ -86,19 +86,6 @@
   let plannerBusy = $state(false);
   let plannerError = $state<string | null>(null);
 
-  const session = authClient.useSession();
-  /**
-   * Same gate as Abyss and the home-page card. A new guest's default roster
-   * owns nearly everyone, so `owned` alone is never empty for them.
-   */
-  let showRosterSetup = $derived(
-    needsRosterSetup({
-      sessionPending: $session.isPending,
-      hasSavedRoster: $hasSavedRoster,
-      sessionData: $session.data,
-    }),
-  );
-
   let owned = $derived($charactersOwned.filter((c) => c.isOwned));
   /** Regrade when ids or the progress those grades read changes, not on array identity. */
   let ownedFingerprint = $derived(auditRosterFingerprint(owned));
@@ -131,7 +118,7 @@
   /** Wait for usage too so the ranking doesn't reshuffle; a usage failure just loses the ordering. */
   let view = $derived.by((): PageView => {
     if (!$charactersHydrated) return "loading";
-    if (showRosterSetup || owned.length === 0) return "no_roster";
+    if ($showRosterSetup || owned.length === 0) return "no_roster";
     if (loadError) return "error";
     if (loading || !grades) return "loading";
     if (!$tierListLoaded && !$tierListError) return "loading";
@@ -331,7 +318,9 @@
     {/if}
   </header>
 
-  {#if view === "loading"}
+  {#if $rosterLoadFailed}
+    <RosterLoadError />
+  {:else if view === "loading"}
     <LoadingState
       variant="pulse"
       message="Checking your characters against Builds targets…"

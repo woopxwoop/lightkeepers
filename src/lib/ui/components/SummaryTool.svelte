@@ -10,7 +10,13 @@
     staticBoardsView,
     ensureStaticBoards,
   } from "#lib/stores/boards.js";
-  import { charactersOwned, hasSavedRoster } from "#lib/stores/roster.js";
+  import {
+    rosterLoadFailed,
+    charactersHydrated,
+    charactersOwned,
+    showRosterSetup,
+  } from "#lib/stores/roster.js";
+  import RosterLoadError from "#lib/ui/components/RosterLoadError.svelte";
   import type { InfographicSlot } from "#lib/boards/infographic-teams.js";
   import {
     buildAbyssSummaryColumns,
@@ -35,8 +41,6 @@
   import AltsModal from "#lib/ui/components/summary-tool/AltsModal.svelte";
   import { ownedNameIds } from "#lib/utils.js";
   import { abyssPath, rosterPath, stygianPath } from "#lib/ui/nav-links.js";
-  import { authClient } from "#lib/auth-client.js";
-  import { needsRosterSetup } from "#lib/roster/roster-setup.js";
   import type { Tables } from "#lib/types/database.types.js";
 
   type Character = Tables<"characters">;
@@ -72,15 +76,6 @@
   let fourStarIds = $derived(fourStarNameIds(mapping.values()));
 
   let ownedIds = $derived(ownedNameIds($charactersOwned));
-  const session = authClient.useSession();
-  /** Same gate as the home-page “configure roster first” card. */
-  let showRosterSetup = $derived(
-    needsRosterSetup({
-      sessionPending: $session.isPending,
-      hasSavedRoster: $hasSavedRoster,
-      sessionData: $session.data,
-    }),
-  );
 
   let trailItems = $derived(
     mode === "abyss"
@@ -188,7 +183,7 @@
         bind:value={rosterFilter}
         aria-label="Roster filter"
       />
-      {#if showRosterSetup}
+      {#if $showRosterSetup}
         <a class="back-link roster-setup-link" href={rosterPath}
           >Configure roster</a
         >
@@ -207,7 +202,9 @@
     </div>
   </div>
 
-  {#if loading}
+  {#if rosterFilter === "owned" && $rosterLoadFailed}
+    <RosterLoadError />
+  {:else if (rosterFilter === "owned" && !$charactersHydrated) || loading}
     <LoadingState variant="pulse" message="Loading meta boards…" />
   {:else if boards.kind === "empty-error"}
     <EmptyState message="Could not load static boards.">

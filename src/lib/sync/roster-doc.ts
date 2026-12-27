@@ -83,8 +83,8 @@ export function rosterDocOf(
 }
 
 /**
- * Characters the user never configured: recent releases and beta rows
- * default to not owned, everything else to owned.
+ * Keep the historical fallback for missing entries in a saved roster.
+ * Older catalogs may not have included every character.
  */
 function defaultOwned(character: Character): boolean {
   if (isNewCharacter(character.released_at)) return false;
@@ -102,7 +102,9 @@ export function rosterOwnedFrom(
     const entry = byId.get(character.name_id);
     return {
       ...character,
-      isOwned: entry ? entry.isOwned : defaultOwned(character),
+      isOwned: entry
+        ? entry.isOwned
+        : doc.length > 0 && defaultOwned(character),
       progress: entry?.progress ?? null,
     };
   });

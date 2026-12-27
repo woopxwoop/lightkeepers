@@ -9,13 +9,15 @@
  * `/api/roster` to save.
  */
 
+import { needsRosterSetup } from "#lib/roster/roster-setup.js";
 import { get } from "svelte/store";
 import { goalsSync, updateGoalsFromRoster } from "#lib/app/goals-sync.js";
 import type { Character } from "#lib/definitions.js";
 import {
   charactersHydrated,
   charactersOwned,
-  hasSavedRoster,
+  showRosterSetup,
+  rosterLoadFailed,
 } from "#lib/stores/roster.js";
 import {
   parseRosterDoc,
@@ -249,8 +251,6 @@ let fedJson = "";
 /**
  * Publish the active account's roster to the stores pages read. Waits until
  * the session is known, so pages never see a placeholder roster first.
- * `hasSavedRoster` is "this slot holds a saved roster": the default roster
- * is never stored.
  */
 export function feedRosterStores(
   characters: Character[],
@@ -262,8 +262,18 @@ export function feedRosterStores(
     fedJson = json;
     charactersOwned.set(rosterOwnedFrom(characters, view.data));
   }
-  hasSavedRoster.set(view.data.length > 0);
-  charactersHydrated.set(true);
+  showRosterSetup.set(
+    needsRosterSetup({
+      hasSavedRoster: view.data.length > 0,
+      status: view.status,
+    }),
+  );
+  // A new device has no local rows until the account read returns.
+  const failed = view.status === "offline" && view.data.length === 0;
+  rosterLoadFailed.set(failed);
+  charactersHydrated.set(
+    !failed && (view.data.length > 0 || view.status !== "loading"),
+  );
 }
 
 /**

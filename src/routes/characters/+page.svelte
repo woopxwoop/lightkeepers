@@ -25,9 +25,13 @@
   import { elementColor } from "#lib/characters/element-colors.js";
   import { addressUrl, nextSearchPath } from "#lib/query-state.js";
   import { getElementIcon, ownedNameIds } from "#lib/utils.js";
-  import { charactersOwned, hasSavedRoster } from "#lib/stores/roster.js";
-  import { authClient } from "#lib/auth-client.js";
-  import { needsRosterSetup } from "#lib/roster/roster-setup.js";
+  import {
+    rosterLoadFailed,
+    charactersHydrated,
+    charactersOwned,
+    showRosterSetup,
+  } from "#lib/stores/roster.js";
+  import RosterLoadError from "#lib/ui/components/RosterLoadError.svelte";
   import {
     closePick,
     openPick,
@@ -68,6 +72,10 @@
   let selected = $derived(addressUrl(page).searchParams.get("c"));
   let motion = $derived($animationsEnabled ? 1 : 0);
 
+  // Public character data is available even if the account read failed.
+  let canBrowse = $derived(
+    $charactersHydrated || (!editing && query.ownershipFilter === "all"),
+  );
   let visible = $derived(
     filterAndSortCharacters(roster.draft, {
       search: query.search,
@@ -117,16 +125,6 @@
   function close() {
     closePick({ c: null });
   }
-
-  const session = authClient.useSession();
-  /** A first visit: the default roster already counts nearly everyone as owned. */
-  let newcomer = $derived(
-    needsRosterSetup({
-      sessionPending: $session.isPending,
-      hasSavedRoster: $hasSavedRoster,
-      sessionData: $session.data,
-    }),
-  );
 
   confirmLeavingUnsaved(roster);
 
@@ -202,35 +200,42 @@
       bind:sortAsc={query.sortAsc}
       bind:filtersOpen={query.filtersOpen}
     />
-    <RosterEditBar
-      bind:editing
-      bind:inView={editBarInView}
-      shownCount={visible.length}
-      {ownedCount}
-      {newcomer}
-      totalCount={roster.draft.length}
-      onAddShown={() =>
-        roster.setOwnedMany(
-          visible.map((c) => c.name_id),
-          true,
-        )}
-      onRemoveShown={() =>
-        roster.setOwnedMany(
-          visible.map((c) => c.name_id),
-          false,
-        )}
-      changedCount={roster.changedCount}
-      saving={roster.saving}
-      onSave={async () => {
-        await roster.save();
-        return !roster.shownError && !roster.hasUnsavedChanges;
-      }}
-      onCancel={roster.cancel}
-    />
-
-    {#if visible.length === 0}
-      <EmptyState message="No characters match." />
+    {#if !$charactersHydrated}
+      {#if $rosterLoadFailed}<RosterLoadError />{:else}<LoadingState
+          variant="pulse"
+          message="Loading roster…"
+        />{/if}
     {:else}
+      <RosterEditBar
+        bind:editing
+        bind:inView={editBarInView}
+        shownCount={visible.length}
+        {ownedCount}
+        newcomer={$showRosterSetup}
+        totalCount={roster.draft.length}
+        onAddShown={() =>
+          roster.setOwnedMany(
+            visible.map((c) => c.name_id),
+            true,
+          )}
+        onRemoveShown={() =>
+          roster.setOwnedMany(
+            visible.map((c) => c.name_id),
+            false,
+          )}
+        changedCount={roster.changedCount}
+        saving={roster.saving}
+        onSave={async () => {
+          await roster.save();
+          return !roster.shownError && !roster.hasUnsavedChanges;
+        }}
+        onCancel={roster.cancel}
+      />
+    {/if}
+
+    {#if canBrowse && visible.length === 0}
+      <EmptyState message="No characters match." />
+    {:else if canBrowse}
       <div class="gallery" class:editing bind:this={grid}>
         {#each visible as char (char.name_id)}
           {@const active = char.name_id === selected}
@@ -276,7 +281,7 @@
               id="card-{char.name_id}"
               class="card"
               class:active
-              class:dimmed={!char.isOwned}
+              class:dimmed={$charactersHydrated && !char.isOwned}
               href="?c={char.name_id}"
               aria-current={active ? "true" : undefined}
               style="--card-accent: {accent};"
@@ -354,7 +359,9 @@
 
 <!-- While editing, the edit bar owns Save/Cancel until it scrolls out of
      view; errors always show here. -->
-<RosterDraftBar {roster} errorsOnly={editing && editBarInView} />
+{#if $charactersHydrated}
+  <RosterDraftBar {roster} errorsOnly={editing && editBarInView} />
+{/if}
 
 <style>
   .page-head {
