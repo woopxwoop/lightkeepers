@@ -374,15 +374,80 @@ describe("goals across client versions and the guest slot", () => {
   const seeds = only
     ? [Number(only)]
     : Array.from({ length: RUNS }, (_, i) => i + 1);
-  it(`never loses a goal no one deleted (${seeds.length} runs)`, async () => {
+  it("keeps both guest drafts when a stale tab saves during a device question", () =>
+    checkSeeds(guestDraft));
+  it(`never loses a goal no one deleted (${seeds.length} runs)`, () =>
+    checkSeeds(run));
+  async function checkSeeds(scenario: (seed: number) => Promise<void>) {
     if (!process.env.FUZZ_COUNT) {
-      for (const seed of seeds) await run(seed);
+      for (const seed of seeds) await scenario(seed);
       return;
     }
     const failed: number[] = [];
-    for (const seed of seeds) await run(seed).catch(() => failed.push(seed));
+    for (const seed of seeds)
+      await scenario(seed).catch(() => failed.push(seed));
     console.log(
       `failing seeds: ${failed.length}/${seeds.length} [${failed.slice(0, 10)}]`,
     );
-  });
+  }
 });
+
+async function guestDraft(seed: number) {
+  const rng = prng(seed);
+  const storage = memorySlotStorage();
+  const { transport } = goalsServer();
+  const open = () => {
+    const tab = createSyncedDoc(goalsDocSpec, { storage, transport });
+    tab.setAccount(null);
+    return tab;
+  };
+  const a = open();
+  const goal = (id: string) => ({ id, kind: "character", name_id: "Furina" });
+  const base = parseGoalsState({
+    goals: Array.from({ length: MAX_CALCULATOR_GOALS - 1 }, (_, i) =>
+      goal(String(i)),
+    ),
+  });
+  await a.commit(base);
+  const b = open();
+  const add = (id: string) =>
+    parseGoalsState({ goals: [...base.goals, goal(id)] });
+  const first = add("alpha");
+  await a.commit(first, { basedOn: base });
+  await b.commit(add("bravo"), { basedOn: base });
+  assert.equal(get(b.view).status, "ask");
+
+  // A has not received the storage event for B's question.
+  const basedOn = rng.pick([base, first]);
+  const index = rng.int(basedOn.goals.length);
+  const draft = {
+    ...basedOn,
+    goals: basedOn.goals.map((g, i) =>
+      i === index ? { ...g, starred: true as const } : g,
+    ),
+  };
+  await a.commit(draft, { basedOn });
+  const reload = open();
+  const view = get(reload.view);
+  assert.equal(view.status, "ask", "seed " + seed);
+  const both = [...view.data.goals, ...view.remote!.goals];
+  assert.ok(both.some((g) => g.id === "alpha"));
+  assert.ok(both.some((g) => g.id === "bravo"));
+  assert.ok(both.some((g) => g.id === draft.goals[index].id && g.starred));
+  await reload.commit(view.data, { basedOn: view.data });
+  assert.deepEqual(get(reload.view).remote, view.remote);
+  // Free one space. The two drafts now fit without choosing a side.
+  const remove = base.goals.find((g) => g.id !== draft.goals[index].id)!;
+  await reload.commit(
+    { ...view.data, goals: view.data.goals.filter((g) => g.id !== remove.id) },
+    { basedOn: view.data },
+  );
+  const saved = get(reload.view);
+  assert.equal(saved.remote, null);
+  assert.ok(saved.data.goals.some((g) => g.id === "alpha"));
+  assert.ok(saved.data.goals.some((g) => g.id === "bravo"));
+  assert.ok(
+    saved.data.goals.some((g) => g.id === draft.goals[index].id && g.starred),
+  );
+  for (const tab of [a, b, reload]) tab.dispose();
+}
