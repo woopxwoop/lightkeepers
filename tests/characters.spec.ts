@@ -184,6 +184,9 @@ async function mockFurina(page: Page) {
         title: "Endless Solo of Solitude",
         element: "Hydro",
         is_traveler: false,
+        skills: [],
+        passives: [],
+        constellations: [],
         assets: { namecard: "UI_NameCardPic_Furina_P" },
       },
     }),
@@ -591,3 +594,30 @@ for (const path of [
     }
   });
 }
+
+test("a failed roster read leaves public character cards and deep links available", async ({
+  page,
+}) => {
+  await mockFurina(page);
+  await holdRoster(page);
+  await page.route("**/api/roster", (r) =>
+    r.fulfill({ status: 503, json: {} }),
+  );
+  await page.goto("/characters?c=Furina");
+  await expect(page.getByText("Couldn't load your roster.")).toBeVisible();
+  await expect(page.getByRole("tab", { name: "Builds" })).toBeVisible();
+  await page.getByRole("tab", { name: "Kit" }).click();
+  await expect(page.getByRole("tab", { name: "Kit" })).toHaveAttribute(
+    "aria-selected",
+    "true",
+  );
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("button", { name: /Edit roster/ })).toHaveCount(
+    0,
+  );
+  await page.locator("#card-Furina").click();
+  await page.getByRole("tab", { name: "You", exact: true }).click();
+  await expect(
+    page.locator(".drawer").getByText("Couldn't load your roster."),
+  ).toBeVisible();
+});
