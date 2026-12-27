@@ -5,6 +5,8 @@ import { prng } from "#lib/testing/prng.js";
 import {
   setInventoryAccount,
   saveGuestInventory,
+  guestRosterStorage,
+  useSavedGuestInventory,
   clearRosterInventory,
   expireRosterInventory,
   getRosterWeaponsCached,
@@ -165,6 +167,14 @@ describe("roster inventory fetch generations", () => {
 
 it("only the latest guest import survives reload and account switches", async () => {
   const storage = memorySlotStorage();
+  let full = false;
+  const slots = guestRosterStorage({
+    ...storage,
+    write: (key, value) =>
+      full && key.startsWith("lk:inventory:")
+        ? false
+        : storage.write(key, value),
+  });
   const random = prng(713);
   mock.method(globalThis, "fetch", async () =>
     Response.json({ weapons: [{ key: "Account" }], artifacts: [] }),
@@ -191,31 +201,83 @@ it("only the latest guest import survives reload and account switches", async ()
       })),
     };
     setInventoryAccount(null, storage);
-    storage.failWrites = random.int(5) === 0;
-    assert.equal(saveGuestInventory(gear), !storage.failWrites);
+    full = random.int(5) === 0;
+    const write = saveGuestInventory(gear, () =>
+      slots.write("lk:roster:guest", {
+        data: [{ name_id: "Bennett", isOwned: true }],
+      }),
+    );
+    assert.equal(write.gearStored, !full);
     assert.deepEqual(await loadRosterWeapons(), gear.weapons);
     assert.deepEqual(await loadRosterArtifacts(), gear.artifacts);
     clearRosterInventory();
-    assert.deepEqual(
-      await loadRosterWeapons(),
-      storage.failWrites ? [] : gear.weapons,
-    );
-    assert.deepEqual(
-      await loadRosterArtifacts(),
-      storage.failWrites ? [] : gear.artifacts,
-    );
+    assert.deepEqual(await loadRosterWeapons(), full ? [] : gear.weapons);
+    assert.deepEqual(await loadRosterArtifacts(), full ? [] : gear.artifacts);
     setInventoryAccount("alice", storage);
     assert.equal((await loadRosterWeapons())[0]?.key, "Account");
     assert.deepEqual(await loadRosterArtifacts(), []);
     setInventoryAccount(null, storage);
-    assert.deepEqual(
-      await loadRosterWeapons(),
-      storage.failWrites ? [] : gear.weapons,
-    );
-    assert.deepEqual(
-      await loadRosterArtifacts(),
-      storage.failWrites ? [] : gear.artifacts,
-    );
+    assert.deepEqual(await loadRosterWeapons(), full ? [] : gear.weapons);
+    assert.deepEqual(await loadRosterArtifacts(), full ? [] : gear.artifacts);
   }
+  setInventoryAccount("alice", storage);
+});
+
+it("keeps each conflict side with its own gear and retires only superseded bags", async () => {
+  const storage = memorySlotStorage();
+  const slots = guestRosterStorage(storage);
+  const key = "lk:roster:guest";
+  const row = (name_id: string) => [{ name_id, isOwned: true }];
+  const save = (id: string, other?: string) =>
+    saveGuestInventory(
+      {
+        weapons: [
+          {
+            key: id,
+            level: 1,
+            ascension: 0,
+            refinement: 1,
+            location: "",
+            lock: false,
+          },
+        ],
+        artifacts: [],
+      },
+      () =>
+        slots.write(key, {
+          data: row(id),
+          ask: other ? { remote: row(other) } : undefined,
+        }),
+    );
+  const reload = async () => {
+    setInventoryAccount(null, storage);
+    return (await loadRosterWeapons())[0]?.key;
+  };
+  save("First");
+  save("Second", "First");
+  assert.equal(await reload(), "Second");
+  storage.failWrites = true;
+  assert.equal(
+    useSavedGuestInventory(() => slots.write(key, { data: row("First") })),
+    false,
+  );
+  assert.equal(await reload(), "Second");
+  storage.failWrites = false;
+  useSavedGuestInventory(() => slots.write(key, { data: row("First") }));
+  assert.equal(await reload(), "First");
+  save("Third", "First");
+  slots.write(key, { data: row("Third") });
+  assert.equal(await reload(), "Third");
+  assert.deepEqual(slots.read(key), { data: row("Third") });
+  assert.equal(storage.entries.size, 2);
+  // Same characters, different gear: Keep my edits must keep the new bag.
+  saveGuestInventory({ weapons: [], artifacts: [] }, () =>
+    slots.write(key, { data: row("Third"), ask: { remote: row("Third") } }),
+  );
+  slots.write(key, { data: row("Third") });
+  assert.equal(await reload(), undefined);
+  slots.write(key, { data: [] });
+  assert.equal(storage.entries.size, 1);
+  assert.equal(await reload(), undefined);
   setInventoryAccount("alice", storage);
 });

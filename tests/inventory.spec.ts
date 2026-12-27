@@ -159,7 +159,7 @@ test("a full browser warns the guest and keeps the import in this tab", async ({
   await page.addInitScript(() => {
     const write = Storage.prototype.setItem;
     Storage.prototype.setItem = function (key, value) {
-      if (key === "lk:inventory:guest")
+      if (key.startsWith("lk:inventory:guest:"))
         throw new DOMException("Full", "QuotaExceededError");
       write.call(this, key, value);
     };
@@ -234,13 +234,11 @@ test("rejecting a guest import after reload discards its gear", async ({
     slot.data = [{ name_id: "Yelan", isOwned: true }];
     localStorage.setItem(key, JSON.stringify(slot));
   });
-  await page
-    .getByLabel("GOOD file", { exact: true })
-    .setInputFiles({
-      name: "good.json",
-      mimeType: "application/json",
-      buffer: Buffer.from(JSON.stringify(GOOD)),
-    });
+  await page.getByLabel("GOOD file", { exact: true }).setInputFiles({
+    name: "good.json",
+    mimeType: "application/json",
+    buffer: Buffer.from(JSON.stringify(GOOD)),
+  });
   const saved = page.getByRole("button", { name: "Use saved" });
   await expect(saved).toBeVisible();
   await page.reload();
@@ -250,4 +248,57 @@ test("rejecting a guest import after reload discards its gear", async ({
   await expect(
     page.getByText("No weapons or artifacts imported yet."),
   ).toBeVisible();
+});
+test("a refused roster write cannot replace the last saved gear", async ({
+  page,
+}) => {
+  await openInventory(page);
+  await page.goto("/settings");
+  await expect(page.getByRole("button", { name: "Choose file" })).toBeEnabled();
+  await page.evaluate(() => {
+    const write = Storage.prototype.setItem;
+    Storage.prototype.setItem = function (key, value) {
+      if (key === "lk:roster:guest")
+        throw new DOMException("Full", "QuotaExceededError");
+      write.call(this, key, value);
+    };
+  });
+  await page.getByLabel("GOOD file", { exact: true }).setInputFiles({
+    name: "replacement.json",
+    mimeType: "application/json",
+    buffer: Buffer.from(
+      JSON.stringify({ ...GOOD, artifacts: [], weapons: [] }),
+    ),
+  });
+  await expect(page.getByRole("alert")).toBeVisible();
+  await page.goto("/inventory");
+  await expect(pane(page)).toContainText("Noblesse Oblige");
+});
+
+test("rejecting a competing import restores the saved roster's gear", async ({
+  page,
+}) => {
+  await openInventory(page);
+  await page.goto("/settings");
+  await expect(page.getByRole("button", { name: "Choose file" })).toBeEnabled();
+  await page.evaluate(() => {
+    const key = "lk:roster:guest";
+    const slot = JSON.parse(localStorage.getItem(key)!);
+    slot.data = [{ name_id: "Yelan", isOwned: true }];
+    localStorage.setItem(key, JSON.stringify(slot));
+  });
+  await page.getByLabel("GOOD file", { exact: true }).setInputFiles({
+    name: "replacement.json",
+    mimeType: "application/json",
+    buffer: Buffer.from(
+      JSON.stringify({ ...GOOD, artifacts: [], weapons: [] }),
+    ),
+  });
+  const saved = page.getByRole("button", { name: "Use saved" });
+  await expect(saved).toBeVisible();
+  await page.reload();
+  await saved.click();
+  await expect(saved).toHaveCount(0);
+  await page.goto("/inventory");
+  await expect(pane(page)).toContainText("Noblesse Oblige");
 });

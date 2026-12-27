@@ -100,9 +100,15 @@
 
       // The inventory rides along with this one roster write when signed in.
       const draft = rosterDocOf(next, $rosterView.data);
-      const result = await rosterSync().commit(draft, {
-        attach: $rosterView.account !== null ? inventory : undefined,
-      });
+      const sync = rosterSync();
+      const write =
+        $rosterView.account === null
+          ? saveGuestInventory(inventory, () => sync.commit(draft))
+          : {
+              result: sync.commit(draft, { attach: inventory }),
+              gearStored: true,
+            };
+      const result = await write.result;
       pasting = false;
       // The inventory cache has no account key: never fill it for another.
       if (result.account !== $rosterView.account) {
@@ -113,9 +119,7 @@
         result.status === "sent" && result.attachmentOmitted === true;
       // Even a refused save leaves the new roster in this tab, so its gear
       // goes with it.
-      const gearStored =
-        result.account !== null ||
-        saveGuestInventory(inventory, result.status === "ask");
+      const { gearStored } = write;
       if (result.account !== null && !attachmentOmitted)
         setRosterInventory(inventory);
       if (!gearStored)
