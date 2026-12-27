@@ -1,10 +1,11 @@
 /**
  * Delete the signed-in account (Settings). The server removes the account and
- * everything synced to it; this browser's roster and goals move to the guest
- * slot so the site keeps working signed out.
+ * everything synced to it; this browser's roster, goals and ignored
+ * characters move to the guest slot so the site keeps working signed out.
  */
 import { get } from "svelte/store";
 import { goalsSync } from "#lib/app/goals-sync.js";
+import { ignoredSync } from "#lib/app/ignored-sync.js";
 import { rosterSync } from "#lib/app/roster-sync.js";
 import { CONFIRMED_ACCOUNT_HEADER } from "#lib/account-header.js";
 import { authClient } from "#lib/auth-client.js";
@@ -56,13 +57,15 @@ async function finish(account: string): Promise<DeleteAccountResult> {
   unconfirmed = null;
   // False when the guest slot can't be stored or still holds an unanswered
   // "which copy?" question: the account's copy then stays out of reach.
-  const [rosterKept, goalsKept] = await Promise.all([
+  const [rosterKept, goalsKept, ignoredKept] = await Promise.all([
     rosterSync().releaseToGuest(account),
     goalsSync().releaseToGuest(account),
+    ignoredSync().releaseToGuest(account),
   ]);
   const notKept = [
     ...(rosterKept ? [] : ["characters"]),
     ...(goalsKept ? [] : ["planner goals"]),
+    ...(ignoredKept ? [] : ["ignored characters"]),
   ];
   // The session is already gone. This tells this browser's other tabs. One of
   // them may have signed in as someone else since: leave that session alone.
@@ -81,11 +84,13 @@ export async function deleteAccount(
 
   const roster = rosterSync();
   const goals = goalsSync();
+  const ignored = ignoredSync();
   // The browser keeps its copy, so make sure it has one first.
-  await Promise.all([roster.refresh(), goals.refresh()]);
+  await Promise.all([roster.refresh(), goals.refresh(), ignored.refresh()]);
   if (
     get(roster.view).status === "offline" ||
-    get(goals.view).status === "offline"
+    get(goals.view).status === "offline" ||
+    get(ignored.view).status === "offline"
   ) {
     return { status: unconfirmed === account ? "unknown" : "error" };
   }

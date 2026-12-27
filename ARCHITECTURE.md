@@ -120,6 +120,7 @@ bug even if it works, because caches, versions and stores drift apart.
 | Achievements                       | `loadAchievements()` (`app/achievements.ts`), names from `achievementCatalog()` (`roster/`)                  |
 | Roster reads/saves                 | read `charactersOwned`; save via `rosterSync().commit()` (`app/roster-sync.ts`)                              |
 | Planner goals                      | `goalsSync()` (`app/goals-sync.ts`)                                                                          |
+| Characters ignored in the audit    | `useIgnored()` (`app/ignored.svelte.ts`) over `ignoredSync()`; sign out with `signOut()` (`app/sign-out.ts`) |
 | GOOD inventory                     | `loadRosterWeapons()` / `loadRosterArtifacts()` (`app/roster-inventory.ts`), on demand                       |
 | Roster-keyed DB reads (server)     | `require*` validators → `cachedRosterRpc()`                                                                  |
 | Public CDN JSON (server)           | a `#lib/server/*` loader → `loadFromCdn()`                                                                   |
@@ -251,6 +252,7 @@ Supabase
   ├─ GET /api/sync/goals   → planner goals and scoped totals, gated by the app key (ADR-0031)
   ├─ POST /api/sync/goals, GET /api/sync/goals/choices → one goal change, and what can be added; app keys only (ADR-0037)
   ├─ GET/POST/DELETE /api/calculator-goals → auth-gated upgrade-goal sync (mirrors /api/roster)
+  ├─ GET/POST /api/audit-ignored → auth-gated list of characters the Build Audit ignores (ADR-0042)
   ├─ GET  /api/asset-proxy?u= → same-origin image proxy (allowlisted host) for html-to-image
   ├─ POST /api/account-deleted → does this account still exist (lost deletion reply)
   ├─ GET  /api/health       → readiness

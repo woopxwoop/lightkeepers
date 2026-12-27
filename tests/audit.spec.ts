@@ -35,6 +35,10 @@ async function openAudit(page: Page, levels: Record<string, number>) {
           "RaidenShogun",
           "Kazuha",
           "Xiangling",
+          // Left out, these would count as owned.
+          "Neuvillette",
+          "Xingqiu",
+          "Nahida",
         ].map((name_id) => ({
           name_id,
           isOwned: owned.includes(name_id),
@@ -88,4 +92,198 @@ test("says why a character with levels isn't graded", async ({ page }) => {
   const queue = page.getByRole("region", { name: "Build next" });
   await expect(queue.getByText(/Couldn’t grade/)).toHaveCount(1);
   await expect(queue).toContainText("1 without levels.");
+});
+
+const LEVELS = { Furina: 60, Bennett: 60, Yelan: 60 };
+const ignoredTile = (page: Page) =>
+  page
+    .getByRole("group", { name: "Show" })
+    .getByRole("button", { name: /^Ignored/ });
+
+test("ignores a character, finds them again and stops ignoring them", async ({
+  page,
+}) => {
+  await openAudit(page, LEVELS);
+  const queue = page.getByRole("region", { name: "Build next" });
+  await expect(page.getByText("3 characters checked")).toBeVisible();
+  await expect(ignoredTile(page)).toHaveCount(0);
+
+  await queue.getByRole("button", { name: /Bennett/ }).click();
+  await page.getByRole("button", { name: "Ignore Bennett" }).click();
+
+  // Gone from the list and the counts; the panel stays for the undo.
+  await expect(queue.getByRole("button", { name: /Bennett/ })).toHaveCount(0);
+  await expect(page.getByText("2 characters checked")).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Add 2 to Planner" }),
+  ).toBeVisible();
+  const undo = page.getByRole("button", { name: "Stop ignoring Bennett" });
+  await expect(undo).toBeFocused();
+
+  await page.reload({ waitUntil: "domcontentloaded" });
+  await ignoredTile(page).click();
+  const ignored = page.getByRole("region", { name: "Ignored" });
+  await expect(ignored.getByRole("button")).toHaveCount(1);
+  await undo.click();
+  await expect(page.getByText("3 characters checked")).toBeVisible();
+  await expect(ignoredTile(page)).toHaveCount(0);
+  await expect(page).not.toHaveURL(/show=/);
+  await expect(
+    page.getByRole("button", { name: "Ignore Bennett" }),
+  ).toBeFocused();
+});
+
+test("says so when everyone is ignored", async ({ page }) => {
+  await openAudit(page, LEVELS);
+  for (let left = 3; left > 0; left--) {
+    await page
+      .getByRole("region", { name: "Build next" })
+      .getByRole("listitem")
+      .first()
+      .getByRole("button")
+      .click();
+    await page.getByRole("button", { name: /^Ignore / }).click();
+  }
+  await expect(page.getByText("No one left to check.")).toBeVisible();
+  await expect(page.getByText("Everyone meets")).toHaveCount(0);
+  await expect(ignoredTile(page)).toContainText("3");
+});
+
+test("on a phone, ignoring keeps the sheet open and links to the list", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await openAudit(page, LEVELS);
+  await page
+    .getByRole("region", { name: "Build next" })
+    .getByRole("button", { name: /Bennett/ })
+    .click();
+  const sheet = page.getByRole("dialog", { name: "Bennett" });
+  await sheet.getByRole("button", { name: "Ignore Bennett" }).click();
+  await expect(
+    sheet.getByRole("button", { name: "Stop ignoring Bennett" }),
+  ).toBeVisible();
+  await page.goBack();
+  await expect(sheet).toHaveCount(0);
+
+  await page.getByRole("button", { name: "1 ignored" }).click();
+  await expect(ignoredTile(page)).toBeInViewport({ ratio: 1 });
+  await page
+    .getByRole("region", { name: "Ignored" })
+    .getByRole("button", { name: /Bennett/ })
+    .click();
+  await sheet.getByRole("button", { name: "Stop ignoring Bennett" }).click();
+  await expect(
+    sheet.getByRole("button", { name: "Ignore Bennett" }),
+  ).toBeVisible();
+});
+
+/** A signed-in player whose saves can be made to fail. */
+async function signIn(page: Page) {
+  const account = {
+    signedIn: true,
+    failSaves: false,
+    ignored: ["Yelan"] as string[] | null,
+    rev: 1,
+  };
+  await page.route("**/api/auth/get-session*", (r) =>
+    r.fulfill({
+      json: account.signedIn
+        ? {
+            user: { id: "u1", name: "Test", email: "test@example.com" },
+            session: { userId: "u1", id: "s1" },
+          }
+        : null,
+    }),
+  );
+  await page.route("**/api/auth/sign-out", (r) => {
+    account.signedIn = false;
+    return r.fulfill({ json: { success: true } });
+  });
+  for (const [path, field] of [
+    ["calculator-goals", "goals"],
+    ["roster", "roster"],
+  ]) {
+    await page.route(`**/api/${path}`, (r) =>
+      r.fulfill({
+        json:
+          r.request().method() === "POST"
+            ? { ok: true, rev: "r1" }
+            : { account: "u1", [field]: null, rev: null },
+      }),
+    );
+  }
+  await page.route("**/api/audit-ignored", (r) => {
+    if (r.request().method() === "GET") {
+      return r.fulfill({
+        json: {
+          account: "u1",
+          ignored: account.ignored,
+          rev: `r${account.rev}`,
+        },
+      });
+    }
+    if (account.failSaves) return r.fulfill({ status: 500, body: "no" });
+    const body = r.request().postDataJSON();
+    if (body.baseRev !== `r${account.rev}`) {
+      return r.fulfill({
+        status: 409,
+        json: { ignored: account.ignored, rev: `r${account.rev}` },
+      });
+    }
+    account.ignored = body.ignored;
+    account.rev += 1;
+    return r.fulfill({ json: { ok: true, rev: `r${account.rev}` } });
+  });
+  return account;
+}
+
+const storedLists = (page: Page) =>
+  page.evaluate(() =>
+    Object.keys(localStorage).filter((key) =>
+      /^lk:audit-ignored:(?!guest)/.test(key),
+    ),
+  );
+
+test("follows the account, and says when a save fails", async ({ page }) => {
+  await openAudit(page, LEVELS);
+  // Ignored while signed out: joins the account's list at sign-in.
+  await page
+    .getByRole("region", { name: "Build next" })
+    .getByRole("button", { name: /Furina/ })
+    .click();
+  await page.getByRole("button", { name: "Ignore Furina" }).click();
+  const account = await signIn(page);
+  await page.reload({ waitUntil: "domcontentloaded" });
+  await expect(ignoredTile(page)).toContainText("2");
+  await expect.poll(() => account.ignored).toEqual(["Furina", "Yelan"]);
+
+  account.failSaves = true;
+  await page.getByRole("button", { name: "Ignore Bennett" }).click();
+  const problem = page.getByRole("alert").filter({ hasText: "Couldn’t save" });
+  await expect(problem).toBeVisible();
+  await expect(ignoredTile(page)).toContainText("3");
+
+  // Signing out now would lose it, so it asks.
+  const signOut = async () => {
+    await page.getByRole("button", { name: "Profile and settings" }).click();
+    await page.getByRole("button", { name: "Sign out" }).click();
+  };
+  page.once("dialog", (dialog) => void dialog.dismiss());
+  await signOut();
+  await expect(problem).toBeVisible();
+  expect(account.signedIn).toBe(true);
+
+  account.failSaves = false;
+  await problem.getByRole("button", { name: "Try again" }).click();
+  await expect(problem).toHaveCount(0);
+  await expect
+    .poll(() => account.ignored)
+    .toEqual(["Bennett", "Furina", "Yelan"]);
+
+  await signOut();
+  await expect(ignoredTile(page)).toHaveCount(0);
+  // The roster joined the account too, so none is left here.
+  await expect(page.getByText("Set up your roster")).toBeVisible();
+  expect(await storedLists(page)).toEqual([]);
 });

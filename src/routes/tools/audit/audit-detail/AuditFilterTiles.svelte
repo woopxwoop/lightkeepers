@@ -5,18 +5,19 @@
    */
   import {
     AUDIT_FILTER_LABEL,
-    auditFilters,
     type AuditFilter,
   } from "#lib/roster/audit-view.js";
 
   let {
     filter,
     counts,
+    filters,
     artifactChecks,
     onpick,
   }: {
     filter: AuditFilter;
     counts: Record<AuditFilter, number>;
+    filters: readonly AuditFilter[];
     artifactChecks: boolean;
     onpick: (filter: AuditFilter) => void;
   } = $props();
@@ -28,11 +29,25 @@
     levels: "Level, talent or weapon targets",
     artifacts: "Set, main stats, ER or rolls",
     done: "Nothing to do",
+    ignored: "Not checked",
+  });
+
+  let row: HTMLDivElement;
+
+  /** The phone row scrolls: keep the selected pill in view. */
+  $effect(() => {
+    void filter;
+    const tile = row.querySelector<HTMLElement>('[aria-pressed="true"]');
+    if (!tile) return;
+    const box = row.getBoundingClientRect();
+    const at = tile.getBoundingClientRect();
+    if (at.right > box.right) row.scrollLeft += at.right - box.right;
+    else if (at.left < box.left) row.scrollLeft += at.left - box.left;
   });
 </script>
 
-<div class="tiles" role="group" aria-label="Show">
-  {#each auditFilters(artifactChecks) as id (id)}
+<div class="tiles" role="group" aria-label="Show" bind:this={row}>
+  {#each filters as id (id)}
     <button
       type="button"
       class="tile"

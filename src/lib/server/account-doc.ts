@@ -1,5 +1,6 @@
 /**
- * Account documents: one row per user (`user_rosters`, `user_calculator_goals`)
+ * Account documents: one row per user (`user_rosters`, `user_calculator_goals`,
+ * `user_audit_ignored`)
  * whose `updated_at` is the document revision (`rev`).
  *
  * Writes are compare-and-swap on that revision (design:
@@ -16,7 +17,8 @@
  */
 
 /** Tables that hold one account document per user. */
-export type AccountDocTable = "user_rosters" | "user_calculator_goals";
+export type AccountDocTable =
+  "user_rosters" | "user_calculator_goals" | "user_audit_ignored";
 
 /** `undefined` = legacy write, `null` = create only, string = expected rev. */
 export type BaseRev = string | null | undefined;

@@ -39,14 +39,14 @@ describe("loadAuditGrades", () => {
     });
 
     try {
-      const rows = await loadAuditGrades([
+      const rows = (await loadAuditGrades({ artifactChecks: true }))([
         {
           name_id: "Hutao",
           name: "Hu Tao",
           isOwned: true,
           progress: null,
         } as CharacterOwned,
-      ], { artifactChecks: true });
+      ]);
       assert.equal(rows.length, 1);
       assert.equal(rows[0]?.weaponKey, "StaffOfHoma");
       assert.equal(rows[0]?.progress.weapon?.level, 80);
@@ -68,7 +68,7 @@ describe("loadAuditGrades", () => {
         );
       });
       try {
-        await loadAuditGrades([], { artifactChecks });
+        await loadAuditGrades({ artifactChecks });
         assert.equal(
           requested.some((url) => url.includes("/api/roster/artifacts")),
           artifactChecks,

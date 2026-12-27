@@ -11,6 +11,8 @@ export interface SlotStorage {
   /** False when the value could not be stored (quota, privacy mode). */
   write(key: string, value: unknown): boolean;
   remove(key: string): void;
+  /** Stored keys that start with `prefix`. Only `forgetOthers` needs it. */
+  keys?(prefix: string): string[];
   /**
    * Another tab changed `key`. `value` is the new parsed JSON (null if
    * removed). Returns an unsubscribe function.
@@ -50,6 +52,15 @@ export function browserSlotStorage(): SlotStorage {
         localStorage.removeItem(key);
       } catch {
         /* unreadable storage has nothing to remove */
+      }
+    },
+    keys(prefix) {
+      try {
+        return Object.keys(localStorage).filter((key) =>
+          key.startsWith(prefix),
+        );
+      } catch {
+        return [];
       }
     },
     watch(onChange) {
@@ -132,6 +143,9 @@ export function memorySlotStorage(): SlotStorage & {
     },
     remove(key: string) {
       entries.delete(key);
+    },
+    keys(prefix: string) {
+      return [...entries.keys()].filter((key) => key.startsWith(prefix));
     },
     watch(onChange: (key: string, value: unknown) => void) {
       listeners.add(onChange);
