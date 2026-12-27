@@ -27,6 +27,17 @@ export type PullsPool = {
 };
 type Client = Awaited<ReturnType<PullsPool["connect"]>>;
 
+/** Hold off other saves, and the account's deletion, until the transaction ends. */
+export async function lockPulls(
+  client: { query(text: string, values?: unknown[]): Promise<unknown> },
+  userId: string,
+): Promise<void> {
+  await client.query(
+    "SELECT pg_advisory_xact_lock(hashtextextended('pulls:' || $1, 0))",
+    [userId],
+  );
+}
+
 /** Many times what anyone has pulled. Stops made-up pulls filling the table. */
 export const MAX_SAVED_PULLS = 100_000;
 
@@ -134,10 +145,7 @@ export async function savePulls(
   return pullsTransaction(pool, async (client) => {
     // One save per user at a time. Without it, two saves would each merge into
     // a history that lacks the other's pulls, and store reads that are wrong.
-    await client.query(
-      "SELECT pg_advisory_xact_lock(hashtextextended('pulls:' || $1, 0))",
-      [userId],
-    );
+    await lockPulls(client, userId);
     const saved = await readHistories(client, userId, uid);
     const before = saved.get(uid) ?? emptyPullHistory(uid);
     const result = mergePulls(before, batch);

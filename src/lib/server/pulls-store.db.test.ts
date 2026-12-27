@@ -210,15 +210,21 @@ describe("pulls on a real database", { skip: !SERVER }, () => {
     assert.deepEqual(await loadPulls(pool, a!), before);
   });
 
-  it("leaves no pulls behind when an import races the account's deletion", async () => {
-    for (let i = 0; i < 20; i++) {
+  it("lets an account be deleted while imports run", async () => {
+    for (let i = 0; i < 40; i++) {
       const [a] = await users(1000 + i);
-      const batch = { uid: UIDS[0]!, pulls: account(prng(i + 1)) };
-      await Promise.allSettled([
-        savePulls(pool, a!, batch),
-        deleteAccountRows(pool, a!),
-        savePulls(pool, a!, { ...batch, uid: UIDS[1]! }),
-      ]);
+      const full = account(prng(i + 1));
+      const [uid, otherUid] = UIDS;
+      // Saved pulls and reads, so both sides have rows to change and delete.
+      await savePulls(pool, a!, { uid: uid!, pulls: full.slice(0, 15) });
+      const imports = [
+        { uid: uid!, pulls: full.map((pull) => ({ ...pull, itemId: "" })) },
+        { uid: uid!, pulls: full.slice(5) },
+        { uid: otherUid!, pulls: full },
+      ].map((batch) => savePulls(pool, a!, batch));
+      const deletion = deleteAccountRows(pool, a!);
+      await Promise.allSettled(imports);
+      await deletion;
       assert.deepEqual(await loadPulls(pool, a!), []);
     }
   });
