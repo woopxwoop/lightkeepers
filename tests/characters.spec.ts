@@ -515,3 +515,26 @@ test("a signed-in player with no saved roster also starts at zero", async ({
     page.getByRole("button", { name: /Edit roster 0 \/ [1-9]/ }),
   ).toBeVisible();
 });
+
+for (const [path, message] of [
+  ["/tools/pulls", /Matching your roster/],
+  ["/tools/audit", /Checking your characters/],
+] as const) {
+  test(`${path} waits for a saved roster on a new device`, async ({ page }) => {
+    await installApiMocks(page);
+    await page.addInitScript(() => {
+      localStorage.removeItem("charactersOwned");
+      localStorage.setItem("lk:roster:guest", "{}");
+    });
+    const held = await holdRoster(page);
+    const requested = page.waitForRequest("**/api/roster");
+    await page.goto(path, { waitUntil: "domcontentloaded" });
+    await requested;
+    const loading = page.getByText(message);
+    await expect(loading).toBeVisible();
+    await expect(page.getByText("Configure roster")).toHaveCount(0);
+    held.read();
+    await expect(loading).toHaveCount(0);
+    await expect(page.getByText("Configure roster")).toHaveCount(0);
+  });
+}

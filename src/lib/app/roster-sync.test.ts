@@ -6,6 +6,11 @@
  */
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
+import {
+  charactersHydrated,
+  charactersOwned,
+  showRosterSetup,
+} from "#lib/stores/roster.js";
 import { prng } from "#lib/testing/prng.js";
 import { get, writable } from "svelte/store";
 import type { Character, CharacterOwned } from "../definitions.ts";
@@ -22,6 +27,7 @@ import {
   setRosterInventory,
 } from "./roster-inventory.ts";
 import {
+  feedRosterStores,
   clearLegacyRosterKeys,
   migrateLegacyRoster,
   rosterTransport,
@@ -311,4 +317,38 @@ it("updates goals only when the imported copy is accepted", async () => {
   assert.deepEqual(accepted, []);
   await transport.write(imported, "2", "player", bag);
   assert.deepEqual(accepted, [{ wire: canonical, account: "player" }]);
+});
+
+it("waits for an uncached account read before treating zero characters as final", () => {
+  const catalog = [character("Albedo")];
+  const base = {
+    ready: true,
+    account: null as string | null,
+    data: [] as ReturnType<typeof parseRosterDoc>,
+    rev: null,
+    dirty: false,
+    unstored: false,
+    error: null,
+    remote: null,
+    remoteSource: null,
+  };
+  feedRosterStores(catalog, { ...base, status: "local" });
+  assert.equal(get(showRosterSetup), true);
+  const account = { ...base, account: "alice" };
+  feedRosterStores(catalog, { ...account, status: "loading" });
+  assert.equal(get(showRosterSetup), false);
+  assert.equal(get(charactersHydrated), false);
+  const saved = {
+    ...account,
+    data: parseRosterDoc([{ name_id: "Albedo", isOwned: true }]),
+  };
+  for (const status of ["synced", "loading"] as const) {
+    feedRosterStores(catalog, { ...saved, status });
+    assert.equal(get(charactersHydrated), true);
+    assert.equal(get(charactersOwned)[0]?.isOwned, true);
+    assert.equal(get(showRosterSetup), false);
+  }
+  feedRosterStores(catalog, { ...account, status: "synced" });
+  assert.equal(get(charactersHydrated), true);
+  assert.equal(get(showRosterSetup), true);
 });

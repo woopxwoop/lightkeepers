@@ -256,7 +256,8 @@ export function feedRosterStores(
       status: view.status,
     }),
   );
-  charactersHydrated.set(true);
+  // A new device has no local rows until the account read returns.
+  charactersHydrated.set(view.data.length > 0 || view.status !== "loading");
 }
 
 /**
