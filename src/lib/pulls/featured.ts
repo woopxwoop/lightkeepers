@@ -104,9 +104,9 @@ function featuredThen(windows: readonly Window[], time: string): PullOutcome {
 
 /** Judge a 5-star. Null on banners that feature nobody. */
 export function pullOutcome(
-  pull: Pick<Pull, "banner" | "itemId" | "time">,
+  pull: Pick<Pull, "banner" | "itemId" | "time" | "latestTime">,
 ): PullOutcome | null {
-  const { banner, itemId, time } = pull;
+  const { banner, itemId, time, latestTime = time } = pull;
   if (banner === WISH_BANNERS.standard || banner === WISH_BANNERS.beginner) {
     return null;
   }
@@ -117,5 +117,7 @@ export function pullOutcome(
   if (!(character ? /^1\d{7}$/ : /^1\d5\d{2}$/).test(itemId)) return "unknown";
   const standard = character ? STANDARD_CHARACTERS : STANDARD_WEAPONS;
   const windows = standard[itemId];
-  return windows ? featuredThen(windows, time) : "featured";
+  if (!windows) return "featured";
+  const outcome = featuredThen(windows, time);
+  return outcome === featuredThen(windows, latestTime) ? outcome : "unknown";
 }

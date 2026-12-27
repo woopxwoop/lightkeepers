@@ -18,6 +18,8 @@ export type Pull = {
   rank: 3 | 4 | 5;
   /** `YYYY-MM-DD HH:mm:ss` on the account's game server. */
   time: string;
+  /** Set when sources disagree on the time. `time` is then the earliest, this the latest. */
+  latestTime?: string;
 };
 
 /** One read of one account: everything between its first and last pull on each banner. */

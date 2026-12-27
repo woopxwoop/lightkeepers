@@ -101,19 +101,13 @@ describe("pullOutcome", () => {
     assert.equal(outcome("301", "10000042", "2021-03-04"), "off-banner");
   });
 
-  it("never flips over times a day apart, which a merge accepts", () => {
-    for (const itemId of ["10000042", "10000069", "10000079", "10000109"]) {
-      let previous: string | null = null;
-      for (let day = 0; day < 2000; day++) {
-        const ms = Date.UTC(2020, 8, 28) + day * 86_400_000;
-        const date = new Date(ms).toISOString().slice(0, 10);
-        const now = outcome("301", itemId, date);
-        const flipped =
-          previous !== now && previous !== "unknown" && now !== "unknown";
-        assert.ok(!previous || !flipped, `${itemId} ${date}`);
-        previous = now;
-      }
-    }
+  it("is unknown when the times given for a pull disagree on it", () => {
+    const keqing = (time: string, latestTime: string) =>
+      pullOutcome({ banner: "301", itemId: "10000042", time, latestTime });
+    const noon = (day: number) => `2021-02-${day} 12:00:00`;
+    assert.equal(keqing(noon(15), noon(16)), "unknown");
+    assert.equal(keqing(noon(14), noon(15)), "off-banner");
+    assert.equal(keqing(noon(20), noon(21)), "featured");
   });
 
   it("judges weapons the same way", () => {

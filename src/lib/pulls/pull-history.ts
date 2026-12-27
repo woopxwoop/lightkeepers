@@ -53,23 +53,23 @@ export function inRange(range: PullRange, id: string): boolean {
 
 const DAY_MS = 86_400_000;
 
-/** Trackers get time zones wrong, but never by more than a day. */
-function sameTime(a: string, b: string): boolean {
-  const ms = (time: string) => Date.parse(`${time.replace(" ", "T")}Z`);
-  return Math.abs(ms(a) - ms(b)) <= DAY_MS;
+/** The earliest and latest time given for a pull, or null when they are over a day apart. */
+function sameTime(a: Pull, b: Pull): Pick<Pull, "time" | "latestTime"> | null {
+  const times = [a, b].flatMap((p) => [p.time, p.latestTime ?? p.time]).sort();
+  const time = times[0];
+  const latestTime = times[times.length - 1];
+  const ms = (value: string) => Date.parse(`${value.replace(" ", "T")}Z`);
+  // Trackers get time zones wrong, but never by more than a day.
+  if (ms(latestTime) - ms(time) > DAY_MS) return null;
+  return time === latestTime ? { time } : { time, latestTime };
 }
 
 /** The same pull from two sources, or null when they disagree on what it was. */
 function samePull(a: Pull, b: Pull): Pull | null {
   if (a.banner !== b.banner || a.rank !== b.rank) return null;
   if (a.itemId && b.itemId && a.itemId !== b.itemId) return null;
-  if (!sameTime(a.time, b.time)) return null;
-  return {
-    ...a,
-    itemId: a.itemId || b.itemId,
-    // Either time will do, as long as the order of the imports doesn't decide.
-    time: a.time < b.time ? a.time : b.time,
-  };
+  const times = sameTime(a, b);
+  return times && { ...a, itemId: a.itemId || b.itemId, ...times };
 }
 
 function readsOf(batch: PullBatch): PullRead[] {

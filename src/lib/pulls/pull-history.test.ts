@@ -76,6 +76,22 @@ describe("mergePulls", () => {
     }
   });
 
+  it("keeps the span of times given, and never lets it pass a day", () => {
+    const at = (day: number) => pull(1, { time: `2026-01-0${day} 00:00:00` });
+    for (const [a, b] of [
+      [2, 3],
+      [3, 2],
+    ]) {
+      const { history } = merge(merge(start(), [at(a)]).history, [at(b)]);
+      assert.equal(history.pulls[0].time, "2026-01-02 00:00:00");
+      assert.equal(history.pulls[0].latestTime, "2026-01-03 00:00:00");
+      for (const day of [1, 4]) {
+        const next = mergePulls(history, { uid: UID, pulls: [at(day)] });
+        assert.deepEqual(next, { ok: false, reason: "conflict" });
+      }
+    }
+  });
+
   it("doubts reads that disagree until a full one settles it", () => {
     let history = merge(start(), [pull(10), pull(30)]).history;
     history = merge(history, [pull(10), pull(20), pull(40)]).history;
