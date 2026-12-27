@@ -6,10 +6,7 @@ import {
   ensureBaseStatData,
   loadArtifactGuides,
 } from "../equipment/equipment-data.ts";
-import {
-  auditEnergyRecharge,
-  computeRosterSheetStats,
-} from "../equipment/build-stats.ts";
+import { computeRosterSheetStats } from "../equipment/build-stats.ts";
 import sets from "../data/artifact-sets.json" with { type: "json" };
 import bases from "../data/character-bases.json" with { type: "json" };
 import stats from "../data/artifact-main-stats.json" with { type: "json" };
@@ -141,28 +138,23 @@ it("validates all 13 builds against character, set and stat data", () => {
 
 const emblem = "EmblemOfSeveredFate";
 const yelan = ["hp_", "hydro_dmg_", "critDMG_"];
-it("credits each two-piece ER bonus once only in the audit, leaving card and companion totals unchanged", () => {
-  const input = {
-    characterKey: "Yelan",
-    pieces: pieces("Yelan", emblem, yelan),
-  };
-  const before = computeRosterSheetStats(input)!;
-  assert.equal(before.enerRech, 1);
-  assert.equal(auditEnergyRecharge(input), 120);
+it("uses the same ER as the roster and companion for every two-piece bonus", () => {
+  const builds = summary("Yelan", emblem, yelan, []);
   for (const set of sets.filter((s) =>
     s.bonuses[0]?.description.startsWith("Energy Recharge +20%"),
   )) {
     const k = toGoodKey(set.name)!;
-    const pair = input.pieces.map((p, i) => (i < 2 ? { ...p, setKey: k } : p));
-    assert.equal(
-      auditEnergyRecharge({ ...input, pieces: pair }),
-      k === emblem ? 120 : 140,
-      k,
+    const pair = pieces("Yelan", emblem, yelan).map((p, i) =>
+      i < 2 ? { ...p, setKey: k } : p,
     );
-    assert.deepEqual(
-      computeRosterSheetStats({ ...input, pieces: pair }),
-      before,
-    );
+    const view = rosterBuildViewFromOwned(character("Yelan"), [], pair);
+    const sheet = computeRosterSheetStats({
+      characterKey: "Yelan",
+      pieces: pair,
+    })!;
+    const audit = auditArtifacts({ view, builds, guide: guide("Yelan") })!;
+    assert.equal(audit.er?.have, k === emblem ? 120 : 140, k);
+    assert.equal(audit.er?.have, Math.round(sheet.enerRech * 100));
   }
 });
 

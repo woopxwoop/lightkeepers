@@ -31,7 +31,5 @@ barely affect damage, main stats and rolls are notes too.
 ## Consequences
 
 The audit loads the guides only when artifact checks are on. The character
-index and public Builds responses stay unchanged. The audit adds each
-two-piece ER bonus once. The roster card and companion still use the
-shared sheet without set bonuses, so their ER totals can differ from the
-audit's.
+index and public Builds responses stay unchanged. The audit, roster card and
+companion use the same sheet total for ER, including two-piece bonuses.

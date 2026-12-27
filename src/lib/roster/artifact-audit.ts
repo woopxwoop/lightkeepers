@@ -8,7 +8,7 @@ import {
   type Teammate,
 } from "#lib/roster/artifact-guides.js";
 import {
-  auditEnergyRecharge,
+  computeRosterSheetStats,
   artifactMainValue,
 } from "#lib/equipment/build-stats.js";
 import {
@@ -455,8 +455,8 @@ function gradeBuild(
     };
   });
 
-  const totalEr = build?.er
-    ? auditEnergyRecharge({
+  const sheet = build?.er
+    ? computeRosterSheetStats({
         characterKey: builds.key,
         level: view.progress.level,
         ascension: view.progress.ascension,
@@ -466,6 +466,7 @@ function gradeBuild(
         pieces: Object.values(view.piecesBySlot),
       })
     : null;
+  const totalEr = sheet ? round1(sheet.enerRech * 100) : null;
   const target = build?.er?.note_below;
   const er = !build
     ? erCheck(view, builds)
