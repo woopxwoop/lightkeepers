@@ -84,6 +84,11 @@
             "name": "Energy Recharge",
             "icon": "https://api.lightkeepers.moe/genshin/ui/er.webp",
             "text": "100.0%"
+          },
+          {
+            "name": "Pyro DMG Bonus",
+            "icon": "https://api.lightkeepers.moe/genshin/ui/pyro.webp",
+            "text": "15.0%"
           }
         ],
         "artifacts": [
