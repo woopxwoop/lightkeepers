@@ -1,14 +1,16 @@
 /**
  * One account's saved pulls, and how new reads join them.
  *
- * Merging only adds. `ranges` are the stretches known to have no missing
- * pulls: a read covers everything between its first and last pull on a banner,
- * and two reads join only when they overlap. Reads that merely sit side by
- * side stay apart, because pulls could be missing between them. So anything
- * that sends a history in pieces must repeat the last pull of each piece at
- * the start of the next.
+ * Merging only adds. Each read claims to hold every pull between its first
+ * and last on a banner. `completeRanges` believes that claim while the read
+ * held every pull we know of there. Once another read shows one it lacked,
+ * either it had a hole or the other made up pull IDs, and we can't tell which.
  *
- * A hole that is already inside someone's file can't be seen here.
+ * Reads join only when they overlap. Side by side, pulls could be missing
+ * between them. So anything that sends a history in pieces must repeat the
+ * last pull of each banner at the start of its next piece.
+ *
+ * A hole that no other read fills can't be seen here.
  */
 import {
   comparePullIds,
@@ -18,14 +20,17 @@ import {
   type WishBanner,
 } from "#lib/pulls/pull.js";
 
-export type PullRange = { banner: WishBanner; first: string; last: string };
+export type PullRange = { first: string; last: string };
+
+/** What one read claimed to cover on a banner, and how many pulls it held. */
+export type PullRead = PullRange & { banner: WishBanner; count: number };
 
 export type PullHistory = {
   uid: string;
   /** Oldest first, all banners together. */
   pulls: readonly Pull[];
-  /** Oldest first within a banner. Never overlap. */
-  ranges: readonly PullRange[];
+  /** In a fixed order, without repeats. */
+  reads: readonly PullRead[];
 };
 
 export type MergeResult =
@@ -33,70 +38,101 @@ export type MergeResult =
       ok: true;
       history: PullHistory;
       added: number;
-      /**
-       * Pulls only one side has, where both should have them. Above zero, one
-       * side had a hole or a tracker made up its own IDs, which counts pulls twice.
-       */
-      unmatched: number;
     }
   | { ok: false; reason: "other-account" | "conflict" };
 
 export function emptyPullHistory(uid: string): PullHistory {
-  return { uid, pulls: [], ranges: [] };
+  return { uid, pulls: [], reads: [] };
 }
 
-function inRange(range: PullRange, pull: Pull): boolean {
+export function inRange(range: PullRange, id: string): boolean {
   return (
-    range.banner === pull.banner &&
-    comparePullIds(range.first, pull.id) <= 0 &&
-    comparePullIds(pull.id, range.last) <= 0
+    comparePullIds(range.first, id) <= 0 && comparePullIds(id, range.last) <= 0
   );
+}
+
+const DAY_MS = 86_400_000;
+
+/** Trackers get time zones wrong, but never by more than a day. */
+function sameTime(a: string, b: string): boolean {
+  const ms = (time: string) => Date.parse(`${time.replace(" ", "T")}Z`);
+  return Math.abs(ms(a) - ms(b)) <= DAY_MS;
 }
 
 /** The same pull from two sources, or null when they disagree on what it was. */
 function samePull(a: Pull, b: Pull): Pull | null {
   if (a.banner !== b.banner || a.rank !== b.rank) return null;
   if (a.itemId && b.itemId && a.itemId !== b.itemId) return null;
+  if (!sameTime(a.time, b.time)) return null;
   return {
     ...a,
     itemId: a.itemId || b.itemId,
-    // Trackers get time zones wrong. Either time will do, as long as the order
-    // of the imports doesn't decide it.
+    // Either time will do, as long as the order of the imports doesn't decide.
     time: a.time < b.time ? a.time : b.time,
   };
 }
 
-function batchRanges(pulls: readonly Pull[]): PullRange[] {
-  const ranges = new Map<WishBanner, PullRange>();
-  for (const { banner, id } of pulls) {
-    const range = ranges.get(banner);
-    if (!range) {
-      ranges.set(banner, { banner, first: id, last: id });
-    } else if (comparePullIds(id, range.first) < 0) {
-      range.first = id;
-    } else if (comparePullIds(id, range.last) > 0) {
-      range.last = id;
-    }
-  }
-  return [...ranges.values()];
+function readsOf(batch: PullBatch): PullRead[] {
+  return Object.values(WISH_BANNERS).flatMap((banner) => {
+    const ids = batch.pulls
+      .filter((pull) => pull.banner === banner)
+      .map((pull) => pull.id);
+    const sorted = [...new Set(ids)].sort(comparePullIds);
+    const first = sorted[0];
+    const last = sorted.at(-1);
+    return first && last ? [{ banner, first, last, count: sorted.length }] : [];
+  });
 }
 
-function joinRanges(ranges: readonly PullRange[]): PullRange[] {
-  return Object.values(WISH_BANNERS).flatMap((banner) => {
-    const joined: PullRange[] = [];
-    const sorted = ranges
-      .filter((range) => range.banner === banner)
-      .sort((a, b) => comparePullIds(a.first, b.first));
-    for (const range of sorted) {
-      const previous = joined.at(-1);
-      if (!previous || comparePullIds(range.first, previous.last) > 0) {
-        joined.push({ ...range });
-      } else if (comparePullIds(range.last, previous.last) > 0) {
-        previous.last = range.last;
-      }
-    }
-    return joined;
+function addReads(
+  saved: readonly PullRead[],
+  added: readonly PullRead[],
+): PullRead[] {
+  const reads = new Map(
+    [...saved, ...added].map((read) => [
+      [read.banner, read.first, read.last, read.count].join(),
+      read,
+    ]),
+  );
+  return [...reads.values()].sort(
+    (a, b) =>
+      Number(a.banner) - Number(b.banner) ||
+      comparePullIds(a.first, b.first) ||
+      comparePullIds(a.last, b.last) ||
+      a.count - b.count,
+  );
+}
+
+/** The stretches of a banner with no known reason to doubt them. Oldest first, never overlapping. */
+export function completeRanges(
+  history: PullHistory,
+  banner: WishBanner,
+): PullRange[] {
+  const ids = history.pulls
+    .filter((pull) => pull.banner === banner)
+    .map((pull) => pull.id);
+  const position = new Map(ids.map((id, i) => [id, i]));
+  const complete = history.reads.filter((read) => {
+    const first = position.get(read.first);
+    const last = position.get(read.last);
+    return (
+      read.banner === banner &&
+      first !== undefined &&
+      last !== undefined &&
+      last - first + 1 === read.count
+    );
   });
+
+  const joined: PullRange[] = [];
+  for (const { first, last } of complete) {
+    const previous = joined.at(-1);
+    if (!previous || comparePullIds(first, previous.last) > 0) {
+      joined.push({ first, last });
+    } else if (comparePullIds(last, previous.last) > 0) {
+      previous.last = last;
+    }
+  }
+  return joined;
 }
 
 /** Add a read to the history. Refuses all of it or takes all of it; never changes its inputs. */
@@ -106,7 +142,6 @@ export function mergePulls(
 ): MergeResult {
   if (batch.uid !== history.uid) return { ok: false, reason: "other-account" };
 
-  const saved = new Set(history.pulls.map((pull) => pull.id));
   const merged = new Map(history.pulls.map((pull) => [pull.id, pull]));
   for (const pull of batch.pulls) {
     const known = merged.get(pull.id);
@@ -115,26 +150,13 @@ export function mergePulls(
     merged.set(pull.id, next);
   }
 
-  const incoming = new Set(batch.pulls.map((pull) => pull.id));
-  const incomingRanges = batchRanges(batch.pulls);
-  let unmatched = 0;
-  for (const pull of merged.values()) {
-    const missingFrom = !saved.has(pull.id)
-      ? history.ranges
-      : !incoming.has(pull.id)
-        ? incomingRanges
-        : [];
-    if (missingFrom.some((range) => inRange(range, pull))) unmatched += 1;
-  }
-
   return {
     ok: true,
     history: {
       uid: history.uid,
       pulls: [...merged.values()].sort((a, b) => comparePullIds(a.id, b.id)),
-      ranges: joinRanges([...history.ranges, ...incomingRanges]),
+      reads: addReads(history.reads, readsOf(batch)),
     },
-    added: merged.size - saved.size,
-    unmatched,
+    added: merged.size - history.pulls.length,
   };
 }

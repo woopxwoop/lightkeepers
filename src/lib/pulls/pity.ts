@@ -7,7 +7,12 @@
  */
 import { pullOutcome, type PullOutcome } from "#lib/pulls/featured.js";
 import { WISH_BANNERS, type Pull, type WishBanner } from "#lib/pulls/pull.js";
-import type { PullHistory } from "#lib/pulls/pull-history.js";
+import {
+  completeRanges,
+  inRange,
+  type PullHistory,
+  type PullRange,
+} from "#lib/pulls/pull-history.js";
 
 /** `exact: false` means at least this many. */
 export type PullCount = { count: number; exact: boolean };
@@ -59,17 +64,15 @@ export function bannerPity(
 ): BannerPity | null {
   const pulls = history.pulls.filter((pull) => pull.banner === banner);
   if (pulls.length === 0) return null;
-  const starts = new Set(
-    history.ranges
-      .filter((range) => range.banner === banner)
-      .map((range) => range.first),
-  );
+  const ranges = completeRanges(history, banner);
 
   const fiveStars: FiveStar[] = [];
   let since: PullCount = { count: 0, exact: false };
   let last: FiveStar | undefined;
+  let range: PullRange | undefined;
   for (const pull of pulls) {
-    if (starts.has(pull.id)) {
+    if (!range || !inRange(range, pull.id)) {
+      range = ranges.find((r) => inRange(r, pull.id));
       // Pulls may be missing before this one, 5-stars among them.
       since = { count: 0, exact: false };
       last = undefined;

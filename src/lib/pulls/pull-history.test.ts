@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import type { Pull } from "./pull.ts";
 import {
+  completeRanges,
   emptyPullHistory,
   mergePulls,
   type PullHistory,
@@ -23,7 +24,11 @@ function merge(history: PullHistory, pulls: Pull[]) {
 }
 const start = () => emptyPullHistory(UID);
 const spans = (history: PullHistory) =>
-  history.ranges.map((r) => `${r.banner}:${r.first}-${r.last}`);
+  (["301", "302"] as const).flatMap((banner) =>
+    completeRanges(history, banner).map(
+      (r) => `${banner}:${r.first}-${r.last}`,
+    ),
+  );
 
 describe("mergePulls", () => {
   it("joins reads that overlap and keeps the rest apart", () => {
@@ -61,6 +66,7 @@ describe("mergePulls", () => {
       { banner: "302" },
       { itemId: "11302" },
       { rank: 4 },
+      { time: "2026-01-03 03:04:06" },
     ] as Partial<Pull>[]) {
       const pulls = [pull(2), pull(1, over)];
       assert.deepEqual(mergePulls(history, { uid: UID, pulls }), {
@@ -70,10 +76,15 @@ describe("mergePulls", () => {
     }
   });
 
-  it("counts pulls only one side has", () => {
-    const { history } = merge(start(), [pull(1), pull(4), pull(6)]);
-    assert.equal(merge(history, [pull(4), pull(6), pull(8)]).unmatched, 0);
-    // The read has 5 where the history has nothing, and lacks 4.
-    assert.equal(merge(history, [pull(1), pull(5), pull(6)]).unmatched, 2);
+  it("doubts reads that disagree until a full one settles it", () => {
+    let history = merge(start(), [pull(10), pull(30)]).history;
+    history = merge(history, [pull(10), pull(20), pull(40)]).history;
+    assert.deepEqual(spans(history), []);
+    // A pull no read vouches for stays doubted.
+    history = merge(history, [pull(10), pull(20)]).history;
+    assert.deepEqual(spans(history), ["301:10-20"]);
+    const full = [pull(10), pull(20), pull(30), pull(40)];
+    history = merge(history, full).history;
+    assert.deepEqual(spans(history), ["301:10-40"]);
   });
 });

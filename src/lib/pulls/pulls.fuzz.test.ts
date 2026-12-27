@@ -6,6 +6,7 @@
  * - No read removes or changes a saved pull, and a refused one changes nothing.
  * - A count marked exact equals the count over the full history. Any other is
  *   no higher than it. It is exact whenever the reads leave no doubt.
+ * - Reads that disagree about which pulls exist are not trusted for an exact count.
  * - One record from another UID refuses everything.
  *
  * Every read goes through UIGF text. The oracle walks the full history one
@@ -19,6 +20,7 @@ import { prng } from "../testing/prng.ts";
 import { bannerPity } from "./pity.ts";
 import type { Pull, PullBatch, WishBanner } from "./pull.ts";
 import {
+  completeRanges,
   emptyPullHistory,
   mergePulls,
   type PullHistory,
@@ -75,6 +77,17 @@ function randomReads(rng: Rng, full: readonly Pull[]): Pull[][] {
   });
 }
 
+/** Drop some pulls, as a tracker that missed them would. */
+function withHoles(rng: Rng, read: Pull[]): Pull[] {
+  const kept = read.filter(() => rng.int(15) > 0);
+  return kept.length > 0 ? kept : read;
+}
+
+function hoursLater(time: string, hours: number): string {
+  const ms = Date.parse(`${time.replace(" ", "T")}Z`) + hours * 3_600_000;
+  return new Date(ms).toISOString().slice(0, 19).replace("T", " ");
+}
+
 /** Write reads as a tracker would: old or new layout, in any order. */
 function toUigf(rng: Rng, accounts: PullBatch[]): string {
   const list = (pulls: Pull[]) =>
@@ -104,9 +117,9 @@ function toUigf(rng: Rng, accounts: PullBatch[]): string {
 }
 
 function freeze(history: PullHistory): PullHistory {
-  [...history.pulls, ...history.ranges].forEach((o) => Object.freeze(o));
+  [...history.pulls, ...history.reads].forEach((o) => Object.freeze(o));
   Object.freeze(history.pulls);
-  Object.freeze(history.ranges);
+  Object.freeze(history.reads);
   return Object.freeze(history);
 }
 
@@ -123,7 +136,6 @@ function importAll(
       const before = saved[batch.uid] ?? freeze(emptyPullHistory(batch.uid));
       const result = mergePulls(before, batch);
       assert.ok(result.ok, JSON.stringify(result));
-      assert.equal(result.unmatched, 0, "honest reads never disagree");
       const after = new Map(result.history.pulls.map((p) => [p.id, p]));
       for (const pull of before.pulls) {
         assert.deepEqual(after.get(pull.id), pull, "a saved pull changed");
@@ -165,27 +177,35 @@ describe("pulls on random histories", () => {
       const repeated = shuffle(rng, [...reads, ...reads]);
       assert.deepEqual(importAll(files(rng, uid, repeated)), once);
 
+      // Cut in two, with the last pull of each banner repeated.
       const pieces = reads.flatMap((read) => {
-        const cut = rng.int(read.length + 1);
-        return [read.slice(0, cut), read.slice(cut)].filter((p) => p.length);
+        const cut = 1 + rng.int(read.length);
+        const head = read.slice(0, cut);
+        const seam = BANNERS.flatMap(
+          (banner) => head.findLast((p) => p.banner === banner) ?? [],
+        );
+        return [head, [...seam, ...read.slice(cut)]];
       });
-      assert.deepEqual(
-        importAll(files(rng, uid, shuffle(rng, pieces)), once),
-        once,
-      );
+      const shown = (history: PullHistory) => ({
+        pulls: history.pulls,
+        ranges: BANNERS.map((banner) => completeRanges(history, banner)),
+      });
+      const cut = files(rng, uid, shuffle(rng, pieces));
+      assert.deepEqual(shown(importAll(cut)[uid]), shown(once[uid]));
+      assert.deepEqual(shown(importAll(cut, once)[uid]), shown(once[uid]));
     });
   });
 
   it("gives the same history for any order when trackers differ", () => {
     eachSeed((rng) => {
       const uid = UIDS[rng.int(3)];
-      // Some trackers leave items blank or write times in the wrong zone.
+      // Some trackers miss pulls, leave items blank or write times in the wrong zone.
       const batches = randomReads(rng, fullHistory(rng)).map((read) => ({
         uid,
-        pulls: read.map((pull) => ({
+        pulls: withHoles(rng, read).map((pull) => ({
           ...pull,
           itemId: rng.int(3) ? pull.itemId : "",
-          time: rng.int(3) ? pull.time : `2020-12-0${1 + rng.int(9)} 00:00:00`,
+          time: rng.int(3) ? pull.time : hoursLater(pull.time, rng.int(25)),
         })),
       }));
       const merged = (order: PullBatch[]) =>
@@ -203,20 +223,32 @@ describe("pulls on random histories", () => {
     });
   });
 
-  it("matches a slow count over the full history", () => {
+  it("matches a slow count over the full history", () => compareCounts(false));
+  it("trusts no exact count to reads that disagree", () => compareCounts(true));
+
+  /** With holes, the full history is every pull some read saw. */
+  function compareCounts(holes: boolean) {
     let exact = 0;
     let atLeast = 0;
     eachSeed((rng) => {
       const uid = UIDS[rng.int(3)];
       const full = fullHistory(rng);
-      const reads = randomReads(rng, full);
+      const honest = randomReads(rng, full);
+      const reads = holes ? honest.map((r) => withHoles(rng, r)) : honest;
       const history = importAll(files(rng, uid, reads))[uid];
       const readIds = reads.map((read) => new Set(read.map((p) => p.id)));
       const known = new Set(readIds.flatMap((ids) => [...ids]));
 
       for (const banner of BANNERS) {
-        const truth = full.filter((p) => p.banner === banner);
-        const seen = truth.filter((p) => known.has(p.id));
+        const pulled = full.filter((p) => p.banner === banner);
+        const seen = pulled.filter((p) => known.has(p.id));
+        const truth = holes ? seen : pulled;
+        /** Reads that lack nothing another read saw between their own ends. */
+        const agreed = readIds.filter((ids) => {
+          const from = seen.findIndex((p) => ids.has(p.id));
+          const to = seen.findLastIndex((p) => ids.has(p.id));
+          return seen.slice(from, to + 1).every((p) => ids.has(p.id));
+        });
         const result = bannerPity(history, banner);
         if (seen.length === 0) {
           assert.equal(result, null);
@@ -232,7 +264,7 @@ describe("pulls on random histories", () => {
           let i = end;
           for (; i >= 0; i--) {
             if (i < end) {
-              const link = readIds.some(
+              const link = agreed.some(
                 (ids) => ids.has(truth[i].id) && ids.has(truth[i + 1].id),
               );
               if (!link) proven = false;
@@ -287,9 +319,10 @@ describe("pulls on random histories", () => {
       }
     });
     if (SEEDS.length > 100) {
-      assert.ok(exact > 1000 && atLeast > 1000, `${exact} / ${atLeast}`);
+      const enough = SEEDS.length;
+      assert.ok(exact > enough && atLeast > enough, `${exact} / ${atLeast}`);
     }
-  });
+  }
 
   it("never mixes two UIDs", () => {
     eachSeed((rng) => {

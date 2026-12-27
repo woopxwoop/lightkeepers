@@ -50,6 +50,28 @@ describe("bannerPity", () => {
     assert.equal(result.guarantee, "unknown");
   });
 
+  it("claims nothing across reads that disagree", () => {
+    const at = (id: string, itemId = ""): Pull => ({
+      id,
+      banner: "301",
+      itemId: itemId || "11301",
+      rank: itemId ? 5 : 3,
+      time: "2026-01-02 03:04:05",
+    });
+    let history = emptyPullHistory(UID);
+    for (const pulls of [
+      [at("10", DILUC), at("30")],
+      [at("10", DILUC), at("20"), at("40")],
+    ]) {
+      const result = mergePulls(history, { uid: UID, pulls });
+      assert.ok(result.ok);
+      history = result.history;
+    }
+    const result = bannerPity(history, "301");
+    assert.deepEqual(result?.since, { count: 1, exact: false });
+    assert.equal(result?.guarantee, "unknown");
+  });
+
   it("knows the character guarantee from the last 5-star", () => {
     assert.equal(pity("301", [FURINA, DILUC, "."]).guarantee, "guaranteed");
     assert.equal(pity("301", [DILUC, FURINA]).guarantee, "not-guaranteed");
@@ -77,6 +99,21 @@ describe("pullOutcome", () => {
     for (const day of ["2021-02-16", "2021-02-18", "2021-03-01", "2021-03-03"])
       assert.equal(outcome("301", "10000042", day), "unknown", day);
     assert.equal(outcome("301", "10000042", "2021-03-04"), "off-banner");
+  });
+
+  it("never flips over times a day apart, which a merge accepts", () => {
+    for (const itemId of ["10000042", "10000069", "10000079", "10000109"]) {
+      let previous: string | null = null;
+      for (let day = 0; day < 2000; day++) {
+        const ms = Date.UTC(2020, 8, 28) + day * 86_400_000;
+        const date = new Date(ms).toISOString().slice(0, 10);
+        const now = outcome("301", itemId, date);
+        const flipped =
+          previous !== now && previous !== "unknown" && now !== "unknown";
+        assert.ok(!previous || !flipped, `${itemId} ${date}`);
+        previous = now;
+      }
+    }
   });
 
   it("judges weapons the same way", () => {
