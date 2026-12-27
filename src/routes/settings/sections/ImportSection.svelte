@@ -114,7 +114,8 @@
       // Even a refused save leaves the new roster in this tab, so its gear
       // goes with it.
       const gearStored =
-        result.account !== null || saveGuestInventory(inventory);
+        result.account !== null ||
+        saveGuestInventory(inventory, result.status === "ask");
       if (result.account !== null && !attachmentOmitted)
         setRosterInventory(inventory);
       if (!gearStored)

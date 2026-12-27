@@ -50,6 +50,7 @@ import {
   expireRosterInventory,
   setInventoryAccount,
   discardGuestInventory,
+  finishGuestInventory,
 } from "#lib/app/roster-inventory.js";
 
 /** Keys from before per-account slots. Read once, then removed. */
@@ -231,10 +232,15 @@ export function rosterSync(): SyncedDoc<RosterDoc> {
       }),
     });
     let owner: string | null | undefined;
-    instance.view.subscribe(({ ready, account }) => {
-      if (!ready || owner === account) return;
-      owner = account;
-      setInventoryAccount(account, storage);
+    instance.view.subscribe(({ ready, account, data }) => {
+      if (!ready) return;
+      if (owner !== account) {
+        owner = account;
+        setInventoryAccount(account, storage);
+      }
+      if (account !== null) return;
+      // Signing in can move the guest roster to an account and empty its slot.
+      if (data.length === 0) discardGuestInventory();
     });
     watchInventoryRevision(instance.view);
   }
@@ -293,16 +299,22 @@ export function watchRosterConflicts(
     if (choice === "use-cloud") {
       // The cache has no roster-copy key. The import bag must not stay
       // beside the copy the user just chose.
-      if (view.account === null && guestImport) {
-        discardGuestInventory();
-        guestImport = null;
-      }
+      if (view.account === null) guestImport = null;
       clearRosterInventory();
       await sync.resolve("remote", remote);
+      const resolved = get(sync.view);
+      if (
+        view.account === null &&
+        resolved.account === null &&
+        resolved.status === "local" &&
+        rosterDocSpec.equal(resolved.data, remote)
+      )
+        finishGuestInventory(false);
       return;
     }
     if (choice !== "upload-local") return;
     let result = await sync.resolve("local", remote);
+    if (result.status === "local" && result.stored) finishGuestInventory(true);
     if (result.status === "local" && result.stored && guestImport) {
       const accepted = guestImport;
       guestImport = null;

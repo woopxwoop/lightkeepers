@@ -172,3 +172,82 @@ test("a full browser warns the guest and keeps the import in this tab", async ({
   ).toBeVisible();
   await expect(page.getByText(/From your last GOOD file/)).toHaveCount(0);
 });
+
+test("moving a guest roster to an account leaves no gear on sign-out", async ({
+  page,
+}) => {
+  await openInventory(page);
+  let signedIn = true;
+  const posts: Record<string, unknown>[] = [];
+  await page.route("**/api/auth/get-session*", (r) =>
+    r.fulfill({
+      json: signedIn
+        ? {
+            user: { id: "u1", name: "Test", email: "test@example.com" },
+            session: { userId: "u1", id: "s1" },
+          }
+        : null,
+    }),
+  );
+  await page.route("**/api/calculator-goals", (r) =>
+    r.fulfill({ json: { account: "u1", goals: null, rev: null } }),
+  );
+  await page.route("**/api/roster", (r) => {
+    if (r.request().method() === "POST") posts.push(r.request().postDataJSON());
+    return r.fulfill({
+      json: { account: "u1", roster: null, rev: posts.length ? "r1" : null },
+    });
+  });
+  await page.reload();
+  await expect
+    .poll(() =>
+      page.evaluate(
+        () => JSON.parse(localStorage.getItem("lk:roster:guest")!).data.length,
+      ),
+    )
+    .toBe(0);
+  await expect(
+    page.getByText("No weapons or artifacts imported yet."),
+  ).toBeVisible();
+  await expect.poll(() => posts.length).toBeGreaterThan(0);
+  for (const post of posts) {
+    expect(post).not.toHaveProperty("weapons");
+    expect(post).not.toHaveProperty("artifacts");
+  }
+  signedIn = false;
+  await page.reload();
+  await expect(
+    page.getByText("No weapons or artifacts imported yet."),
+  ).toBeVisible();
+});
+
+test("rejecting a guest import after reload discards its gear", async ({
+  page,
+}) => {
+  await installApiMocks(page);
+  await page.goto("/settings");
+  await expect(page.getByRole("button", { name: "Choose file" })).toBeEnabled();
+  // Another tab saved since this tab last read the roster.
+  await page.evaluate(() => {
+    const key = "lk:roster:guest";
+    const slot = JSON.parse(localStorage.getItem(key)!);
+    slot.data = [{ name_id: "Yelan", isOwned: true }];
+    localStorage.setItem(key, JSON.stringify(slot));
+  });
+  await page
+    .getByLabel("GOOD file", { exact: true })
+    .setInputFiles({
+      name: "good.json",
+      mimeType: "application/json",
+      buffer: Buffer.from(JSON.stringify(GOOD)),
+    });
+  const saved = page.getByRole("button", { name: "Use saved" });
+  await expect(saved).toBeVisible();
+  await page.reload();
+  await saved.click();
+  await expect(saved).toHaveCount(0);
+  await page.goto("/inventory");
+  await expect(
+    page.getByText("No weapons or artifacts imported yet."),
+  ).toBeVisible();
+});

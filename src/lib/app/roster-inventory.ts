@@ -35,18 +35,35 @@ export function setInventoryAccount(
 
 export function saveGuestInventory(
   bag: ReturnType<typeof parseGuestInventory>,
+  pending = false,
 ): boolean {
   if (!guestStorage) return false;
   setRosterInventory(bag);
-  if (guestStorage.write(guestKey, bag)) return true;
+  if (guestStorage.write(guestKey, pending ? { ...bag, pending } : bag))
+    return true;
   // A reload must not resurrect the previous import after a quota error.
   guestStorage.remove(guestKey);
   return false;
 }
 
-/** Choosing the other roster discards the guest import that went with this copy. */
+/** A device question can be answered after a reload or in another tab. */
+export function finishGuestInventory(accepted: boolean) {
+  const stored = guestStorage?.read(guestKey);
+  if (
+    !stored ||
+    typeof stored !== "object" ||
+    !("pending" in stored) ||
+    stored.pending !== true
+  )
+    return;
+  if (accepted) guestStorage?.write(guestKey, parseGuestInventory(stored));
+  else discardGuestInventory();
+}
+
 export function discardGuestInventory() {
   guestStorage?.remove(guestKey);
+  clearRosterInventory();
+  version.update((n) => n + 1);
 }
 
 function restoreGuestInventory() {
