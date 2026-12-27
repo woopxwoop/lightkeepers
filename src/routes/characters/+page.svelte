@@ -25,9 +25,7 @@
   import { elementColor } from "#lib/characters/element-colors.js";
   import { addressUrl, nextSearchPath } from "#lib/query-state.js";
   import { getElementIcon, ownedNameIds } from "#lib/utils.js";
-  import { charactersOwned, hasSavedRoster } from "#lib/stores/roster.js";
-  import { authClient } from "#lib/auth-client.js";
-  import { needsRosterSetup } from "#lib/roster/roster-setup.js";
+  import { charactersOwned, showRosterSetup } from "#lib/stores/roster.js";
   import {
     closePick,
     openPick,
@@ -118,16 +116,6 @@
     closePick({ c: null });
   }
 
-  const session = authClient.useSession();
-  /** A first visit: the default roster already counts nearly everyone as owned. */
-  let newcomer = $derived(
-    needsRosterSetup({
-      sessionPending: $session.isPending,
-      hasSavedRoster: $hasSavedRoster,
-      sessionData: $session.data,
-    }),
-  );
-
   confirmLeavingUnsaved(roster);
 
   /** Cards per row as laid out right now, so ↑/↓ move by a whole row. */
@@ -207,7 +195,7 @@
       bind:inView={editBarInView}
       shownCount={visible.length}
       {ownedCount}
-      {newcomer}
+      newcomer={$showRosterSetup}
       totalCount={roster.draft.length}
       onAddShown={() =>
         roster.setOwnedMany(

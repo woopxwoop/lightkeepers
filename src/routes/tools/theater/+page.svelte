@@ -2,9 +2,7 @@
   import { onMount } from "svelte";
   import { page } from "$app/state";
   import { loadTheaterSeasons } from "#lib/app/theater.js";
-  import { authClient } from "#lib/auth-client.js";
   import { addressUrl } from "#lib/query-state.js";
-  import { needsRosterSetup } from "#lib/roster/roster-setup.js";
   import { theaterReadiness } from "#lib/roster/theater-readiness.js";
   import {
     DIFFICULTY_NAMES,
@@ -16,7 +14,7 @@
   import {
     charactersHydrated,
     charactersOwned,
-    hasSavedRoster,
+    showRosterSetup,
   } from "#lib/stores/roster.js";
   import type { TheaterSeason } from "#lib/types/theater.js";
   import { rosterPath } from "#lib/ui/nav-links.js";
@@ -63,16 +61,7 @@
     void load();
   }
 
-  const session = authClient.useSession();
-  /** Same gate as Abyss and Stygian: the default roster isn't the player's. */
-  let rosterSetup = $derived(
-    needsRosterSetup({
-      sessionPending: $session.isPending,
-      hasSavedRoster: $hasSavedRoster,
-      sessionData: $session.data,
-    }),
-  );
-  let roster = $derived(rosterSetup ? [] : $charactersOwned);
+  let roster = $derived($showRosterSetup ? [] : $charactersOwned);
 
   let url = $derived(addressUrl(page));
   let pick = $derived(
@@ -102,7 +91,7 @@
     (readiness?.difficulties ?? []).map((d) => ({
       value: difficultyName(d.difficulty).toLowerCase(),
       label: difficultyName(d.difficulty),
-      note: rosterSetup
+      note: $showRosterSetup
         ? `${trials + d.required}`
         : d.missing === 0
           ? "✓"
@@ -167,7 +156,7 @@
       </div>
     </div>
 
-    {#if rosterSetup}
+    {#if $showRosterSetup}
       <EmptyState message="Add your roster to see if you can enter.">
         {#snippet action()}
           <PullsCta href={rosterPath}>Configure roster</PullsCta>

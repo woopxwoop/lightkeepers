@@ -1,5 +1,6 @@
 <script lang="ts">
-  import { auditPath } from "#lib/ui/nav-links.js";
+  import { showRosterSetup } from "#lib/stores/roster.js";
+  import { auditPath, rosterPath } from "#lib/ui/nav-links.js";
   import { goalReached } from "#lib/planner/goals-from-roster.js";
   import Button from "#lib/ui/components/Button.svelte";
   import GoalList from "#lib/ui/components/GoalList.svelte";
@@ -83,8 +84,13 @@
   {#if goals.length === 0}
     <p class="section-lede">
       Add a goal, or
-      <a class="lede-link" href={auditPath}>get suggestions from Build Audit</a
-      >.
+      {#if $showRosterSetup}
+        <a class="lede-link" href={rosterPath}>set up your roster</a>.
+      {:else}
+        <a class="lede-link" href={auditPath}
+          >get suggestions from Build Audit</a
+        >.
+      {/if}
     </p>
   {:else}
     <GoalList

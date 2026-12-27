@@ -1,5 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
-import { installApiMocks } from "./helpers";
+import { installApiMocks, THEATER_NOW } from "./helpers";
 
 const openCharacter = (page: Page) => new URL(page.url()).searchParams.get("c");
 
@@ -89,12 +89,29 @@ test("a first visit gets the roster tip, a saved roster doesn't", async ({
   await expect(page.getByRole("button", { name: /Edit roster/ })).toBeVisible();
   await expect(page.locator("#roster-tip")).toHaveCount(0);
 
-  await page.addInitScript(() => {
+  // Clear the seeded roster once. A later reload must keep the new save.
+  await page.evaluate(() => {
     localStorage.removeItem("charactersOwned");
     localStorage.setItem("lk:roster:guest", "{}");
   });
   await page.reload({ waitUntil: "domcontentloaded" });
   await expect(page.locator("#roster-tip")).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: /Edit roster 0 \/ [1-9]/ }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Start editing" }).click();
+  await expect(page.locator('[id^="card-"][aria-pressed=true]')).toHaveCount(0);
+  await page.locator("#card-Bennett").click();
+  await page
+    .getByRole("button", { name: "Save 1 change", exact: true })
+    .click();
+  await expect(
+    page.getByRole("button", { name: /Edit roster 1 \/ / }),
+  ).toBeVisible();
+  await page.reload();
+  await expect(
+    page.getByRole("button", { name: /Edit roster 1 \/ / }),
+  ).toBeVisible();
 });
 
 test("leaving with unsaved roster edits asks first", async ({ page }) => {
@@ -442,4 +459,59 @@ test("moving between two characters' own pages asks about unsaved edits", async 
   await expect.poll(() => asked).toBe(true);
   await expect(page).toHaveURL(/\/characters\/Furina$/);
   await expect(page.getByLabel("Exact level")).toHaveValue("77");
+});
+
+for (const path of [
+  "/",
+  "/tools/abyss",
+  "/tools/stygian",
+  "/tools/theater",
+  "/tools/abyss/summary",
+  "/tools/stygian/summary",
+  "/tools/audit",
+  "/tools/pulls",
+  "/tools/planner",
+]) {
+  test(`a new player can set up a roster from ${path}`, async ({ page }) => {
+    if (path === "/tools/theater")
+      await page.clock.install({ time: THEATER_NOW });
+    await installApiMocks(page);
+    await page.addInitScript(() => {
+      localStorage.removeItem("charactersOwned");
+      localStorage.setItem("lk:roster:guest", "{}");
+    });
+    await page.goto(path);
+    await expect(
+      page.locator('a[href="/characters?edit=1"]').first(),
+    ).toBeVisible();
+  });
+}
+
+test("a signed-in player with no saved roster also starts at zero", async ({
+  page,
+}) => {
+  await installApiMocks(page);
+  await page.addInitScript(() => {
+    localStorage.removeItem("charactersOwned");
+    localStorage.setItem("lk:roster:guest", "{}");
+  });
+  await page.route("**/api/auth/get-session*", (route) =>
+    route.fulfill({
+      json: {
+        user: { id: "u1", name: "New Player", email: "new@example.com" },
+        session: { id: "s1", userId: "u1" },
+      },
+    }),
+  );
+  await page.route("**/api/roster", (route) =>
+    route.fulfill({ json: { account: "u1", rev: null, roster: null } }),
+  );
+  await page.route("**/api/calculator-goals", (route) =>
+    route.fulfill({ json: { account: "u1", rev: null, goals: null } }),
+  );
+  await page.goto("/characters");
+  await expect(page.locator("#roster-tip")).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: /Edit roster 0 \/ [1-9]/ }),
+  ).toBeVisible();
 });

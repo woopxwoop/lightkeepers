@@ -283,9 +283,11 @@
   <header class="page-head">
     <SectionTabs section="planner" />
     <h1 class="page-title">Pull Suggestions</h1>
-    <p class="page-meta">
-      Based on your {ownedCount} characters and Stygian usage
-    </p>
+    {#if ownedCount > 0}
+      <p class="page-meta">
+        Based on your {ownedCount} characters and Stygian usage
+      </p>
+    {/if}
   </header>
 
   {#if pageState === "waiting"}

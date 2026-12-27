@@ -1,15 +1,11 @@
 <script lang="ts">
   import { rosterPath } from "#lib/ui/nav-links.js";
   import { resolve } from "$app/paths";
-  import { hasSavedRoster } from "#lib/stores/roster.js";
-  import { needsRosterSetup } from "#lib/roster/roster-setup.js";
-  import { authClient } from "#lib/auth-client.js";
+  import { showRosterSetup } from "#lib/stores/roster.js";
   import PageShell from "#lib/ui/components/PageShell.svelte";
   import IconDiscord from "#lib/ui/icons/IconDiscord.svelte";
   import { DISCORD_INVITE_URL } from "#lib/site.js";
   import { siteAssetUrl } from "#lib/utils.js";
-
-  const session = authClient.useSession();
 
   const abyssPath = resolve("tools/abyss");
   const stygianPath = resolve("tools/stygian");
@@ -17,15 +13,6 @@
   const auditPath = resolve("tools/audit");
   const teamsPath = resolve("teams");
   const charactersPath = resolve("characters");
-
-  /** Show the nudge only when the user has never saved a roster AND isn't logged in. */
-  let showNudge = $derived(
-    needsRosterSetup({
-      sessionPending: $session.isPending,
-      hasSavedRoster: $hasSavedRoster,
-      sessionData: $session.data,
-    }),
-  );
 
   type FeatureCard = {
     href: string;
@@ -46,7 +33,7 @@
 
   let features = $derived.by((): FeatureCard[] => [
     // Newcomers start here, in roster edit mode.
-    ...(showNudge
+    ...($showRosterSetup
       ? [{ ...charactersCard, href: rosterPath, spotlight: true }]
       : []),
     {
@@ -55,7 +42,7 @@
       description: "Your best teams this cycle.",
       banner: siteAssetUrl("abyss_banner"),
       preload: "hover",
-      gated: showNudge,
+      gated: $showRosterSetup,
     },
     {
       href: stygianPath,
@@ -63,21 +50,21 @@
       description: "Your best teams this cycle.",
       banner: siteAssetUrl("stygian_banner"),
       preload: "hover",
-      gated: showNudge,
+      gated: $showRosterSetup,
     },
     {
       href: pullsPath,
       label: "Pull Suggestions",
       description: "Who would improve your teams.",
       banner: siteAssetUrl("heizou"),
-      gated: showNudge,
+      gated: $showRosterSetup,
     },
     {
       href: auditPath,
       label: "Build Audit",
       description: "Who needs levels or talents next.",
       banner: siteAssetUrl("faruzan_banner"),
-      gated: showNudge,
+      gated: $showRosterSetup,
     },
     {
       href: teamsPath,
@@ -85,7 +72,7 @@
       description: "Compare how strong teams are at different pull costs.",
       banner: siteAssetUrl("kazuha"),
     },
-    ...(showNudge ? [] : [charactersCard]),
+    ...($showRosterSetup ? [] : [charactersCard]),
   ]);
 
   /** First card banner — preload for LCP when the grid is above the fold. */

@@ -6,6 +6,7 @@
  */
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
+import { prng } from "#lib/testing/prng.js";
 import { get, writable } from "svelte/store";
 import type { Character, CharacterOwned } from "../definitions.ts";
 import { memorySlotStorage, retainUntilStored } from "../sync/storage.ts";
@@ -72,6 +73,44 @@ describe("rosterDocOf", () => {
 });
 
 describe("rosterOwnedFrom", () => {
+  it("starts empty and preserves every saved roster, including partial saves", () => {
+    const rng = prng(132);
+    for (let i = 0; i < 150; i++) {
+      const catalog = Array.from({ length: 1 + rng.int(25) }, (_, n) =>
+        character(
+          "Hero" + n,
+          ["2020-01-01", new Date(Date.now() - 86400000).toISOString(), ""][
+            rng.int(3)
+          ],
+        ),
+      );
+      const saved = catalog
+        .filter(() => rng.int(2))
+        .map((c) => ({
+          name_id: c.name_id,
+          isOwned: !!rng.int(2),
+          progress: null,
+        }));
+      for (const doc of [[], saved]) {
+        const expected = catalog.map(
+          (c) =>
+            doc.find((row) => row.name_id === c.name_id)?.isOwned ??
+            (doc.length > 0 && c.released_at === "2020-01-01"),
+        );
+        const joined = rosterOwnedFrom(catalog, doc);
+        assert.deepEqual(
+          joined.map((c) => c.isOwned),
+          expected,
+        );
+        const edited = joined.map((c, n) =>
+          n === 0 ? { ...c, isOwned: true } : c,
+        );
+        const reloaded = rosterOwnedFrom(catalog, rosterDocOf(edited, doc));
+        assert.deepEqual(reloaded, edited);
+      }
+    }
+  });
+
   it("joins stored entries onto the catalog; unconfigured rows default", () => {
     const owned = rosterOwnedFrom(
       [
