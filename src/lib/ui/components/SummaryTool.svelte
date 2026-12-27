@@ -10,7 +10,13 @@
     staticBoardsView,
     ensureStaticBoards,
   } from "#lib/stores/boards.js";
-  import { charactersOwned, showRosterSetup } from "#lib/stores/roster.js";
+  import {
+    rosterLoadFailed,
+    charactersHydrated,
+    charactersOwned,
+    showRosterSetup,
+  } from "#lib/stores/roster.js";
+  import RosterLoadError from "#lib/ui/components/RosterLoadError.svelte";
   import type { InfographicSlot } from "#lib/boards/infographic-teams.js";
   import {
     buildAbyssSummaryColumns,
@@ -196,7 +202,9 @@
     </div>
   </div>
 
-  {#if loading}
+  {#if rosterFilter === "owned" && $rosterLoadFailed}
+    <RosterLoadError />
+  {:else if (rosterFilter === "owned" && !$charactersHydrated) || loading}
     <LoadingState variant="pulse" message="Loading meta boards…" />
   {:else if boards.kind === "empty-error"}
     <EmptyState message="Could not load static boards.">

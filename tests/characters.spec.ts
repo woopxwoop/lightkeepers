@@ -538,3 +538,56 @@ for (const [path, message] of [
     await expect(page.getByText("Configure roster")).toHaveCount(0);
   });
 }
+
+for (const path of [
+  "/characters",
+  "/characters?edit=1",
+  "/settings",
+  "/tools/abyss",
+  "/tools/stygian",
+  "/tools/theater",
+  "/tools/abyss/summary",
+  "/tools/stygian/summary",
+  "/tools/pulls",
+  "/tools/audit",
+]) {
+  test(`${path} retries a failed first roster read`, async ({ page }) => {
+    await installApiMocks(page);
+    await page.addInitScript(() => {
+      localStorage.removeItem("charactersOwned");
+      localStorage.setItem("lk:roster:guest", "{}");
+    });
+    const held = await holdRoster(page);
+    await page.route(
+      "**/api/roster",
+      (r) => r.fulfill({ status: 503, json: {} }),
+      { times: 1 },
+    );
+    const initial = page.waitForResponse("**/api/roster");
+    await page.goto(path, { waitUntil: "domcontentloaded" });
+    expect((await initial).status()).toBe(503);
+    if (path.endsWith("/summary"))
+      await page.getByText("Owned", { exact: true }).click();
+    const error = page.getByText("Couldn't load your roster.");
+    await expect(error).toBeVisible();
+    await expect(page.getByText("Configure roster")).toHaveCount(0);
+    const retried = page.waitForResponse("**/api/roster");
+    await page.getByRole("button", { name: "Try again", exact: true }).click();
+    held.read();
+    expect((await retried).ok()).toBe(true);
+    await expect(error).toHaveCount(0);
+    await expect(page.getByText("Configure roster")).toHaveCount(0);
+    if (path === "/characters") {
+      const edit = page.getByRole("button", { name: /Edit roster [1-9]/ });
+      await expect(edit).toBeVisible();
+      await page.route("**/api/roster", (r) =>
+        r.fulfill({ status: 503, json: {} }),
+      );
+      const failed = page.waitForResponse("**/api/roster");
+      await page.reload();
+      expect((await failed).status()).toBe(503);
+      await expect(edit).toBeVisible();
+      await expect(error).toHaveCount(0);
+    }
+  });
+}

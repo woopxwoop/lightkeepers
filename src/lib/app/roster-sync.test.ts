@@ -10,6 +10,7 @@ import {
   charactersHydrated,
   charactersOwned,
   showRosterSetup,
+  rosterLoadFailed,
 } from "#lib/stores/roster.js";
 import { prng } from "#lib/testing/prng.js";
 import { get, writable } from "svelte/store";
@@ -338,12 +339,21 @@ it("waits for an uncached account read before treating zero characters as final"
   feedRosterStores(catalog, { ...account, status: "loading" });
   assert.equal(get(showRosterSetup), false);
   assert.equal(get(charactersHydrated), false);
+  feedRosterStores(catalog, { ...account, status: "offline" });
+  assert.equal(
+    get(charactersHydrated),
+    false,
+    "a failed first read is not an empty roster",
+  );
+  assert.equal(get(showRosterSetup), false);
+  assert.equal(get(rosterLoadFailed), true);
   const saved = {
     ...account,
     data: parseRosterDoc([{ name_id: "Albedo", isOwned: true }]),
   };
-  for (const status of ["synced", "loading"] as const) {
+  for (const status of ["synced", "loading", "offline"] as const) {
     feedRosterStores(catalog, { ...saved, status });
+    assert.equal(get(rosterLoadFailed), false);
     assert.equal(get(charactersHydrated), true);
     assert.equal(get(charactersOwned)[0]?.isOwned, true);
     assert.equal(get(showRosterSetup), false);

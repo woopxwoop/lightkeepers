@@ -25,7 +25,13 @@
   import { elementColor } from "#lib/characters/element-colors.js";
   import { addressUrl, nextSearchPath } from "#lib/query-state.js";
   import { getElementIcon, ownedNameIds } from "#lib/utils.js";
-  import { charactersOwned, showRosterSetup } from "#lib/stores/roster.js";
+  import {
+    rosterLoadFailed,
+    charactersHydrated,
+    charactersOwned,
+    showRosterSetup,
+  } from "#lib/stores/roster.js";
+  import RosterLoadError from "#lib/ui/components/RosterLoadError.svelte";
   import {
     closePick,
     openPick,
@@ -177,7 +183,9 @@
     <p class="page-meta">Kits, builds, teams and usage</p>
   </header>
 
-  {#if !roster.hydrated}
+  {#if $rosterLoadFailed}
+    <RosterLoadError />
+  {:else if !$charactersHydrated || !roster.hydrated}
     <LoadingState message="Loading characters…" />
   {:else}
     <CharacterFilterBar
@@ -317,7 +325,7 @@
   {/if}
 </PageShell>
 
-{#if selected}
+{#if selected && $charactersHydrated}
   <button
     type="button"
     class="drawer-backdrop"
@@ -342,7 +350,9 @@
 
 <!-- While editing, the edit bar owns Save/Cancel until it scrolls out of
      view; errors always show here. -->
-<RosterDraftBar {roster} errorsOnly={editing && editBarInView} />
+{#if $charactersHydrated}
+  <RosterDraftBar {roster} errorsOnly={editing && editBarInView} />
+{/if}
 
 <style>
   .page-head {

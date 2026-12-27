@@ -28,10 +28,12 @@
   import { goalsSync } from "#lib/app/goals-sync.js";
   import { useGoalsDraft } from "#lib/app/goals-draft.svelte.js";
   import {
+    rosterLoadFailed,
     charactersHydrated,
     charactersOwned,
     showRosterSetup,
   } from "#lib/stores/roster.js";
+  import RosterLoadError from "#lib/ui/components/RosterLoadError.svelte";
   import {
     ensureTierList,
     tierList,
@@ -316,7 +318,9 @@
     {/if}
   </header>
 
-  {#if view === "loading"}
+  {#if $rosterLoadFailed}
+    <RosterLoadError />
+  {:else if view === "loading"}
     <LoadingState
       variant="pulse"
       message="Checking your characters against Builds targets…"

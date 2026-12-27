@@ -19,10 +19,12 @@
     rosterBoardVersions,
   } from "#lib/stores/boards.js";
   import {
+    rosterLoadFailed,
     charactersOwned,
     charactersHydrated,
     showRosterSetup,
   } from "#lib/stores/roster.js";
+  import RosterLoadError from "#lib/ui/components/RosterLoadError.svelte";
   import {
     displayPreferences,
     setDisplayPreferences,
@@ -403,7 +405,9 @@
   <Button variant="secondary" onclick={retryStaticBoards}>Try again</Button>
 {/if}
 
-{#if loading}
+{#if $rosterLoadFailed}
+  <RosterLoadError />
+{:else if loading}
   <LoadingState />
 {:else if boards.kind === "empty-error"}
   <EmptyState message="Could not load Stygian teams right now.">

@@ -12,10 +12,12 @@
     seasonPicks,
   } from "#lib/roster/theater-view.js";
   import {
+    rosterLoadFailed,
     charactersHydrated,
     charactersOwned,
     showRosterSetup,
   } from "#lib/stores/roster.js";
+  import RosterLoadError from "#lib/ui/components/RosterLoadError.svelte";
   import type { TheaterSeason } from "#lib/types/theater.js";
   import { rosterPath } from "#lib/ui/nav-links.js";
   import { replaceQuery } from "#lib/ui/url-pick.js";
@@ -121,7 +123,9 @@
     </div>
   </header>
 
-  {#if failed}
+  {#if $rosterLoadFailed}
+    <RosterLoadError />
+  {:else if failed}
     <EmptyState message="Could not load Theater right now.">
       {#snippet action()}
         <Button variant="secondary" onclick={load}>Try again</Button>

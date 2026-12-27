@@ -17,6 +17,7 @@ import {
   charactersHydrated,
   charactersOwned,
   showRosterSetup,
+  rosterLoadFailed,
 } from "#lib/stores/roster.js";
 import {
   parseRosterDoc,
@@ -257,7 +258,11 @@ export function feedRosterStores(
     }),
   );
   // A new device has no local rows until the account read returns.
-  charactersHydrated.set(view.data.length > 0 || view.status !== "loading");
+  const failed = view.status === "offline" && view.data.length === 0;
+  rosterLoadFailed.set(failed);
+  charactersHydrated.set(
+    !failed && (view.data.length > 0 || view.status !== "loading"),
+  );
 }
 
 /**

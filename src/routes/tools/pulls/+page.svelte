@@ -1,7 +1,12 @@
 <script lang="ts">
   import { onDestroy, untrack } from "svelte";
   import { get } from "svelte/store";
-  import { charactersOwned, charactersHydrated } from "#lib/stores/roster.js";
+  import {
+    rosterLoadFailed,
+    charactersOwned,
+    charactersHydrated,
+  } from "#lib/stores/roster.js";
+  import RosterLoadError from "#lib/ui/components/RosterLoadError.svelte";
   import {
     abyssVersionNumber,
     stygianVersionNumber,
@@ -285,12 +290,15 @@
     <h1 class="page-title">Pull Suggestions</h1>
     {#if ownedCount > 0}
       <p class="page-meta">
-        Based on your {ownedCount} characters and Stygian usage
+        Based on your {ownedCount} character{ownedCount === 1 ? "" : "s"} and Stygian
+        usage
       </p>
     {/if}
   </header>
 
-  {#if pageState === "waiting"}
+  {#if $rosterLoadFailed}
+    <RosterLoadError />
+  {:else if pageState === "waiting"}
     <LoadingState
       variant="pulse"
       message="Matching your roster against Stygian usage…"
