@@ -1,6 +1,10 @@
 import assert from "node:assert/strict";
 import { afterEach, describe, it, mock } from "node:test";
+import { memorySlotStorage } from "#lib/sync/storage.js";
+import { prng } from "#lib/testing/prng.js";
 import {
+  setInventoryAccount,
+  saveGuestInventory,
   clearRosterInventory,
   expireRosterInventory,
   getRosterWeaponsCached,
@@ -157,4 +161,61 @@ describe("roster inventory fetch generations", () => {
     await loadRosterWeapons();
     assert.equal(getRosterWeaponsCached()?.[0]?.key, "Back");
   });
+});
+
+it("only the latest guest import survives reload and account switches", async () => {
+  const storage = memorySlotStorage();
+  const random = prng(713);
+  mock.method(globalThis, "fetch", async () =>
+    Response.json({ weapons: [{ key: "Account" }], artifacts: [] }),
+  );
+  for (let i = 0; i < 50; i++) {
+    const gear = {
+      weapons: Array.from({ length: random.int(5) }, () => ({
+        key: "Guest" + random.int(999),
+        level: 1,
+        ascension: 0,
+        refinement: 1,
+        location: "",
+        lock: false,
+      })),
+      artifacts: Array.from({ length: random.int(4) }, () => ({
+        setKey: "Guest" + random.int(999),
+        slotKey: "flower" as const,
+        level: 0,
+        rarity: 5,
+        mainStatKey: "hp",
+        location: "",
+        lock: false,
+        substats: [],
+      })),
+    };
+    setInventoryAccount(null, storage);
+    storage.failWrites = random.int(5) === 0;
+    assert.equal(saveGuestInventory(gear), !storage.failWrites);
+    assert.deepEqual(await loadRosterWeapons(), gear.weapons);
+    assert.deepEqual(await loadRosterArtifacts(), gear.artifacts);
+    clearRosterInventory();
+    assert.deepEqual(
+      await loadRosterWeapons(),
+      storage.failWrites ? [] : gear.weapons,
+    );
+    assert.deepEqual(
+      await loadRosterArtifacts(),
+      storage.failWrites ? [] : gear.artifacts,
+    );
+    setInventoryAccount("alice", storage);
+    assert.equal((await loadRosterWeapons())[0]?.key, "Account");
+    assert.deepEqual(await loadRosterArtifacts(), []);
+    setInventoryAccount(null, storage);
+    assert.deepEqual(
+      await loadRosterWeapons(),
+      storage.failWrites ? [] : gear.weapons,
+    );
+    assert.deepEqual(
+      await loadRosterArtifacts(),
+      storage.failWrites ? [] : gear.artifacts,
+    );
+  }
+  setInventoryAccount("alice", storage);
 });

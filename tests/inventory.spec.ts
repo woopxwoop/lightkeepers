@@ -58,8 +58,8 @@ const GOOD = {
   })),
 };
 
-/** Signed out, the bag lives in memory, so import and then follow the nav. */
-async function openInventory(page: Page): Promise<void> {
+/** Follow the nav to check the in-memory copy before any reload. */
+async function openInventory(page: Page, storageFull = false): Promise<void> {
   await installApiMocks(page);
   await page.goto("/settings", { waitUntil: "domcontentloaded" });
   await page.waitForLoadState("networkidle");
@@ -69,6 +69,10 @@ async function openInventory(page: Page): Promise<void> {
     buffer: Buffer.from(JSON.stringify(GOOD)),
   });
   await expect(page.getByText(/^Imported \d+ owned character/)).toBeVisible();
+  if (storageFull)
+    await expect(
+      page.getByText(/Weapons and artifacts couldn't be saved/),
+    ).toBeVisible();
   await page.evaluate(() => {
     const link = document.createElement("a");
     link.href = "/inventory";
@@ -139,4 +143,32 @@ test("on a phone the pick opens a sheet that Back closes", async ({ page }) => {
   }
   await page.goBack();
   await expect(page).toHaveURL(/\/settings/);
+});
+test("guest gear survives a reload", async ({ page }) => {
+  await openInventory(page);
+  await page.reload();
+  await expect(
+    page.getByRole("button", { name: /Artifacts 150/ }),
+  ).toBeVisible();
+  await expect(page.getByRole("button", { name: /Weapons 3/ })).toBeVisible();
+});
+
+test("a full browser warns the guest and keeps the import in this tab", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    const write = Storage.prototype.setItem;
+    Storage.prototype.setItem = function (key, value) {
+      if (key === "lk:inventory:guest")
+        throw new DOMException("Full", "QuotaExceededError");
+      write.call(this, key, value);
+    };
+  });
+  await openInventory(page, true);
+  await expect(pane(page)).toContainText("Noblesse Oblige");
+  await page.reload();
+  await expect(
+    page.getByText("No weapons or artifacts imported yet."),
+  ).toBeVisible();
+  await expect(page.getByText(/From your last GOOD file/)).toHaveCount(0);
 });

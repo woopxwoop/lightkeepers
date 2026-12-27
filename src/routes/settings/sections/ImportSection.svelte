@@ -6,6 +6,7 @@
     loadRosterArtifacts,
     loadRosterWeapons,
     setRosterInventory,
+    saveGuestInventory,
   } from "#lib/app/roster-inventory.js";
   import { rememberGuestImport, rosterSync } from "#lib/app/roster-sync.js";
   import { authClient } from "#lib/auth-client.js";
@@ -112,9 +113,17 @@
         result.status === "sent" && result.attachmentOmitted === true;
       // Even a refused save leaves the new roster in this tab, so its gear
       // goes with it.
-      if (!attachmentOmitted) setRosterInventory(inventory);
+      const gearStored =
+        result.account !== null || saveGuestInventory(inventory);
+      if (result.account !== null && !attachmentOmitted)
+        setRosterInventory(inventory);
+      if (!gearStored)
+        importError =
+          "Weapons and artifacts couldn't be saved in this browser.";
       if (result.status === "local" && !result.stored) {
-        importError = $rosterView.error ?? "Couldn't save to this browser.";
+        importError = gearStored
+          ? ($rosterView.error ?? "Couldn't save to this browser.")
+          : "Your roster, weapons and artifacts couldn't be saved in this browser.";
         importNote = "";
         return;
       }

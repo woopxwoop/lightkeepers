@@ -12,6 +12,49 @@ import {
   cloneInventoryWeapon,
 } from "#lib/roster/roster-inventory.js";
 
+import { parseGuestInventory } from "#lib/roster/good-import.js";
+import type { SlotStorage } from "#lib/sync/storage.js";
+
+const guestKey = "lk:inventory:guest";
+let guestStorage: SlotStorage | null = null;
+let stopWatching: (() => void) | undefined;
+
+/** Only a settled guest session may read the local bag. Never attach it to a roster slot. */
+export function setInventoryAccount(
+  account: string | null,
+  storage: SlotStorage,
+) {
+  stopWatching?.();
+  clearRosterInventory();
+  guestStorage = account === null ? storage : null;
+  stopWatching = guestStorage?.watch((key) => {
+    if (key === guestKey) expireRosterInventory();
+  });
+  version.update((n) => n + 1);
+}
+
+export function saveGuestInventory(
+  bag: ReturnType<typeof parseGuestInventory>,
+): boolean {
+  if (!guestStorage) return false;
+  setRosterInventory(bag);
+  if (guestStorage.write(guestKey, bag)) return true;
+  // A reload must not resurrect the previous import after a quota error.
+  guestStorage.remove(guestKey);
+  return false;
+}
+
+/** Choosing the other roster discards the guest import that went with this copy. */
+export function discardGuestInventory() {
+  guestStorage?.remove(guestKey);
+}
+
+function restoreGuestInventory() {
+  if (guestStorage && !weaponsCached && !artifactsCached) {
+    setRosterInventory(parseGuestInventory(guestStorage.read(guestKey)));
+  }
+}
+
 let weaponsCached: InventoryWeapon[] | null = null;
 let artifactsCached: InventoryArtifact[] | null = null;
 let weaponsPending: Promise<InventoryWeapon[]> | null = null;
@@ -28,10 +71,12 @@ const version = writable(0);
 export const rosterInventoryVersion: Readable<number> = version;
 
 export function getRosterWeaponsCached(): InventoryWeapon[] | null {
+  restoreGuestInventory();
   return weaponsCached;
 }
 
 export function getRosterArtifactsCached(): InventoryArtifact[] | null {
+  restoreGuestInventory();
   return artifactsCached;
 }
 
@@ -92,6 +137,7 @@ async function fetchSlice<T>(
 }
 
 export function loadRosterWeapons(): Promise<InventoryWeapon[]> {
+  restoreGuestInventory();
   if (weaponsCached) return Promise.resolve(weaponsCached);
   if (weaponsPending) return weaponsPending;
 
@@ -115,6 +161,7 @@ export function loadRosterWeapons(): Promise<InventoryWeapon[]> {
 }
 
 export function loadRosterArtifacts(): Promise<InventoryArtifact[]> {
+  restoreGuestInventory();
   if (artifactsCached) return Promise.resolve(artifactsCached);
   if (artifactsPending) return artifactsPending;
 

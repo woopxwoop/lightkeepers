@@ -48,6 +48,8 @@ import {
 import {
   clearRosterInventory,
   expireRosterInventory,
+  setInventoryAccount,
+  discardGuestInventory,
 } from "#lib/app/roster-inventory.js";
 
 /** Keys from before per-account slots. Read once, then removed. */
@@ -228,6 +230,12 @@ export function rosterSync(): SyncedDoc<RosterDoc> {
         );
       }),
     });
+    let owner: string | null | undefined;
+    instance.view.subscribe(({ ready, account }) => {
+      if (!ready || owner === account) return;
+      owner = account;
+      setInventoryAccount(account, storage);
+    });
     watchInventoryRevision(instance.view);
   }
   return instance;
@@ -285,7 +293,10 @@ export function watchRosterConflicts(
     if (choice === "use-cloud") {
       // The cache has no roster-copy key. The import bag must not stay
       // beside the copy the user just chose.
-      if (view.account === null) guestImport = null;
+      if (view.account === null && guestImport) {
+        discardGuestInventory();
+        guestImport = null;
+      }
       clearRosterInventory();
       await sync.resolve("remote", remote);
       return;
