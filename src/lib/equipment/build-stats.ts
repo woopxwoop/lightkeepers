@@ -532,6 +532,25 @@ export function computeRosterSheetStats(
   return finalizeSheet(acc, base, resolvedWeapon?.baseAtk ?? 0);
 }
 
+/** Only the audit includes unconditional 2-piece ER bonuses for now. */
+export function auditEnergyRecharge(input: RosterSheetInput): number | null {
+  const sheet = computeRosterSheetStats(input);
+  if (!sheet) return null;
+  let er = sheet.enerRech * 100;
+  for (const key of [
+    "TheExile",
+    "Scholar",
+    "EmblemOfSeveredFate",
+    "SilkenMoonsSerenade",
+    "CelestialGift",
+    "EmpyreanSojourn",
+  ]) {
+    if (input.pieces.filter((piece) => piece?.setKey === key).length >= 2)
+      er += 20;
+  }
+  return Math.round(er * 10) / 10;
+}
+
 export function formatSheetStat(
   key:
     | "hp"

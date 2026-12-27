@@ -52,3 +52,4 @@ page, and add it to the table.
 | [0038](0038-app-pages-in-the-site-repo.md)              | The desktop app's pages live in the site repo          | Accepted |
 | [0039](0039-game-logic-does-not-import-the-app.md)      | Game logic doesn't import loading, stores or UI        | Accepted |
 | [0040](0040-live-stygian.md)                           | Show Stygian bosses when their cycle opens             | Accepted |
+| [0041](0041-artifact-guides.md)                         | Artifact guides add picks unless a build excludes them | Proposed |

@@ -1,16 +1,16 @@
-/**
- * Build Audit artifact checks for one owned character.
- *
- * Every character: recommended set, main stats, and (when the sims call for
- * it) ER and Favonius CRIT Rate from artifacts. Damage dealers also get a
- * roll-value grade: relevant substat rolls across the five pieces against
- * cut-offs set as fractions of the most this character could ever get, and a
- * "worth fixing" level from the shortfall × how much artifacts matter for them. Characters whose artifacts
- * barely matter (checklist mode) skip the roll grade; modest ones are graded
- * but never flagged as worth fixing.
- */
-
-import { artifactMainValue } from "#lib/equipment/build-stats.js";
+/** Build Audit artifact checks for one owned character. */
+import {
+  guidedSets,
+  guidedMains,
+  avoidedStats,
+  type ArtifactGuide,
+  type GuideBuild,
+  type Teammate,
+} from "#lib/roster/artifact-guides.js";
+import {
+  auditEnergyRecharge,
+  artifactMainValue,
+} from "#lib/equipment/build-stats.js";
 import {
   artifactsNegligible,
   fillHalves,
@@ -127,13 +127,15 @@ export type ArtifactRollAudit = {
 };
 
 export type ArtifactAudit = {
-  set: ArtifactCheck;
+  buildName?: string;
+  mainsMild?: boolean;
+  set: ArtifactCheck & { needs?: Teammate };
   /** Main-stat problems by slot (only failing slots). */
   mains: Array<{ slot: (typeof MAIN_SLOTS)[number]; detail: string }>;
   er: ArtifactStatCheck | null;
   crit: ArtifactStatCheck | null;
   critGear: CritGear;
-  /** Null in checklist mode (artifacts barely matter for this character). */
+  /** Null without relevant substats. */
   rolls: ArtifactRollAudit | null;
   pieces: ArtifactPieceAudit[];
   weakPieces: number;
@@ -318,16 +320,12 @@ function critCheck(
 /** Tiers where better substats can be flagged as worth fixing. */
 const FLAG_TIERS = new Set(["solid", "high", "exceptional"]);
 
-/** Roll quality is graded for everyone except checklist (negligible) characters. */
-export function rollsGraded(builds: CharacterIndex): boolean {
-  return !artifactsNegligible(builds);
-}
-
 /**
  * Rolls can put a character on the list only when artifacts change damage a
  * solid amount. Modest characters still get a grade, shown quietly.
  */
 export function rollsFlaggable(builds: CharacterIndex): boolean {
+  if (artifactsNegligible(builds)) return false;
   const imp = builds.artifact_importance;
   if (!imp) return false;
   if (imp.tier) return FLAG_TIERS.has(imp.tier);
@@ -350,22 +348,51 @@ export function artifactSlotLabel(slot: InventoryArtifactSlot): string {
  * Audit one character's equipped artifacts. Null when nothing is equipped
  * (no GOOD import, or bare character) or Builds has no usable data.
  */
-export function auditArtifacts(input: {
+type AuditInput = {
+  guide?: ArtifactGuide;
   view: RosterBuildView;
   builds: CharacterIndex | null | undefined;
   getSetName?: (key: string) => string | null | undefined;
   translateStat?: (key: string) => string;
-}): ArtifactAudit | null {
+};
+export function auditArtifacts(input: AuditInput): ArtifactAudit | null {
   const { view, builds } = input;
   if (!builds) return null;
   const equipped = INVENTORY_ARTIFACT_SLOTS.filter((s) => view.piecesBySlot[s]);
   if (equipped.length === 0) return null;
 
+  const candidates = input.guide?.builds;
+  if (!candidates?.length) return gradeBuild(input, builds);
+  // Prefer a passing build, then the closest set and mains. Guide order settles ties.
+  return candidates
+    .map((build) => gradeBuild(input, builds, build))
+    .sort(
+      (a, b) =>
+        Number(a.needsAttention) - Number(b.needsAttention) ||
+        Number(b.set.ok) - Number(a.set.ok) ||
+        a.mains.length - b.mains.length ||
+        gradeRank(b.rolls) - gradeRank(a.rolls),
+    )[0]!;
+}
+
+function gradeRank(rolls: ArtifactRollAudit | null) {
+  return rolls ? ["poor", "fair", "good", "great"].indexOf(rolls.grade) : -1;
+}
+
+function gradeBuild(
+  input: AuditInput,
+  builds: CharacterIndex,
+  build?: GuideBuild,
+): ArtifactAudit {
+  const { view } = input;
   const setName = (key: string) => input.getSetName?.(key)?.trim() || key;
   const stat = (key: string) => input.translateStat?.(key) || key;
 
-  const setOk = setAxisOk(view, builds);
-  const top = recommendedSets(builds)[0];
+  const sets = build && guidedSets(builds, build, view);
+  const setOk = sets
+    ? !sets.banned && (!!sets.match || setAxisOk(view, builds))
+    : setAxisOk(view, builds);
+  const top = sets ? sets.top : recommendedSets(builds)[0];
   const topKeys =
     top?.kind === "pair"
       ? (fillHalves(top.halves) ?? [])
@@ -379,39 +406,155 @@ export function auditArtifacts(input: {
   const have = view.setCounts
     .map((r) => `${setName(r.setKey)} ${r.count}pc`)
     .join(" + ");
-  const set: ArtifactCheck = {
+  const set: ArtifactAudit["set"] = {
+    needs: sets?.needs,
     ok: setOk,
     detail: setOk
       ? have || "Set bonus not required"
       : `${have || "No set bonus"} · ${want ? `${want} recommended` : ""}`.trim(),
   };
 
-  // Artifacts barely matter in checklist mode: only the set, ER and Favonius
-  // CRIT checks apply, not main stats.
   const checklist = artifactsNegligible(builds);
   const gear = critGear(view);
-  const mains = (
-    checklist
-      ? []
-      : MAIN_SLOTS.filter((slot) => !mainStatSlotOk(view, builds, slot))
-  ).map((slot) => {
+  const mains = MAIN_SLOTS.filter((slot) => {
+    if (mainStatSlotOk(view, builds, slot)) {
+      const key = view.piecesBySlot[slot]?.mainStatKey;
+      return (
+        !!build && !!key && avoidedStats(build, slot, gear.onFavonius).has(key)
+      );
+    }
+    return (
+      !build ||
+      !guidedMains(builds, build, slot, gear.onFavonius).includes(
+        view.piecesBySlot[slot]?.mainStatKey ?? "",
+      )
+    );
+  }).map((slot) => {
     const piece = view.piecesBySlot[slot];
-    const want = mainStatOptions(builds, slot, {
-      limit: MAIN_OK_MAX_RANK,
-      ...gear,
-    }).map(stat);
+    const want = (
+      build
+        ? guidedMains(builds, build, slot, gear.onFavonius)
+        : mainStatOptions(builds, slot, {
+            limit: MAIN_OK_MAX_RANK,
+            ...gear,
+          })
+    ).map(stat);
     return {
       slot,
       detail: `${SLOT_LABEL[slot]} is ${piece ? stat(piece.mainStatKey) : "missing"} · ${want.join(" or ")} recommended`,
     };
   });
 
-  const er = erCheck(view, builds);
+  const totalEr = build?.er
+    ? auditEnergyRecharge({
+        characterKey: builds.key,
+        level: view.progress.level,
+        ascension: view.progress.ascension,
+        weaponKey: view.weapon?.key,
+        weaponLevel: view.weapon?.level,
+        weaponAscension: view.weapon?.ascension,
+        pieces: Object.values(view.piecesBySlot),
+      })
+    : null;
+  const target = build?.er?.note_below;
+  const er = !build
+    ? erCheck(view, builds)
+    : totalEr != null && target != null
+      ? {
+          ok: totalEr >= target,
+          have: totalEr,
+          target,
+          detail: `Energy Recharge ${totalEr}% \u00b7 target ${target}%`,
+        }
+      : null;
   const crit = critCheck(view, builds);
+  const { rolls, pieces } = bestRolls(view, builds, build, totalEr);
+  const weakPieces = rolls ? pieces.filter((p) => p.weak).length : 0;
+  const needsAttention =
+    !set.ok ||
+    (!checklist && mains.length > 0) ||
+    (!checklist && crit?.ok === false) ||
+    (rolls !== null && rolls.worthFixing !== "low");
 
-  // Recommended main stats count as useful substats too (an ATK% sands
-  // character wants ATK% rolls), even when the optimiser gave them no rolls.
+  return {
+    buildName: build?.name,
+    mainsMild: checklist,
+    set,
+    mains,
+    er,
+    crit,
+    critGear: gear,
+    rolls,
+    pieces,
+    weakPieces,
+    needsAttention,
+  };
+}
+
+function bestRolls(
+  view: RosterBuildView,
+  builds: CharacterIndex,
+  build: GuideBuild | undefined,
+  totalEr: number | null,
+) {
   const weights = substatWeights(builds);
+  if (!build) return scoreRolls(view, builds, weights);
+  const fav = holdsFavonius(view);
+  const excluded = avoidedStats(build, "substats", fav);
+  for (const slot of MAIN_SLOTS) {
+    for (const key of avoidedStats(build, slot, fav))
+      if (FLAT_OF[key]) excluded.add(key);
+  }
+  for (const key of excluded) {
+    delete weights[key];
+    const flat = FLAT_OF[key];
+    if (flat) delete weights[flat];
+  }
+  const sim = scoreRolls(view, builds, weights);
+  const merged = { ...weights };
+  for (const key of [
+    ...build.must,
+    ...build.nice,
+    ...(fav ? (build.on_favonius?.must ?? []) : []),
+  ]) {
+    if (excluded.has(key)) continue;
+    merged[key] = 1;
+    const flat = FLAT_OF[key];
+    if (flat) merged[flat] = 1;
+  }
+  const excess =
+    build.er && totalEr != null
+      ? Math.max(0, totalEr - build.er.count_until)
+      : 0;
+  const guided = scoreRolls(view, builds, merged, excess);
+  // More options can raise the maximum. Keep the sim floor after exclusions.
+  if (!sim.rolls) {
+    if (guided.rolls) {
+      guided.rolls.flaggable = false;
+      guided.rolls.worthFixing = "low";
+    }
+    return guided;
+  }
+  if (
+    !guided.rolls ||
+    gradeRank(sim.rolls) > gradeRank(guided.rolls) ||
+    sim.rolls.missingPct < guided.rolls.missingPct
+  )
+    return sim;
+  return guided;
+}
+
+function scoreRolls(
+  view: RosterBuildView,
+  builds: CharacterIndex,
+  weights: Record<string, number>,
+  excess = 0,
+) {
+  const erSubs = Object.values(view.piecesBySlot).reduce(
+    (n, p) => n + (p?.substats.find((s) => s.key === "enerRech_")?.value ?? 0),
+    0,
+  );
+  const fraction = erSubs ? Math.max(0, 1 - excess / erSubs) : 1;
   const relevantKeys = Object.keys(weights);
   const maxBySlot = Object.fromEntries(
     INVENTORY_ARTIFACT_SLOTS.map((slot) => [
@@ -424,16 +567,19 @@ export function auditArtifacts(input: {
 
   const pieces: ArtifactPieceAudit[] = INVENTORY_ARTIFACT_SLOTS.map((slot) => {
     const piece = view.piecesBySlot[slot];
-    const { rolls, rollsByKey } = pieceRolls(piece, weights);
+    let { rolls, rollsByKey } = pieceRolls(piece, weights);
+    if (rollsByKey.enerRech_ && fraction < 1) {
+      rolls -= rollsByKey.enerRech_ * (1 - fraction);
+      rollsByKey.enerRech_ *= fraction;
+    }
     const weak =
-      rollsGraded(builds) &&
       relevantKeys.length > 0 &&
       rolls + SLOT_LENIENCY[slot] < maxBySlot[slot] * CUTOFF_FRACTIONS.fair;
     return { slot, piece, rolls, rollsByKey, weak };
   });
 
   let rolls: ArtifactRollAudit | null = null;
-  if (rollsGraded(builds) && relevantKeys.length > 0) {
+  if (relevantKeys.length > 0) {
     const total = pieces.reduce((sum, p) => sum + p.rolls, 0);
     const shortfall = Math.max(0, 1 - total / cutoffs.great);
     const missingPct =
@@ -454,25 +600,7 @@ export function auditArtifacts(input: {
     };
   }
 
-  const weakPieces = rolls ? pieces.filter((p) => p.weak).length : 0;
-  const needsAttention =
-    !set.ok ||
-    mains.length > 0 ||
-    er?.ok === false ||
-    crit?.ok === false ||
-    (rolls !== null && rolls.worthFixing !== "low");
-
-  return {
-    set,
-    mains,
-    er,
-    crit,
-    critGear: gear,
-    rolls,
-    pieces,
-    weakPieces,
-    needsAttention,
-  };
+  return { rolls, pieces };
 }
 
 export type ArtifactChip = {
@@ -495,21 +623,14 @@ export function artifactChips(audit: ArtifactAudit | null): ArtifactChip[] {
       tone: "strong",
       detail: audit.set.detail,
     });
-  if (audit.er?.ok === false)
-    chips.push({
-      text: "✗ ER",
-      title: "Energy Recharge",
-      tone: "strong",
-      detail: audit.er.detail,
-    });
-  if (audit.crit?.ok === false)
+  if (!audit.mainsMild && audit.crit?.ok === false)
     chips.push({
       text: "✗ CRIT",
       title: "CRIT Rate on Favonius",
       tone: "strong",
       detail: audit.crit.detail,
     });
-  for (const m of audit.mains) {
+  for (const m of audit.mainsMild ? [] : audit.mains) {
     chips.push({
       text: `! ${SLOT_LABEL[m.slot]}`,
       title: "Main stat",

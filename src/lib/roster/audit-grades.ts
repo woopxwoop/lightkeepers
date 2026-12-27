@@ -21,6 +21,7 @@ import {
   auditArtifacts,
   type ArtifactAudit,
 } from "#lib/roster/artifact-audit.js";
+import type { ArtifactGuide } from "#lib/roster/artifact-guides.js";
 import { levelsKnownIn } from "#lib/roster/roster-progress.js";
 import { rosterBuildViewFromOwned } from "#lib/roster/roster-build-card.js";
 import type { CharacterIndex } from "#lib/types/investment.js";
@@ -42,6 +43,7 @@ export type AuditRow = {
 
 export function gradeAuditRoster(input: {
   roster: readonly CharacterOwned[];
+  guides?: ReadonlyMap<string, ArtifactGuide>;
   weapons: readonly InventoryWeapon[];
   /** Null skips the artifact checks: every row's `artifacts` is null. */
   artifacts: readonly InventoryArtifact[] | null;
@@ -82,6 +84,7 @@ export function gradeAuditRoster(input: {
             ? null
             : auditArtifacts({
                 view,
+                guide: input.guides?.get(summaryKey),
                 builds,
                 getSetName: input.resolvers.getSetName,
                 translateStat: input.resolvers.translateStat,
