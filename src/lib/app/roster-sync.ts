@@ -48,6 +48,9 @@ import {
 import {
   clearRosterInventory,
   expireRosterInventory,
+  setInventoryAccount,
+  guestRosterStorage,
+  useSavedGuestInventory,
 } from "#lib/app/roster-inventory.js";
 
 /** Keys from before per-account slots. Read once, then removed. */
@@ -205,7 +208,8 @@ export function rosterSync(): SyncedDoc<RosterDoc> {
     });
   }
   if (!instance) {
-    const storage = browserSlotStorage();
+    const browser = browserSlotStorage();
+    const storage = guestRosterStorage(browser);
     const pending = migrateLegacyRoster(legacyAwareStorage(storage));
     const transport = fetchTransport(
       rosterDocSpec.endpoint,
@@ -227,6 +231,13 @@ export function rosterSync(): SyncedDoc<RosterDoc> {
           },
         );
       }),
+    });
+    let owner: string | null | undefined;
+    instance.view.subscribe(({ ready, account }) => {
+      if (!ready) return;
+      if (owner === account) return;
+      owner = account;
+      setInventoryAccount(account, browser);
     });
     watchInventoryRevision(instance.view);
   }
@@ -287,11 +298,15 @@ export function watchRosterConflicts(
       // beside the copy the user just chose.
       if (view.account === null) guestImport = null;
       clearRosterInventory();
-      await sync.resolve("remote", remote);
+      const resolve = () => sync.resolve("remote", remote);
+      await (view.account === null
+        ? useSavedGuestInventory(resolve)
+        : resolve());
       return;
     }
     if (choice !== "upload-local") return;
     let result = await sync.resolve("local", remote);
+
     if (result.status === "local" && result.stored && guestImport) {
       const accepted = guestImport;
       guestImport = null;

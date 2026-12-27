@@ -206,10 +206,10 @@
     <div class="page-head-text">
       <SectionTabs section="account" />
       <h1 class="page-title">Inventory</h1>
-      <p class="page-meta">
-        From your last GOOD file.
-        <a class="text-link" href={importPath}>Import a new one</a>
-      </p>
+      {#if !empty}<p class="page-meta">
+          From your last GOOD file.
+          <a class="text-link" href={importPath}>Import a new one</a>
+        </p>{/if}
     </div>
     {#if !empty}
       <div class="tabs" role="group" aria-label="Item kind">

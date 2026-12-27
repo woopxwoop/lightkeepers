@@ -208,6 +208,19 @@ function parseGoodArtifact(row: unknown): InventoryArtifact | null {
   return parsed;
 }
 
+/** Revalidate the two inventory slices stored by a signed-out import. */
+export function parseGuestInventory(value: unknown) {
+  const bag = isRecord(value) ? value : {};
+  return {
+    weapons: Array.isArray(bag.weapons)
+      ? bag.weapons.map(parseGoodWeapon).filter((row) => row !== null)
+      : [],
+    artifacts: Array.isArray(bag.artifacts)
+      ? bag.artifacts.map(parseGoodArtifact).filter((row) => row !== null)
+      : [],
+  };
+}
+
 function parseGoodCharacter(row: unknown): GoodCharacterRecord | null {
   if (!isRecord(row)) return null;
   const character = row as Partial<ICharacter> & Record<string, unknown>;
