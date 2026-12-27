@@ -244,6 +244,10 @@ describe("deleteAccountRows", () => {
     const { pool, queries, released } = fakePool(null);
     await deleteAccountRows(pool, "u1");
     assert.equal(queries[0], "BEGIN");
+    // The import lock comes before any row, or the two can deadlock.
+    const lock = queries.findIndex((sql) => sql.includes("'pulls:'"));
+    assert.ok(lock > 0);
+    assert.ok(lock < queries.findIndex((sql) => sql.startsWith("DELETE")));
     assert.equal(queries.at(-1), "COMMIT");
     assert.match(queries.at(-2)!, /DELETE FROM "user"/);
     for (const table of [
