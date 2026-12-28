@@ -7,7 +7,7 @@ on:
   workflow_call:
 
 jobs:
-  test:
+  unit:
     timeout-minutes: 60
     runs-on: ubuntu-latest
     steps:
@@ -17,7 +17,6 @@ jobs:
           fetch-depth: 2
 
       # Sets SKIP_DATABASE_TEST=1 on a PR that can't affect pulls-store.db.test.ts.
-      # Only steps are skipped, so the required "test" check always reports.
       - name: Check if the database test is needed
         run: node ci-database.mjs
 
@@ -59,8 +58,21 @@ jobs:
         env:
           TEST_DATABASE_URL: postgres://postgres@127.0.0.1:5432/postgres
 
+  browser:
+    timeout-minutes: 60
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: "pnpm"
+
+      - run: pnpm install --frozen-lockfile
+
       - name: Install Playwright browsers
-        run: pnpm exec playwright install --with-deps chromium
+        run: pnpm exec playwright install --with-deps --only-shell chromium
 
       - name: Run Playwright tests
         run: pnpm exec playwright test
@@ -78,3 +90,14 @@ jobs:
           name: playwright-report
           path: playwright-report/
           retention-days: 30
+
+  # Branch protection requires "test" even when a dependency fails or skips.
+  test:
+    needs: [unit, browser]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require both jobs to pass
+        run: |
+          test "${{ needs.unit.result }}" = success
+          test "${{ needs.browser.result }}" = success

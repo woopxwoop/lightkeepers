@@ -25,7 +25,7 @@ export default defineConfig({
   fullyParallel: true,
   forbidOnly: onCI,
   retries: onCI ? 2 : 0,
-  workers: onCI ? 1 : undefined,
+  workers: onCI ? 4 : undefined,
   timeout: 60_000,
   expect: {
     timeout: onCI ? 30_000 : 10_000,
