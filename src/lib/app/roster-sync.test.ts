@@ -321,6 +321,30 @@ it("updates goals only when the imported copy is accepted", async () => {
   assert.deepEqual(accepted, [{ wire: canonical, account: "player", weapons }]);
 });
 
+it("leaves out weapons the server could not store, so no goal moves from them", async () => {
+  const weapons = [{ key: "FavoniusSword", level: 70, ascension: 4 }];
+  for (const [omitted, passed] of [
+    [["weapons", "artifacts"], []],
+    [["materials"], weapons],
+    [undefined, weapons],
+  ] as const) {
+    const accepted: unknown[] = [];
+    const transport = rosterTransport(
+      {
+        read: async () => ({ status: "error", message: "unexpected read" }),
+        write: async () => ({
+          status: "written",
+          rev: "2",
+          ...(omitted ? { omitted: [...omitted] } : {}),
+        }),
+      },
+      (_wire, _account, bag) => accepted.push(bag),
+    );
+    await transport.write([], "1", "player", { weapons, artifacts: [] });
+    assert.deepEqual(accepted, [passed], `omitted ${omitted}`);
+  }
+});
+
 it("waits for an uncached account read before treating zero characters as final", () => {
   const catalog = [character("Albedo")];
   const base = {
