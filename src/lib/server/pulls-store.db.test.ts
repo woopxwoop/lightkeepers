@@ -7,7 +7,8 @@
  *
  * The oracle is `mergePulls` in memory, one read at a time.
  *
- * Skipped without TEST_DATABASE_URL, which must be a server on this machine.
+ * Skipped without TEST_DATABASE_URL, except in CI, where that is a failure. It
+ * must be a server on this machine.
  * The test makes its own database there and drops it. Pulls are made up.
  *
  *   TEST_DATABASE_URL=postgres://postgres@127.0.0.1:5432/postgres \
@@ -91,7 +92,9 @@ function expected(saves: Save[], user: string): PullHistory[] {
   });
 }
 
-describe("pulls on a real database", { skip: !SERVER }, () => {
+const skip = !SERVER && !process.env.CI;
+
+describe("pulls on a real database", { skip }, () => {
   const name = `pulls_test_${process.pid}`;
   let admin: Pool;
   let pool: Pool;
@@ -99,7 +102,8 @@ describe("pulls on a real database", { skip: !SERVER }, () => {
   let processes: Pool[];
 
   before(async () => {
-    const url = new URL(SERVER!);
+    assert.ok(SERVER, "TEST_DATABASE_URL is not set");
+    const url = new URL(SERVER);
     assert.ok(
       ["127.0.0.1", "localhost", "[::1]"].includes(url.hostname),
       "TEST_DATABASE_URL must be a server on this machine",

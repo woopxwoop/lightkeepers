@@ -13,6 +13,14 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
+      # Comes up while the steps below run. Only for pulls-store.db.test.ts: empty,
+      # on this runner only, and nothing to do with staging or production.
+      - name: Start test database
+        run: |
+          nohup docker run --name test-db -p 127.0.0.1:5432:5432 \
+            -e POSTGRES_HOST_AUTH_METHOD=trust postgres:15.8 \
+            > "$RUNNER_TEMP/test-db.log" 2>&1 &
+
       - uses: pnpm/action-setup@v6
 
       - uses: actions/setup-node@v7
@@ -31,8 +39,15 @@ jobs:
       - name: Build desktop pages
         run: pnpm app:build
 
+      - name: Wait for test database
+        run: |
+          timeout 60 bash -c 'until docker exec test-db pg_isready -q -h 127.0.0.1; do sleep 0.5; done' ||
+            { cat "$RUNNER_TEMP/test-db.log"; exit 1; }
+
       - name: Run unit tests
         run: pnpm test:unit
+        env:
+          TEST_DATABASE_URL: postgres://postgres@127.0.0.1:5432/postgres
 
       - name: Install Playwright browsers
         run: pnpm exec playwright install --with-deps chromium
