@@ -302,8 +302,19 @@ export function createSyncedDoc<T>(
   /**
    * Writes that got no answer, with the revision they were sent against. The
    * server may have stored one (a timeout after the commit). Memory only.
+   * `kept`: storage holds a copy made from it, so another tab's edits are
+   * made from it too.
    */
-  const unanswered = new Map<string, { data: T; baseRev: string | null }[]>();
+  const unanswered = new Map<
+    string,
+    { data: T; baseRev: string | null; kept: boolean }[]
+  >();
+  /**
+   * The write in flight. `orphaned`: the slot no longer builds on it, since
+   * that copy was replaced by one made without it, or removed.
+   */
+  let sending: { account: string; kept: boolean; orphaned: boolean } | null =
+    null;
   /**
    * Saves waiting for a push that has not started. A push collects them when
    * it begins; a follow-up push keeps the ones it was given and leaves newer
@@ -414,6 +425,7 @@ export function createSyncedDoc<T>(
     // its storage event is still on the way. Storing this copy would undo that.
     const removed = json === null && lastSeen.has(key);
     if (!slot || removed || (json !== null && json !== lastSeen.get(key))) {
+      if (slot && account !== null) displace(account, removed);
       slot = decodeSlot(raw);
       slots.set(key, slot);
       unstored.delete(key);
@@ -451,6 +463,8 @@ export function createSyncedDoc<T>(
     if (stored) {
       unstored.delete(key);
       lastSeen.set(key, JSON.stringify(slot));
+      if (account !== null)
+        for (const sent of unanswered.get(account) ?? []) sent.kept = true;
     } else {
       unstored.add(key);
     }
@@ -556,16 +570,34 @@ export function createSyncedDoc<T>(
 
   // ── Reconcile a server copy into an account's slot ──────────────────────
 
-  /** Remember a write that failed: the server may have stored it anyway. */
+  /**
+   * Another tab's copy is about to replace this tab's. If storage had refused
+   * this tab's, the other copy was made without it: what the other copy lacks
+   * was never there, not removed. Sends it doesn't build on are forgotten, or
+   * confirming one would delete that data from the server on the next save.
+   * Nothing builds on a copy that was `removed`.
+   */
+  function displace(account: string, removed: boolean): void {
+    if (!removed && !unstored.has(slotKey(account))) return;
+    const builtOn = (sent: { kept: boolean }) => sent.kept && !removed;
+    unanswered.set(account, (unanswered.get(account) ?? []).filter(builtOn));
+    if (sending?.account === account && !builtOn(sending))
+      sending.orphaned = true;
+  }
+
+  /**
+   * Remember a write that failed: the server may have stored it anyway.
+   */
   function rememberUnanswered(
     account: string,
     data: T,
     baseRev: string | null,
+    kept: boolean,
   ): void {
     const known = (unanswered.get(account) ?? []).filter(
       (sent) => sent.baseRev === baseRev && !spec.equal(sent.data, data),
     );
-    unanswered.set(account, [...known, { data, baseRev }]);
+    unanswered.set(account, [...known, { data, baseRev, kept }]);
   }
 
   /**
@@ -705,6 +737,12 @@ export function createSyncedDoc<T>(
       const sent = slot.data;
       const attach = attachments.get(account);
       const askedAt = revOf(slot.server);
+      const send = {
+        account,
+        kept: !unstored.has(slotKey(account)),
+        orphaned: false,
+      };
+      sending = send;
       setState(account, { busy: "write" });
       const res = await transport.write(
         spec.toWire(sent),
@@ -712,6 +750,9 @@ export function createSyncedDoc<T>(
         account,
         attach,
       );
+      // Notices a copy another tab changed, before its storage event arrives.
+      slotOf(account);
+      sending = null;
       setState(account, { busy: null });
 
       if (res.status === "written") {
@@ -730,13 +771,15 @@ export function createSyncedDoc<T>(
         // A commit during this write may have replaced the attachment.
         // Drop it only when it is still the one this request carried.
         if (attachments.get(account) === attach) attachments.delete(account);
+        // The accepted copy is news to the slot, like any other server copy.
+        if (send.orphaned) {
+          const wire = "wire" in res ? res.wire : spec.toWire(sent);
+          setState(account, { offline: false, error: null });
+          reconcile(account, wire, res.rev, null, tokens);
+          return;
+        }
         // Same document, but an attachment queued in flight has not been sent.
-        // Another tab removed this copy (it signed out): the empty slot is not
-        // an edit, or the next sign-in would empty the server's copy.
-        const removed =
-          !unstored.has(slotKey(account)) &&
-          storage.read(slotKey(account)) === null;
-        const edited = !removed && !spec.equal(now.data, sent);
+        const edited = !spec.equal(now.data, sent);
         const written = "wire" in res ? spec.fromWire(res.wire, sent) : sent;
         const dirty =
           (edited && !spec.equal(now.data, written)) ||
@@ -786,10 +829,11 @@ export function createSyncedDoc<T>(
         return;
       }
       emit({ account, step: "write", detail: `error: ${res.message}` });
-      rememberUnanswered(account, sent, askedAt);
+      if (!send.orphaned) rememberUnanswered(account, sent, askedAt, send.kept);
       setState(account, { error: res.message });
       settle(tokens, unsent(account, res.message));
     } catch (err) {
+      sending = null;
       const message = err instanceof Error ? err.message : "Sync failed";
       setState(account, { busy: null, error: message });
       settle(tokens, unsent(account, message));
@@ -801,10 +845,12 @@ export function createSyncedDoc<T>(
 
   const unwatch = storage.watch((key, value) => {
     if (!key.startsWith(`lk:${spec.key}:`)) return;
+    const account = key.slice(slotKey("").length);
+    displace(account, value === null);
     const slot = decodeSlot(value);
     slots.set(key, slot);
     unstored.delete(key);
-    guestOwed.delete(key.slice(slotKey("").length));
+    guestOwed.delete(account);
     if (value === null) lastSeen.delete(key);
     else lastSeen.set(key, JSON.stringify(value));
     if (active !== undefined && key === slotKey(active)) {
@@ -839,13 +885,13 @@ export function createSyncedDoc<T>(
 
   function forget(account: string): void {
     const key = slotKey(account);
+    displace(account, true);
     storage.remove(key);
     slots.delete(key);
     lastSeen.delete(key);
     unstored.delete(key);
     transients.delete(key);
     attachments.delete(account);
-    unanswered.delete(account);
     guestOwed.delete(account);
   }
 

@@ -4,8 +4,9 @@
   import { shownEmotes } from "#lib/stores/preferences.js";
   import type { CalculatorGoal } from "#lib/types/calculator-goals.js";
   import type { UpgradeCostsCatalog } from "#lib/types/upgrade-costs.js";
-  import IconCog from "#lib/ui/icons/IconCog.svelte";
+
   import IconGripVertical from "#lib/ui/icons/IconGripVertical.svelte";
+  import IconPencil from "#lib/ui/icons/IconPencil.svelte";
   import IconStar from "#lib/ui/icons/IconStar.svelte";
   import IconX from "#lib/ui/icons/IconX.svelte";
 
@@ -91,7 +92,7 @@
   }
 </script>
 
-<ul class="goal-list">
+<ul class="goal-list" class:is-quiet={!!onSelect}>
   {#each goals as goal, i (goal.id)}
     {@const active = goal.id === selectedId}
     {@const removed = removedIds.has(goal.id)}
@@ -105,8 +106,8 @@
           class="goal-icon"
           src={icon}
           alt=""
-          width="32"
-          height="32"
+          width="42"
+          height="42"
           loading="lazy"
         />
       {:else}
@@ -152,6 +153,28 @@
           {@render face()}
         </div>
       {/if}
+      {#if onConfigure}
+        <button
+          type="button"
+          class="goal-icon-btn goal-action"
+          aria-label={`Configure ${label}`}
+          disabled={removed}
+          onclick={() => onConfigure(goal.id)}
+        >
+          <IconPencil size={16} />
+        </button>
+      {/if}
+      {#if onRemove}
+        <button
+          type="button"
+          class="goal-icon-btn goal-action"
+          class:is-undo={removed}
+          aria-label={removed ? `Keep ${label}` : `Remove ${label}`}
+          onclick={() => onRemove(goal.id)}
+        >
+          <IconX size={16} />
+        </button>
+      {/if}
       <button
         type="button"
         class="goal-icon-btn goal-star"
@@ -163,28 +186,6 @@
       >
         <IconStar size={16} filled={starred} />
       </button>
-      {#if onConfigure}
-        <button
-          type="button"
-          class="goal-icon-btn"
-          aria-label={`Configure ${label}`}
-          disabled={removed}
-          onclick={() => onConfigure(goal.id)}
-        >
-          <IconCog size={16} />
-        </button>
-      {/if}
-      {#if onRemove}
-        <button
-          type="button"
-          class="goal-icon-btn"
-          class:is-undo={removed}
-          aria-label={removed ? `Keep ${label}` : `Remove ${label}`}
-          onclick={() => onRemove(goal.id)}
-        >
-          <IconX size={16} />
-        </button>
-      {/if}
     </li>
   {/each}
 </ul>
@@ -229,7 +230,7 @@
   }
 
   .goal-item.is-drop {
-    border-color: var(--accent-1);
+    border-color: var(--foreground-color);
   }
 
   .goal-item.is-removed {
@@ -283,12 +284,41 @@
 
   .goal-item.is-active {
     background: var(--surface-selected);
-    border-color: var(--accent-1);
+  }
+
+  /* Beside the planner's materials the list is narrow: leave the room to the
+     goal's levels. */
+  .is-quiet {
+    gap: 2px;
+  }
+
+  .is-quiet .goal-item {
+    gap: 0;
+  }
+
+  .is-quiet .goal-drag {
+    width: 1.1rem;
+  }
+
+  .is-quiet .goal-icon-btn {
+    width: 1.75rem;
+  }
+
+  /* Rows show their tools when picked or pointed at. */
+  @media (hover: hover) {
+    .is-quiet
+      .goal-item:not(.is-active, .is-removed, .is-dragging):not(
+        :hover,
+        :focus-within
+      )
+      :is(.goal-drag, .goal-action) {
+      opacity: 0;
+    }
   }
 
   .goal-select {
     display: grid;
-    grid-template-columns: 32px 1fr;
+    grid-template-columns: 42px 1fr;
     gap: 0.55rem;
     align-items: center;
     min-width: 0;
@@ -306,8 +336,8 @@
   }
 
   .goal-icon {
-    width: 32px;
-    height: 32px;
+    width: 42px;
+    height: 42px;
     object-fit: contain;
     border-radius: var(--radius-sm);
     background: color-mix(in srgb, var(--foreground-color) 6%, transparent);
@@ -329,6 +359,11 @@
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+  }
+
+  /* The full list in a dialog has room below, not beside. */
+  .goal-list:not(.is-quiet) .goal-text > * {
+    white-space: normal;
   }
 
   .goal-icon-btn {
@@ -359,6 +394,6 @@
 
   .goal-star.is-on,
   .goal-star.is-on:hover {
-    color: var(--accent-1);
+    color: var(--foreground-color);
   }
 </style>

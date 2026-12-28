@@ -117,7 +117,7 @@ function daysKey(days?: UpgradeMaterialWeekday[]): string {
   return days?.length ? days.join("/") : "";
 }
 
-function opensOn(
+export function opensOn(
   days: UpgradeMaterialWeekday[] | undefined,
   today: UpgradeMaterialWeekday,
 ): boolean {

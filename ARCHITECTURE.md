@@ -299,7 +299,7 @@ Abyss filters `MIN_ABYSS_USAGE_TOTAL`; both modes require `usage_rate >= 0.1%`. 
 - `src/lib/server/characters.ts` — `loadCharacters()`, only loader for `charactersCache`
 - `src/lib/utils.ts` — `foldGoodKey()` (loose GOOD key/name comparison) next to `toGoodKey`
 - `src/lib/roster/good-export.ts` — rebuild `IGOOD` (`source: "Lightkeepers"`, no materials) from roster + slices
-- Large surfaces still to split: `PlannerItinerary.svelte` (~1,000 lines), `BuildPanel.svelte` — prefer extraction over growing further
+- Large surfaces still to split: `PlannerItinerary.svelte` (~780 lines), `BuildPanel.svelte` — prefer extraction over growing further
 - Do not add an unused `#lib` barrel (`src/lib/index.ts` is not used)
 - Domain types in `definitions.ts`. Don’t hand-edit `materialKey.ts`.
 
@@ -361,6 +361,7 @@ Before writing a route or page, name the lane and use its single entry point:
 - **Artifact guides** (ADR-0041, Proposed) → when artifact checks are on, `loadAuditGrades()` loads `artifact-guides.json` through `loadArtifactGuides()` in `equipment-data.ts`. `auditArtifacts()` grades each build separately. Only its `avoid` list can remove a pick. The audit reads total ER from `computeRosterSheetStats()`.
 - **Owned-character sets** → `ownedGoodKeys` / `ownedNameIds`.
 - **Editing planner goals** (add, star, configure, remove) → `new GoalEditor(useGoalsDraft())` from `app/goal-editor.svelte.ts` with `GoalEditorModals.svelte`. The Planner page and the itinerary both use it.
+- **Planner materials** → `materialTabs()`, `materialDays()` and `cardNeeds()` (`planner/material-cards.ts`) lay out what `groupMaterials()` and `aggregateGoalCosts()` already worked out. Never regroup or recount in a component. Today's domains come from `useFarmDay()` (`app/farm-day.svelte.ts`).
 - **Characters table on the server** → `loadCharacters()` (`src/lib/server/characters.ts`), the only loader for `charactersCache` (layout SSR and `/api/tierlist` both use it).
 - **Equipment base stats** (character/weapon bases, level curves, artifact main stats) → `ensureBaseStatData()` in `equipment-data.ts`, not auto-started; stat-sheet components use `useEquipmentData({ baseStats: true })`.
 - **Weapon refinement text** → `ensureWeaponRefinements()`, started when a tooltip first opens (`HoverTooltip`'s `onopen`), read via `weaponRefinements()`. `weapon-index.json` / `weapon-refinements.json` are derived from the pipeline's `weapons.json` by `pnpm data:split-weapons`; never edit them by hand (a sync test fails when they drift).
