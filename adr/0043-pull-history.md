@@ -49,4 +49,6 @@ as later work.
   import disagrees. It never does the reverse. Importing one of the joined
   files again restores its own read, so a retry can keep more counts exact.
 - An import with a wrong pull can't be undone except by deleting the account.
-- The database test needs a local Postgres, so CI skips it.
+- The database test needs a Postgres. CI starts an empty one for PRs into
+  `main` and for PRs that change what the test uses (`ci-database.mjs`), and
+  fails without it. Elsewhere it is skipped unless `TEST_DATABASE_URL` is set.
