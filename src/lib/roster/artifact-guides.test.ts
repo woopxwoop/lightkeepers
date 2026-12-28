@@ -27,7 +27,8 @@ import {
   buildNextRows,
   onTrackRows,
 } from "./audit-grades.ts";
-import { auditFilterCounts } from "./audit-view.ts";
+import { loadAuditGrades } from "../app/audit-grades.ts";
+import { auditFilterCounts, splitIgnored } from "./audit-view.ts";
 import type { GuideBuild } from "./artifact-guides.ts";
 
 const guides = await loadArtifactGuides();
@@ -369,7 +370,7 @@ it("labels and ER notes leave counts, row order and action chips alone, even wit
       const next = buildNextRows(rows, new Map()),
         done = onTrackRows(rows);
       return [
-        auditFilterCounts(next, done),
+        auditFilterCounts(next, done, 0),
         next.map((x) => x.nameId),
         done.map((x) => x.nameId),
         rows.map((x) => [
@@ -417,4 +418,38 @@ it("accepts each guide's first set and mains against a different sim, with no cr
       assert.deepEqual(audit.mains, [], key);
     }
   }
+});
+
+it("regrades only checked characters with the loaded guides when someone is ignored", async (t) => {
+  const roster = [character("Zhongli"), character("Yelan")];
+  const artifacts = roster.flatMap((c) =>
+    pieces(c.name_id, emblem, yelan, [
+      { key: "enerRech_", value: 22 },
+      { key: "critRate_", value: 13.2 },
+    ]),
+  );
+  const characters = Object.fromEntries(
+    roster.map((c) => [
+      c.name_id,
+      summary(c.name_id, emblem, yelan, ["enerRech_", "critRate_"]),
+    ]),
+  );
+  t.mock.method(globalThis, "fetch", async () =>
+    Response.json({ weapons: [], artifacts, characters }),
+  );
+  const grade = await loadAuditGrades({ artifactChecks: true });
+  const all = grade(roster);
+  assert.equal(all[0]?.artifacts?.buildName, guide("Zhongli").builds[0]!.name);
+  assert.equal(all[0]?.artifacts?.needsAttention, true);
+  const { checked, ignored } = splitIgnored(roster, new Set(["Zhongli"]));
+  const rows = grade(checked);
+  assert.equal(rows[0]?.artifacts?.buildName, guide("Yelan").builds[0]!.name);
+  assert.deepEqual(
+    auditFilterCounts(
+      buildNextRows(rows, new Map()),
+      onTrackRows(rows),
+      ignored.length,
+    ),
+    { next: 0, levels: 0, artifacts: 0, done: 1, ignored: 1 },
+  );
 });

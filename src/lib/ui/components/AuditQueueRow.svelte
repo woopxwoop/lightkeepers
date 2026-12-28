@@ -4,20 +4,25 @@
    * tags. Selecting it shows the character in the detail panel (desktop) or
    * the bottom sheet (phone); the numbers live there, not here.
    */
-  import type { AuditRow } from "#lib/roster/audit-grades.js";
-  import { auditRowTags } from "#lib/roster/audit-view.js";
+  import type { CharacterOwned } from "#lib/definitions.js";
+  import type { AuditRowTag } from "#lib/roster/audit-view.js";
   import { elementBg } from "#lib/characters/element-colors.js";
   import CrownGain from "#lib/ui/components/CrownGain.svelte";
   import CharacterIcon from "#lib/ui/components/CharacterIcon.svelte";
 
   let {
-    row,
+    character,
+    tags = [],
+    ignored = false,
     rank = null,
     usage = null,
     selected = false,
     onselect,
   }: {
-    row: AuditRow;
+    character: CharacterOwned;
+    tags?: AuditRowTag[];
+    /** Not checked: greyed portrait. */
+    ignored?: boolean;
     /** Omitted for the On track list, which isn't a queue. */
     rank?: number | null;
     /** Stygian usage, already formatted ("62%"). */
@@ -27,14 +32,13 @@
     onselect: () => void;
   } = $props();
 
-  let name = $derived(row.character.name ?? row.nameId);
-  let tags = $derived(auditRowTags(row));
+  let name = $derived(character.name ?? character.name_id);
 </script>
 
 <li>
   <button
     type="button"
-    id="audit-row-{row.nameId}"
+    id="audit-row-{character.name_id}"
     class="queue-row"
     class:selected
     aria-current={selected ? "true" : undefined}
@@ -45,13 +49,10 @@
     {/if}
     <span
       class="queue-portrait"
-      style="background: {elementBg(row.character.element)};"
+      class:ignored
+      style="background: {elementBg(character.element)};"
     >
-      <CharacterIcon
-        character={row.character}
-        iconStyle="enka"
-        loading="lazy"
-      />
+      <CharacterIcon {character} iconStyle="enka" loading="lazy" />
     </span>
     <span class="queue-text">
       <span class="queue-title">
@@ -128,6 +129,10 @@
     height: 44px;
     overflow: hidden;
     border-radius: var(--radius-md);
+  }
+
+  .queue-portrait.ignored {
+    filter: grayscale(1);
   }
 
   .queue-text {

@@ -73,11 +73,11 @@
   {#if !account}
     <p class="delete-note" role="status">
       {#if notKept.length === 0}
-        Your account was deleted. This browser still has your characters and
-        planner goals.
+        Your account was deleted. This browser still has your characters,
+        planner goals and ignored characters.
       {:else}
         Your account was deleted, but this browser couldn’t keep the account’s
-        {notKept.join(" and ")}.
+        {notKept.join(", ")}.
         {#if notKept.includes("characters")}
           If you have a GOOD export, you can import it again.
         {/if}
@@ -87,7 +87,7 @@
     <SettingsRow
       wide
       label="Delete your account"
-      hint="Deletes your account and the characters, weapons, artifacts and planner goals synced to it. This browser keeps its copy of your characters and goals, but not your weapons and artifacts."
+      hint="Deletes your account and the characters, weapons, artifacts, planner goals and ignored characters synced to it. This browser keeps its copy, but not your weapons and artifacts."
     >
       {#if !confirming}
         <button

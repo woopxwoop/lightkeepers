@@ -1,6 +1,7 @@
 <script lang="ts">
   import { goalsSync, revealGoalsConflict } from "#lib/app/goals-sync.js";
   import { rosterSync } from "#lib/app/roster-sync.js";
+  import { signOut } from "#lib/app/sign-out.js";
   import { authClient } from "#lib/auth-client.js";
   import Button from "#lib/ui/components/Button.svelte";
   import LoadingState from "#lib/ui/components/LoadingState.svelte";
@@ -30,7 +31,7 @@
         <span class="user-name">{$session.data.user.name}</span>
         <span class="user-email">{$session.data.user.email}</span>
       </div>
-      <Button onclick={() => void authClient.signOut()}>Sign out</Button>
+      <Button onclick={() => void signOut()}>Sign out</Button>
     </div>
     <div class="sync-rows">
       <SyncRow label="Roster" sync={rosterSync()} />

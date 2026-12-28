@@ -253,6 +253,7 @@ describe("deleteAccountRows", () => {
     for (const table of [
       "user_rosters",
       "user_calculator_goals",
+      "user_audit_ignored",
       "user_achievements",
       "app_keys",
     ]) {

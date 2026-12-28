@@ -285,6 +285,17 @@ async function gotoSignedIn(
         })
       : route.fulfill({ status: 401, json: {} }),
   );
+  await page.route("**/api/audit-ignored", (route) =>
+    state.signedIn
+      ? route.fulfill({
+          json: {
+            account: state.user.id,
+            rev: "2026-01-01T00:00:00.000Z",
+            ignored: ["bennett"],
+          },
+        })
+      : route.fulfill({ status: 401, json: {} }),
+  );
   await page.goto("/settings", { waitUntil: "domcontentloaded" });
   await expect(page.getByText("test@example.com")).toBeVisible();
   return state;
@@ -323,6 +334,13 @@ test("deleting the account signs out and keeps this browser's roster", async ({
   expect(state.rosterWrites).toBe(0);
   expect(await storedRoster(page, "guest")).toContain("bennett");
   expect(await storedRoster(page, "u1")).toBeNull();
+  const ignored = (slot: string) =>
+    page.evaluate(
+      (key) => localStorage.getItem(key),
+      `lk:audit-ignored:${slot}`,
+    );
+  expect(await ignored("guest")).toContain("bennett");
+  expect(await ignored("u1")).toBeNull();
 });
 
 test("a lost reply still finishes the deletion", async ({ page }) => {

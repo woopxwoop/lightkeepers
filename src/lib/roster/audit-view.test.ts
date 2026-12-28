@@ -108,28 +108,30 @@ describe("audit-view filters", () => {
   });
 
   it("offers only Build next and On track without artifact checks", () => {
-    assert.deepEqual(auditFilters(true), [
+    assert.deepEqual(auditFilters(true, false), [
       "next",
       "levels",
       "artifacts",
       "done",
     ]);
-    assert.deepEqual(auditFilters(false), ["next", "done"]);
+    assert.deepEqual(auditFilters(false, false), ["next", "done"]);
+    assert.deepEqual(auditFilters(false, true), ["next", "done", "ignored"]);
     for (const show of ["artifacts", "levels"]) {
       const address = new URL(`https://x.test/tools/audit?show=${show}`);
       assert.equal(
-        readEnum(address, "show", auditFilters(false), "next"),
+        readEnum(address, "show", auditFilters(false, false), "next"),
         "next",
       );
     }
   });
 
   it("counts each filter", () => {
-    assert.deepEqual(auditFilterCounts(buildNext, onTrack), {
+    assert.deepEqual(auditFilterCounts(buildNext, onTrack, 4), {
       next: 3,
       levels: 2,
       artifacts: 2,
       done: 1,
+      ignored: 4,
     });
   });
 });

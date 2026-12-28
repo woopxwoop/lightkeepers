@@ -1,7 +1,7 @@
 <script lang="ts">
   /**
    * Root shell: seed stores from SSR, then bootstrapClient on mount
-   * (background /api/static warm). Synced documents (roster, goals) follow
+   * (background /api/static warm). Synced documents (roster, goals, ignored) follow
    * the session from here. Page chrome is NavBar + slot.
    */
   import { afterNavigate } from "$app/navigation";
@@ -15,6 +15,7 @@
     seedClientStores,
   } from "#lib/app/bootstrapClient.js";
   import { goalsSync, watchGoalsConflicts } from "#lib/app/goals-sync.js";
+  import { ignoredSync } from "#lib/app/ignored-sync.js";
   import {
     feedRosterStores,
     rosterSync,
@@ -86,6 +87,9 @@
     }
     goalsSync().setAccount(id);
     rosterSync().setAccount(id);
+    ignoredSync().setAccount(id);
+    // An error means the session is unknown, not that the player signed out.
+    if (!$session.error) void ignoredSync().forgetOthers();
     lastUserId = id;
   });
 
@@ -126,6 +130,7 @@
       if (document.visibilityState !== "visible" || $session.isPending) return;
       void goalsSync().refresh();
       void rosterSync().refresh();
+      void ignoredSync().refresh();
     };
     document.addEventListener("visibilitychange", onVisible);
     // The roster's "Use cloud / Upload this device" question → popup.

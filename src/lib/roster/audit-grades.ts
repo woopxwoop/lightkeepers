@@ -203,6 +203,8 @@ export function auditUngradedNote(
  * data, not a set of finished builds, and skipped characters weren't checked.
  */
 export function auditEmptyQueueMessage(rows: readonly AuditRow[]): string {
+  // Everyone else is ignored: that isn't "everyone meets their targets".
+  if (skippedRows(rows).length === rows.length) return "No one left to check.";
   const note = auditUngradedNote(rows);
   if (!note && skippedRows(rows).length === 0) {
     return "Everyone meets their Builds targets.";
