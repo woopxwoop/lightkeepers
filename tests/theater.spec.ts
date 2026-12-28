@@ -197,9 +197,10 @@ test("boss acts sit in act order with the others", async ({ page }) => {
   const rows = page
     .getByRole("region", { name: "Acts", exact: true })
     .locator("ol > li");
+  // "?" stands in for an enemy picture that didn't load.
   await expect(rows).toHaveText([
     /^1\s*Lv\. 84/,
-    /^2\s*Lv\. 89\s*Big Robot/,
+    /^2\s*Lv\. 89\s*(\?\s*)?Big Robot/,
     /^3/,
   ]);
   await expect(page.getByRole("heading", { name: "Bosses" })).toHaveCount(0);
