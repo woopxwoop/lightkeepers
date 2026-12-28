@@ -145,6 +145,7 @@ describe("parseUigfText", () => {
     refuses(v4({ uigf_gacha_type: "302" }), /two different banners/);
     refuses(v4({ uid: "600000002" }), /different accounts/);
     refuses(v4({}, { uid: "123" }), /valid UID/);
+    refuses(v4({}, { uid: "1000000001" }), /valid UID/);
     refuses(v4({}, { timezone: undefined }), /time zone/);
     refuses(v4({}, { list: undefined }), /no list/);
   });

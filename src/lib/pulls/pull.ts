@@ -25,11 +25,6 @@ export type Pull = {
 /** One read of one account: everything between its first and last pull on each banner. */
 export type PullBatch = { uid: string; pulls: Pull[] };
 
-/** Nine digits, or ten on newer Asia accounts. */
-export function isUid(value: unknown): value is string {
-  return typeof value === "string" && /^[1-9]\d{8,9}$/.test(value);
-}
-
 /** The largest ID the database can hold. The game's are 19 digits and far below it. */
 const MAX_PULL_ID = "9223372036854775807";
 

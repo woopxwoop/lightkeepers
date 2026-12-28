@@ -8,6 +8,7 @@ import {
   type PullCount,
 } from "#lib/pulls/pity.js";
 import { WISH_BANNERS, type WishBanner } from "#lib/pulls/pull.js";
+import { uidServer } from "#lib/pulls/uid.js";
 
 const LANES: readonly { banner: WishBanner; title: string }[] = [
   { banner: WISH_BANNERS.character, title: "Character" },
@@ -100,21 +101,11 @@ function nextPull({ since, guarantee }: BannerPity, max: number): NextPull {
   };
 }
 
-/** The server a UID is on. The ninth digit from the end is the region. */
-function serverName(uid: string): string {
-  const region = uid.at(-9);
-  if (region === "6") return "America";
-  if (region === "7") return "Europe";
-  if (region === "8") return "Asia";
-  if (region === "9") return "TW/HK/MO";
-  return "China";
-}
-
 /** One option per account, by server. The UID only tells two on one server apart. */
 export function accountOptions(
   uids: readonly string[],
 ): { value: string; label: string }[] {
-  const names = uids.map(serverName);
+  const names = uids.map((uid) => uidServer(uid).name);
   return uids.map((uid, i) => {
     const alone = names.filter((name) => name === names[i]).length === 1;
     return { value: uid, label: alone ? names[i] : `${names[i]} ${uid}` };

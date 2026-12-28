@@ -72,6 +72,7 @@ describe("requirePullUpload", () => {
       refuses(body({}, pull));
     }
     refuses(body({ uid: "12345" }));
+    refuses(body({ uid: "1000000001" }));
     refuses(body({ uid: 600000001 }));
     refuses(body({ pulls: [] }));
   });

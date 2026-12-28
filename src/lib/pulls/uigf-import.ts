@@ -15,12 +15,12 @@ import {
   isItemId,
   isPullId,
   isPullTime,
-  isUid,
   WISH_BANNERS,
   type Pull,
   type PullBatch,
   type WishBanner,
 } from "#lib/pulls/pull.js";
+import { isUid, uidServer } from "#lib/pulls/uid.js";
 
 export const MAX_UIGF_FILE_BYTES = 10 * 1024 * 1024;
 
@@ -61,12 +61,6 @@ function readUid(value: unknown): string {
     throw new UigfError("This file has no valid UID.");
   }
   return uid;
-}
-
-/** The server's UTC offset. The ninth digit from the end is the region: 18xxxxxxxx is Asia too. */
-function serverOffset(uid: string): number {
-  const region = uid.at(-9);
-  return region === "6" ? -5 : region === "7" ? 1 : 8;
 }
 
 function readOffset(value: unknown): number {
@@ -130,7 +124,7 @@ function readAccount(
   if (!Array.isArray(list)) {
     throw new UigfError("This file has no list of pulls.");
   }
-  const shift = serverOffset(uid) - offset;
+  const shift = uidServer(uid).offset - offset;
   const pulls = list.map((item: unknown): Pull => {
     if (!isObject(item)) throw new UigfError("A pull in this file is broken.");
     if (text(item.uid) && text(item.uid) !== uid) {
@@ -180,7 +174,7 @@ function readDocument(json: unknown, lookup?: ItemLookup): PullBatch[] {
     const uid = readUid(info.uid);
     const offset =
       info.region_time_zone === undefined
-        ? serverOffset(uid)
+        ? uidServer(uid).offset
         : readOffset(info.region_time_zone);
     return [readAccount(uid, offset, json.list, lookup)];
   }
