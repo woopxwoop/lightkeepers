@@ -522,6 +522,11 @@ test("signed-out companion requests reject missing and invalid credentials", asy
       data: { edit: "remove", id: "a" },
     });
     expect(change.status()).toBe(401);
+    // The wish history takes a session only, so an app key opens nothing.
+    const pulls = await request.get("/api/pulls", { headers });
+    expect(pulls.status()).toBe(401);
+    const savePulls = await request.post("/api/pulls", { headers, data: {} });
+    expect(savePulls.status()).toBe(401);
     const end = await request.delete("/api/sync/app", {
       headers: { ...headers, "content-type": "application/json" },
     });

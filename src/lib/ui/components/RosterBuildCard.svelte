@@ -191,7 +191,7 @@
 </script>
 
 <div class="enka-wrap {className}">
-  <ScrollRow>
+  <ScrollRow arrowsBelow>
     <div
       class="Card showSubstat"
       class:editing={editMode}
@@ -288,6 +288,7 @@
   .enka-wrap {
     width: 100%;
     max-width: 1300px;
+    container-type: inline-size;
   }
 
   .Card {
@@ -295,8 +296,8 @@
     color: #fff;
     user-select: none;
     width: 100%;
-    /* Enka locks column math to ems — don’t let the card crush below this. */
-    min-width: 65rem;
+    /* The middle column is 21.5 of the card's 72 em. Keep it within one swipe. */
+    min-width: min(65rem, 330cqw);
     overflow: hidden;
     border-radius: 0.5em;
     flex-grow: 1;

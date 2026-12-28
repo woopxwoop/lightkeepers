@@ -165,10 +165,31 @@ const builds = {
 } as unknown as CharacterIndex;
 
 describe("syncCharacters", () => {
+  it("sends the final ER text including two different set bonuses", async () => {
+    const { by } = await read(
+      [{ name_id: "Hutao", isOwned: true, progress: levels(90, 6) }],
+      undefined,
+      [
+        piece("TheExile", "flower", "hp", [], { rarity: 3, level: 0 }),
+        piece("TheExile", "plume", "atk", [], { rarity: 4, level: 0 }),
+        piece("EmblemOfSeveredFate", "sands", "hp_", []),
+        piece("EmblemOfSeveredFate", "goblet", "pyro_dmg_", [
+          { key: "enerRech_", value: 5.2 },
+        ]),
+      ],
+    );
+    assert.equal(
+      by("Hutao").progress?.stats.find((s) => s.name === "Energy Recharge")
+        ?.text,
+      "145.2%",
+    );
+  });
+
   it("matches the documented example", async () => {
     const { data } = await read(
       [{ name_id: "Hutao", isOwned: true, progress: levels(80, 5) }],
       (key) => (key === "HuTao" ? builds : null),
+      [...pieces, piece("OceanHuedClam", "circlet", "heal_", [])],
     );
     const example = JSON.parse(
       readFileSync(
