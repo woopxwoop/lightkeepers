@@ -486,7 +486,16 @@ export function e2eTheaterSeasons(now: Date): TheaterSeason[] {
     {
       act: 2,
       enemyLevel: 89,
-      stages: [{ ...survival, boss: "Big Robot", hints: [] }],
+      stages: [{ ...survival, boss: "Big Robot", elite: true, hints: [] }],
+    },
+    {
+      act: 3,
+      enemyLevel: 91,
+      stages: [
+        { boss: null, elite: false, enemies: [slime], hints: [] },
+        { boss: null, elite: false, enemies: [robot], hints: [] },
+        { boss: null, elite: true, enemies: [slime, robot], hints: [] },
+      ],
     },
   ];
   const season = (offset: number, elements: string[]): TheaterSeason => {
