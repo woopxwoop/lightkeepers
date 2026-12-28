@@ -10,6 +10,7 @@
  */
 import { MAX_PULLS_WITHOUT_IDS, withMadeUpIds } from "#lib/pulls/made-up-id.js";
 import {
+  comparePullIds,
   formatPullTime,
   isBanner,
   isGamePullId,
@@ -151,7 +152,14 @@ function withoutIds(pulls: Pull[]): Pull[] {
     throw new UigfError("This file has too many pulls.");
   }
   // Within one second, only the file's order says which came first.
-  const newestFirst = pulls[0].time > pulls[pulls.length - 1].time;
+  const [first, last] = [pulls[0], pulls[pulls.length - 1]];
+  let newestFirst = first.time > last.time;
+  if (first.time === last.time) {
+    const real = pulls.filter(({ id, time }) => isGamePullId(id, time));
+    newestFirst =
+      real.length > 1 &&
+      comparePullIds(real[0].id, real[real.length - 1].id) > 0;
+  }
   const ordered = newestFirst ? pulls.toReversed() : [...pulls];
   return withMadeUpIds(
     ordered.sort((a, b) => (a.time < b.time ? -1 : a.time > b.time ? 1 : 0)),

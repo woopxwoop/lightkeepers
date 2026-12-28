@@ -102,30 +102,58 @@ function attribute(tag: string, name: string): string {
   return unescape(new RegExp(`\\s${name}="([^"]*)"`).exec(tag)?.[1] ?? "");
 }
 
+type Element = { tag: string; body: string };
+
+/**
+ * Every `<name>` element, going forward once. Refuses one that never ends: a
+ * regular expression would look for each end again, and hang on a broken file.
+ */
+function elements(xml: string, name: string): Element[] {
+  const out: Element[] = [];
+  const open = `<${name}`;
+  const close = `</${name}>`;
+  let at = xml.indexOf(open);
+  while (at >= 0) {
+    const after = at + open.length;
+    let next = after;
+    if (/[\s/>]/.test(xml.charAt(after))) {
+      const tagEnd = xml.indexOf(">", after);
+      const empty = xml[tagEnd - 1] === "/";
+      const end = empty ? tagEnd + 1 : xml.indexOf(close, tagEnd);
+      if (tagEnd < 0 || end < 0) throw new XlsxError(`unclosed ${name}`);
+      out.push({
+        tag: xml.slice(at, tagEnd + 1),
+        body: empty ? "" : xml.slice(tagEnd + 1, end),
+      });
+      next = empty ? end : end + close.length;
+    }
+    at = xml.indexOf(open, next);
+  }
+  return out;
+}
+
 /** All text in a cell, which may be split over pieces of formatting. */
 function textIn(xml: string): string {
-  const pieces = xml.matchAll(/<t(?:\s[^>]*)?>([^<]*)<\/t>/g);
-  return unescape(Array.from(pieces, (m) => m[1]).join(""));
+  return unescape(
+    elements(xml, "t")
+      .map(({ body }) => body)
+      .join(""),
+  );
 }
 
 function readRows(xml: string, shared: readonly string[]): SheetRow[] {
-  return Array.from(
-    xml.matchAll(/<row(?:\s[^>]*?)?(?:\/>|>([\s\S]*?)<\/row>)/g),
-    ([, cells = ""]) => {
-      const row: SheetRow = {};
-      for (const [, tag, body = ""] of cells.matchAll(
-        /<c(\s[^>]*?)(?:\/>|>([\s\S]*?)<\/c>)/g,
-      )) {
-        const column = /^[A-Z]+/.exec(attribute(tag, "r"))?.[0];
-        if (!column) continue;
-        const type = attribute(tag, "t");
-        const value = unescape(/<v>([^<]*)<\/v>/.exec(body)?.[1] ?? "");
-        if (type === "s") row[column] = shared[Number(value)] ?? "";
-        else row[column] = type === "inlineStr" ? textIn(body) : value;
-      }
-      return row;
-    },
-  );
+  return elements(xml, "row").map(({ body: cells }) => {
+    const row: SheetRow = {};
+    for (const { tag, body } of elements(cells, "c")) {
+      const column = /^[A-Z]+/.exec(attribute(tag, "r"))?.[0];
+      if (!column) continue;
+      const type = attribute(tag, "t");
+      const value = unescape(/<v>([^<]*)<\/v>/.exec(body)?.[1] ?? "");
+      if (type === "s") row[column] = shared[Number(value)] ?? "";
+      else row[column] = type === "inlineStr" ? textIn(body) : value;
+    }
+    return row;
+  });
 }
 
 /** The rows of each sheet, by the sheet's name. */
@@ -136,22 +164,22 @@ export async function readXlsx(
   const workbook = await unzip("xl/workbook.xml");
   const links = await unzip("xl/_rels/workbook.xml.rels");
   if (!workbook || !links) throw new XlsxError("no workbook");
-  const shared = Array.from(
-    ((await unzip("xl/sharedStrings.xml")) ?? "").matchAll(
-      /<si>([\s\S]*?)<\/si>/g,
-    ),
-    (m) => textIn(m[1]),
-  );
+  const shared = elements(
+    (await unzip("xl/sharedStrings.xml")) ?? "",
+    "si",
+  ).map(({ body }) => textIn(body));
   const targets = new Map(
-    Array.from(links.matchAll(/<Relationship\s[^>]*>/g), ([tag]) => [
+    elements(links, "Relationship").map(({ tag }) => [
       attribute(tag, "Id"),
       attribute(tag, "Target").replace(/^\/?(?:xl\/)?/, ""),
     ]),
   );
   const sheets = new Map<string, SheetRow[]>();
-  for (const [tag] of workbook.matchAll(/<sheet\s[^>]*>/g)) {
+  for (const { tag } of elements(workbook, "sheet")) {
     const xml = await unzip(`xl/${targets.get(attribute(tag, "r:id")) ?? ""}`);
-    if (xml !== null) sheets.set(attribute(tag, "name"), readRows(xml, shared));
+    // Left out, its pulls would be missing and nobody would know.
+    if (xml === null) throw new XlsxError("missing sheet");
+    sheets.set(attribute(tag, "name"), readRows(xml, shared));
   }
   return sheets;
 }

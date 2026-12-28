@@ -10,11 +10,14 @@
     account,
     history,
     onremoved,
+    onfailed,
   }: {
     account: string;
     history: PullHistory;
     /** Told which server the pulls were from. */
     onremoved: (server: string) => void;
+    /** They may be gone: only the answer could have been lost. */
+    onfailed: () => void;
   } = $props();
 
   let open = $state(false);
@@ -39,6 +42,7 @@
         err instanceof PullsError
           ? err.message
           : "Could not remove your pulls. Try again.";
+      onfailed();
     } finally {
       busy = false;
     }

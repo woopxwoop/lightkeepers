@@ -161,3 +161,18 @@ it("removes one game account of one user", async () => {
     assert.deepEqual(values, ["u1", UID]);
   }
 });
+
+it("saves the rank too when a made-up ID goes to another pull", async () => {
+  const three = { ...pull(""), itemId: "11301", rank: 3 as const };
+  const five = { ...pull(""), itemId: "11501", rank: 5 as const };
+  const [saved] = withMadeUpIds([three]);
+  const pool = fakePool({ saved: [{ uid: UID, ...saved, latestTime: null }] });
+  const pulls = withMadeUpIds([five, three]);
+  assert.equal((await savePulls(pool, "u1", { uid: UID, pulls })).added, 1);
+  const insert = pool.queries.find(({ sql }) => sql.startsWith("INSERT"));
+  assert.match(insert!.sql, /rank = excluded\.rank/);
+  assert.deepEqual(
+    JSON.parse(String(insert!.values![2])).map((p: Pull) => [p.id, p.rank]),
+    pulls.map((p) => [p.id, p.rank]),
+  );
+});

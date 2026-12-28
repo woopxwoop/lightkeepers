@@ -4,8 +4,8 @@
  * Two pulls are the same when they share banner, second and item, counted:
  * one ten-pull often holds an item twice. A pull with a real ID takes the
  * place of the made-up one it matches. Within a second, one side must hold
- * everything the other does, and a part must be in the same order. Otherwise
- * nothing says which came first, and the import is refused.
+ * everything the other does, in the same order. Otherwise nothing says which
+ * came first, and the import is refused.
  */
 import { atPlace, isMadeUpId } from "#lib/pulls/made-up-id.js";
 import { bannerPulls, groupBySecond } from "#lib/pulls/pull-order.js";
@@ -24,31 +24,20 @@ function sameItem(a: Pull, b: Pull): boolean {
 }
 
 /**
- * Give each of `few` its own place in `many`, whatever the order. Null when one
- * has no match.
+ * Give each of `few` its own place in `many`, in the order they come. Null when
+ * one has no match. Any other order would take two different pulls for one: of
+ * A, B, A, the first two and the last two hold the same items.
  */
-function match(few: readonly Pull[], many: readonly Pull[]): number[] | null {
-  const taken = new Set<number>();
-  for (const pull of few) {
-    const at = many.findIndex((p, i) => !taken.has(i) && sameItem(pull, p));
-    if (at < 0) return null;
-    taken.add(at);
-  }
-  return [...taken];
-}
-
-/** The same, but in the order they come. */
 function matchInOrder(
   few: readonly Pull[],
   many: readonly Pull[],
 ): number[] | null {
   const places: number[] = [];
-  let from = 0;
+  let at = 0;
   for (const pull of few) {
-    const at = many.findIndex((p, i) => i >= from && sameItem(pull, p));
-    if (at < 0) return null;
-    places.push(at);
-    from = at + 1;
+    while (at < many.length && !sameItem(pull, many[at])) at++;
+    if (at === many.length) return null;
+    places.push(at++);
   }
   return places;
 }
@@ -76,7 +65,7 @@ function joinSecond(
   saved: readonly Pull[],
   incoming: readonly Pull[],
 ): Pull[] | null {
-  const inSaved = match(incoming, saved);
+  const inSaved = matchInOrder(incoming, saved);
   if (inSaved) {
     const out = [...saved];
     inSaved.forEach((at, i) => (out[at] = named(saved[at], incoming[i])));
@@ -97,21 +86,20 @@ function replaceSecond(
   incoming: readonly Pull[],
 ): Pull[] | null {
   const known = saved.filter((pull) => !isMadeUpId(pull.id));
-  const madeUp = saved.filter((pull) => isMadeUpId(pull.id));
-  const inOrder = (pulls: Pull[]) =>
-    [...known, ...pulls].sort((a, b) => comparePullIds(a.id, b.id));
-  // All of them are replaced, or some are and the rest keep their places.
-  const inIncoming = match(madeUp, incoming);
-  if (inIncoming) {
-    const all = [...incoming];
-    inIncoming.forEach((at, i) => (all[at] = named(all[at], madeUp[i])));
-    return inOrder(all);
+  const real = [...known, ...incoming].sort((a, b) =>
+    comparePullIds(a.id, b.id),
+  );
+  // All made-up ones are replaced, or some are and the rest keep their places.
+  // Each real pull is placed again: a part of a ten-pull can fit in more than
+  // one place.
+  const inReal = matchInOrder(saved, real);
+  if (inReal) {
+    const all = [...real];
+    inReal.forEach((at, i) => (all[at] = named(real[at], saved[i])));
+    return all;
   }
-  // The items keep their order, and each real pull is placed again: a part of
-  // a ten-pull can fit in more than one place.
-  const real = inOrder([...incoming]);
   const places = matchInOrder(real, saved);
-  if (!places || real.length > saved.length) return null;
+  if (!places) return null;
   return fill(
     saved,
     places,

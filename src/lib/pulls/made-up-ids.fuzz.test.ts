@@ -244,9 +244,18 @@ describe("pulls without IDs", () => {
         history = after;
       }
       for (const banner of BANNERS) {
-        const truth = slowPity(full, banner).counts;
-        for (const { pity } of bannerPity(history, banner)?.fiveStars ?? []) {
-          if (pity.exact) assert.ok(truth.includes(pity.count), "wrong");
+        const { counts } = slowPity(full, banner);
+        const fives = full.filter((p) => p.banner === banner && p.rank === 5);
+        for (const { pull, pity } of bannerPity(history, banner)?.fiveStars ??
+          []) {
+          if (!pity.exact) continue;
+          // Copies of a 5-star in one ten-pull look the same on the page.
+          const could = fives.flatMap((five, i) =>
+            five.time === pull.time && five.itemId === pull.itemId
+              ? counts[i]
+              : [],
+          );
+          assert.ok(could.includes(pity.count), "wrong");
         }
       }
     });
@@ -273,6 +282,71 @@ describe("pulls without IDs", () => {
       { real: false, pulls: [two, next] },
     ]);
     assert.equal(bannerPity(history, "301")?.fiveStars[0].pity.exact, false);
+  });
+
+  it("refuses two parts of a ten-pull that share items in another order", () => {
+    const [f0, a1, f1, a2] = ([5, 3, 5, 3] as const).map((rank, n): Pull => ({
+      id: String(1_767_225_600_000_000_000n + BigInt(n)),
+      banner: "301",
+      itemId: ["15001", "13001", "15002", "13001"][n],
+      rank,
+      time: "2026-01-01 00:00:00",
+    }));
+    const reads = [
+      { real: false, pulls: [f0, a1, f1] },
+      { real: true, pulls: [f1, a2] },
+      { real: false, pulls: [f1, a2] },
+    ];
+    for (const [first, second] of [
+      [0, 1],
+      [1, 0],
+      [0, 2],
+      [2, 0],
+    ]) {
+      assert.equal(step(importAll([reads[first]]), reads[second]), null);
+    }
+  });
+
+  it("keeps the order when a tracker corrects a time", () => {
+    const [a, b, c] = [0, 1, 2].map((n): Pull => ({
+      id: String(1_767_225_600_000_000_000n + BigInt(n)),
+      banner: "301",
+      itemId: `1300${n}`,
+      rank: 3,
+      time: "2026-01-01 00:00:05",
+    }));
+    let history = emptyPullHistory(UID);
+    for (const read of [
+      { real: false, pulls: [a, b, c] },
+      { real: true, pulls: [a, b] },
+      { real: true, pulls: [{ ...b, time: "2026-01-01 00:00:04" }] },
+    ]) {
+      const result = mergePulls(history, batchOf(read));
+      assert.ok(result.ok);
+      history = result.history;
+    }
+    assert.deepEqual(
+      bannerPulls(history.pulls, "301").map((pull) => pull.itemId),
+      [a, b, c].map((pull) => pull.itemId),
+    );
+  });
+
+  it("takes a second with more pulls than anyone makes in no time", () => {
+    const pulls = Array.from({ length: 40_000 }, (_, n): Pull => {
+      const rank = n === 39_999 ? 5 : 3;
+      return {
+        id: String(1_767_225_600_000_000_000n + BigInt(n)),
+        banner: "301",
+        itemId: `1${rank}001`,
+        rank,
+        time: "2026-01-01 00:00:00",
+      };
+    });
+    const saved = importAll([{ real: false, pulls }]);
+    const start = performance.now();
+    mergePulls(saved, batchOf({ real: false, pulls: pulls.toReversed() }));
+    mergePulls(saved, batchOf({ real: true, pulls }));
+    assert.ok(performance.now() - start < 2_000);
   });
 
   it("refuses made-up IDs that don't fit their pulls", () => {

@@ -91,8 +91,13 @@ function wishes(rng: Rng): Pull[] {
   }).flat();
 }
 
-/** Part of `full`, half of the time from a file without IDs. */
-function wishFile(rng: Rng, full: Pull[]): Pull[] {
+/** Part of `full`, half of the time from a file without IDs. `cut` inside a ten-pull. */
+function wishFile(rng: Rng, full: Pull[], cut = false): Pull[] {
+  if (cut) {
+    const start = rng.int(full.length);
+    const part = full.slice(start, start + 1 + rng.int(full.length));
+    return rng.int(2) ? withMadeUpIds(part) : part;
+  }
   const times = [...new Set(full.map((pull) => pull.time))];
   const from = rng.int(times.length);
   const span = new Set(times.slice(from, from + 1 + rng.int(times.length)));
@@ -257,7 +262,11 @@ describe("pulls on a real database", { skip }, () => {
       // One at a time, some of them another account's.
       let history = emptyPullHistory(uid);
       for (let i = 0; i < 6; i++) {
-        const pulls = wishFile(rng, rng.int(5) ? full : others);
+        const pulls = wishFile(
+          rng,
+          rng.int(5) ? full : others,
+          rng.int(2) === 0,
+        );
         const want = mergePulls(history, { uid, pulls });
         const save = savePulls(pool, a!, { uid, pulls });
         if (want.ok) {

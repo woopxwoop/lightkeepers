@@ -105,6 +105,7 @@
       account={history.account}
       history={history.current}
       onremoved={removed}
+      onfailed={history.refresh}
     />
   {/key}
 {/if}

@@ -154,6 +154,8 @@ function changedPulls(before: PullHistory, after: PullHistory): Pull[] {
     const old = saved.get(pull.id);
     return (
       old?.itemId !== pull.itemId ||
+      // A made-up ID can go to another pull.
+      old.rank !== pull.rank ||
       old.time !== pull.time ||
       old.latestTime !== pull.latestTime
     );
@@ -233,6 +235,7 @@ async function savePullsNow(
          )
          ON CONFLICT (user_id, uid, id) DO UPDATE SET
            item_id = excluded.item_id,
+           rank = excluded.rank,
            pulled_at = excluded.pulled_at,
            latest_pulled_at = excluded.latest_pulled_at`,
         [userId, uid, JSON.stringify(pulls)],

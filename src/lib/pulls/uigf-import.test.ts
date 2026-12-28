@@ -162,6 +162,22 @@ describe("parseUigfText", () => {
     }
   });
 
+  it("goes by the game's IDs when a whole file is one second", () => {
+    const list = [
+      item({ item_id: "11501", id: "1767323000000000001" }),
+      item({ item_id: "11502", id: "1767323000000000002" }),
+      item({ item_id: "11503", id: "1000000000000000001" }),
+    ];
+    for (const order of [list, list.toReversed()]) {
+      const result = parseUigfText(v4({}, { list: order }));
+      assert.ok(result.ok);
+      assert.deepEqual(
+        result.accounts[0].pulls.map((p) => p.itemId),
+        ["11501", "11502", "11503"],
+      );
+    }
+  });
+
   it("refuses the whole file over one bad record", () => {
     refuses(v4({ id: undefined }), /valid ID/);
     refuses(v4({ id: 1767323000000000001 }), /valid ID/);

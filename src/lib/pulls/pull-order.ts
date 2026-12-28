@@ -46,7 +46,8 @@ export function bannerPulls(
   for (const time of seconds) {
     while (at < real.length && real[at].time < time) out.push(real[at++]);
     const same: Pull[] = [];
-    while (at < real.length && real[at].time === time) same.push(real[at++]);
+    // Or earlier: a tracker may have corrected the time of one of them.
+    while (at < real.length && real[at].time <= time) same.push(real[at++]);
     out.push(...oneSecond(same, madeUp.get(time)!));
   }
   return [...out, ...real.slice(at)];

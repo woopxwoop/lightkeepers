@@ -91,6 +91,40 @@ describe("a paimon.moe file", () => {
     await refuses(character(row()).subarray(0, 300), /Could not read/);
   });
 
+  it("refuses a file that lacks a sheet it lists", async () => {
+    const whole = paimonFile({
+      "Character Event": [row()],
+      "Weapon Event": [row()],
+    });
+    // Rename the second sheet's file, in both places the zip names it.
+    const broken = Buffer.from(
+      whole
+        .toString("latin1")
+        .replaceAll("xl/worksheets/sheet2.xml", "xl/worksheets/sheetX.xml"),
+      "latin1",
+    );
+    assert.equal((await read(whole)).ok, true);
+    await refuses(broken, /Could not read/);
+  });
+
+  it("refuses rows that never end without hanging", async () => {
+    const sheet = (xml: string) =>
+      zip({
+        "xl/workbook.xml": `<workbook><sheet name="Character Event" r:id="a"/></workbook>`,
+        "xl/_rels/workbook.xml.rels": `<Relationship Id="a" Target="s.xml"/>`,
+        "xl/s.xml": xml,
+      });
+    const start = performance.now();
+    for (const xml of [
+      "<row>".repeat(200_000),
+      "<row ".repeat(200_000),
+      `<row>${"<c r='A1'>".repeat(200_000)}</row>`,
+    ]) {
+      await refuses(sheet(xml), /Could not read/);
+    }
+    assert.ok(performance.now() - start < 2_000);
+  });
+
   it("refuses a small file that unzips to a huge one", async () => {
     const huge = zip({ "xl/workbook.xml": " ".repeat(61 * 1024 * 1024) });
     assert.ok(huge.length < 100_000);
