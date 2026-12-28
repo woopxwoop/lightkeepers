@@ -1,6 +1,7 @@
 <script lang="ts">
   import { onMount } from "svelte";
-  import { crafted, type Chain } from "./crafting.ts";
+  import type { Chain } from "#lib/planner/crafting.js";
+  import { crafted } from "./crafting.ts";
   import { dismiss } from "./escape.ts";
   import GoalEditor from "./GoalEditor.svelte";
   import GoalPicker from "./GoalPicker.svelte";
