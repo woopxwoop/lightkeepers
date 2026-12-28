@@ -82,6 +82,9 @@
         id="needs-{card.key}"
         transition:slide={{ duration: prefersReducedMotion.current ? 0 : 180 }}
       >
+        {#if card.openDays}
+          <li class="open-days">{card.openDays}</li>
+        {/if}
         {#each cardNeeds(card, goals, costs, catalog) as need (need.key)}
           <li>
             <strong>{need.name}</strong>
@@ -223,6 +226,11 @@
     gap: 0.75rem;
     padding-block: 0.5rem;
     font-size: var(--text-md);
+  }
+
+  .needs .open-days {
+    color: var(--foreground-mid);
+    font-size: var(--text-sm);
   }
 
   .needs li strong {

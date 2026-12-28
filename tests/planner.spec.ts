@@ -179,6 +179,7 @@ test("opens on today's domains, and a card shows who needs it", async ({
   await card.click();
   await expect(card).toHaveAttribute("aria-expanded", "true");
   await expect(page.locator(".needs img")).toHaveCount(2);
+  await expect(page.getByText("Open Mon, Thu and Sun")).toBeVisible();
 
   await page.getByRole("tab", { name: "Domains" }).press("ArrowRight");
   await expect(page.getByRole("tab", { name: /^Enemies/ })).toBeFocused();
