@@ -81,7 +81,7 @@ Postgres (Supabase)
   ├─ POST /api/teams       → teams the roster can field
   ├─ POST /api/nearmiss    → pull suggestions
   ├─ GET  /api/tierlist    → tier list
-  ├─ /api/roster, /api/roster/{weapons,artifacts}, /api/calculator-goals
+  ├─ /api/roster, /api/roster/{weapons,artifacts,materials}, /api/calculator-goals
   │                        → sign-in-gated account data
   ├─ GET /api/achievements → in-game achievements from the companion app, sign-in-gated
   ├─ /api/sync/apps, /api/sync/app → connect the companion app from `/connect`, one app key per computer (ADR-0037)
@@ -242,6 +242,7 @@ Supabase
   ├─ GET/POST/DELETE /api/roster → auth-gated characters slice
   ├─ GET  /api/roster/weapons   → auth-gated GOOD weapons (lazy)
   ├─ GET  /api/roster/artifacts → auth-gated GOOD artifacts (lazy)
+  ├─ GET/POST/DELETE /api/roster/materials → auth-gated owned amounts: load, undo a removal, remove (ADR-0044)
   ├─ GET/POST/DELETE /api/sync/apps → auth-gated connected computers; POST returns a one-time code (ADR-0037)
   ├─ POST/DELETE /api/sync/app → the app trades that code for an app key, or revokes it; no session
   ├─ POST /api/sync/upload → whole-account GOOD capture; gated by the app key, never a session
@@ -362,7 +363,7 @@ Before writing a route or page, name the lane and use its single entry point:
 - **Owned-character sets** → `ownedGoodKeys` / `ownedNameIds`.
 - **Editing planner goals** (add, star, configure, remove) → `new GoalEditor(useGoalsDraft())` from `app/goal-editor.svelte.ts` with `GoalEditorModals.svelte`. The Planner page and the itinerary both use it.
 - **Planner materials** → `materialTabs()`, `materialDays()` and `cardNeeds()` (`planner/material-cards.ts`) lay out what `groupMaterials()` and `aggregateGoalCosts()` already worked out. Never regroup or recount in a component. Today's domains come from `useFarmDay()` (`app/farm-day.svelte.ts`). Whose materials show (all, starred or one goal) is a `MaterialScope` (`planner/material-scope.ts`), kept for the visit and never saved.
-- **Owned materials** → `ownedFromGood()` reads a GOOD file's `materials` and `materialsLeft()` works out what is still needed (`planner/owned-materials.ts`). A missing ID is unknown, never 0. Crafting is `craftSpares()` (`planner/crafting.ts`), which the desktop pages use too; never write a second version. No page shows owned amounts yet.
+- **Owned materials** → `ownedFromGood()` reads a GOOD file's `materials` and `materialsLeft()` works out what is still needed (`planner/owned-materials.ts`). A missing ID is unknown, never 0. Crafting is `craftSpares()` (`planner/crafting.ts`), which the desktop pages use too; never write a second version. Imports save the amounts by attaching `materials` to the roster save, never on their own (ADR-0044, Proposed): `saveMaterials()` (`server/user-materials.ts`) when signed in, the guest bag in `app/roster-inventory.ts` when signed out. Components read them through `useOwnedMaterials()` (`app/owned-materials.svelte.ts`), which also has Remove and Undo. Only Settings shows them so far.
 - **Characters table on the server** → `loadCharacters()` (`src/lib/server/characters.ts`), the only loader for `charactersCache` (layout SSR and `/api/tierlist` both use it).
 - **Equipment base stats** (character/weapon bases, level curves, artifact main stats) → `ensureBaseStatData()` in `equipment-data.ts`, not auto-started; stat-sheet components use `useEquipmentData({ baseStats: true })`.
 - **Weapon refinement text** → `ensureWeaponRefinements()`, started when a tooltip first opens (`HoverTooltip`'s `onopen`), read via `weaponRefinements()`. `weapon-index.json` / `weapon-refinements.json` are derived from the pipeline's `weapons.json` by `pnpm data:split-weapons`; never edit them by hand (a sync test fails when they drift).

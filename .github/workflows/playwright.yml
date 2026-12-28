@@ -16,7 +16,7 @@ jobs:
           # The merge commit and its parents, for the changed files.
           fetch-depth: 2
 
-      # Sets SKIP_DATABASE_TEST=1 on a PR that can't affect pulls-store.db.test.ts.
+      # Sets SKIP_DATABASE_TEST=1 on a PR that can't affect the *.db.test.ts files.
       # Only steps are skipped, so the required "test" check always reports.
       - name: Check if the database test is needed
         run: node ci-database.mjs

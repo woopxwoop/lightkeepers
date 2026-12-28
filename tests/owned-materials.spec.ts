@@ -1,0 +1,258 @@
+import { test, expect, type Page } from "@playwright/test";
+import { installApiMocks } from "./helpers";
+
+/** Material names and amounts are made up. */
+const COSTS = {
+  characters: [],
+  weapons: [],
+  materials: Object.fromEntries(
+    [
+      [202, "Mora"],
+      [104301, "Teachings of Test"],
+      [104302, "Guide to Test"],
+    ].map(([id, name]) => [
+      id,
+      { id, name, icon: "", rankLevel: 2, sources: [] },
+    ]),
+  ),
+  curves: {
+    avatarLevelExp: [],
+    weaponLevelExpByRarity: {},
+    avatarExpItems: [],
+    weaponExpItems: [],
+  },
+};
+
+const good = (materials?: Record<string, number>, level = 80) => ({
+  format: "GOOD",
+  version: 2,
+  source: "test",
+  characters: [
+    {
+      key: "Bennett",
+      level,
+      constellation: 6,
+      ascension: 6,
+      talent: { auto: 1, skill: 8, burst: 10 },
+    },
+  ],
+  weapons: [],
+  artifacts: [],
+  ...(materials ? { materials } : {}),
+});
+
+type Saved = { materials: Record<string, number>; updatedAt: string };
+
+/** The parts of the server a signed-in import uses. */
+async function signIn(page: Page, amounts: Saved | null) {
+  const state = {
+    amounts,
+    roster: null as unknown,
+    rev: null as string | null,
+    omit: false,
+    conflict: false,
+    posts: [] as Record<string, unknown>[],
+  };
+  await page.route("**/api/auth/get-session*", (r) =>
+    r.fulfill({
+      json: {
+        user: { id: "u1", name: "Test", email: "test@example.com" },
+        session: { userId: "u1", id: "s1" },
+      },
+    }),
+  );
+  await page.route("**/api/calculator-goals", (r) =>
+    r.fulfill({ json: { account: "u1", goals: null, rev: null } }),
+  );
+  await page.route("**/api/roster", (r) => {
+    if (r.request().method() === "GET")
+      return r.fulfill({
+        json: { account: "u1", roster: state.roster, rev: state.rev },
+      });
+    const body = r.request().postDataJSON();
+    state.posts.push(body);
+    if (state.conflict || body.baseRev !== state.rev) {
+      state.conflict = false;
+      return r.fulfill({
+        status: 409,
+        json: { roster: state.roster, rev: state.rev },
+      });
+    }
+    state.roster = body.roster;
+    state.rev = new Date().toISOString();
+    if (body.materials && !state.omit)
+      state.amounts = { materials: body.materials, updatedAt: state.rev };
+    return r.fulfill({
+      json: {
+        ok: true,
+        rev: state.rev,
+        ...(state.omit ? { materialsOmitted: true } : {}),
+      },
+    });
+  });
+  await page.route("**/api/roster/materials", (r) => {
+    const method = r.request().method();
+    if (method === "GET")
+      return r.fulfill({ json: { account: "u1", saved: state.amounts } });
+    const { account, ...removed } = r.request().postDataJSON();
+    expect(account).toBe("u1");
+    if (method === "POST") {
+      state.amounts ??= removed;
+      return r.fulfill({ json: { saved: state.amounts } });
+    }
+    const taken = state.amounts;
+    state.amounts = null;
+    return r.fulfill({ json: { removed: taken } });
+  });
+  return state;
+}
+
+async function open(page: Page, costs = true) {
+  await page.route("**/api/upgrade-costs*", (r) =>
+    costs ? r.fulfill({ json: COSTS }) : r.fulfill({ status: 502, body: "" }),
+  );
+  await page.goto("/settings");
+  await expect(page.getByRole("button", { name: "Choose file" })).toBeEnabled();
+}
+const importFile = (page: Page, file: unknown) =>
+  page.getByLabel("GOOD file", { exact: true }).setInputFiles({
+    name: "good.json",
+    mimeType: "application/json",
+    buffer: Buffer.from(JSON.stringify(file)),
+  });
+const row = (page: Page) =>
+  page.locator(".settings-row", { hasText: "Owned materials" });
+/** The import's own message: other sections of the page have alerts too. */
+const alert = (page: Page) => page.locator(".import-result[role=alert]");
+const imported = (page: Page) =>
+  expect(page.getByText(/^Imported \d+ owned character/)).toBeVisible();
+
+test("signed out, an import's materials can be removed and brought back", async ({
+  page,
+}) => {
+  await installApiMocks(page);
+  await open(page);
+  await expect(row(page)).toHaveCount(0);
+  await importFile(page, good({ Mora: 1000, TeachingsOfTest: 7, Apple: 3 }));
+  await imported(page);
+  await expect(row(page)).toContainText("From today");
+
+  // A file without materials leaves them alone, and so does a reload.
+  await importFile(page, good(undefined, 81));
+  await imported(page);
+  await page.reload();
+  await expect(row(page)).toContainText("From today");
+
+  const button = row(page).getByRole("button");
+  await button.focus();
+  await page.keyboard.press("Enter");
+  await expect(row(page)).toContainText(
+    "Removed until your next import or sync",
+  );
+  await expect(button).toHaveText("Undo");
+  await expect(button).toBeFocused();
+  await button.click();
+  await expect(row(page)).toContainText("From today");
+  const bags = await page.evaluate(() =>
+    Object.keys(localStorage)
+      .filter((key) => key.startsWith("lk:inventory:guest:"))
+      .map((key) => JSON.parse(localStorage.getItem(key)!).materials.materials),
+  );
+  // The apple isn't a planner material. The other book is one they don't have.
+  expect(bags).toEqual([{ "202": 1000, "104301": 7, "104302": 0 }]);
+
+  await button.click();
+  await page.reload();
+  await expect(page.getByRole("button", { name: "Choose file" })).toBeEnabled();
+  await expect(row(page)).toHaveCount(0);
+});
+
+test("signed in, materials go with the roster and Undo keeps their date", async ({
+  page,
+}) => {
+  await installApiMocks(page);
+  const old = {
+    materials: { "202": 5 },
+    updatedAt: new Date(Date.now() - 2 * 86_400_000).toISOString(),
+  };
+  const state = await signIn(page, old);
+  await open(page);
+  await expect(row(page)).toContainText("From 2 days ago");
+  await row(page).getByRole("button", { name: "Remove" }).click();
+  await row(page).getByRole("button", { name: "Undo" }).click();
+  await expect(row(page)).toContainText("From 2 days ago");
+  expect(state.amounts).toEqual(old);
+
+  await importFile(page, good({ Mora: 1000 }));
+  await imported(page);
+  await expect(row(page)).toContainText("From today");
+  expect(state.posts.at(-1)).toMatchObject({ materials: { "202": 1000 } });
+
+  // Without materials in the file, the request must not mention them.
+  await importFile(page, good(undefined, 81));
+  await expect.poll(() => JSON.stringify(state.roster)).toContain('"level":81');
+  expect(state.posts.at(-1)).not.toHaveProperty("materials");
+  expect(state.amounts?.materials).toEqual({ "202": 1000 });
+});
+
+test("turning an import down turns its materials down too", async ({
+  page,
+}) => {
+  await installApiMocks(page);
+  const kept = {
+    materials: { "202": 5 },
+    updatedAt: new Date(Date.now() - 86_400_000).toISOString(),
+  };
+  const state = await signIn(page, kept);
+  state.roster = [{ name_id: "Furina", isOwned: true, progress: null }];
+  state.rev = "2026-01-01T00:00:00.000Z";
+  await page.addInitScript(() => {
+    localStorage.removeItem("charactersOwned");
+  });
+  await open(page);
+  await expect(row(page)).toContainText("From yesterday");
+  // Another device saves first.
+  state.roster = [{ name_id: "Yelan", isOwned: true, progress: null }];
+  state.rev = "2026-01-02T00:00:00.000Z";
+  await importFile(page, good({ Mora: 1000 }));
+  await page.getByRole("button", { name: "Use cloud" }).click();
+  await expect(page.getByRole("button", { name: "Use cloud" })).toHaveCount(0);
+  await page.reload();
+  await expect(row(page)).toContainText("From yesterday");
+  expect(state.amounts).toEqual(kept);
+});
+
+test("says when materials couldn't be read or saved", async ({ page }) => {
+  await installApiMocks(page);
+  const state = await signIn(page, null);
+  state.omit = true;
+  await open(page);
+  await importFile(page, good({ Mora: 1000 }));
+  await expect(alert(page)).toHaveText(
+    "Materials weren't saved. Import again.",
+  );
+  await imported(page);
+  await importFile(page, good({ Apple: 3 }));
+  await expect(alert(page)).toHaveText(
+    "No materials in this file could be read.",
+  );
+  await imported(page);
+  await expect(row(page)).toHaveCount(0);
+});
+
+test("a missing material list doesn't stop the import", async ({ page }) => {
+  await installApiMocks(page);
+  await open(page, false);
+  await importFile(page, good({ Mora: 1000 }));
+  await imported(page);
+  await expect(alert(page)).toHaveText(
+    "Materials weren't imported. Import again.",
+  );
+});
+
+test("the amounts need a sign-in", async ({ request }) => {
+  const url = "/api/roster/materials";
+  expect((await request.get(url)).status()).toBe(401);
+  expect((await request.post(url, { data: {} })).status()).toBe(401);
+  expect((await request.delete(url, { data: {} })).status()).toBe(401);
+});

@@ -13,6 +13,7 @@ import {
 } from "#lib/roster/roster-inventory.js";
 
 import { parseGuestInventory } from "#lib/roster/good-import.js";
+import type { SavedMaterials } from "#lib/planner/saved-materials.js";
 import type { SlotStorage } from "#lib/sync/storage.js";
 
 const guestKey = "lk:roster:guest";
@@ -46,14 +47,40 @@ function bagKey(value: unknown) {
     : undefined;
 }
 
+/** The rosters this tab has seen beside the bag that is stored now. */
+let seen = { bag: undefined as string | undefined, rosters: new Set<string>() };
+function rememberRoster(slot: Record<string, unknown>) {
+  const bag = bagKey(slot.bag);
+  if (seen.bag !== bag) seen = { bag, rosters: new Set() };
+  seen.rosters.add(JSON.stringify(slot.data));
+}
+/**
+ * A save that asks "which copy?" started from an older roster. If an import
+ * came in between, its amounts belong to the other side of the question.
+ */
+function madeWithoutBag(slot: Record<string, unknown>, bag?: string) {
+  if (!slot.ask) return false;
+  const base = JSON.stringify(record(slot.ask).base);
+  return seen.bag !== bag || !seen.rosters.has(base);
+}
+
+/**
+ * What a slot write that storage refused meant to leave. This tab goes on from
+ * that copy, so the bag still on disk may belong to a roster it has dropped.
+ * `disk` is the slot still stored: once that changes, it is what counts.
+ */
+let refused: { disk: string; bag?: string; savedBag?: string } | null = null;
+
 /** Only the guest slot on disk knows the keys. Keep them out of sync's
  * snapshots, server writes and account adoption. Gear stays lazy. */
 export function guestRosterStorage(storage: SlotStorage): SlotStorage {
   function withoutKeys(key: string, value: unknown) {
     if (key !== guestKey || !value) return value;
+    rememberRoster(record(value));
     const { bag, savedBag, ...slot } = record(value);
     return slot;
   }
+  refused = null;
   return {
     ...storage,
     read: (key) => withoutKeys(key, storage.read(key)),
@@ -63,27 +90,51 @@ export function guestRosterStorage(storage: SlotStorage): SlotStorage {
       if (key !== guestKey) return storage.write(key, value);
       const previous = record(storage.read(key));
       const slot = record(value);
-      const old = bagKey(previous.bag);
-      const saved = bagKey(previous.savedBag);
+      const disk = bagKey(previous.bag);
+      const diskSaved = bagKey(previous.savedBag);
+      const held = refused?.disk === JSON.stringify(previous) ? refused : null;
+      const old = held ? held.bag : disk;
+      const saved = held ? held.savedBag : diskSaved;
       // A device conflict puts the previously stored copy on the remote side.
       const savedBag = slot.ask ? old : undefined;
       let bag = choosingSaved ? saved : old;
       if (!Array.isArray(slot.data) || slot.data.length === 0) bag = undefined;
       const job = importing;
-      if (job) {
+      const foreign = !!old && madeWithoutBag(slot, old);
+      const { materials, ...gear } = parseGuestInventory(
+        old && (job || foreign) ? storage.read(old) : null,
+      );
+      // A file without materials leaves the saved amounts as they were. The
+      // side made without them gets a bag of its own, out of reach of Undo.
+      const next = job
+        ? { ...(materials && !foreign ? { materials } : {}), ...job.bag }
+        : foreign
+          ? gear
+          : null;
+      if (next) {
         const fresh = bagPrefix + crypto.randomUUID();
-        bag = storage.write(fresh, job.bag) ? fresh : undefined;
+        bag = storage.write(fresh, next) ? fresh : undefined;
       }
       const stored = storage.write(key, { ...slot, bag, savedBag });
       if (job) job.stored = stored && !!bag;
       // Never delete a shared "current" key after awaiting a conflict answer.
       // Only retire immutable bags dropped by this successful slot write.
       if (stored) {
-        for (const id of [old, saved]) {
+        refused = null;
+        for (const id of [disk, diskSaved, old, saved]) {
           if (id && id !== bag && id !== savedBag) storage.remove(id);
         }
-      } else if (job && bag) storage.remove(bag);
-      else if (choosingSaved && guestStorage) {
+        if (bag !== disk) version.update((n) => n + 1);
+      } else {
+        if (next && bag) storage.remove(bag);
+        const kept = next ? (foreign ? undefined : old) : bag;
+        refused = {
+          disk: JSON.stringify(previous),
+          bag: kept,
+          savedBag: choosingSaved ? bag : savedBag,
+        };
+      }
+      if (!stored && choosingSaved && guestStorage) {
         // The answer only took effect in this tab. Leave both disk copies intact.
         setRosterInventory(parseGuestInventory(bag ? storage.read(bag) : null));
       }
@@ -102,6 +153,8 @@ export function setInventoryAccount(
   guestStorage = account === null ? storage : null;
   stopWatching = guestStorage?.watch((key) => {
     if (key === guestKey) expireRosterInventory();
+    // Another tab removed the amounts, or put them back.
+    else if (key.startsWith(bagPrefix)) version.update((n) => n + 1);
   });
   version.update((n) => n + 1);
 }
@@ -117,6 +170,29 @@ export function saveGuestInventory<T>(bag: Bag, commit: () => T) {
   } finally {
     importing = null;
   }
+}
+
+/** The stored bag's key: a new one for every import. */
+export function guestBag(): string | undefined {
+  return guestStorage
+    ? bagKey(record(guestStorage.read(guestKey)).bag)
+    : undefined;
+}
+
+export function loadGuestMaterials(): SavedMaterials | null {
+  const key = guestBag();
+  if (!key) return null;
+  return parseGuestInventory(guestStorage!.read(key)).materials ?? null;
+}
+
+/** Replace the amounts in the stored bag. False when that didn't work. */
+export function storeGuestMaterials(materials: SavedMaterials | null): boolean {
+  const key = guestBag();
+  if (!key) return materials === null;
+  const { materials: _old, ...gear } = parseGuestInventory(
+    guestStorage!.read(key),
+  );
+  return guestStorage!.write(key, materials ? { ...gear, materials } : gear);
 }
 
 function restoreGuestInventory() {

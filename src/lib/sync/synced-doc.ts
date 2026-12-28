@@ -133,10 +133,10 @@ export type CommitResult =
    */
   | { status: "local"; stored: boolean }
   /**
-   * The server accepted this save. `attachmentOmitted` means the document
-   * was stored and the attachment on that write was not.
+   * The server accepted this save. `omitted` names attached fields it could
+   * not store.
    */
-  | { status: "sent"; rev: string; attachmentOmitted?: boolean }
+  | { status: "sent"; rev: string; omitted?: string[] }
   /**
    * The server did not accept it. `stored` is false when browser storage
    * refused it too: the edit lives in this tab only and is lost on reload.
@@ -806,7 +806,7 @@ export function createSyncedDoc<T>(
         settle(tokens, {
           status: "sent",
           rev: res.rev,
-          ...(res.attachmentOmitted ? { attachmentOmitted: true } : {}),
+          ...(res.omitted ? { omitted: res.omitted } : {}),
         });
         return;
       }
@@ -954,6 +954,9 @@ export function createSyncedDoc<T>(
           next = rebased;
         }
       }
+      // What is already waiting belongs to the stored copy, not to `next`.
+      const queued =
+        account === null ? undefined : (attachments.get(account) ?? null);
       if (account !== null && opts?.attach) {
         attachments.set(account, {
           ...attachments.get(account),
@@ -1031,8 +1034,20 @@ export function createSyncedDoc<T>(
             server: slot.server,
             dirty: slot.dirty,
             base: basedOn,
+            ...(queued === undefined ? {} : { attach: queued }),
           };
-          const asked = { ...slot, data: next, dirty: account !== null, ask };
+          const { attach: _queued, ...rest } = slot;
+          const asked = {
+            ...rest,
+            data: next,
+            dirty: account !== null,
+            ask,
+            ...(opts?.attach ? { attach: opts.attach } : {}),
+          };
+          if (account !== null) {
+            if (opts?.attach) attachments.set(account, opts.attach);
+            else attachments.delete(account);
+          }
           if (account === null) {
             storeGuestSlot(asked, { ask });
           } else {
@@ -1090,7 +1105,10 @@ export function createSyncedDoc<T>(
       }
       setState(account, { ask: null });
       const answered = answerAsk(slotOf(account), ask, choice);
-      if (account !== null && !answered.attach) attachments.delete(account);
+      if (account !== null) {
+        if (answered.attach) attachments.set(account, answered.attach);
+        else attachments.delete(account);
+      }
       if (account === null) {
         const stored = storeGuestSlot({ ...answered, dirty: false });
         return Promise.resolve(

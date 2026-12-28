@@ -9,20 +9,12 @@
  *
  * The oracle is `mergePulls` in memory, one read at a time.
  *
- * Skipped without TEST_DATABASE_URL. In CI that is a failure, unless
- * `ci-database.mjs` found that the PR can't affect this test. The address must
- * be a server on this machine.
- * The test makes its own database there and drops it. Pulls are made up.
- *
- *   TEST_DATABASE_URL=postgres://postgres@127.0.0.1:5432/postgres \
- *     pnpm exec tsx --test src/lib/server/pulls-store.db.test.ts
+ * Needs a database: see `testing/test-database.ts`. Pulls are made up.
  */
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
-import path from "node:path";
 import { after, before, describe, it } from "node:test";
 import { isHttpError } from "@sveltejs/kit";
-import { Pool } from "pg";
+import type { Pool } from "pg";
 import {
   emptyPullHistory,
   mergePulls,
@@ -30,19 +22,19 @@ import {
 } from "../pulls/pull-history.ts";
 import type { Pull, WishBanner } from "../pulls/pull.ts";
 import { prng } from "../testing/prng.ts";
+import {
+  createTestDatabase,
+  skipDatabaseTest,
+  type TestDatabase,
+} from "../testing/test-database.ts";
 import { withMadeUpIds } from "../pulls/made-up-id.ts";
 import { deleteAccountRows } from "./account-deletion.ts";
 import { loadPulls, removePulls, savePulls } from "./pulls-store.ts";
 
-const SERVER = process.env.TEST_DATABASE_URL;
 const RUNS = Number(process.env.FUZZ_RUNS ?? 25);
 const SEEDS = process.env.FUZZ_SEED
   ? [Number(process.env.FUZZ_SEED)]
   : Array.from({ length: RUNS }, (_, i) => i + 1);
-const MIGRATION = path.resolve(
-  import.meta.dirname,
-  "../../../migrations/0013_user_pulls.sql",
-);
 const UIDS = ["600000001", "600000002"];
 const BANNERS: WishBanner[] = ["200", "301", "302"];
 
@@ -124,64 +116,18 @@ function expected(saves: Save[], user: string): PullHistory[] {
   });
 }
 
-const skip =
-  process.env.SKIP_DATABASE_TEST === "1" || (!SERVER && !process.env.CI);
-
-describe("pulls on a real database", { skip }, () => {
-  const name = `pulls_test_${process.pid}`;
-  let admin: Pool;
+describe("pulls on a real database", { skip: skipDatabaseTest }, () => {
+  let database: TestDatabase;
   let pool: Pool;
-  /** One pool per server process, so saves meet at the database's lock. */
   let processes: Pool[];
 
   before(async () => {
-    assert.ok(SERVER, "TEST_DATABASE_URL is not set");
-    const url = new URL(SERVER);
-    assert.ok(
-      ["127.0.0.1", "localhost", "[::1]"].includes(url.hostname),
-      "TEST_DATABASE_URL must be a server on this machine",
-    );
-    admin = new Pool({ connectionString: url.href, max: 1 });
-    await admin.query(`CREATE DATABASE ${name}`);
-    url.pathname = `/${name}`;
-    processes = Array.from(
-      { length: 4 },
-      () => new Pool({ connectionString: url.href, max: 4 }),
-    );
+    database = await createTestDatabase("pulls_test", "0013_user_pulls.sql");
+    processes = database.processes;
     pool = processes[0]!;
-    for (const role of ["anon", "authenticated", "service_role"]) {
-      await pool.query(
-        `DO $$ BEGIN CREATE ROLE ${role}; EXCEPTION WHEN duplicate_object THEN NULL; END $$`,
-      );
-    }
-    // Only what the migration and account deletion touch.
-    await pool.query(`
-      CREATE TABLE "user" (id text PRIMARY KEY);
-      CREATE TABLE "session" ("userId" text);
-      CREATE TABLE "account" ("userId" text);
-    `);
-    const deletion = readFileSync(
-      path.join(import.meta.dirname, "account-deletion.ts"),
-      "utf8",
-    );
-    for (const [, table] of deletion.matchAll(
-      /DELETE FROM (\w+) WHERE user_id/g,
-    )) {
-      if (table!.startsWith("user_pull")) continue;
-      await pool.query(`CREATE TABLE ${table} (user_id text)`);
-    }
-    // Supabase gives new tables to every role unless a migration says no.
-    await pool.query(
-      "ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT ALL ON TABLES TO anon, authenticated, service_role",
-    );
-    await pool.query(readFileSync(MIGRATION, "utf8"));
   });
 
-  after(async () => {
-    await Promise.all((processes ?? []).map((p) => p.end()));
-    await admin?.query(`DROP DATABASE IF EXISTS ${name}`);
-    await admin?.end();
-  });
+  after(() => database?.drop());
 
   async function users(seed: number): Promise<string[]> {
     const ids = [`a${seed}`, `b${seed}`];
