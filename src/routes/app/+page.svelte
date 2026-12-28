@@ -154,7 +154,10 @@
     </details>
     <details>
       <summary>What stays on my PC?</summary>
-      <p>Your game UID, material counts and resin.</p>
+      <p>
+        Your material counts and resin. Your UID stays too, unless you import
+        your pulls on the site.
+      </p>
       <p>
         The app's key is kept in Windows Credential Manager and sent only to
         Lightkeepers.

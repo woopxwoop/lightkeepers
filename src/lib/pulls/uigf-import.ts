@@ -11,15 +11,16 @@
 import {
   formatPullTime,
   isBanner,
+  isGamePullId,
   isItemId,
   isPullId,
   isPullTime,
-  isUid,
   WISH_BANNERS,
   type Pull,
   type PullBatch,
   type WishBanner,
 } from "#lib/pulls/pull.js";
+import { isUid, uidServer } from "#lib/pulls/uid.js";
 
 export const MAX_UIGF_FILE_BYTES = 10 * 1024 * 1024;
 
@@ -39,6 +40,11 @@ type Json = Record<string, unknown>;
 
 class UigfError extends Error {}
 
+const TOO_LARGE: UigfParseResult = {
+  ok: false,
+  message: "This file is too large (max 10 MB).",
+};
+
 function isObject(value: unknown): value is Json {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
@@ -55,12 +61,6 @@ function readUid(value: unknown): string {
     throw new UigfError("This file has no valid UID.");
   }
   return uid;
-}
-
-/** The server's UTC offset. The ninth digit from the end is the region: 18xxxxxxxx is Asia too. */
-function serverOffset(uid: string): number {
-  const region = uid.at(-9);
-  return region === "6" ? -5 : region === "7" ? 1 : 8;
 }
 
 function readOffset(value: unknown): number {
@@ -124,7 +124,7 @@ function readAccount(
   if (!Array.isArray(list)) {
     throw new UigfError("This file has no list of pulls.");
   }
-  const shift = serverOffset(uid) - offset;
+  const shift = uidServer(uid).offset - offset;
   const pulls = list.map((item: unknown): Pull => {
     if (!isObject(item)) throw new UigfError("A pull in this file is broken.");
     if (text(item.uid) && text(item.uid) !== uid) {
@@ -134,12 +134,13 @@ function readAccount(
     if (!isPullId(id)) {
       throw new UigfError("A pull in this file has no valid ID.");
     }
-    return {
-      id,
-      banner: readBanner(item),
-      ...readItem(item, lookup),
-      time: readTime(item.time, shift),
-    };
+    const time = readTime(item.time, shift);
+    if (!isGamePullId(id, time)) {
+      throw new UigfError(
+        "This file has pull IDs that aren't from the game. Export it from another tracker.",
+      );
+    }
+    return { id, banner: readBanner(item), ...readItem(item, lookup), time };
   });
   return { uid, pulls };
 }
@@ -173,7 +174,7 @@ function readDocument(json: unknown, lookup?: ItemLookup): PullBatch[] {
     const uid = readUid(info.uid);
     const offset =
       info.region_time_zone === undefined
-        ? serverOffset(uid)
+        ? uidServer(uid).offset
         : readOffset(info.region_time_zone);
     return [readAccount(uid, offset, json.list, lookup)];
   }
@@ -187,7 +188,7 @@ export function parseUigfText(
   lookup?: ItemLookup,
 ): UigfParseResult {
   if (new TextEncoder().encode(source).length > MAX_UIGF_FILE_BYTES) {
-    return { ok: false, message: "This file is too large (max 10 MB)." };
+    return TOO_LARGE;
   }
   let json: unknown;
   try {
@@ -207,5 +208,18 @@ export function parseUigfText(
       return { ok: false, message: error.message };
     }
     throw error;
+  }
+}
+
+/** Read a picked or dropped file, refusing huge ones before loading them. */
+export async function readUigfFile(
+  file: Pick<File, "size" | "text">,
+  lookup?: ItemLookup,
+): Promise<UigfParseResult> {
+  if (file.size > MAX_UIGF_FILE_BYTES) return TOO_LARGE;
+  try {
+    return parseUigfText(await file.text(), lookup);
+  } catch {
+    return { ok: false, message: "Could not read this file." };
   }
 }
