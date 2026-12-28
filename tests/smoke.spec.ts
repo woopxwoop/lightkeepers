@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import { PRODUCTION_BUILD } from "./helpers";
 
 // Verifies that all main routes render without SSR crashes or blank pages.
 
@@ -21,7 +22,6 @@ const routes: Array<
   { path: "/tools/stygian", kind: "heading", name: "Stygian Onslaught" },
   { path: "/tools/theater", kind: "heading", name: "Imaginarium Theater" },
   { path: "/tools/pulls", kind: "heading", name: "Pull Suggestions" },
-  { path: "/history/pulls", kind: "heading", name: "Pull history" },
   // Settings has a second <nav> for sections — assert the page title instead.
   { path: "/settings", kind: "heading", name: "Settings" },
 ];
@@ -45,8 +45,12 @@ for (const { from, to } of legacyRedirects) {
 }
 
 test("/history opens the pull history", async ({ page }) => {
+  test.skip(PRODUCTION_BUILD, "dev only");
   await page.goto("/history");
   await expect(page).toHaveURL(/\/history\/pulls$/);
+  await expect(
+    page.getByRole("heading", { name: "Pull history" }),
+  ).toBeVisible();
 });
 
 for (const route of routes) {

@@ -51,11 +51,14 @@ export const navSections: NavSection[] = [
   {
     id: "account",
     label: "Account",
-    hint: "Characters, inventory and history",
+    hint: dev
+      ? "Characters, inventory and history"
+      : "Characters and inventory",
     links: [
       { label: "Characters", path: charactersPath },
       { label: "Inventory", path: inventoryPath },
-      { label: "History", path: pullHistoryPath },
+      // Dev only for now, like its page.
+      ...(dev ? [{ label: "History", path: pullHistoryPath }] : []),
       // Dev only until the companion app is released, like its page.
       ...(dev ? [{ label: "Achievements", path: achievementsPath }] : []),
     ],

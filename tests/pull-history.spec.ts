@@ -1,8 +1,10 @@
 import { test, expect, type Page } from "@playwright/test";
 import { e2eCharacters } from "../src/lib/e2e/fixtures";
 import { paimonFile } from "../src/lib/testing/paimon-file";
-import { installApiMocks } from "./helpers";
+import { installApiMocks, PRODUCTION_BUILD } from "./helpers";
 import { PullServer, pullsFor, wishFile } from "./pull-data";
+
+test.skip(PRODUCTION_BUILD, "dev only");
 
 const AMERICA = "600000001";
 const ASIA = "800000001";
