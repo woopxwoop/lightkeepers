@@ -110,6 +110,7 @@ describe("parseUigfText", () => {
 
   it("keeps a pull whose item the tracker didn't know", () => {
     assert.equal(pull(v4({ item_id: "" })).itemId, "");
+    assert.equal(pull(v4({ item_id: "Diluc" })).itemId, "");
   });
 
   it("refuses the whole file over one bad record", () => {
@@ -117,8 +118,11 @@ describe("parseUigfText", () => {
     refuses(v4({ id: 1700000000000000001 }), /valid ID/);
     refuses(v4({ id: "001" }), /valid ID/);
     refuses(v4({ id: "17000000000000000011" }), /valid ID/);
+    refuses(v4({ id: "9223372036854775808" }), /valid ID/);
     refuses(v4({ time: "2026-02-30 00:00:00" }), /valid date/);
     refuses(v4({ time: "2026-01-02" }), /valid date/);
+    // Moves to 1999 on the server's clock.
+    refuses(v4({ time: "2000-01-01 00:00:00" }, { timezone: 8 }), /valid date/);
     refuses(v4({ uigf_gacha_type: "600" }), /don't know/);
     refuses(v4({ uigf_gacha_type: "302" }), /two different banners/);
     refuses(v4({ uid: "600000002" }), /different accounts/);

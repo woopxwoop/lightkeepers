@@ -25,6 +25,43 @@ export type Pull = {
 /** One read of one account: everything between its first and last pull on each banner. */
 export type PullBatch = { uid: string; pulls: Pull[] };
 
+/** Nine digits, or ten on newer Asia accounts. */
+export function isUid(value: unknown): value is string {
+  return typeof value === "string" && /^[1-9]\d{8,9}$/.test(value);
+}
+
+/** The largest ID the database can hold. The game's are 19 digits and far below it. */
+const MAX_PULL_ID = "9223372036854775807";
+
+export function isPullId(value: unknown): value is string {
+  return (
+    typeof value === "string" &&
+    /^[1-9]\d{0,18}$/.test(value) &&
+    comparePullIds(value, MAX_PULL_ID) <= 0
+  );
+}
+
+export function isItemId(value: unknown): value is string {
+  return typeof value === "string" && /^[1-9]\d{0,8}$/.test(value);
+}
+
+export function isBanner(value: unknown): value is WishBanner {
+  return Object.values(WISH_BANNERS).some((banner) => banner === value);
+}
+
+/** A real date and time from this century, as `Pull.time` writes it. */
+export function isPullTime(value: unknown): value is string {
+  if (typeof value !== "string") return false;
+  if (!/^20\d{2}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/.test(value)) return false;
+  // Date.parse accepts February 30 and rolls it over.
+  const ms = Date.parse(`${value.replace(" ", "T")}Z`);
+  return !Number.isNaN(ms) && formatPullTime(ms) === value;
+}
+
+export function formatPullTime(ms: number): string {
+  return new Date(ms).toISOString().slice(0, 19).replace("T", " ");
+}
+
 /** Order two pull IDs, oldest first, without turning them into numbers. */
 export function comparePullIds(a: string, b: string): number {
   if (a.length !== b.length) return a.length - b.length;

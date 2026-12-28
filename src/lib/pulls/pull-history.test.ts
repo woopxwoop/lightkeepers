@@ -4,6 +4,7 @@ import type { Pull } from "./pull.ts";
 import {
   completeRanges,
   emptyPullHistory,
+  MAX_READS,
   mergePulls,
   type PullHistory,
 } from "./pull-history.ts";
@@ -48,8 +49,9 @@ describe("mergePulls", () => {
       pull(1),
       pull(2, { banner: "302" }),
       pull(3),
+      pull(4, { banner: "302" }),
     ]);
-    assert.deepEqual(spans(history), ["301:1-3", "302:2-2"]);
+    assert.deepEqual(spans(history), ["301:1-3", "302:2-4"]);
   });
 
   it("fills in an unknown item but never blanks a known one", () => {
@@ -89,6 +91,27 @@ describe("mergePulls", () => {
         const next = mergePulls(history, { uid: UID, pulls: [at(day)] });
         assert.deepEqual(next, { ok: false, reason: "conflict" });
       }
+    }
+  });
+
+  it("saves only reads that still say something", () => {
+    let history = merge(start(), [pull(10), pull(30)]).history;
+    assert.equal(history.reads.length, 1);
+    history = merge(history, [pull(30)]).history;
+    assert.equal(history.reads.length, 1);
+    history = merge(history, [pull(10), pull(20)]).history;
+    assert.deepEqual(
+      history.reads.map((read) => read.last),
+      ["20"],
+    );
+  });
+
+  it("keeps the list of reads short however often a player syncs", () => {
+    let history = start();
+    for (let id = 1; id <= 1000; id++) {
+      history = merge(history, [pull(id), pull(id + 1)]).history;
+      assert.ok(history.reads.length <= MAX_READS);
+      assert.deepEqual(spans(history), [`301:1-${id + 1}`]);
     }
   });
 

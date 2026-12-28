@@ -12,6 +12,7 @@
 
 import { APIError } from "better-auth/api";
 import { CONFIRMED_ACCOUNT_HEADER } from "#lib/account-header.js";
+import { lockPulls } from "#lib/server/pulls-store.js";
 import { inTransaction } from "#lib/server/transaction.js";
 
 /** The parts of a `pg` pool this needs. */
@@ -32,6 +33,8 @@ const ACCOUNT_ROWS = [
   `DELETE FROM user_battle_records WHERE user_id = $1`,
   `DELETE FROM user_battle_teams WHERE user_id = $1`,
   `DELETE FROM battle_usage_opt_ins WHERE user_id = $1`,
+  `DELETE FROM user_pull_reads WHERE user_id = $1`,
+  `DELETE FROM user_pulls WHERE user_id = $1`,
   `DELETE FROM "session" WHERE "userId" = $1`,
   `DELETE FROM "account" WHERE "userId" = $1`,
   `DELETE FROM "user" WHERE id = $1`,
@@ -44,6 +47,9 @@ export async function deleteAccountRows(
 ): Promise<void> {
   try {
     await inTransaction(pool, async (client) => {
+      // Before any row is locked: a running import and this would otherwise
+      // each wait for rows the other holds.
+      await lockPulls(client, userId);
       for (const sql of ACCOUNT_ROWS) await client.query(sql, [userId]);
     });
   } catch (err) {
