@@ -42,16 +42,17 @@ const ZONE: Record<string, number> = {
 };
 const FIVE_STARS = ["10000016", "10000042", "10000089", "11501", "11509", ""];
 
-/** Everything an account ever pulled. IDs differ only in digits a number would round away. */
+/** Everything an account ever pulled. A day's IDs differ only in digits a number would round away. */
 function fullHistory(rng: Rng): Pull[] {
-  let id = rng.int(2) ? 999_999_999_999_999_950n : 1_700_000_000_000_000_000n;
+  let count = 0;
   let ms = Date.UTC(2021, 1, 10);
   return Array.from({ length: 10 + rng.int(80) }, (): Pull => {
-    id += BigInt(1 + rng.int(3));
+    count += 1 + rng.int(3);
     ms += rng.int(3) * 7_200_000;
+    const day = Math.floor(ms / 86_400_000) * 86_400;
     const rank = rng.int(6) === 0 ? 5 : rng.int(5) === 0 ? 4 : 3;
     return {
-      id: String(id),
+      id: String(BigInt(day) * 1_000_000_000n + BigInt(count)),
       banner: BANNERS[rng.int(5)],
       itemId: rank === 5 ? FIVE_STARS[rng.int(6)] : `11${rank}01`,
       rank,
@@ -355,9 +356,9 @@ describe("pulls on random histories", () => {
       const [a, b] = shuffle(rng, UIDS);
       // Same IDs, different pulls.
       const forA = fullHistory(rng);
-      const other = fullHistory(rng);
-      const forB = other.map((p, i) => ({ ...p, id: forA[i]?.id ?? p.id }));
-      forB.length = Math.min(forA.length, forB.length);
+      const forB = fullHistory(rng)
+        .slice(0, forA.length)
+        .map((p, i) => ({ ...p, id: forA[i].id, time: forA[i].time }));
       const both = importAll([
         toUigf(rng, [
           { uid: a, pulls: forA },

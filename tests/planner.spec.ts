@@ -77,3 +77,157 @@ test("reached goals clear from a prompt, on Save", async ({ page }) => {
   await expect.poll(() => storedIds(page)).toEqual(["open"]);
   await expect(prompt).toHaveCount(0);
 });
+
+const rift = (id: number, name: string, place: string, days: string[]) => ({
+  id,
+  name,
+  icon: `UI_ItemIcon_${id}`,
+  rankLevel: 4,
+  sources: [{ kind: "domain", name: place, days }],
+});
+/** Weapon `id` costs `items` to ascend once. */
+const weapon = (id: number, name: string, items: [number, number][]) => ({
+  id,
+  name,
+  rankLevel: 4,
+  weaponPromoteId: id,
+  icon: "",
+  promotes: [
+    { promoteLevel: 0, mora: 0, unlockMaxLevel: 20, items: [] },
+    {
+      promoteLevel: 1,
+      mora: 500,
+      unlockMaxLevel: 40,
+      items: items.map(([id, count]) => ({ id, count })),
+    },
+  ],
+});
+const ascend = (weapon_id: number, starred: boolean) => ({
+  id: `w${weapon_id}`,
+  kind: "weapon",
+  weapon_id,
+  start: { level: 20, ascension: 0 },
+  target: { level: 20, ascension: 1 },
+  ...(starred ? { starred } : {}),
+});
+
+/** Thursday. Two swords share a material, and only the second is starred. */
+async function gotoMaterials(page: Page, goals: object[]) {
+  await page.clock.setFixedTime(new Date("2026-12-24T18:00:00Z"));
+  await installApiMocks(page);
+  await page.route("**/api/upgrade-costs*", (route) =>
+    route.fulfill({
+      json: {
+        characters: [],
+        weapons: [
+          weapon(1, "First Sword", [
+            [11, 2],
+            [12, 4],
+          ]),
+          weapon(2, "Second Sword", [
+            [11, 3],
+            [13, 6],
+          ]),
+        ],
+        materials: {
+          11: rift(11, "Tile", "Thursday Domain", ["Mon", "Thu", "Sun"]),
+          12: rift(12, "Tooth", "Friday Domain", ["Tue", "Fri", "Sun"]),
+          13: {
+            id: 13,
+            name: "Slime",
+            icon: "UI_ItemIcon_13",
+            rankLevel: 1,
+            sources: [{ kind: "common", name: "Slimes" }],
+          },
+          202: { id: 202, name: "Mora", icon: "UI_ItemIcon_202", rankLevel: 3 },
+        },
+        curves: {
+          avatarLevelExp: [],
+          weaponLevelExpByRarity: { 4: Array(91).fill(100) },
+          avatarExpItems: [],
+          weaponExpItems: [],
+        },
+      },
+    }),
+  );
+  await page.addInitScript((goals) => {
+    const data = { version: 1, goals, selectedId: null };
+    const slot = { v: 1, data, dirty: false, server: { state: "unseen" } };
+    localStorage.setItem("lk:goals:guest", JSON.stringify(slot));
+  }, goals);
+  await page.goto("/tools/planner");
+}
+
+test("opens on today's domains, and a card shows who needs it", async ({
+  page,
+}) => {
+  await gotoMaterials(page, [ascend(1, false), ascend(2, false)]);
+  await expect(page.getByRole("tab", { selected: true })).toHaveText(
+    /Domains\s*2/,
+  );
+  await expect(page.locator(".day h3")).toHaveText(["Open today · Thu", "Fri"]);
+
+  const card = page.getByRole("button", { name: /^Thursday Domain/ });
+  await expect(card).toContainText("5");
+  await card.click();
+  await expect(card).toHaveAttribute("aria-expanded", "true");
+  await expect(page.locator(".needs img")).toHaveCount(2);
+
+  await page.getByRole("tab", { name: "Domains" }).press("ArrowRight");
+  await expect(page.getByRole("tab", { name: /^Enemies/ })).toBeFocused();
+  await expect(page.getByRole("button", { name: /^Slimes/ })).toContainText(
+    "6",
+  );
+});
+
+test("starred counts only starred goals", async ({ page }) => {
+  await gotoMaterials(page, [ascend(1, false), ascend(2, true)]);
+  await page.getByRole("button", { name: "Starred 1" }).click();
+  await expect(
+    page.getByRole("button", { name: /^Thursday Domain/ }),
+  ).toContainText("3");
+  await expect(
+    page.getByRole("button", { name: /^Friday Domain/ }),
+  ).toHaveCount(0);
+});
+
+test("a new player is asked for a goal first", async ({ page }) => {
+  await gotoMaterials(page, []);
+  await page.getByRole("button", { name: "Add a goal" }).click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByRole("button", { name: "Weapon", exact: true }).click();
+  await dialog.getByRole("button", { name: /Second Sword/ }).click();
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("tablist")).toBeVisible();
+});
+
+test("phones keep goals in a strip, with the full list behind it", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await gotoMaterials(page, [ascend(1, false), ascend(2, true)]);
+  await expect(page.locator(".strip .goal")).toHaveCount(2);
+  await page.getByRole("button", { name: "See all 2" }).click();
+  await page
+    .getByRole("dialog")
+    .getByRole("button", { name: "Star First Sword" })
+    .click();
+  await page.keyboard.press("Escape");
+  await expect(page.locator(".strip .star")).toHaveCount(2);
+});
+
+test("widening the window closes the full goal list for good", async ({
+  page,
+}) => {
+  const phone = { width: 390, height: 844 };
+  await page.setViewportSize(phone);
+  await gotoMaterials(page, [ascend(1, false)]);
+  await page.getByRole("button", { name: "See all 1" }).click();
+  await expect(page.getByRole("dialog")).toBeVisible();
+  await page.setViewportSize({ width: 1280, height: 844 });
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await page.setViewportSize(phone);
+  await expect(page.locator(".strip")).toBeVisible();
+  await page.waitForTimeout(300);
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+});

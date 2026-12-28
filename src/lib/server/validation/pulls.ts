@@ -12,10 +12,10 @@ import {
   isItemId,
   isPullId,
   isPullTime,
-  isUid,
   type Pull,
   type PullBatch,
 } from "#lib/pulls/pull.js";
+import { isUid } from "#lib/pulls/uid.js";
 import { requireExactKeys } from "#lib/server/validation/core.js";
 
 const INVALID_PULL = "Invalid pull.";

@@ -16,6 +16,9 @@
     cue,
     /** When false, render a non-interactive slot (e.g. inside another button). */
     link = true,
+    /** Image to show instead of the character's, for weapons. */
+    art = null,
+    fallbackArt = null,
   }: {
     nameId?: string;
     name?: string;
@@ -30,12 +33,15 @@
     onclick?: (e: MouseEvent) => void;
     cue?: string;
     link?: boolean;
+    art?: string | null;
+    fallbackArt?: string | null;
   } = $props();
 
   let artFailed = $state(false);
-  // Reused slots must retry gacha art when the character changes.
+  // Reused slots must retry gacha art when the character or weapon changes.
   $effect(() => {
     void nameId;
+    void art;
     artFailed = false;
   });
   let tone = $derived(rarity != null && rarity >= 5 ? "gold" : "purple");
@@ -43,9 +49,12 @@
   let usePortrait = $derived(
     artFailed || nameId === "PlayerBoy" || nameId === "PlayerGirl",
   );
-  let artSrc = $derived(
-    usePortrait ? getCharacterCoop(nameId) : getCharacterGachaIcon(nameId),
-  );
+  let artSrc = $derived.by(() => {
+    if (art) return artFailed && fallbackArt ? fallbackArt : art;
+    return usePortrait
+      ? getCharacterCoop(nameId)
+      : getCharacterGachaIcon(nameId);
+  });
   let href = $derived(characterHref(nameId));
   let cueText = $derived(cue ?? (onclick ? "Expand" : "View details"));
   let tip = $derived(name || nameId);
@@ -59,6 +68,8 @@
     {:else}
       <img
         class="wish-art"
+        class:wish-art-weapon={art}
+        class:wish-art-icon={art && artFailed}
         src={artSrc}
         alt={name || nameId}
         {loading}
@@ -264,6 +275,14 @@
     height: 100%;
     object-fit: cover;
     object-position: center 12%;
+  }
+
+  .wish-art-weapon {
+    object-position: center;
+  }
+
+  .wish-art-icon {
+    object-fit: contain;
   }
 
   .wish-empty .wish-body {

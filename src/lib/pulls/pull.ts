@@ -25,11 +25,6 @@ export type Pull = {
 /** One read of one account: everything between its first and last pull on each banner. */
 export type PullBatch = { uid: string; pulls: Pull[] };
 
-/** Nine digits, or ten on newer Asia accounts. */
-export function isUid(value: unknown): value is string {
-  return typeof value === "string" && /^[1-9]\d{8,9}$/.test(value);
-}
-
 /** The largest ID the database can hold. The game's are 19 digits and far below it. */
 const MAX_PULL_ID = "9223372036854775807";
 
@@ -66,4 +61,25 @@ export function formatPullTime(ms: number): string {
 export function comparePullIds(a: string, b: string): number {
   if (a.length !== b.length) return a.length - b.length;
   return a < b ? -1 : a > b ? 1 : 0;
+}
+
+const FIRST_IDS_MS = Date.UTC(2021, 1, 4);
+const TWO_DAYS_MS = 2 * 86_400_000;
+
+/**
+ * Whether the game could have given this ID to a pull at this time.
+ *
+ * The game's IDs start with a Unix time from shortly before the pull. Trackers
+ * that lack the ID make one up, and such a pull would be saved a second time
+ * once the real ID arrives. Older pulls got their IDs when version 1.3
+ * introduced them. Two days leave room for time zones.
+ */
+export function isGamePullId(id: string, time: string): boolean {
+  if (id.length !== 19) return false;
+  const madeAt = Number(id.slice(0, 10)) * 1000;
+  const pulledAt = Date.parse(`${time.replace(" ", "T")}Z`);
+  return (
+    madeAt > pulledAt - TWO_DAYS_MS &&
+    madeAt < Math.max(pulledAt, FIRST_IDS_MS) + TWO_DAYS_MS
+  );
 }
