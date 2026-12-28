@@ -198,6 +198,8 @@ async function run(seed: number): Promise<void> {
       void tab.refresh();
     } else if (roll < 74) {
       log.push(`${d.name} saves the roster`);
+      // An earlier change still being sent would finish meanwhile.
+      await settle(d);
       const before = JSON.stringify(
         d.shared.keys!(PREFIX).map((key) => d.shared.entries.get(key)),
       );
