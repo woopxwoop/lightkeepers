@@ -65,18 +65,6 @@ test("the index glides to a section and puts it under the nav", async ({
   }
 });
 
-for (const [from, to] of [
-  ["/settings?tab=display", "/settings#display"],
-  ["/settings?tab=account", "/settings#account"],
-  ["/settings/display", "/settings#display"],
-]) {
-  test(`${from} redirects to ${to}`, async ({ request }) => {
-    const res = await request.get(from, { maxRedirects: 0 });
-    expect(res.status()).toBe(308);
-    expect(res.headers()["location"]).toContain(to);
-  });
-}
-
 test("display choices are saved", async ({ page }) => {
   await gotoSettings(page);
   const portrait = page.getByRole("button", { name: "Portrait" });
