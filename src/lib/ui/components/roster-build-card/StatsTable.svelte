@@ -47,7 +47,7 @@
 </script>
 
 {#if showStats}
-  <div class="StatsTable">
+  <div class="StatsTable" class:compact={statRows.length > 9}>
     {#each statRows as row (row.key)}
       <div class="row">
         {#if statIconUrl(row.icon)}
@@ -101,6 +101,11 @@
     white-space: nowrap;
     position: relative;
     padding: 0.15em 0;
+  }
+
+  .StatsTable.compact {
+    padding-top: 0.5em;
+    line-height: 1.25;
   }
 
   .StatsTable .row p {

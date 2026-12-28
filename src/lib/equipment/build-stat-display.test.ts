@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it, before } from "node:test";
+import { prng } from "../testing/prng.ts";
 import { ensureBaseStatData } from "./equipment-data.ts";
 import type { SheetStatBag } from "./build-stats.ts";
 import type { WeaponData } from "./equipment-data.ts";
@@ -63,6 +64,29 @@ describe("sheetStatRows", () => {
         ["enerRech", "Energy Recharge", "enerRech_", null],
       ],
     );
+  });
+
+  it("shows only positive healing, between ER and damage bonuses", () => {
+    const r = prng(175);
+    for (let i = 0; i < 100; i++) {
+      const heal = (r.int(60) - 20) / 100;
+      const rows = sheetStatRows(
+        sheet({ heal, dmgBonus: { physical_dmg_: 0.25 } }),
+      );
+      assert.deepEqual(
+        rows.slice(6).map((row) => row.key),
+        heal > 0
+          ? ["enerRech", "heal", "physical_dmg_"]
+          : ["enerRech", "physical_dmg_"],
+      );
+      if (heal > 0)
+        assert.deepEqual(rows[7], {
+          key: "heal",
+          icon: "heal_",
+          label: "Healing Bonus",
+          value: heal,
+        });
+    }
   });
 
   it("appends positive DMG bonuses highest first", () => {

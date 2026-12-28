@@ -189,6 +189,7 @@ describe("syncCharacters", () => {
     const { data } = await read(
       [{ name_id: "Hutao", isOwned: true, progress: levels(80, 5) }],
       (key) => (key === "HuTao" ? builds : null),
+      [...pieces, piece("OceanHuedClam", "circlet", "heal_", [])],
     );
     const example = JSON.parse(
       readFileSync(
