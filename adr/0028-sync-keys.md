@@ -2,7 +2,8 @@
 
 - **Status:** Proposed
 - **Decider:** repo owner
-- **Enforced by:** `app-keys.test.ts`, `capture-upload.test.ts` and `tests/settings.spec.ts`
+- **Enforced by:** `app-keys.test.ts`, `capture-upload.test.ts`,
+  `goals-from-roster.fuzz.test.ts` and `tests/settings.spec.ts`
 
 ## Context
 
@@ -36,6 +37,12 @@ On 2026-12-23 the owner decided to remove pasted keys. They never reached produc
   Character goals in the planner start from the new levels: starts only go
   up, and a target moves only when the level has passed it. Reached goals stay
   until the player clears them. An import in Settings does the same.
+- Weapon goals move the same way, but only when it is certain which copy the
+  goal is for. The player has exactly one copy of the weapon, and no other goal
+  raises that weapon through the same levels. A goal from level 1 is left alone
+  when the copy is already level 90, because the planner starts a goal there
+  when it is for a second copy. If the weapon catalog can't be loaded, weapon
+  goals wait for the next upload.
 - It writes through the account document's compare-and-swap, so every upload
   that changes something moves `rev`. A tab with no unsaved edits takes the new
   copy on its next read; a tab with unsaved edits asks which to keep, unless

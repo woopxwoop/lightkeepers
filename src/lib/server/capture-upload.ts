@@ -19,7 +19,10 @@ import {
   type GoodCharacterRecord,
 } from "#lib/roster/good-import.js";
 import { parseGoalsState } from "#lib/planner/calculator-goals.js";
-import { goalsAfterRoster } from "#lib/planner/goals-from-roster.js";
+import {
+  goalsAfterRoster,
+  type WeaponsForGoals,
+} from "#lib/planner/goals-from-roster.js";
 import type {
   AccountDocRead,
   AccountDocWrite,
@@ -140,12 +143,15 @@ export async function saveCapture(
 }
 
 /**
- * Bring the user's character goals up to the captured levels. Runs on every
+ * Bring the user's goals up to the captured levels. Runs on every
  * upload, also when the roster already matched, so a try that failed here is
  * made up for by the next one.
  *
  * `roster` is what `saveCapture` left. A capture can list the Traveler without
  * an element; only the saved roster knows whose talents those are.
+ *
+ * `costs` names the weapons, and is read only for a user with weapon goals. If
+ * it can't be, those goals wait for the next upload.
  */
 export async function saveCaptureGoals(
   table: CaptureTable,
@@ -154,6 +160,7 @@ export async function saveCaptureGoals(
     catalog: Character[];
     capture: Capture;
     roster: RosterDoc;
+    costs: () => Promise<{ weapons: WeaponsForGoals["catalog"] }>;
   },
 ): Promise<CaptureSave> {
   const { userId, catalog, capture } = input;
@@ -161,11 +168,20 @@ export async function saveCaptureGoals(
     rosterOwnedFrom(catalog, input.roster),
     capture.characters,
   );
+  let weapons: WeaponsForGoals | null | undefined;
   for (let attempt = 0; attempt < WRITE_ATTEMPTS; attempt++) {
     const current = await table.read(userId, "goals");
     if (current.error) return { changed: false, error: current.error };
     const stored = parseGoalsState({ goals: current.data });
-    const raised = goalsAfterRoster(stored, roster);
+    if (stored.goals.some((goal) => goal.kind === "weapon"))
+      weapons ??= await input.costs().then(
+        (costs) => ({ bag: capture.weapons, catalog: costs.weapons }),
+        (err: unknown) => {
+          console.error("capture goals, weapon names:", err);
+          return null;
+        },
+      );
+    const raised = goalsAfterRoster(stored, roster, weapons ?? null);
     if (raised === stored) return { changed: false, error: null };
 
     const { goals } = raised;

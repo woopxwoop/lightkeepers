@@ -1,6 +1,6 @@
 # ADR-0044: Owned materials are saved with the roster they came with
 
-- **Status:** Proposed
+- **Status:** Accepted (2026-12-28)
 - **Decider:** repo owner
 - **Enforced by:** `src/lib/app/owned-materials.fuzz.test.ts`,
   `src/lib/server/user-materials.db.test.ts`,
