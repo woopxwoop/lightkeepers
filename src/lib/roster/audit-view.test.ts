@@ -82,7 +82,7 @@ const both = row("B", "needs_work", {
 });
 const artifactsOnly = row("C", "built_well", {
   artifacts: artifacts({
-    er: { ok: false, detail: "140%", have: 0, target: 50 },
+    crit: { ok: false, detail: "140%", have: 0, target: 50 },
   }),
 });
 const buildNext = [levelsOnly, both, artifactsOnly];
@@ -206,7 +206,7 @@ describe("auditRowTags", () => {
 
   it("names a single artifact problem", () => {
     assert.deepEqual(auditRowTags(artifactsOnly), [
-      { text: "✗ ER", tone: "strong" },
+      { text: "✗ CRIT", tone: "strong" },
     ]);
   });
 
@@ -214,6 +214,7 @@ describe("auditRowTags", () => {
     const many = row("E", "built_well", {
       artifacts: artifacts({
         set: { ok: false, detail: "" },
+        crit: { ok: false, detail: "", have: 0, target: 50 },
         er: { ok: false, detail: "", have: 0, target: 50 },
       }),
     });
