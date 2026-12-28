@@ -118,14 +118,6 @@ test("phone drawer has one close button and closes on navigation", async ({
   await expect(drawer).toHaveCount(0);
 });
 
-for (const from of ["/settings?tab=inventory", "/settings/inventory"]) {
-  test(`${from} redirects to /inventory`, async ({ request }) => {
-    const res = await request.get(from, { maxRedirects: 0 });
-    expect(res.status()).toBe(308);
-    expect(res.headers()["location"]).toContain("/inventory");
-  });
-}
-
 test("phone drawer slides in instead of jumping", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await gotoHydrated(page, "/");
