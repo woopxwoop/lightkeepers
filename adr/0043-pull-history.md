@@ -64,8 +64,15 @@ as later work.
   If another tab saves a conflicting pull between that check and the last piece,
   the earlier pieces stay saved.
 - We tell a tracker's invented IDs by their start: the game's begin with a time
-  close to the pull's. That comes from a few published files, not from a rule
-  the game documents. One such ID in a file, and none of its IDs are used.
+  close to the pull's. The game doesn't document that. All 4,894 pulls in six
+  published exports fit it, each ID starting from an hour before its pull to 20
+  minutes after. They come from four trackers (Snap Hutao,
+  genshin-wish-export, KeqingNiuza, ChiGacha), on China and Asia servers, from
+  February 2021 to December 2026. None is from before version 1.3, when IDs
+  began. UIGF 2.2 keeps IDs below 1612303200000000000 for trackers to make up,
+  so those count as invented.
+- One invented ID in a file, and none of its IDs are used. If the rule is wrong
+  about a real ID, the file still imports, matched by second and item.
 - Matching by second needs both files to show the same clock. A real ID next to
   a time shifted by hours is not recognised, and the import is refused or kept
   apart, never merged by guess.

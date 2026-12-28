@@ -131,8 +131,10 @@ describe("parseUigfText", () => {
     assert.equal(pull(v4({ id: "1767340800000012345" })).rank, 5);
     const old = { id: "1612303200000012345", time: "2020-10-01 00:00:00" };
     assert.equal(pull(v4(old)).time, old.time);
-    const early = pull(v4({ ...old, id: "1000000000000000001" }));
-    assert.equal(isMadeUpId(early.id), true);
+    // UIGF keeps every ID below the first one for trackers to make up.
+    for (const id of ["1000000000000000001", "1612303199999999000"]) {
+      assert.equal(isMadeUpId(pull(v4({ ...old, id })).id), true, id);
+    }
   });
 
   it("keeps the order within a ten-pull when it makes up IDs", () => {
