@@ -186,10 +186,11 @@
         importNote = "";
         return;
       }
+      // Goals move only for weapons this browser kept.
+      const weapons = gearStored ? inventory.weapons : [];
       if (result.status === "ask" && result.account === null)
-        rememberGuestImport({ roster: draft, weapons: inventory.weapons });
-      if (result.status === "local")
-        await updateGoalsFromRoster(next, inventory.weapons);
+        rememberGuestImport({ roster: draft, weapons });
+      if (result.status === "local") await updateGoalsFromRoster(next, weapons);
       importNote = gearOmitted
         ? `Imported ${countLabel} — weapons and artifacts were not saved on the server`
         : result.status === "unsent"

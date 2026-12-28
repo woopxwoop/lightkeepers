@@ -48,8 +48,11 @@ const step = (at: { level: number; ascension: number }) =>
  * one copy. A reached goal has nothing to raise, so it is never in the way.
  */
 const overlap = (a: WeaponCalculatorGoal, b: WeaponCalculatorGoal) =>
-  Math.max(step(a.start), step(b.start)) <
-  Math.min(step(a.target), step(b.target));
+  Math.max(step(a.start), step(b.start)) < Math.min(end(a), end(b));
+
+/** A saved target may be below its start; the planner costs it from there. */
+const end = (goal: WeaponCalculatorGoal) =>
+  step(weaponTargetAtLeastStart(goal.start, goal.target));
 
 /**
  * The copy a weapon goal is about, or null when that isn't certain: only with
