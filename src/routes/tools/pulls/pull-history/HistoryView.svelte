@@ -9,6 +9,7 @@
   import ImportPullsModal from "./ImportPullsModal.svelte";
   import type { PullHistoryState } from "./pull-history-state.svelte.js";
   import PullLane from "./PullLane.svelte";
+  import RemovePulls from "./RemovePulls.svelte";
 
   let {
     history,
@@ -20,17 +21,32 @@
       ? pullLanes(history.current, history.items, new Date())
       : [],
   );
-  /** How many pulls the last import added. Gone when the sign-in changes. */
-  let added = $derived.by((): number | null => {
+  /**
+   * What the last import or removal did, shown with the game account it left on
+   * screen. Gone when the sign-in changes.
+   */
+  let done = $derived.by((): { uid: string | null; text: string } | null => {
     void history.account;
     return null;
   });
+  let onScreen = $derived(history.current?.uid ?? null);
 
   async function saved(uid: string, count: number) {
     history.importing = false;
     history.pick(uid);
-    added = count;
+    const text =
+      count > 0
+        ? `${count.toLocaleString("en-US")} pulls added.`
+        : "No new pulls.";
+    done = { uid, text };
     await history.refresh();
+  }
+
+  async function removed(name: string) {
+    const account = history.account;
+    await history.refresh();
+    if (account !== history.account) return;
+    done = { uid: onScreen, text: `${name} pulls removed.` };
   }
 </script>
 
@@ -39,12 +55,8 @@
     Could not refresh your pulls.
     <Button onclick={history.refresh}>Try again</Button>
   </p>
-{:else if added !== null}
-  <p class="notice" role="status">
-    {added > 0
-      ? `${added.toLocaleString("en-US")} pulls added.`
-      : "No new pulls."}
-  </p>
+{:else if done && done.uid === onScreen}
+  <p class="notice" role="status">{done.text}</p>
 {/if}
 
 {#if signingIn || (history.account && !history.items && !history.failed)}
@@ -86,11 +98,24 @@
   </div>
 {/if}
 
+{#if history.account && history.current}
+  <!-- Its confirmation never carries over to another game account. -->
+  {#key `${history.account} ${history.current.uid}`}
+    <RemovePulls
+      account={history.account}
+      history={history.current}
+      onremoved={removed}
+    />
+  {/key}
+{/if}
+
 {#if history.account}
   <ImportPullsModal
     open={history.importing}
     account={history.account}
     characters={history.characters()}
+    uids={history.uids}
+    current={onScreen}
     onclose={() => (history.importing = false)}
     onsaved={saved}
     onfailed={history.refresh}

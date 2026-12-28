@@ -7,6 +7,7 @@
  * never repeat what was sent.
  */
 import { error } from "@sveltejs/kit";
+import { isMadeUpId, isMadeUpIdOf } from "#lib/pulls/made-up-id.js";
 import {
   isBanner,
   isItemId,
@@ -36,7 +37,28 @@ function requirePull(value: unknown): Pull {
   ) {
     throw error(400, INVALID_PULL);
   }
+  // Pulls from a file without IDs have ones made from their time.
+  if (isMadeUpId(id) && !isMadeUpIdOf(id, { banner, time })) {
+    throw error(400, INVALID_PULL);
+  }
   return { id, banner, itemId, rank, time };
+}
+
+/** The body of `DELETE /api/pulls`: which game account's pulls to remove. */
+export function requirePullRemoval(body: unknown): {
+  account: unknown;
+  uid: string;
+} {
+  const { account, uid } = requireExactKeys(
+    body,
+    ["account", "uid"],
+    "Invalid request.",
+  );
+  // Not `isUid`: anything the table holds must be removable.
+  if (typeof uid !== "string" || uid.length > 10) {
+    throw error(400, "Invalid UID.");
+  }
+  return { account, uid };
 }
 
 export function requirePullUpload(

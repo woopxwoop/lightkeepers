@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { prng } from "../testing/prng.ts";
-import { isUid, uidServer } from "./uid.ts";
+import { isUid, uidProblem, uidServer } from "./uid.ts";
 
 describe("isUid", () => {
   it("takes nine digits, or ten on newer accounts", () => {
@@ -69,5 +69,19 @@ describe("uidServer", () => {
       assert.ok(isUid(uid), uid);
       assert.deepEqual(uidServer(uid), { name, offset });
     }
+  });
+});
+
+describe("uidProblem", () => {
+  it("says what is wrong, and nothing about a good UID", () => {
+    assert.equal(uidProblem(" 600000001 "), null);
+    assert.equal(uidProblem("1800000001\n"), null);
+    assert.match(uidProblem("60000000a")!, /digits only/);
+    assert.match(uidProblem("600 000 001")!, /digits only/);
+    assert.match(uidProblem("060000001")!, /start with 0/);
+    assert.match(uidProblem("60000001")!, /9 or 10 digits/);
+    assert.match(uidProblem("18000000011")!, /9 or 10 digits/);
+    assert.match(uidProblem("")!, /9 or 10 digits/);
+    assert.match(uidProblem("1000000001")!, /No server/);
   });
 });

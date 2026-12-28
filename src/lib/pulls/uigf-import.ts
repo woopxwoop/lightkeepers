@@ -8,6 +8,7 @@
  * One record that can't be read refuses the whole file. Skipping it would
  * leave a hole, and every count after it would be wrong.
  */
+import { MAX_PULLS_WITHOUT_IDS, withMadeUpIds } from "#lib/pulls/made-up-id.js";
 import {
   formatPullTime,
   isBanner,
@@ -40,10 +41,10 @@ type Json = Record<string, unknown>;
 
 class UigfError extends Error {}
 
-const TOO_LARGE: UigfParseResult = {
+export const TOO_LARGE = {
   ok: false,
   message: "This file is too large (max 10 MB).",
-};
+} as const;
 
 function isObject(value: unknown): value is Json {
   return typeof value === "object" && value !== null && !Array.isArray(value);
@@ -135,14 +136,26 @@ function readAccount(
       throw new UigfError("A pull in this file has no valid ID.");
     }
     const time = readTime(item.time, shift);
-    if (!isGamePullId(id, time)) {
-      throw new UigfError(
-        "This file has pull IDs that aren't from the game. Export it from another tracker.",
-      );
-    }
     return { id, banner: readBanner(item), ...readItem(item, lookup), time };
   });
-  return { uid, pulls };
+  const real = pulls.every(({ id, time }) => isGamePullId(id, time));
+  return { uid, pulls: real ? pulls : withoutIds(pulls) };
+}
+
+/**
+ * Some trackers number the pulls they have no ID for. Those would be saved a
+ * second time once the real IDs arrive, so none of the file's IDs are used.
+ */
+function withoutIds(pulls: Pull[]): Pull[] {
+  if (pulls.length > MAX_PULLS_WITHOUT_IDS) {
+    throw new UigfError("This file has too many pulls.");
+  }
+  // Within one second, only the file's order says which came first.
+  const newestFirst = pulls[0].time > pulls[pulls.length - 1].time;
+  const ordered = newestFirst ? pulls.toReversed() : [...pulls];
+  return withMadeUpIds(
+    ordered.sort((a, b) => (a.time < b.time ? -1 : a.time > b.time ? 1 : 0)),
+  );
 }
 
 function readDocument(json: unknown, lookup?: ItemLookup): PullBatch[] {
@@ -208,18 +221,5 @@ export function parseUigfText(
       return { ok: false, message: error.message };
     }
     throw error;
-  }
-}
-
-/** Read a picked or dropped file, refusing huge ones before loading them. */
-export async function readUigfFile(
-  file: Pick<File, "size" | "text">,
-  lookup?: ItemLookup,
-): Promise<UigfParseResult> {
-  if (file.size > MAX_UIGF_FILE_BYTES) return TOO_LARGE;
-  try {
-    return parseUigfText(await file.text(), lookup);
-  } catch {
-    return { ok: false, message: "Could not read this file." };
   }
 }

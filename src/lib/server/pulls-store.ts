@@ -160,6 +160,25 @@ function changedPulls(before: PullHistory, after: PullHistory): Pull[] {
   });
 }
 
+/** Remove everything saved for one of the user's game accounts. */
+export async function removePulls(
+  pool: PullsPool,
+  userId: string,
+  uid: string,
+): Promise<void> {
+  await afterEarlierSaves(pool, userId, () =>
+    pullsTransaction(pool, async (client) => {
+      await lockPulls(client, userId);
+      for (const table of ["user_pull_reads", "user_pulls"]) {
+        await client.query(
+          `DELETE FROM public.${table} WHERE user_id = $1 AND uid = $2`,
+          [userId, uid],
+        );
+      }
+    }),
+  );
+}
+
 /** Add a read to the user's saved pulls: all of it, or nothing when it disagrees with them. */
 export async function savePulls(
   pool: PullsPool,
@@ -188,6 +207,17 @@ async function savePullsNow(
       throw error(409, "These pulls don't match the ones already saved.");
     }
     const { history, added } = result;
+
+    // Made-up IDs whose pulls now have their real one.
+    const kept = new Set(history.pulls.map((pull) => pull.id));
+    const replaced = before.pulls.filter((pull) => !kept.has(pull.id));
+    if (replaced.length > 0) {
+      await client.query(
+        `DELETE FROM public.user_pulls
+         WHERE user_id = $1 AND uid = $2 AND id = ANY($3::bigint[])`,
+        [userId, uid, replaced.map((pull) => pull.id)],
+      );
+    }
 
     const pulls = changedPulls(before, history);
     if (pulls.length > 0) {

@@ -3,6 +3,7 @@
  * kept in the browser: the server joins every import with what it has, so the
  * page reads the result back instead of working it out.
  */
+import { isMadeUpId } from "#lib/pulls/made-up-id.js";
 import {
   emptyPullHistory,
   mergePulls,
@@ -15,7 +16,12 @@ import {
   type WishBanner,
 } from "#lib/pulls/pull.js";
 
-export class PullsError extends Error {}
+export class PullsError extends Error {
+  /** The pulls disagree with the ones saved for that game account. */
+  get conflict(): boolean {
+    return this.message === CONFLICT;
+  }
+}
 
 const SIGNED_OUT = "Your sign-in changed. Reload the page.";
 const CONFLICT = "These pulls don't match the ones already saved.";
@@ -58,6 +64,8 @@ export function pullPieces(
   pulls: readonly Pull[],
   size = PULLS_PER_REQUEST,
 ): Pull[][] {
+  // Pulls without IDs go in one piece (MAX_PULLS_WITHOUT_IDS).
+  if (pulls.some((pull) => isMadeUpId(pull.id))) return [[...pulls]];
   const sorted = [...pulls].sort((a, b) => comparePullIds(a.id, b.id));
   const last = new Map<WishBanner, Pull>();
   const pieces: Pull[][] = [];
@@ -118,4 +126,22 @@ export async function savePullBatches(
     total += saved.added;
   }
   return total;
+}
+
+/** Remove everything saved for one game account. */
+export async function removePullHistory(
+  account: string,
+  uid: string,
+): Promise<void> {
+  const res = await fetch("/api/pulls", {
+    method: "DELETE",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ account, uid }),
+  }).catch(() => null);
+  if (res?.ok) return;
+  throw new PullsError(
+    res?.status === 401 || res?.status === 403
+      ? SIGNED_OUT
+      : "Could not remove your pulls. Try again.",
+  );
 }

@@ -6,7 +6,8 @@ import assert from "node:assert/strict";
 import { it, mock } from "node:test";
 import { isHttpError } from "@sveltejs/kit";
 import type { Pull } from "../pulls/pull.ts";
-import { loadPulls, savePulls } from "./pulls-store.ts";
+import { withMadeUpIds } from "../pulls/made-up-id.ts";
+import { loadPulls, removePulls, savePulls } from "./pulls-store.ts";
 
 const UID = "600000001";
 const pull = (id: string, over: Partial<Pull> = {}): Pull => ({
@@ -130,5 +131,33 @@ it("logs a database error without the row it repeats", async () => {
     );
   } finally {
     logged.mock.restore();
+  }
+});
+
+it("removes a made-up ID once the pull has its real one", async () => {
+  const [madeUp] = withMadeUpIds([pull("")]);
+  const pool = fakePool({ saved: [{ uid: UID, ...madeUp, latestTime: null }] });
+  const real = pull("1767323000000000001");
+  const { added } = await savePulls(pool, "u1", { uid: UID, pulls: [real] });
+  assert.equal(added, 0);
+  const removal = pool.queries.find(({ sql }) => sql.startsWith("DELETE"));
+  assert.match(removal!.sql, /user_id = \$1 AND uid = \$2 AND id = ANY/);
+  assert.deepEqual(removal!.values, ["u1", UID, [madeUp!.id]]);
+});
+
+it("removes one game account of one user", async () => {
+  const pool = fakePool();
+  await removePulls(pool, "u1", UID);
+  assert.deepEqual(pool.log(), [
+    "BEGIN",
+    "SET",
+    "SELECT",
+    "DELETE",
+    "DELETE",
+    "COMMIT",
+  ]);
+  for (const { sql, values } of pool.queries.slice(3, 5)) {
+    assert.match(sql, /WHERE user_id = \$1 AND uid = \$2$/);
+    assert.deepEqual(values, ["u1", UID]);
   }
 });
