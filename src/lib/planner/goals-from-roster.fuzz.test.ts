@@ -44,7 +44,9 @@ const level = ([level, ascension]: readonly [number, number]) => ({
 });
 
 /** Every step between start and target, one by one. */
-const stepsOf = ({ start, target }: WeaponCalculatorGoal) => {
+const stepsOf = ({ start, target: saved }: WeaponCalculatorGoal) => {
+  // The planner reads a target level below the start as the start's level.
+  const target = { ...saved, level: Math.max(saved.level, start.level) };
   const steps = STEPS.map(([level, ascension]) => `${level}/${ascension}`);
   return steps.slice(
     steps.indexOf(`${start.level}/${start.ascension}`),
@@ -57,7 +59,7 @@ const seeds = process.env.FUZZ_SEED
   : Array.from({ length: 3000 }, (_, i) => i + 1);
 
 it("moves a weapon goal only for a copy that must be its own", () => {
-  const seen = { moved: 0, copies: 0, shared: 0, second: 0 };
+  const seen = { moved: 0, copies: 0, shared: 0, second: 0, below: 0 };
   for (const seed of seeds) {
     const { int } = prng(seed);
     const bag = Array.from({ length: int(4) }, () => {
@@ -70,10 +72,16 @@ it("moves a weapon goal only for a copy that must be its own", () => {
     const goals = Array.from({ length: 1 + int(4) }, (_, i) => {
       const from = int(3) ? int(8) : 0;
       const to = from + int(8 - from);
+      const target = level(STEPS[to]!);
+      // Only an ascension to raise: a save may still name a lower level.
+      if (to > from && target.level === STEPS[from]![0] && int(2)) {
+        target.level = 1;
+        seen.below++;
+      }
       return createWeaponGoal(1 + int(4), {
         id: `g${i}`,
         start: level(STEPS[from]!),
-        target: level(STEPS[to]!),
+        target,
         ...(int(2) === 0 && { starred: true as const }),
       });
     });
@@ -112,6 +120,8 @@ it("moves a weapon goal only for a copy that must be its own", () => {
         ascension: a.ascension > b.ascension ? a.ascension : b.ascension,
       });
       const next = max(start, copy);
+      if (next.level === start.level && next.ascension === start.ascension)
+        return goal;
       if (next.level > start.level) seen.moved++;
       return { ...goal, start: next, target: max(next, target) };
     });
