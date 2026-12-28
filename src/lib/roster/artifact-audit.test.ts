@@ -364,7 +364,7 @@ describe("auditArtifacts", () => {
     assert.ok(audit.mains.length > 0, "wrong main stats are reported");
   });
 
-  it("skips the roll grade in checklist mode", () => {
+  it("keeps checklist mains and rolls advisory", () => {
     const support = {
       ...builds,
       stat_recommendations: {
@@ -376,13 +376,12 @@ describe("auditArtifacts", () => {
       view: view(artifacts(crit2, "hp_")),
       builds: support,
     })!;
-    assert.equal(audit.rolls, null);
+    assert.equal(audit.rolls?.flaggable, false);
     assert.deepEqual(
-      audit.mains,
-      [],
-      "main stats aren't checked when artifacts barely matter",
+      audit.mains.map((m) => m.slot),
+      ["sands"],
     );
-    assert.equal(audit.weakPieces, 0);
+    assert.equal(audit.mainsMild, true);
     assert.equal(audit.needsAttention, false);
   });
 

@@ -18,6 +18,7 @@
  * through `weaponRefinements()`.
  * All groups bump the same `equipmentVersion`.
  */
+import type { ArtifactGuide } from "#lib/roster/artifact-guides.js";
 import { writable } from "svelte/store";
 import {
   artifactIconUrl,
@@ -25,6 +26,16 @@ import {
   weaponIconUrl,
 } from "#lib/asset-urls.js";
 import { buildGoodKeyMap } from "#lib/utils.js";
+
+/** The audit attaches guides only when artifact checks are enabled. */
+export async function loadArtifactGuides(): Promise<
+  ReadonlyMap<string, ArtifactGuide>
+> {
+  const { default: guides } = await import("#lib/data/artifact-guides.json");
+  return new Map(
+    Object.entries(guides as unknown as Record<string, ArtifactGuide>),
+  );
+}
 
 export interface WeaponData {
   id: number;

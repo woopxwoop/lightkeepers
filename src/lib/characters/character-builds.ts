@@ -389,7 +389,7 @@ function rankedSet(row: CharacterSetRanking): RecommendedSet {
   };
 }
 
-function isSameSet(a: RecommendedSet, b: RecommendedSet): boolean {
+export function isSameSet(a: RecommendedSet, b: RecommendedSet): boolean {
   if (a.kind === "single") {
     return b.kind === "single" && a.key === b.key && a.count === b.count;
   }

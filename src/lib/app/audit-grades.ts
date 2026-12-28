@@ -21,6 +21,7 @@ import {
 import { gradeAuditRoster, type AuditRow } from "#lib/roster/audit-grades.js";
 import type { CharacterOwned } from "#lib/definitions.js";
 import {
+  loadArtifactGuides,
   artifactSetByKey,
   ensureBaseStatData,
   ensureEquipmentData,
@@ -32,11 +33,12 @@ export async function loadAuditGrades(
   /** Off: artifacts are neither loaded nor graded. */
   { artifactChecks }: { artifactChecks: boolean },
 ): Promise<(roster: readonly CharacterOwned[]) => AuditRow[]> {
-  const [weapons, artifacts] = await Promise.all([
+  const [weapons, artifacts, guides] = await Promise.all([
     loadRosterWeapons().catch(() => getRosterWeaponsCached() ?? []),
     artifactChecks
       ? loadRosterArtifacts().catch(() => getRosterArtifactsCached() ?? [])
       : null,
+    artifactChecks ? loadArtifactGuides() : undefined,
   ]);
   // Base stats hold main-stat values by level; without them pieces count as +20.
   await Promise.all([
@@ -48,6 +50,7 @@ export async function loadAuditGrades(
   return (roster) =>
     gradeAuditRoster({
       roster,
+      guides,
       weapons,
       artifacts,
       summaryFor: (key) => characterSummaryFromIndex(index, key),
