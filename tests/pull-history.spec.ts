@@ -1,10 +1,13 @@
 import { test, expect, type Page } from "@playwright/test";
 import { e2eCharacters } from "../src/lib/e2e/fixtures";
+import { paimonFile } from "../src/lib/testing/paimon-file";
 import { installApiMocks } from "./helpers";
 import { PullServer, pullsFor, wishFile } from "./pull-data";
 
 const AMERICA = "600000001";
 const ASIA = "800000001";
+const EXCEL =
+  "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
 const HOMA = "13501";
 const AMOS = "15502";
 const item = (nameId: string) =>
@@ -197,12 +200,13 @@ test("a file that can't be used is refused before anything is sent", async ({
   });
   await expect(alert).toHaveText("This isn't a UIGF file.");
 
-  const madeUp = america.pulls.map((pull, i) => ({
-    ...pull,
-    id: String(1_000_000_000_000_000_001n + BigInt(i)),
-  }));
-  await choose(page, wishFile([{ uid: AMERICA, pulls: madeUp }]));
-  await expect(alert).toContainText("aren't from the game");
+  await choose(page, {
+    name: "notes.xlsx",
+    mimeType: EXCEL,
+    buffer: Buffer.from("PK\x03\x04 not a workbook"),
+  });
+  await expect(alert).toBeVisible();
+  await expect(alert).not.toHaveText("This isn't a UIGF file.");
 
   // Another account's pull under a known ID.
   server.save("u1", america);
@@ -295,4 +299,124 @@ test("switching views keeps the address", async ({ page }) => {
   await expect(
     page.getByRole("heading", { name: "Pull Suggestions" }),
   ).toBeVisible();
+});
+
+/** A paimon.moe export: a 5-star after 30 pulls, then 12 more. */
+function paimon() {
+  const rows = Array.from({ length: 42 }, (_, i) => ({
+    name: i === 29 ? "Nahida" : "Debate Club",
+    time: `2026-03-01 10:${String(i).padStart(2, "0")}:00`,
+    rank: i === 29 ? 5 : 3,
+  }));
+  return {
+    name: "paimonmoe_wish_history.xlsx",
+    mimeType: EXCEL,
+    buffer: Buffer.from(paimonFile({ "Character Event": rows })),
+  };
+}
+
+test("a paimon.moe file asks for a UID, and only takes a real one", async ({
+  page,
+}) => {
+  const server = new PullServer();
+  await open(page, server);
+  await page.getByRole("button", { name: "Import a file" }).click();
+  await choose(page, paimon());
+  await expect(dialog(page)).toContainText("42 pulls");
+  const field = page.getByLabel("Genshin UID");
+  const go = dialog(page).getByRole("button", { name: "Import", exact: true });
+  await expect(go).toBeDisabled();
+  for (const [uid, problem] of [
+    ["60000000a", "Use digits only."],
+    ["060000001", "A UID can't start with 0."],
+    ["60000001", "A UID has 9 or 10 digits."],
+    ["60000000111", "A UID has 9 or 10 digits."],
+    ["1000000001", "No server uses this UID."],
+  ]) {
+    await field.fill(uid);
+    await field.blur();
+    await expect(dialog(page)).toContainText(problem);
+    await expect(go).toBeDisabled();
+    await field.press("Enter");
+  }
+  expect(server.posts).toBe(0);
+
+  await field.fill(`  ${AMERICA} `);
+  await expect(dialog(page)).toContainText("Server: America");
+  await go.click();
+  await expect(page.getByRole("status")).toHaveText("42 pulls added.");
+  await expect(lane(page, "Character")).toContainText("12");
+  expect(server.saved.get("u1")?.map((h) => h.uid)).toEqual([AMERICA]);
+});
+
+test("a paimon.moe file goes to the account picked", async ({ page }) => {
+  const server = new PullServer();
+  server.save("u1", america);
+  server.save("u1", asia);
+  const before = structuredClone(server.saved.get("u1")![0]);
+  const accounts = page.getByRole("button", { name: "Game account" });
+  await open(page, server);
+  await page.getByRole("button", { name: "Import", exact: true }).click();
+  await choose(page, paimon());
+  const go = dialog(page).getByRole("button", { name: "Import", exact: true });
+  await expect(page.getByLabel("Genshin UID")).toHaveCount(0);
+
+  // Another player's file.
+  server.failSave = 409;
+  await go.click();
+  await expect(dialog(page).getByRole("alert")).toHaveText(
+    "These pulls don't match this account.",
+  );
+  await expect(go).toHaveCount(0);
+
+  server.failSave = 0;
+  await page.keyboard.press("Escape");
+  await expect(dialog(page)).toHaveCount(0);
+
+  // It starts with the account on screen.
+  await accounts.click();
+  await page.getByRole("option", { name: "Asia" }).click();
+  await page.getByRole("button", { name: "Import", exact: true }).click();
+  await choose(page, paimon());
+  await expect(page.getByRole("radio", { name: "Asia" })).toBeChecked();
+  await go.click();
+  await expect(page.getByRole("status")).toHaveText("42 pulls added.");
+  expect(server.saved.get("u1")![0]).toEqual(before);
+  expect(server.saved.get("u1")![1].pulls).toHaveLength(12 + 42);
+
+  // The notice was about Asia.
+  await accounts.click();
+  await page.getByRole("option", { name: "America" }).click();
+  await expect(page.getByRole("status")).toHaveCount(0);
+});
+
+test("removing pulls asks first, and takes one game account", async ({
+  page,
+}) => {
+  const server = new PullServer();
+  server.save("u1", america);
+  server.save("u1", asia);
+  await open(page, server);
+  const start = page.getByRole("button", { name: "Remove these pulls" });
+  await start.click();
+  await expect(dialog(page)).toContainText(`America ${AMERICA}`);
+  await expect(dialog(page)).toContainText("300 pulls.");
+  await dialog(page).getByRole("button", { name: "Keep" }).click();
+  await expect(dialog(page)).toHaveCount(0);
+  expect(server.saved.get("u1")).toHaveLength(2);
+
+  await start.click();
+  const remove = dialog(page).getByRole("button", { name: "Remove" });
+  server.failRemove = 500;
+  await remove.click();
+  await expect(dialog(page).getByRole("alert")).toHaveText(
+    "Could not remove your pulls. Try again.",
+  );
+  expect(server.saved.get("u1")).toHaveLength(2);
+
+  server.failRemove = 0;
+  await remove.click();
+  await expect(page.getByRole("status")).toHaveText("America pulls removed.");
+  await expect(lane(page, "Character")).toContainText("7");
+  expect(server.saved.get("u1")?.map((h) => h.uid)).toEqual([ASIA]);
 });

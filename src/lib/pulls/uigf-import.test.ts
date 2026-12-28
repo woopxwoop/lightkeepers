@@ -1,8 +1,11 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { parseUigfText, readUigfFile, type ItemLookup } from "./uigf-import.ts";
+import { isMadeUpId, isMadeUpIdOf } from "./made-up-id.ts";
+import { parseUigfText, type ItemLookup } from "./uigf-import.ts";
 
 const ID = "1767323000000000001";
+/** What we make of its second and banner. */
+const OURS = "176732304500000301";
 const OTHER_ID = "1767323000000000002";
 const item = (over: object = {}) => ({
   uigf_gacha_type: "301",
@@ -114,7 +117,7 @@ describe("parseUigfText", () => {
     assert.equal(pull(v4({ item_id: "Diluc" })).itemId, "");
   });
 
-  it("refuses IDs a tracker made up", () => {
+  it("doesn't keep IDs a tracker made up", () => {
     // From 10^18 up, one number for all, a UID with a counter, a date.
     const madeUp = [
       "1000000000000000001",
@@ -123,12 +126,56 @@ describe("parseUigfText", () => {
       "600000001000001",
       "202601020304050000",
     ];
-    for (const id of madeUp) refuses(v4({ id }), /aren't from the game/);
+    for (const id of madeUp) assert.equal(pull(v4({ id })).id, OURS);
     // The hour the pull was made in, and an account's oldest pulls.
     assert.equal(pull(v4({ id: "1767340800000012345" })).rank, 5);
     const old = { id: "1612303200000012345", time: "2020-10-01 00:00:00" };
     assert.equal(pull(v4(old)).time, old.time);
-    refuses(v4({ ...old, id: "1000000000000000001" }), /aren't from the game/);
+    // UIGF keeps every ID below the first one for trackers to make up.
+    for (const id of ["1000000000000000001", "1612303199999999000"]) {
+      assert.equal(isMadeUpId(pull(v4({ ...old, id })).id), true, id);
+    }
+  });
+
+  it("keeps the order within a ten-pull when it makes up IDs", () => {
+    const record = (item_id: string, id: string, second: string) => ({
+      ...item({ item_id, id }),
+      time: `2026-01-02 03:04:${second}`,
+    });
+    // One made-up ID is enough to use none of them.
+    const oldestFirst = [
+      record("11501", "1767323000000000001", "01"),
+      record("11502", "1000000000000000002", "05"),
+      record("11503", "1000000000000000003", "05"),
+    ];
+    for (const list of [oldestFirst, oldestFirst.toReversed()]) {
+      const result = parseUigfText(v4({}, { list }));
+      assert.ok(result.ok);
+      const { pulls } = result.accounts[0];
+      assert.deepEqual(
+        pulls.map((p) => p.itemId),
+        ["11501", "11502", "11503"],
+      );
+      assert.ok(pulls.every((p) => isMadeUpIdOf(p.id, p)));
+      const ids = pulls.map((p) => p.id);
+      assert.deepEqual(ids, [...ids].sort());
+    }
+  });
+
+  it("goes by the game's IDs when a whole file is one second", () => {
+    const list = [
+      item({ item_id: "11501", id: "1767323000000000001" }),
+      item({ item_id: "11502", id: "1767323000000000002" }),
+      item({ item_id: "11503", id: "1000000000000000001" }),
+    ];
+    for (const order of [list, list.toReversed()]) {
+      const result = parseUigfText(v4({}, { list: order }));
+      assert.ok(result.ok);
+      assert.deepEqual(
+        result.accounts[0].pulls.map((p) => p.itemId),
+        ["11501", "11502", "11503"],
+      );
+    }
   });
 
   it("refuses the whole file over one bad record", () => {
@@ -157,27 +204,5 @@ describe("parseUigfText", () => {
     refuses(JSON.stringify({ info: { version: "v5.0" } }), /version/);
     refuses(JSON.stringify({ info: { version: "v4.0" } }), /no Genshin/);
     refuses(" ".repeat(10 * 1024 * 1024 + 1), /too large/);
-  });
-});
-
-describe("readUigfFile", () => {
-  it("refuses a huge file without reading it", async () => {
-    const result = await readUigfFile({
-      size: 10 * 1024 * 1024 + 1,
-      text: () => assert.fail("read the file"),
-    });
-    assert.ok(!result.ok);
-    assert.match(result.message, /too large/);
-  });
-
-  it("says so when the file can't be read", async () => {
-    const result = await readUigfFile({
-      size: 1,
-      text: () => Promise.reject(new Error("gone")),
-    });
-    assert.deepEqual(result, {
-      ok: false,
-      message: "Could not read this file.",
-    });
   });
 });

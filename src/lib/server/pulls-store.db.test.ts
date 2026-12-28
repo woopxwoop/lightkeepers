@@ -3,7 +3,9 @@
  *
  * - a user never reads or changes another user's pulls, and two UIDs never mix;
  * - importing twice, or many imports at once, loses and duplicates nothing;
- * - no save removes a pull; deleting the account removes that user's only.
+ * - pulls without IDs (made-up-id.ts) are replaced by their real ones and end
+ *   up as the merge in memory has them, refusals included;
+ * - no save loses a pull; removing a UID or the account touches nothing else.
  *
  * The oracle is `mergePulls` in memory, one read at a time.
  *
@@ -28,8 +30,9 @@ import {
 } from "../pulls/pull-history.ts";
 import type { Pull, WishBanner } from "../pulls/pull.ts";
 import { prng } from "../testing/prng.ts";
+import { withMadeUpIds } from "../pulls/made-up-id.ts";
 import { deleteAccountRows } from "./account-deletion.ts";
-import { loadPulls, savePulls } from "./pulls-store.ts";
+import { loadPulls, removePulls, savePulls } from "./pulls-store.ts";
 
 const SERVER = process.env.TEST_DATABASE_URL;
 const RUNS = Number(process.env.FUZZ_RUNS ?? 25);
@@ -72,6 +75,34 @@ function reads(rng: Rng, full: Pull[]): Pull[][] {
       time: rng.int(4) ? pull.time : pull.time.replace(" 03:", " 11:"),
     }));
   });
+}
+
+/** Single and ten-pulls, each in one second, with items that repeat. */
+function wishes(rng: Rng): Pull[] {
+  return Array.from({ length: 12 }, (_, wish) => {
+    const banner = BANNERS[rng.int(3)]!;
+    const time = `2026-01-02 03:${String(wish).padStart(2, "0")}:05`;
+    const second = Date.parse(`${time.replace(" ", "T")}Z`) / 1000;
+    return Array.from({ length: rng.int(2) ? 10 : 1 }, (_, i): Pull => {
+      const rank = rng.int(8) === 0 ? 5 : 3;
+      const id = String(BigInt(second) * 1_000_000_000n + BigInt(i));
+      return { id, banner, itemId: `1${rank}00${rng.int(3)}`, rank, time };
+    });
+  }).flat();
+}
+
+/** Part of `full`, half of the time from a file without IDs. `cut` inside a ten-pull. */
+function wishFile(rng: Rng, full: Pull[], cut = false): Pull[] {
+  if (cut) {
+    const start = rng.int(full.length);
+    const part = full.slice(start, start + 1 + rng.int(full.length));
+    return rng.int(2) ? withMadeUpIds(part) : part;
+  }
+  const times = [...new Set(full.map((pull) => pull.time))];
+  const from = rng.int(times.length);
+  const span = new Set(times.slice(from, from + 1 + rng.int(times.length)));
+  const pulls = full.filter((pull) => span.has(pull.time));
+  return rng.int(2) ? withMadeUpIds(pulls) : pulls;
 }
 
 function shuffle<T>(rng: Rng, items: T[]): T[] {
@@ -209,6 +240,63 @@ describe("pulls on a real database", { skip }, () => {
       );
       assert.equal(left.rows.length, 0);
     }
+  });
+
+  it("replaces made-up IDs, and removes one UID only", async () => {
+    let refusals = 0;
+    for (const seed of SEEDS) {
+      const rng = prng(seed);
+      const [a, b] = await users(5000 + seed);
+      const [uid, otherUid] = UIDS as [string, string];
+      const full = wishes(rng);
+      const others = wishes(rng);
+      await savePulls(pool, b!, { uid, pulls: full });
+      await savePulls(pool, a!, { uid: otherUid, pulls: others });
+      const kept = {
+        b: await loadPulls(pool, b!),
+        a: await loadPulls(pool, a!),
+      };
+      const ofUid = async () =>
+        (await loadPulls(pool, a!)).find((history) => history.uid === uid);
+
+      // One at a time, some of them another account's.
+      let history = emptyPullHistory(uid);
+      for (let i = 0; i < 6; i++) {
+        const pulls = wishFile(
+          rng,
+          rng.int(5) ? full : others,
+          rng.int(2) === 0,
+        );
+        const want = mergePulls(history, { uid, pulls });
+        const save = savePulls(pool, a!, { uid, pulls });
+        if (want.ok) {
+          assert.equal((await save).added, want.added, `seed ${seed}`);
+          history = want.history;
+        } else {
+          refusals++;
+          await assert.rejects(save, (err) => isHttpError(err, 409));
+        }
+        assert.deepEqual(await ofUid(), history, `seed ${seed}`);
+      }
+
+      await removePulls(pool, a!, uid);
+      assert.deepEqual(await loadPulls(pool, a!), kept.a);
+      assert.deepEqual(await loadPulls(pool, b!), kept.b);
+
+      // At once, from several processes. Then the whole history with IDs.
+      const files = Array.from({ length: 6 }, () => wishFile(rng, full));
+      await Promise.all(
+        files.map((pulls, i) =>
+          savePulls(processes[i % 4]!, a!, { uid, pulls }),
+        ),
+      );
+      await savePulls(pool, a!, { uid, pulls: full });
+      const once = mergePulls(emptyPullHistory(uid), { uid, pulls: full });
+      assert.ok(once.ok);
+      assert.deepEqual((await ofUid())!.pulls, once.history.pulls);
+      assert.deepEqual(await loadPulls(pool, b!), kept.b);
+    }
+    assert.ok(refusals > 0, "no import was refused");
   });
 
   it("saves nothing of an import that disagrees", async () => {

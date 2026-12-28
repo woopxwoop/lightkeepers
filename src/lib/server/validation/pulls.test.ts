@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { isHttpError } from "@sveltejs/kit";
-import { requirePullUpload } from "./pulls.ts";
+import { requirePullRemoval, requirePullUpload } from "./pulls.ts";
 
 const PULL = {
   id: "1700000000000000001",
@@ -75,5 +75,36 @@ describe("requirePullUpload", () => {
     refuses(body({ uid: "1000000001" }));
     refuses(body({ uid: 600000001 }));
     refuses(body({ pulls: [] }));
+  });
+});
+
+describe("made-up IDs and removals", () => {
+  it("takes a made-up ID only when it fits the pull", () => {
+    const time = "2026-01-02 03:04:05";
+    const fits = { banner: "301", time, id: "176732304500000301" };
+    assert.ok(requirePullUpload(body({}, fits)));
+    refuses(body({}, { ...fits, banner: "302" }));
+    refuses(body({}, { ...fits, time: "2026-01-02 03:04:06" }));
+    refuses(body({}, { ...fits, id: "123456789012345678" }));
+  });
+
+  it("takes one game account to remove, and nothing else", () => {
+    const uid = "600000001";
+    assert.deepEqual(requirePullRemoval({ account: "a", uid }), {
+      account: "a",
+      uid,
+    });
+    for (const bad of [
+      { account: "a" },
+      { account: "a", uid: null },
+      { account: "a", uid: [uid] },
+      { account: "a", uid: "1".repeat(11) },
+      { account: "a", uid, all: true },
+    ]) {
+      assert.throws(
+        () => requirePullRemoval(bad),
+        (err) => isHttpError(err, 400),
+      );
+    }
   });
 });

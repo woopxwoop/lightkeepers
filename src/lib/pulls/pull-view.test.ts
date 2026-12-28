@@ -3,7 +3,7 @@ import { describe, it } from "node:test";
 import type { Pull } from "./pull.ts";
 import { emptyPullHistory, mergePulls } from "./pull-history.ts";
 import type { PullItems } from "./pull-items.ts";
-import { accountOptions, pullDate, pullLanes } from "./pull-view.ts";
+import { accountOptions, pullDate, pullLanes, pullSpan } from "./pull-view.ts";
 
 const NOW = new Date(2026, 11, 27);
 const ITEMS: PullItems = new Map([
@@ -96,5 +96,15 @@ it("names accounts by server, with the UID only to tell two apart", () => {
   assert.deepEqual(
     accountOptions(["600000001", "1000000001"]).map((o) => o.label),
     ["America", "Unknown server"],
+  );
+});
+
+it("says which months a file covers", () => {
+  const at = (time: string) => ({ ...run("301", [""])[0]!, time });
+  const last = at("2026-12-26 21:04:11");
+  assert.equal(pullSpan([last]), "Dec 2026");
+  assert.equal(
+    pullSpan([last, at("2025-01-03 01:02:03")]),
+    "Jan 2025 – Dec 2026",
   );
 });

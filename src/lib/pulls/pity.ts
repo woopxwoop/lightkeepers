@@ -8,10 +8,9 @@
 import { pullOutcome, type PullOutcome } from "#lib/pulls/featured.js";
 import { WISH_BANNERS, type Pull, type WishBanner } from "#lib/pulls/pull.js";
 import {
-  completeRanges,
-  inRange,
+  completePositions,
+  type Positions,
   type PullHistory,
-  type PullRange,
 } from "#lib/pulls/pull-history.js";
 
 /** `exact: false` means at least this many. */
@@ -62,17 +61,16 @@ export function bannerPity(
   history: PullHistory,
   banner: WishBanner,
 ): BannerPity | null {
-  const pulls = history.pulls.filter((pull) => pull.banner === banner);
+  const { pulls, ranges } = completePositions(history, banner);
   if (pulls.length === 0) return null;
-  const ranges = completeRanges(history, banner);
 
   const fiveStars: FiveStar[] = [];
   let since: PullCount = { count: 0, exact: false };
   let last: FiveStar | undefined;
-  let range: PullRange | undefined;
-  for (const pull of pulls) {
-    if (!range || !inRange(range, pull.id)) {
-      range = ranges.find((r) => inRange(r, pull.id));
+  let range: Positions | undefined;
+  for (const [i, pull] of pulls.entries()) {
+    if (!range || i > range.to) {
+      range = ranges.find(({ from, to }) => from <= i && i <= to);
       // Pulls may be missing before this one, 5-stars among them.
       since = { count: 0, exact: false };
       last = undefined;

@@ -154,10 +154,31 @@ function changedPulls(before: PullHistory, after: PullHistory): Pull[] {
     const old = saved.get(pull.id);
     return (
       old?.itemId !== pull.itemId ||
+      // A made-up ID can go to another pull.
+      old.rank !== pull.rank ||
       old.time !== pull.time ||
       old.latestTime !== pull.latestTime
     );
   });
+}
+
+/** Remove everything saved for one of the user's game accounts. */
+export async function removePulls(
+  pool: PullsPool,
+  userId: string,
+  uid: string,
+): Promise<void> {
+  await afterEarlierSaves(pool, userId, () =>
+    pullsTransaction(pool, async (client) => {
+      await lockPulls(client, userId);
+      for (const table of ["user_pull_reads", "user_pulls"]) {
+        await client.query(
+          `DELETE FROM public.${table} WHERE user_id = $1 AND uid = $2`,
+          [userId, uid],
+        );
+      }
+    }),
+  );
 }
 
 /** Add a read to the user's saved pulls: all of it, or nothing when it disagrees with them. */
@@ -189,6 +210,17 @@ async function savePullsNow(
     }
     const { history, added } = result;
 
+    // Made-up IDs whose pulls now have their real one.
+    const kept = new Set(history.pulls.map((pull) => pull.id));
+    const replaced = before.pulls.filter((pull) => !kept.has(pull.id));
+    if (replaced.length > 0) {
+      await client.query(
+        `DELETE FROM public.user_pulls
+         WHERE user_id = $1 AND uid = $2 AND id = ANY($3::bigint[])`,
+        [userId, uid, replaced.map((pull) => pull.id)],
+      );
+    }
+
     const pulls = changedPulls(before, history);
     if (pulls.length > 0) {
       await client.query(
@@ -203,6 +235,7 @@ async function savePullsNow(
          )
          ON CONFLICT (user_id, uid, id) DO UPDATE SET
            item_id = excluded.item_id,
+           rank = excluded.rank,
            pulled_at = excluded.pulled_at,
            latest_pulled_at = excluded.latest_pulled_at`,
         [userId, uid, JSON.stringify(pulls)],
