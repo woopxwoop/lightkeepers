@@ -16,7 +16,7 @@ Amounts are the full cost of your goals. They don't count what you already have.
 
 ## Pull history
 
-[Pulls](https://lightkeepers.moe/tools/pulls?view=history) has a new **History** view. Sign in and import your wish history to see your pity on each banner and how many pulls every past 5★ took.
+You can now see your own pulls at [Account > History](https://lightkeepers.moe/history/pulls). Sign in and import your wish history to see your pity on each banner and how many pulls every past 5★ took.
 
 - It takes paimon.moe's Excel export and UIGF files, a format many other wish trackers can export.
 - For the character banner, it also says if your next 5★ is guaranteed, when your history shows it.
@@ -34,6 +34,10 @@ You can now ignore characters you don't want checked. Press **Ignore** next to *
 - Stats on build cards now include 2-piece set bonuses that are always on, like Emblem's 20% Energy Recharge. Before, these were missing from the total.
 - Healing Bonus shows on the card if the character has any.
 - On phones, the arrows no longer cover the stats.
+
+## Imaginarium Theater
+
+Bosses are now in the act list instead of a separate panel.
 
 ## Fixes
 
