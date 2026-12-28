@@ -480,7 +480,7 @@ const MAX_COMPONENT_LINES = 600;
 // Today's oversized components, each capped at its current line count.
 // Only shrink these budgets or remove entries; never add or raise.
 const LARGE_COMPONENT_BUDGETS: Record<string, number> = {
-  "src/lib/ui/components/PlannerItinerary.svelte": 1005,
+  "src/lib/ui/components/PlannerItinerary.svelte": 785,
   "src/routes/dev/ui/sections/SolutionBoardChrome.svelte": 783,
   "src/routes/teams/[slug]/+page.svelte": 759,
   "src/lib/ui/components/InvestmentBuildCard.svelte": 732,

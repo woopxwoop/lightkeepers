@@ -93,6 +93,18 @@ export class GoalEditor {
     if (current) this.change(toggleGoalStarred(current));
   };
 
+  starAll = () => this.#starEvery(true);
+  starNone = () => this.#starEvery(false);
+
+  #starEvery(starred: boolean) {
+    this.draft.state = {
+      ...this.draft.state,
+      goals: this.draft.state.goals.map((goal) =>
+        !!goal.starred === starred ? goal : toggleGoalStarred(goal),
+      ),
+    };
+  }
+
   reorder = (from: number, to: number) => {
     this.draft.state = moveGoal(this.draft.state, from, to);
   };
