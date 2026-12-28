@@ -46,7 +46,7 @@
   tabindex="0"
 >
   {#if builds}
-    <EquipmentSections {builds} {elColor} />
+    <EquipmentSections {builds} {elColor} {goodKey} />
     <StatsSections {builds} {elColor} />
     <UpgradePriorities {kit} {builds} />
     <StatGoalsSection {kit} {builds} {goodKey} {goodKeyMap} />
