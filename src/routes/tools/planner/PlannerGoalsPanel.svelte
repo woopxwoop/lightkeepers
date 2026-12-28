@@ -1,11 +1,11 @@
 <script lang="ts">
-  import { showRosterSetup } from "#lib/stores/roster.js";
-  import { auditPath, rosterPath } from "#lib/ui/nav-links.js";
+  /** The goals: a list on a wide screen, a strip of portraits on a phone. */
   import { goalReached } from "#lib/planner/goals-from-roster.js";
   import Button from "#lib/ui/components/Button.svelte";
   import GoalList from "#lib/ui/components/GoalList.svelte";
   import type { CalculatorGoal } from "#lib/types/calculator-goals.js";
   import type { UpgradeCostsCatalog } from "#lib/types/upgrade-costs.js";
+  import PlannerGoalStrip from "./PlannerGoalStrip.svelte";
 
   let {
     goals,
@@ -13,8 +13,9 @@
     selectedId,
     removedIds,
     addError,
-    addCue,
-    onPick,
+    strip,
+    onAdd,
+    onSeeAll,
     onSelect,
     onStar,
     onReorder,
@@ -27,9 +28,9 @@
     selectedId: string | null;
     removedIds: ReadonlySet<string>;
     addError: string;
-    /** Pulse the add buttons while nothing is selected or being picked. */
-    addCue: boolean;
-    onPick: (kind: "character" | "weapon") => void;
+    strip: boolean;
+    onAdd: () => void;
+    onSeeAll: () => void;
     onSelect: (id: string) => void;
     onStar: (id: string) => void;
     onReorder: (from: number, to: number) => void;
@@ -39,36 +40,37 @@
     onClear: (ids: string[]) => void;
   } = $props();
 
-  let reached = $derived(
-    goals.filter((goal) => goalReached(goal) && !removedIds.has(goal.id)),
-  );
+  let kept = $derived(goals.filter((goal) => !removedIds.has(goal.id)));
+  let reached = $derived(kept.filter(goalReached));
+
+  let list = $state<HTMLElement>();
+  let moreBelow = $state(false);
+  function checkMore() {
+    if (list)
+      moreBelow = list.scrollTop + list.clientHeight < list.scrollHeight - 1;
+  }
+  $effect(() => {
+    void goals.length;
+    checkMore();
+  });
 </script>
 
-<aside class="goals-panel">
+<section class="goals-panel">
   <div class="goals-head">
-    <h2 class="section-title">Goals</h2>
-    <div class="goals-actions">
-      <button
-        type="button"
-        class="ghost-btn"
-        class:add-cue={addCue}
-        onclick={() => onPick("character")}
+    <h2 class="section-title">
+      Goals{#if !strip}&nbsp;· {kept.length}{/if}
+    </h2>
+    {#if strip}
+      <button type="button" class="text-link see-all" onclick={onSeeAll}
+        >See all {kept.length}</button
       >
-        + Character
-      </button>
-      <button
-        type="button"
-        class="ghost-btn"
-        class:add-cue={addCue}
-        onclick={() => onPick("weapon")}
-      >
-        + Weapon
-      </button>
-    </div>
+    {:else}
+      <Button onclick={onAdd}>Add a goal</Button>
+    {/if}
   </div>
 
   {#if addError}
-    <p class="save-error">{addError}</p>
+    <p class="add-error" role="alert">{addError}</p>
   {/if}
 
   {#if reached.length > 0}
@@ -81,52 +83,58 @@
     </div>
   {/if}
 
-  {#if goals.length === 0}
-    <p class="section-lede">
-      Add a goal, or
-      {#if $showRosterSetup}
-        <a class="lede-link" href={rosterPath}>set up your roster</a>.
-      {:else}
-        <a class="lede-link" href={auditPath}
-          >get suggestions from Build Audit</a
-        >.
-      {/if}
-    </p>
+  {#if strip}
+    <PlannerGoalStrip {goals} {catalog} {removedIds} {onAdd} {onConfigure} />
   {:else}
-    <GoalList
-      {goals}
-      {catalog}
-      {selectedId}
-      {removedIds}
-      {onSelect}
-      {onStar}
-      {onReorder}
-      {onConfigure}
-      {onRemove}
-    />
+    <div
+      class="goals-scroll"
+      class:more-below={moreBelow}
+      bind:this={list}
+      onscroll={checkMore}
+    >
+      <GoalList
+        {goals}
+        {catalog}
+        {selectedId}
+        {removedIds}
+        {onSelect}
+        {onStar}
+        {onReorder}
+        {onConfigure}
+        {onRemove}
+      />
+    </div>
   {/if}
-</aside>
+</section>
 
 <style>
   .goals-panel {
     display: flex;
     flex-direction: column;
-    gap: 0.85rem;
+    gap: 0.75rem;
     min-width: 0;
   }
 
   .goals-head {
     display: flex;
-    flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
-    gap: 0.5rem 0.75rem;
+    gap: 0.75rem;
+    min-height: 2.25rem;
   }
 
-  .goals-actions {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.35rem;
+  .see-all {
+    padding: 0.5rem 0;
+    font-size: var(--text-sm);
+  }
+
+  .goals-scroll {
+    max-height: 38rem;
+    overflow-y: auto;
+  }
+
+  .goals-scroll.more-below {
+    mask-image: linear-gradient(#000 88%, transparent);
   }
 
   .goals-reached {
@@ -140,52 +148,7 @@
     font-size: var(--text-sm);
   }
 
-  .ghost-btn {
-    padding: 0.3rem 0.65rem;
-    border-radius: var(--radius-md);
-    border: var(--border-width) solid
-      color-mix(in srgb, var(--foreground-color) 18%, transparent);
-    background: transparent;
-    color: var(--foreground-mid);
-    font-size: var(--text-sm);
-    font-weight: 600;
-    cursor: pointer;
-  }
-
-  .ghost-btn:hover {
-    color: var(--foreground-color);
-    border-color: color-mix(in srgb, var(--foreground-color) 28%, transparent);
-  }
-
-  .ghost-btn.add-cue {
-    color: var(--foreground-color);
-    border-color: var(--accent-1);
-    animation: add-cue-pulse 1.6s ease-in-out infinite;
-  }
-
-  @keyframes add-cue-pulse {
-    0%,
-    100% {
-      box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent-1) 0%, transparent);
-    }
-    50% {
-      box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent-1) 35%, transparent);
-    }
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    .ghost-btn.add-cue {
-      animation: none;
-    }
-  }
-
-  .lede-link {
-    color: var(--foreground-color);
-    text-decoration: underline;
-    text-underline-offset: 0.15em;
-  }
-
-  .save-error {
+  .add-error {
     font-size: var(--text-xs);
     color: color-mix(in srgb, #e07070 85%, var(--foreground-color));
   }

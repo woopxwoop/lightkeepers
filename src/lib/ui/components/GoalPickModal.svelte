@@ -18,6 +18,7 @@
   import CharacterFilterBar from "#lib/ui/components/CharacterFilterBar.svelte";
   import CharacterPortraitCard from "#lib/ui/components/CharacterPortraitCard.svelte";
   import PickModal from "#lib/ui/components/PickModal.svelte";
+  import SegmentedControl from "#lib/ui/components/SegmentedControl.svelte";
   import Toggle from "#lib/ui/components/Toggle.svelte";
   import WeaponFilterBar from "#lib/ui/components/WeaponFilterBar.svelte";
   import {
@@ -37,6 +38,7 @@
     ownedIds,
     roster = [],
     getCharacter,
+    onKind,
     onClose,
     onChoose,
   }: {
@@ -50,9 +52,16 @@
     /** Full roster rows for rarity / weapon-type chips. */
     roster?: readonly CharacterOwned[];
     getCharacter: (nameId: string) => CharacterPortraitRef | undefined;
+    /** Shows a character / weapon switch, for an "Add a goal" that asks here. */
+    onKind?: (kind: "character" | "weapon") => void;
     onClose: () => void;
     onChoose: (value: string) => void;
   } = $props();
+
+  const KINDS = [
+    { value: "character", label: "Character" },
+    { value: "weapon", label: "Weapon" },
+  ] as const;
 
   const equipment = useEquipmentData();
 
@@ -117,7 +126,11 @@
 
 <PickModal
   {open}
-  title={kind === "character" ? "Add character" : "Add weapon"}
+  title={onKind
+    ? "Add goal"
+    : kind === "character"
+      ? "Add character"
+      : "Add weapon"}
   searchPlaceholder={kind === "character"
     ? "Search character…"
     : "Search weapon…"}
@@ -128,24 +141,30 @@
   {onChoose}
 >
   {#snippet toolbar()}
-    {#if kind === "character"}
-      <div class="owned-first">
-        <span class="owned-first-label">Owned first</span>
-        <Toggle bind:pressed={sortOwnedFirst} aria-label="Owned first" />
-      </div>
+    {#if onKind}
+      <SegmentedControl
+        options={KINDS}
+        aria-label="Kind of goal"
+        bind:value={() => kind, onKind}
+      />
+    {:else if kind === "character"}
+      {@render ownedFirst()}
     {/if}
   {/snippet}
   {#snippet filters()}
     {#if kind === "character"}
-      <CharacterFilterBar
-        showSearch={false}
-        showSort={false}
-        bind:rarityFilter
-        bind:elementFilter
-        bind:weaponFilter
-        bind:ownershipFilter
-        bind:filtersOpen={charFiltersOpen}
-      />
+      <div class="character-filters">
+        <CharacterFilterBar
+          showSearch={false}
+          showSort={false}
+          bind:rarityFilter
+          bind:elementFilter
+          bind:weaponFilter
+          bind:ownershipFilter
+          bind:filtersOpen={charFiltersOpen}
+        />
+        {#if onKind}{@render ownedFirst()}{/if}
+      </div>
     {:else}
       <WeaponFilterBar
         bind:rarityFilter={weaponRarityFilter}
@@ -175,7 +194,25 @@
   {/snippet}
 </PickModal>
 
+{#snippet ownedFirst()}
+  <div class="owned-first">
+    <span class="owned-first-label">Owned first</span>
+    <Toggle bind:pressed={sortOwnedFirst} aria-label="Owned first" />
+  </div>
+{/snippet}
+
 <style>
+  .character-filters {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--space-3);
+  }
+
+  .character-filters > :global(:first-child) {
+    flex: 1;
+    min-width: 0;
+  }
+
   .owned-first {
     display: flex;
     align-items: center;
