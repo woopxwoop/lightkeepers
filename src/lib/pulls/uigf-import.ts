@@ -11,6 +11,7 @@
 import {
   formatPullTime,
   isBanner,
+  isGamePullId,
   isItemId,
   isPullId,
   isPullTime,
@@ -38,6 +39,11 @@ export type ItemLookup = (item: {
 type Json = Record<string, unknown>;
 
 class UigfError extends Error {}
+
+const TOO_LARGE: UigfParseResult = {
+  ok: false,
+  message: "This file is too large (max 10 MB).",
+};
 
 function isObject(value: unknown): value is Json {
   return typeof value === "object" && value !== null && !Array.isArray(value);
@@ -134,12 +140,13 @@ function readAccount(
     if (!isPullId(id)) {
       throw new UigfError("A pull in this file has no valid ID.");
     }
-    return {
-      id,
-      banner: readBanner(item),
-      ...readItem(item, lookup),
-      time: readTime(item.time, shift),
-    };
+    const time = readTime(item.time, shift);
+    if (!isGamePullId(id, time)) {
+      throw new UigfError(
+        "This file has pull IDs that aren't from the game. Export it from another tracker.",
+      );
+    }
+    return { id, banner: readBanner(item), ...readItem(item, lookup), time };
   });
   return { uid, pulls };
 }
@@ -187,7 +194,7 @@ export function parseUigfText(
   lookup?: ItemLookup,
 ): UigfParseResult {
   if (new TextEncoder().encode(source).length > MAX_UIGF_FILE_BYTES) {
-    return { ok: false, message: "This file is too large (max 10 MB)." };
+    return TOO_LARGE;
   }
   let json: unknown;
   try {
@@ -207,5 +214,18 @@ export function parseUigfText(
       return { ok: false, message: error.message };
     }
     throw error;
+  }
+}
+
+/** Read a picked or dropped file, refusing huge ones before loading them. */
+export async function readUigfFile(
+  file: Pick<File, "size" | "text">,
+  lookup?: ItemLookup,
+): Promise<UigfParseResult> {
+  if (file.size > MAX_UIGF_FILE_BYTES) return TOO_LARGE;
+  try {
+    return parseUigfText(await file.text(), lookup);
+  } catch {
+    return { ok: false, message: "Could not read this file." };
   }
 }

@@ -1,8 +1,9 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { parseUigfText, type ItemLookup } from "./uigf-import.ts";
+import { parseUigfText, readUigfFile, type ItemLookup } from "./uigf-import.ts";
 
-const ID = "1700000000000000001";
+const ID = "1767323000000000001";
+const OTHER_ID = "1767323000000000002";
 const item = (over: object = {}) => ({
   uigf_gacha_type: "301",
   gacha_type: "301",
@@ -53,7 +54,7 @@ describe("parseUigfText", () => {
         info: { version: "v4.0" },
         hk4e: [
           { uid: 600000001, timezone: -5, list: [item()] },
-          { uid: "1800000001", timezone: 8, list: [item({ id: "7" })] },
+          { uid: "1800000001", timezone: 8, list: [item({ id: OTHER_ID })] },
           { uid: "700000001", timezone: 1, list: [] },
         ],
         hkrpg: [{ uid: "600000009", timezone: -5, list: [{}] }],
@@ -64,7 +65,7 @@ describe("parseUigfText", () => {
       result.accounts.map(({ uid, pulls }) => [uid, pulls.map((p) => p.id)]),
       [
         ["600000001", [ID]],
-        ["1800000001", ["7"]],
+        ["1800000001", [OTHER_ID]],
       ],
     );
   });
@@ -113,11 +114,28 @@ describe("parseUigfText", () => {
     assert.equal(pull(v4({ item_id: "Diluc" })).itemId, "");
   });
 
+  it("refuses IDs a tracker made up", () => {
+    // From 10^18 up, one number for all, a UID with a counter, a date.
+    const madeUp = [
+      "1000000000000000001",
+      "1612303199999999000",
+      "1665723900010000001",
+      "600000001000001",
+      "202601020304050000",
+    ];
+    for (const id of madeUp) refuses(v4({ id }), /aren't from the game/);
+    // The hour the pull was made in, and an account's oldest pulls.
+    assert.equal(pull(v4({ id: "1767340800000012345" })).rank, 5);
+    const old = { id: "1612303200000012345", time: "2020-10-01 00:00:00" };
+    assert.equal(pull(v4(old)).time, old.time);
+    refuses(v4({ ...old, id: "1000000000000000001" }), /aren't from the game/);
+  });
+
   it("refuses the whole file over one bad record", () => {
     refuses(v4({ id: undefined }), /valid ID/);
-    refuses(v4({ id: 1700000000000000001 }), /valid ID/);
+    refuses(v4({ id: 1767323000000000001 }), /valid ID/);
     refuses(v4({ id: "001" }), /valid ID/);
-    refuses(v4({ id: "17000000000000000011" }), /valid ID/);
+    refuses(v4({ id: "17673230000000000011" }), /valid ID/);
     refuses(v4({ id: "9223372036854775808" }), /valid ID/);
     refuses(v4({ time: "2026-02-30 00:00:00" }), /valid date/);
     refuses(v4({ time: "2026-01-02" }), /valid date/);
@@ -138,5 +156,27 @@ describe("parseUigfText", () => {
     refuses(JSON.stringify({ info: { version: "v5.0" } }), /version/);
     refuses(JSON.stringify({ info: { version: "v4.0" } }), /no Genshin/);
     refuses(" ".repeat(10 * 1024 * 1024 + 1), /too large/);
+  });
+});
+
+describe("readUigfFile", () => {
+  it("refuses a huge file without reading it", async () => {
+    const result = await readUigfFile({
+      size: 10 * 1024 * 1024 + 1,
+      text: () => assert.fail("read the file"),
+    });
+    assert.ok(!result.ok);
+    assert.match(result.message, /too large/);
+  });
+
+  it("says so when the file can't be read", async () => {
+    const result = await readUigfFile({
+      size: 1,
+      text: () => Promise.reject(new Error("gone")),
+    });
+    assert.deepEqual(result, {
+      ok: false,
+      message: "Could not read this file.",
+    });
   });
 });
