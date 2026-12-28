@@ -25,7 +25,7 @@ test("a production build hides companion pages and key creation", async ({
   await page.goto("/inventory");
   await expect(
     page.getByRole("navigation", { name: "Account pages" }).getByRole("link"),
-  ).toHaveText(["Characters", "Inventory"]);
+  ).toHaveText(["Characters", "Inventory", "History"]);
 
   await page.goto("/settings");
   await expect(page.getByText("test@example.com")).toBeVisible();

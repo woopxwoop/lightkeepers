@@ -47,19 +47,4 @@
   .tools :global(.account-select .select-trigger) {
     background: var(--surface-quiet);
   }
-
-  /* Import stays by the title, and the account goes beside the switch. */
-  @media (max-width: 640px) {
-    .tools {
-      display: contents;
-    }
-
-    .tools :global(.account-select) {
-      order: 2;
-    }
-
-    .tools :global(.account-select .select-trigger) {
-      min-height: 2.75rem;
-    }
-  }
 </style>

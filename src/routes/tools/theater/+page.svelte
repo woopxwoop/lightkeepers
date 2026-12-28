@@ -29,7 +29,6 @@
   import SectionTabs from "#lib/ui/components/SectionTabs.svelte";
   import ActList from "./theater-view/ActList.svelte";
   import ArcanaPanel from "./theater-view/ArcanaPanel.svelte";
-  import BossList from "./theater-view/BossList.svelte";
   import CastPanel from "./theater-view/CastPanel.svelte";
   import ElementEmblem from "./theater-view/ElementEmblem.svelte";
   import PickTabs from "./theater-view/PickTabs.svelte";
@@ -176,7 +175,6 @@
       />
     {/if}
 
-    <BossList acts={stages.acts} />
     <!-- Keyed: what was opened belongs to the season and difficulty shown. -->
     {#key `${pick.season.seasonId}:${tier}`}
       <ActList acts={stages.acts} />
