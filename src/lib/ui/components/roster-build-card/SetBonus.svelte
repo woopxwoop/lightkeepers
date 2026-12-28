@@ -99,6 +99,7 @@
   .sets .group {
     position: relative;
     display: flex;
+    align-items: center;
     padding: 0 0 0 0.5em;
     font-size: 0.8em;
     min-width: 0;
@@ -112,8 +113,8 @@
     flex-grow: 1;
     text-align: center;
     color: rgb(144, 238, 144);
-    white-space: nowrap;
-    text-overflow: ellipsis;
+    line-height: 1.2;
+    text-wrap: balance;
     overflow: hidden;
     min-width: 0;
     padding: 0 0.3em;
