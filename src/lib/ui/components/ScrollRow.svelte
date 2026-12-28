@@ -7,7 +7,10 @@
    */
   import type { Snippet } from "svelte";
 
-  let { children }: { children: Snippet } = $props();
+  let {
+    children,
+    arrowsBelow = false,
+  }: { children: Snippet; arrowsBelow?: boolean } = $props();
 
   let scroller = $state<HTMLElement>();
   let moreLeft = $state(false);
@@ -52,6 +55,7 @@
 
 <div
   class="scroll-row"
+  class:below={arrowsBelow && (moreLeft || moreRight)}
   class:more-left={moreLeft}
   class:more-right={moreRight}
   style="--scroll-row-below: {below}px;"
@@ -180,6 +184,31 @@
     opacity: 1;
   }
 
+  /* A build card fills the whole track. Leave its numbers clear at every scroll position. */
+  @media (max-width: 48rem) {
+    .scroll-row.below {
+      padding-bottom: 50px;
+    }
+    .below .scroll-row-track {
+      padding-bottom: 0;
+    }
+    .below .nudge {
+      top: auto;
+      bottom: 0;
+      width: 44px;
+      height: 44px;
+      justify-content: center;
+      background: var(--control-fill);
+      border-radius: var(--radius-pill);
+    }
+    .below .nudge:hover {
+      background: var(--control-fill-hover);
+    }
+    .below .nudge::before,
+    .below .nudge::after {
+      display: none;
+    }
+  }
   /* The arrow leans toward the hidden content on hover. */
   .nudge-arrow {
     display: inline-block;

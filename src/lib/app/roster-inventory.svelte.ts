@@ -61,10 +61,7 @@ export function useRosterInventory(): RosterInventory {
   $effect(() => {
     void version.current;
     const signedIn = !!session.current.data;
-    const cachedW = getRosterWeaponsCached();
-    const cachedA = getRosterArtifactsCached();
-    if (cachedW) weapons = cachedW;
-    if (cachedA) artifacts = cachedA;
+    useCached();
     void refresh(signedIn);
   });
 

@@ -8,7 +8,6 @@
   import EmptyState from "#lib/ui/components/EmptyState.svelte";
   import { loadUpgradeCosts } from "#lib/app/upgrade-costs.js";
   import { loadRosterWeapons } from "#lib/app/roster-inventory.js";
-  import { findGoal, starredGoals } from "#lib/planner/calculator-goals.js";
   import { resolveCatalogCharacterId } from "#lib/planner/planner-goal-edits.js";
   import { GoalEditor } from "#lib/app/goal-editor.svelte.js";
   import {
@@ -16,17 +15,23 @@
     parseSavedGoalsJson,
   } from "#lib/planner/planner-draft-changes.js";
   import {
-    scopedGoalCosts,
-    type CostScope,
-  } from "#lib/planner/planner-cost-view.js";
+    currentScope,
+    shownGoal,
+    toggleGoalScope,
+    type MaterialScope,
+  } from "#lib/planner/material-scope.js";
   import { useGoalsDraft } from "#lib/app/goals-draft.svelte.js";
   import { isSaved } from "#lib/sync/synced-doc.js";
   import { addressUrl, nextSearchPath } from "#lib/query-state.js";
-  import type { AggregatedUpgradeCosts } from "#lib/types/calculator-goals.js";
+  import { MediaQuery } from "svelte/reactivity";
+  import { showRosterSetup } from "#lib/stores/roster.js";
+  import { auditPath, rosterPath } from "#lib/ui/nav-links.js";
+  import Button from "#lib/ui/components/Button.svelte";
   import GoalEditorModals from "#lib/ui/components/GoalEditorModals.svelte";
+  import PlannerItineraryGoalsModal from "#lib/ui/components/PlannerItineraryGoalsModal.svelte";
   import PlannerSaveBar from "./PlannerSaveBar.svelte";
   import PlannerGoalsPanel from "./PlannerGoalsPanel.svelte";
-  import PlannerResultsPanel from "./PlannerResultsPanel.svelte";
+  import PlannerMaterials from "./PlannerMaterials.svelte";
 
   let loadError = $state<string | null>(null);
   let loading = $state(true);
@@ -38,7 +43,13 @@
   let savedGeneration = 0;
   /** Character name_id from `?add=` — consumed after catalog + goals hydrate. */
   let pendingPlannerAdd = $state<string | null>(null);
-  let costScope = $state<CostScope>("selected");
+  const narrow = new MediaQuery("max-width: 800px");
+  /** The full goal list, which phones open over the page. */
+  let seeingAll = $state(false);
+  $effect(() => {
+    // Widening the window closes it for good, not until the next phone width.
+    if (!narrow.current) seeingAll = false;
+  });
   /** Dirty ignores selectedId — picking a row shouldn't demand Save. */
   let hasUnsavedChanges = $derived(goals.unsaved);
   /** Why the last read or send failed. */
@@ -114,8 +125,6 @@
     if (isSaved(result)) flashSaved();
   }
 
-  let selectedGoal = $derived(findGoal(goals.state, goals.state.selectedId));
-
   /** From `?add=`: configure the character's goal, adding it when there is none. */
   function addOrSelectCharacter(nameId: string) {
     if (!catalog) return;
@@ -133,31 +142,31 @@
     editor.configuringId = existing.id;
   }
 
+  const addGoal = () => editor.beginPick("character");
+
   function clearGoals(ids: string[]) {
     editor.closeConfigure();
     editor.addError = "";
     goals.pendingRemoveIds = new Set([...goals.pendingRemoveIds, ...ids]);
   }
 
-  let starredGoalList = $derived(
-    starredGoals(
-      goals.state.goals.filter((g) => !goals.pendingRemoveIds.has(g.id)),
-    ),
+  let keptGoals = $derived(
+    goals.state.goals.filter((g) => !goals.pendingRemoveIds.has(g.id)),
   );
 
-  let aggregate = $derived.by((): AggregatedUpgradeCosts | null => {
-    if (!catalog || !goals.hydrated) return null;
-    return scopedGoalCosts({
-      scope: costScope,
-      goals: goals.state.goals,
-      selectedGoal,
-      starred: starredGoalList,
-      pendingRemoveIds: goals.pendingRemoveIds,
-      catalog,
-    });
+  /** Whose materials show. Not `selectedId`, which is saved with the goals. */
+  let scope = $state<MaterialScope>("all");
+  $effect(() => {
+    // Forget a goal that left, so taking the removal back doesn't show it.
+    scope = currentScope(scope, keptGoals);
   });
+  let shownId = $derived(shownGoal(scope, keptGoals)?.id ?? null);
 
-  let ranksExpanded = $state(true);
+  function showMaterials(id: string) {
+    editor.closeConfigure();
+    seeingAll = false;
+    scope = { goalId: id };
+  }
 </script>
 
 <PageShell class="gap-8 planner-page">
@@ -165,7 +174,6 @@
     <SectionTabs section="planner" />
     <div class="page-head-text">
       <h1 class="page-title">Planner</h1>
-      <p class="page-meta">Plan for characters and weapons.</p>
     </div>
   </header>
 
@@ -187,35 +195,74 @@
       />
     {/if}
 
-    <section class="calc-layout">
-      <PlannerGoalsPanel
-        goals={goals.state.goals}
-        {catalog}
-        selectedId={goals.state.selectedId}
-        removedIds={goals.pendingRemoveIds}
-        addError={editor.addError}
-        addCue={!selectedGoal && editor.picking === null}
-        onPick={editor.beginPick}
-        onSelect={editor.select}
-        onStar={editor.toggleStar}
-        onReorder={editor.reorder}
-        onConfigure={editor.openConfigure}
-        onRemove={editor.toggleRemove}
-        onClear={clearGoals}
-      />
-
-      <PlannerResultsPanel
-        {catalog}
-        {aggregate}
-        bind:costScope
-        bind:ranksExpanded
-        goalCount={goals.state.goals.length}
-        starredCount={starredGoalList.length}
-      />
-    </section>
+    {#if goals.state.goals.length === 0}
+      <div class="no-goals">
+        <p>Add a goal to see what to farm today.</p>
+        {#if editor.addError}
+          <p class="add-error" role="alert">{editor.addError}</p>
+        {/if}
+        <Button variant="primary" onclick={addGoal}>Add a goal</Button>
+        <a class="text-link" href={$showRosterSetup ? rosterPath : auditPath}
+          >{$showRosterSetup
+            ? "Set up your roster"
+            : "Get suggestions from Build Audit"}</a
+        >
+      </div>
+    {:else}
+      <div class="calc-layout">
+        <PlannerGoalsPanel
+          goals={goals.state.goals}
+          {catalog}
+          {shownId}
+          removedIds={goals.pendingRemoveIds}
+          addError={editor.addError}
+          strip={narrow.current}
+          onAdd={addGoal}
+          onSeeAll={() => (seeingAll = true)}
+          onShow={(id) => (scope = toggleGoalScope(scope, id))}
+          onStar={editor.toggleStar}
+          onReorder={editor.reorder}
+          onConfigure={editor.openConfigure}
+          onRemove={editor.toggleRemove}
+          onClear={clearGoals}
+        />
+        <PlannerMaterials
+          goals={keptGoals}
+          {catalog}
+          narrow={narrow.current}
+          bind:scope
+        />
+      </div>
+    {/if}
   {/if}
 
-  <GoalEditorModals {editor} />
+  <PlannerItineraryGoalsModal
+    open={seeingAll && narrow.current}
+    goals={goals.state.goals}
+    {catalog}
+    dirty={hasUnsavedChanges || goals.unsent}
+    saving={goals.saving}
+    {saveError}
+    addError={editor.addError}
+    removedIds={goals.pendingRemoveIds}
+    suspendKeys={editor.picking !== null || editor.configuringId !== null}
+    onClose={() => (seeingAll = false)}
+    onStar={editor.toggleStar}
+    onReorder={editor.reorder}
+    onStarAll={editor.starAll}
+    onStarNone={editor.starNone}
+    onAddCharacter={() => editor.beginPick("character")}
+    onAddWeapon={() => editor.beginPick("weapon")}
+    onConfigure={editor.openConfigure}
+    onRemove={editor.toggleRemove}
+    onSave={saveGoals}
+    onCancel={() => goals.cancel()}
+  />
+  <GoalEditorModals
+    {editor}
+    switchKind
+    onShowMaterials={narrow.current ? showMaterials : undefined}
+  />
 </PageShell>
 
 <style>
@@ -232,13 +279,31 @@
   .calc-layout {
     display: grid;
     grid-template-columns: minmax(14rem, 22rem) minmax(0, 1fr);
-    gap: 1.5rem 1.75rem;
+    gap: 1.5rem 2.25rem;
     align-items: start;
+  }
+
+  .no-goals {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--space-4);
+    padding-block: var(--space-8);
+    text-align: center;
+  }
+
+  .no-goals .text-link {
+    font-size: var(--text-sm);
+  }
+
+  .add-error {
+    font-size: var(--text-xs);
+    color: color-mix(in srgb, #e07070 85%, var(--foreground-color));
   }
 
   @media (max-width: 800px) {
     .calc-layout {
-      grid-template-columns: 1fr;
+      grid-template-columns: minmax(0, 1fr);
     }
   }
 </style>

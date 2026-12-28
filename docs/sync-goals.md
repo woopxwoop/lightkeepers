@@ -38,6 +38,8 @@ companion compares them with local inventory. No inventory is uploaded.
 | `groups[].name`                   | The place or enemy. For `other`, the material's name.                                                |
 | `groups[].days`                   | Optional weekdays a domain is open, such as `["Mon", "Thu", "Sun"]`. Days start at 4 AM server time. |
 | `groups[].materials`              | IDs from `materials[].id`, with ranks of one material together, lowest first.                        |
+| `crafting`                        | Optional. Ranks of one material, lowest first. 3 of one craft into 1 of the next. See below.         |
+| `crafting[][].id`, `[].name`      | As in `materials`. A rank the goals don't need is here but not in `materials`.                       |
 | `exp`                             | Array of positive EXP totals, one per kind.                                                          |
 | `exp[].kind`                      | `character` or `weapon`.                                                                             |
 | `exp[].amount`                    | EXP points required.                                                                                 |
@@ -49,8 +51,21 @@ Each material and EXP item has an English `name` and an optional absolute
 keeping ASCII letters and digits and lowercasing them. Treat icon URLs as
 opaque. The site currently serves WebP.
 
+`crafting` lists only materials that a goal needs above the lowest rank, and stops at
+the highest rank needed. For example, a goal that needs only Philosophies of Justice gets:
+
+```json
+"crafting": [
+  [
+    { "id": "104341", "name": "Teachings of Justice" },
+    { "id": "104342", "name": "Guide to Justice" },
+    { "id": "104343", "name": "Philosophies of Justice" }
+  ]
+]
+```
+
 If no goals match, including when a selected goal was deleted, `mora` is 0
-and `materials`, `groups` and `exp` are empty. The full `goals` list is still returned.
+and `materials`, `groups`, `crafting` and `exp` are empty. The full `goals` list is still returned.
 
 ## Changing goals
 

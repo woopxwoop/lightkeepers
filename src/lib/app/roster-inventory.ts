@@ -12,6 +12,122 @@ import {
   cloneInventoryWeapon,
 } from "#lib/roster/roster-inventory.js";
 
+import { parseGuestInventory } from "#lib/roster/good-import.js";
+import type { SlotStorage } from "#lib/sync/storage.js";
+
+const guestKey = "lk:roster:guest";
+const bagPrefix = "lk:inventory:guest:";
+type Bag = ReturnType<typeof parseGuestInventory>;
+type Import = { bag: Bag; stored: boolean };
+let importing: Import | null = null;
+let choosingSaved = false;
+
+/** The two copies can have identical characters but different bags.
+ * Like commit, guest resolve writes the slot before returning its promise. */
+export function useSavedGuestInventory<T>(resolve: () => T): T {
+  choosingSaved = true;
+  try {
+    return resolve();
+  } finally {
+    choosingSaved = false;
+  }
+}
+let guestStorage: SlotStorage | null = null;
+let stopWatching: (() => void) | undefined;
+
+function record(value: unknown): Record<string, unknown> {
+  return value && typeof value === "object"
+    ? (value as Record<string, unknown>)
+    : {};
+}
+function bagKey(value: unknown) {
+  return typeof value === "string" && value.startsWith(bagPrefix)
+    ? value
+    : undefined;
+}
+
+/** Only the guest slot on disk knows the keys. Keep them out of sync's
+ * snapshots, server writes and account adoption. Gear stays lazy. */
+export function guestRosterStorage(storage: SlotStorage): SlotStorage {
+  function withoutKeys(key: string, value: unknown) {
+    if (key !== guestKey || !value) return value;
+    const { bag, savedBag, ...slot } = record(value);
+    return slot;
+  }
+  return {
+    ...storage,
+    read: (key) => withoutKeys(key, storage.read(key)),
+    watch: (listener) =>
+      storage.watch((key, value) => listener(key, withoutKeys(key, value))),
+    write(key, value) {
+      if (key !== guestKey) return storage.write(key, value);
+      const previous = record(storage.read(key));
+      const slot = record(value);
+      const old = bagKey(previous.bag);
+      const saved = bagKey(previous.savedBag);
+      // A device conflict puts the previously stored copy on the remote side.
+      const savedBag = slot.ask ? old : undefined;
+      let bag = choosingSaved ? saved : old;
+      if (!Array.isArray(slot.data) || slot.data.length === 0) bag = undefined;
+      const job = importing;
+      if (job) {
+        const fresh = bagPrefix + crypto.randomUUID();
+        bag = storage.write(fresh, job.bag) ? fresh : undefined;
+      }
+      const stored = storage.write(key, { ...slot, bag, savedBag });
+      if (job) job.stored = stored && !!bag;
+      // Never delete a shared "current" key after awaiting a conflict answer.
+      // Only retire immutable bags dropped by this successful slot write.
+      if (stored) {
+        for (const id of [old, saved]) {
+          if (id && id !== bag && id !== savedBag) storage.remove(id);
+        }
+      } else if (job && bag) storage.remove(bag);
+      else if (choosingSaved && guestStorage) {
+        // The answer only took effect in this tab. Leave both disk copies intact.
+        setRosterInventory(parseGuestInventory(bag ? storage.read(bag) : null));
+      }
+      return stored;
+    },
+  };
+}
+
+/** Only a settled guest session may read the local bag. */
+export function setInventoryAccount(
+  account: string | null,
+  storage: SlotStorage,
+) {
+  stopWatching?.();
+  clearRosterInventory();
+  guestStorage = account === null ? storage : null;
+  stopWatching = guestStorage?.watch((key) => {
+    if (key === guestKey) expireRosterInventory();
+  });
+  version.update((n) => n + 1);
+}
+
+/** Guest commits write their slot synchronously, before returning the promise. */
+export function saveGuestInventory<T>(bag: Bag, commit: () => T) {
+  const job: Import = { bag, stored: false };
+  importing = job;
+  try {
+    const result = commit();
+    if (guestStorage) setRosterInventory(bag);
+    return { result, gearStored: job.stored };
+  } finally {
+    importing = null;
+  }
+}
+
+function restoreGuestInventory() {
+  if (guestStorage && !weaponsCached && !artifactsCached) {
+    const key = bagKey(record(guestStorage.read(guestKey)).bag);
+    setRosterInventory(
+      parseGuestInventory(key ? guestStorage.read(key) : null),
+    );
+  }
+}
+
 let weaponsCached: InventoryWeapon[] | null = null;
 let artifactsCached: InventoryArtifact[] | null = null;
 let weaponsPending: Promise<InventoryWeapon[]> | null = null;
@@ -28,10 +144,12 @@ const version = writable(0);
 export const rosterInventoryVersion: Readable<number> = version;
 
 export function getRosterWeaponsCached(): InventoryWeapon[] | null {
+  restoreGuestInventory();
   return weaponsCached;
 }
 
 export function getRosterArtifactsCached(): InventoryArtifact[] | null {
+  restoreGuestInventory();
   return artifactsCached;
 }
 
@@ -92,6 +210,7 @@ async function fetchSlice<T>(
 }
 
 export function loadRosterWeapons(): Promise<InventoryWeapon[]> {
+  restoreGuestInventory();
   if (weaponsCached) return Promise.resolve(weaponsCached);
   if (weaponsPending) return weaponsPending;
 
@@ -115,6 +234,7 @@ export function loadRosterWeapons(): Promise<InventoryWeapon[]> {
 }
 
 export function loadRosterArtifacts(): Promise<InventoryArtifact[]> {
+  restoreGuestInventory();
   if (artifactsCached) return Promise.resolve(artifactsCached);
   if (artifactsPending) return artifactsPending;
 

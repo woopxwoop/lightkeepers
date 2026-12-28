@@ -4,6 +4,7 @@ import { goalRowIcon, goalRowSummary } from "#lib/planner/goal-row.js";
 import { groupMaterials } from "#lib/planner/material-groups.js";
 import type { SyncGoalScope } from "#lib/server/validation/goals.js";
 import { assetUrl } from "#lib/asset-urls.js";
+import { craftChainsFromCatalog } from "#lib/planner/upgrade-costs.js";
 import {
   aggregateGoalCosts,
   parseGoalsState,
@@ -18,7 +19,14 @@ export async function syncGoals(
 ) {
   const { goals } = parseGoalsState({ goals: data });
   if (!goals.length)
-    return { goals: [], mora: 0, materials: [], groups: [], exp: [] };
+    return {
+      goals: [],
+      mora: 0,
+      materials: [],
+      groups: [],
+      crafting: [],
+      exp: [],
+    };
 
   // Companion clients use the upload error contract even for CDN failures.
   const catalog = await load().catch((cause: unknown) => {
@@ -67,6 +75,21 @@ export async function syncGoals(
       .filter(([, amount]) => amount > 0)
       .map(([id, amount]) => ({ id, ...item(id), amount })),
     groups: groupMaterials(costs.materials, catalog),
+    // Up to the highest rank needed: a rank above it is no use to these goals.
+    crafting: craftChainsFromCatalog(catalog)
+      .map((chain) =>
+        chain.slice(
+          0,
+          1 + chain.findLastIndex((id) => (costs.materials[id] ?? 0) > 0),
+        ),
+      )
+      .filter((chain) => chain.length > 1)
+      .map((chain) =>
+        chain.map((id) => ({
+          id: String(id),
+          name: item(String(id)).name,
+        })),
+      ),
     exp: pools
       .filter((pool) => pool.amount > 0)
       .map(({ kind, amount, items }) => ({

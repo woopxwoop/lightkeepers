@@ -18,6 +18,7 @@ const db = serverDb as unknown as AccountDocDb;
 
 export const rosterDoc = accountDocTable(db, "user_rosters");
 export const goalsDoc = accountDocTable(db, "user_calculator_goals");
+export const ignoredDoc = accountDocTable(db, "user_audit_ignored");
 
 type AccountDoc = ReturnType<typeof accountDocTable>;
 

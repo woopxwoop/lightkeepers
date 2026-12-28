@@ -23,10 +23,12 @@
     stygianVersionNumber,
   } from "#lib/stores/versions.js";
   import {
+    rosterLoadFailed,
     charactersOwned,
     charactersHydrated,
-    hasSavedRoster,
+    showRosterSetup,
   } from "#lib/stores/roster.js";
+  import RosterLoadError from "#lib/ui/components/RosterLoadError.svelte";
   import { SOLVER_REVISION } from "#lib/boards/solver.js";
   import type { SlotPins } from "#lib/boards/solver.js";
   import {
@@ -59,8 +61,6 @@
   import type { Character } from "#lib/definitions.js";
   import { resolve } from "$app/paths";
   import { rosterPath } from "#lib/ui/nav-links.js";
-  import { authClient } from "#lib/auth-client.js";
-  import { needsRosterSetup } from "#lib/roster/roster-setup.js";
 
   const mode = ENDGAME_MODES.abyss;
   const SLOTS = ["top", "bottom"] as const;
@@ -74,16 +74,6 @@
   let allTeams = $derived(forecast?.teams ?? $allTeamsAbyss);
   /** The solver drops teams the roster can't build, so a forecast needs no fetch. */
   let ownedTeams = $derived(forecast?.teams ?? $teamsOwned);
-  const session = authClient.useSession();
-
-  /** Same gate as the home-page “configure roster first” card. */
-  let showRosterSetup = $derived(
-    needsRosterSetup({
-      sessionPending: $session.isPending,
-      hasSavedRoster: $hasSavedRoster,
-      sessionData: $session.data,
-    }),
-  );
 
   // Meta boards + owned subset — warmed from bootstrap when possible.
   // Child effects can run before the layout seeds the roster. Fetching then
@@ -188,7 +178,9 @@
   <Button variant="secondary" onclick={retryStaticBoards}>Try again</Button>
 {/if}
 
-{#if loading}
+{#if $rosterLoadFailed}
+  <RosterLoadError />
+{:else if loading}
   <LoadingState />
 {:else if boards.kind === "empty-error"}
   <EmptyState message="Could not load Abyss teams right now.">
@@ -204,7 +196,7 @@
       <Button variant="secondary" onclick={retryTeamsOwned}>Try again</Button>
     {/snippet}
   </EmptyState>
-{:else if showRosterSetup}
+{:else if $showRosterSetup}
   <EmptyState
     message="Set up your roster to find Abyss clears that match what you own."
   >

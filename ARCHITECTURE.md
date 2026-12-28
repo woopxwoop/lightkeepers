@@ -30,6 +30,7 @@ src/
     boards/          team solver, board helpers, tier list, pull suggestions
     characters/      kits, builds, Traveler kits, rotations, TCG cards, emotes
     investment/      investment sims and build cards
+    pulls/           wish history: UIGF and paimon.moe files, merging, pity and guarantee
     patch-notes/     patch-note catalog + "seen" state
     stores/          client stores, one module per concern
     app/             client bootstrap, roster/goals sync, chunk recovery
@@ -119,6 +120,7 @@ bug even if it works, because caches, versions and stores drift apart.
 | Achievements                       | `loadAchievements()` (`app/achievements.ts`), names from `achievementCatalog()` (`roster/`)                  |
 | Roster reads/saves                 | read `charactersOwned`; save via `rosterSync().commit()` (`app/roster-sync.ts`)                              |
 | Planner goals                      | `goalsSync()` (`app/goals-sync.ts`)                                                                          |
+| Characters ignored in the audit    | `useIgnored()` (`app/ignored.svelte.ts`) over `ignoredSync()`; sign out with `signOut()` (`app/sign-out.ts`) |
 | GOOD inventory                     | `loadRosterWeapons()` / `loadRosterArtifacts()` (`app/roster-inventory.ts`), on demand                       |
 | Roster-keyed DB reads (server)     | `require*` validators → `cachedRosterRpc()`                                                                  |
 | Public CDN JSON (server)           | a `#lib/server/*` loader → `loadFromCdn()`                                                                   |
@@ -249,7 +251,9 @@ Supabase
   ├─ GET /api/sync/endgame → the player's Abyss and Stygian boards and Theater cast, gated by the app key
   ├─ GET /api/sync/goals   → planner goals and scoped totals, gated by the app key (ADR-0031)
   ├─ POST /api/sync/goals, GET /api/sync/goals/choices → one goal change, and what can be added; app keys only (ADR-0037)
+  ├─ GET/POST/DELETE /api/pulls   → auth-gated wish history per game UID; DELETE removes one UID (ADR-0043)
   ├─ GET/POST/DELETE /api/calculator-goals → auth-gated upgrade-goal sync (mirrors /api/roster)
+  ├─ GET/POST /api/audit-ignored → auth-gated list of characters the Build Audit ignores (ADR-0042)
   ├─ GET  /api/asset-proxy?u= → same-origin image proxy (allowlisted host) for html-to-image
   ├─ POST /api/account-deleted → does this account still exist (lost deletion reply)
   ├─ GET  /api/health       → readiness
@@ -283,7 +287,7 @@ Abyss filters `MIN_ABYSS_USAGE_TOTAL`; both modes require `usage_rate >= 0.1%`. 
 
 ## Modules and stores in detail
 
-**Layout (`src/lib`).** Grouped by domain: `equipment/`, `roster/`, `planner/`, `boards/`, `characters/`, `investment/`, `patch-notes/`, plus `stores/`, `server/`, `sync/`, `app/`, `ui/`, `api/`, `types/`, `data/`. Only cross-domain basics stay top-level (`utils`, `definitions`, `site`, `asset-urls`, `cdn-fetch`, `query-state`, `nav-history`, `auth-client`). Put a new module in its domain folder with its test beside it; file names keep their domain prefix (`#lib/equipment/equipment-data.js`), so module names in these docs still grep. A component past ~500 lines splits into a kebab-case child folder (`ui/components/roster-build-card/`, or beside the route for pages) plus tested pure-logic modules in its domain folder; the parent keeps its path and props.
+**Layout (`src/lib`).** Grouped by domain: `equipment/`, `roster/`, `planner/`, `boards/`, `characters/`, `investment/`, `pulls/`, `patch-notes/`, plus `stores/`, `server/`, `sync/`, `app/`, `ui/`, `api/`, `types/`, `data/`. Only cross-domain basics stay top-level (`utils`, `definitions`, `site`, `asset-urls`, `cdn-fetch`, `query-state`, `nav-history`, `auth-client`). Put a new module in its domain folder with its test beside it; file names keep their domain prefix (`#lib/equipment/equipment-data.js`), so module names in these docs still grep. A component past ~500 lines splits into a kebab-case child folder (`ui/components/roster-build-card/`, or beside the route for pages) plus tested pure-logic modules in its domain folder; the parent keeps its path and props.
 
 **Stores (`src/lib/stores/`).** One module per concern: `preferences.ts`, `roster.ts`, `boards.ts` (static boards, `ensureStaticBoards()`, and `setVersionNumbers()` — the only public version setter, which also invalidates roster reads), `teams.ts` (owned + near-miss), `tierlist.ts`, and `versions.ts` (a leaf: module-level version ints, no reactions). No barrel; import the module you need. Request-id counters drop stale team/nearmiss responses. Invalidate owned/nearmiss only after a successful roster commit.
 
@@ -295,7 +299,7 @@ Abyss filters `MIN_ABYSS_USAGE_TOTAL`; both modes require `usage_rate >= 0.1%`. 
 - `src/lib/server/characters.ts` — `loadCharacters()`, only loader for `charactersCache`
 - `src/lib/utils.ts` — `foldGoodKey()` (loose GOOD key/name comparison) next to `toGoodKey`
 - `src/lib/roster/good-export.ts` — rebuild `IGOOD` (`source: "Lightkeepers"`, no materials) from roster + slices
-- Large surfaces still to split: `PlannerItinerary.svelte` (~1,000 lines), `BuildPanel.svelte` — prefer extraction over growing further
+- Large surfaces still to split: `PlannerItinerary.svelte` (~780 lines), `BuildPanel.svelte` — prefer extraction over growing further
 - Do not add an unused `#lib` barrel (`src/lib/index.ts` is not used)
 - Domain types in `definitions.ts`. Don’t hand-edit `materialKey.ts`.
 
@@ -340,6 +344,7 @@ Before writing a route or page, name the lane and use its single entry point:
 - **Client roster save** → `rosterSync().commit(...)`; pages read `charactersOwned`. Calculator goals → `goalsSync()`. An import updates character goals through `goalsAfterRoster()` (`planner/goals-from-roster.ts`).
 - **GOOD inventory slices** → `loadRosterWeapons()` / `loadRosterArtifacts()` (`roster-inventory.ts` client module), on demand from the pages that need them (never bootstrap). Bootstrap still only loads the characters roster. `/inventory` browses the bag read-only (equip UI later). Import POST may include `weapons` / `artifacts`; roster-only Save must omit those keys so other columns stay.
 - **Battle teams** → the companion reads them from the game and sends them to `POST /api/sync/battle-records`. They go through `boards/battle-teams.ts` and `writeBattleTeams()` (`server/battle-teams-store.ts`) into `user_battle_teams`, in one locked transaction (`server/transaction.ts`, on `getPool()`): one row per team and stage, linked by `team_key` to the `teams` the usage stats use. `user_battle_records` holds only each season's owned characters; `boards/stygian-seasons.ts` and `boards/abyss-seasons.ts` list the seasons and need new ones each game version; Theater stages are looked up in the pipeline's season file (`server/theater.ts`). No page shows them yet. The only HoYoLAB decoder, `boards/battle-chronicle.ts`, serves a local tool that writes a file and never uploads ([`BATTLE-CHRONICLE.md`](BATTLE-CHRONICLE.md)).
+- **Pull history** (ADR-0043, Proposed) → `GET`/`POST`/`DELETE /api/pulls` only, through `loadPulls()`, `savePulls()` and `removePulls()` (`server/pulls-store.ts`). The page is `/history/pulls` (Account > History), dev-only for now: production hides the tab and answers 404. Only that page calls the API. In the browser: `usePullHistory()` holds its state, `readWishFile()` reads a UIGF or paimon.moe file, `savePullBatches()` saves it in pieces, and `pullLanes()` turns `bannerPity()` into what the page shows. Item names and art come from `loadPullItems()`. Pulls without IDs get made-up ones (`made-up-id.ts`), which `mergePulls()` swaps for the real ones when they arrive. Check a UID with `isUid()` / `uidProblem()` only. Saving never loses a pull; the player removes one UID at a time.
 - **Achievements** → `loadAchievements()` (`app/achievements.ts`) for the player's, `achievementCatalog()` (`roster/achievement-catalog.ts`) for names and rewards, `roster/achievements-view.ts` for what the page shows. The companion app gets the same view from `GET /api/sync/achievements` through `syncAchievements()` (`server/sync-achievements.ts`). Only the companion upload writes them. `achievements.json` comes from the pipeline's `extract-achievements.ts`; rerun it after a game update.
 - **Companion app formats** (ADR-0038) → Call `requireFormatVersion(url, 1)` after the rate limit and before reading the key, body or data. [Format versions](docs/sync-versions.md) also cover public character builds. Skip the browser's `/api/sync/apps` and key revocation (`DELETE /api/sync/app`).
 - **Companion app upload** (ADR-0028, Proposed) → `POST /api/sync/upload`: `requireAppKeyUser`, `requireCapture`, then `saveCapture()` and `saveCaptureGoals()` (`server/capture-upload.ts`), then `userAchievements.save()` (`server/user-achievements.ts`).
@@ -353,8 +358,11 @@ Before writing a route or page, name the lane and use its single entry point:
 - **Recommended artifact sets** → `recommendedSets()` in `characters/character-builds.ts` (sets compared within each team, no default set; 2pc + 2pc pairs list every interchangeable set; ADR-0025, Proposed). Don't read `builds.sets` in UI or audit code.
 - **Recommended main stats** → `mainStatOptions()` in the same module (either crit circlet, unless CRIT Rate is for a Favonius weapon or the set already grants it). Don't read `builds.main_stats` for what passes or what to show.
 - **The game's own recommended artifacts** → already in `recommendedSets()` / `mainStatOptions()` and `substatOptions()` (ADR-0027, Proposed): after ours, marked `inGame`. The data is `game-builds.json`, attached as `game_build` by `withGameBuild()` (`server/game-builds.ts`) and written only by the pipeline. It may pass gear in the audit, never fail it.
+- **Artifact guides** (ADR-0041, Proposed) → when artifact checks are on, `loadAuditGrades()` loads `artifact-guides.json` through `loadArtifactGuides()` in `equipment-data.ts`. `auditArtifacts()` grades each build separately. Only its `avoid` list can remove a pick. The audit reads total ER from `computeRosterSheetStats()`.
 - **Owned-character sets** → `ownedGoodKeys` / `ownedNameIds`.
 - **Editing planner goals** (add, star, configure, remove) → `new GoalEditor(useGoalsDraft())` from `app/goal-editor.svelte.ts` with `GoalEditorModals.svelte`. The Planner page and the itinerary both use it.
+- **Planner materials** → `materialTabs()`, `materialDays()` and `cardGoals()` (`planner/material-cards.ts`) lay out what `groupMaterials()` and `aggregateGoalCosts()` already worked out. Never regroup or recount in a component. Today's domains come from `useFarmDay()` (`app/farm-day.svelte.ts`). Whose materials show (all, starred or one goal) is a `MaterialScope` (`planner/material-scope.ts`), kept for the visit and never saved.
+- **Owned materials** → `ownedFromGood()` reads a GOOD file's `materials` and `materialsLeft()` works out what is still needed (`planner/owned-materials.ts`). A missing ID is unknown, never 0. Crafting is `craftSpares()` (`planner/crafting.ts`), which the desktop pages use too; never write a second version. No page shows owned amounts yet.
 - **Characters table on the server** → `loadCharacters()` (`src/lib/server/characters.ts`), the only loader for `charactersCache` (layout SSR and `/api/tierlist` both use it).
 - **Equipment base stats** (character/weapon bases, level curves, artifact main stats) → `ensureBaseStatData()` in `equipment-data.ts`, not auto-started; stat-sheet components use `useEquipmentData({ baseStats: true })`.
 - **Weapon refinement text** → `ensureWeaponRefinements()`, started when a tooltip first opens (`HoverTooltip`'s `onopen`), read via `weaponRefinements()`. `weapon-index.json` / `weapon-refinements.json` are derived from the pipeline's `weapons.json` by `pnpm data:split-weapons`; never edit them by hand (a sync test fails when they drift).

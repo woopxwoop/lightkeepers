@@ -223,6 +223,17 @@ export interface SyncedDoc<T> {
    * can't be stored or already holds an unanswered question.
    */
   releaseToGuest(account: string): Promise<boolean>;
+  /**
+   * Remove `account`'s copy from this device, unsent edits included (the
+   * player signed out). Work already queued for it can't store it again.
+   */
+  discard(account: string): Promise<void>;
+  /**
+   * Remove every account's copy but the active one's. A copy with unsent
+   * edits stays: its session ended without the player signing out, and
+   * nothing else has those edits.
+   */
+  forgetOthers(): Promise<void>;
   /** Resolves when queued work has finished. */
   idle(): Promise<void>;
   /** Stop watching other tabs. */
@@ -291,8 +302,19 @@ export function createSyncedDoc<T>(
   /**
    * Writes that got no answer, with the revision they were sent against. The
    * server may have stored one (a timeout after the commit). Memory only.
+   * `kept`: storage holds a copy made from it, so another tab's edits are
+   * made from it too.
    */
-  const unanswered = new Map<string, { data: T; baseRev: string | null }[]>();
+  const unanswered = new Map<
+    string,
+    { data: T; baseRev: string | null; kept: boolean }[]
+  >();
+  /**
+   * The write in flight. `orphaned`: the slot no longer builds on it, since
+   * that copy was replaced by one made without it, or removed.
+   */
+  let sending: { account: string; kept: boolean; orphaned: boolean } | null =
+    null;
   /**
    * Saves waiting for a push that has not started. A push collects them when
    * it begins; a follow-up push keeps the ones it was given and leaves newer
@@ -399,11 +421,16 @@ export function createSyncedDoc<T>(
     const raw = storage.read(key);
     const json = raw === null ? null : JSON.stringify(raw);
     let slot = slots.get(key);
-    if (!slot || (json !== null && json !== lastSeen.get(key))) {
+    // Stored before and gone now: another tab removed it (it signed out), and
+    // its storage event is still on the way. Storing this copy would undo that.
+    const removed = json === null && lastSeen.has(key);
+    if (!slot || removed || (json !== null && json !== lastSeen.get(key))) {
+      if (slot && account !== null) displace(account, removed);
       slot = decodeSlot(raw);
       slots.set(key, slot);
       unstored.delete(key);
       if (json !== null) lastSeen.set(key, json);
+      else lastSeen.delete(key);
       if (account !== null) guestOwed.delete(account);
       rememberStored(account, slot);
     }
@@ -436,6 +463,8 @@ export function createSyncedDoc<T>(
     if (stored) {
       unstored.delete(key);
       lastSeen.set(key, JSON.stringify(slot));
+      if (account !== null)
+        for (const sent of unanswered.get(account) ?? []) sent.kept = true;
     } else {
       unstored.add(key);
     }
@@ -541,16 +570,34 @@ export function createSyncedDoc<T>(
 
   // ── Reconcile a server copy into an account's slot ──────────────────────
 
-  /** Remember a write that failed: the server may have stored it anyway. */
+  /**
+   * Another tab's copy is about to replace this tab's. If storage had refused
+   * this tab's, the other copy was made without it: what the other copy lacks
+   * was never there, not removed. Sends it doesn't build on are forgotten, or
+   * confirming one would delete that data from the server on the next save.
+   * Nothing builds on a copy that was `removed`.
+   */
+  function displace(account: string, removed: boolean): void {
+    if (!removed && !unstored.has(slotKey(account))) return;
+    const builtOn = (sent: { kept: boolean }) => sent.kept && !removed;
+    unanswered.set(account, (unanswered.get(account) ?? []).filter(builtOn));
+    if (sending?.account === account && !builtOn(sending))
+      sending.orphaned = true;
+  }
+
+  /**
+   * Remember a write that failed: the server may have stored it anyway.
+   */
   function rememberUnanswered(
     account: string,
     data: T,
     baseRev: string | null,
+    kept: boolean,
   ): void {
     const known = (unanswered.get(account) ?? []).filter(
       (sent) => sent.baseRev === baseRev && !spec.equal(sent.data, data),
     );
-    unanswered.set(account, [...known, { data, baseRev }]);
+    unanswered.set(account, [...known, { data, baseRev, kept }]);
   }
 
   /**
@@ -690,6 +737,12 @@ export function createSyncedDoc<T>(
       const sent = slot.data;
       const attach = attachments.get(account);
       const askedAt = revOf(slot.server);
+      const send = {
+        account,
+        kept: !unstored.has(slotKey(account)),
+        orphaned: false,
+      };
+      sending = send;
       setState(account, { busy: "write" });
       const res = await transport.write(
         spec.toWire(sent),
@@ -697,6 +750,9 @@ export function createSyncedDoc<T>(
         account,
         attach,
       );
+      // Notices a copy another tab changed, before its storage event arrives.
+      slotOf(account);
+      sending = null;
       setState(account, { busy: null });
 
       if (res.status === "written") {
@@ -715,6 +771,13 @@ export function createSyncedDoc<T>(
         // A commit during this write may have replaced the attachment.
         // Drop it only when it is still the one this request carried.
         if (attachments.get(account) === attach) attachments.delete(account);
+        // The accepted copy is news to the slot, like any other server copy.
+        if (send.orphaned) {
+          const wire = "wire" in res ? res.wire : spec.toWire(sent);
+          setState(account, { offline: false, error: null });
+          reconcile(account, wire, res.rev, null, tokens);
+          return;
+        }
         // Same document, but an attachment queued in flight has not been sent.
         const edited = !spec.equal(now.data, sent);
         const written = "wire" in res ? spec.fromWire(res.wire, sent) : sent;
@@ -766,10 +829,11 @@ export function createSyncedDoc<T>(
         return;
       }
       emit({ account, step: "write", detail: `error: ${res.message}` });
-      rememberUnanswered(account, sent, askedAt);
+      if (!send.orphaned) rememberUnanswered(account, sent, askedAt, send.kept);
       setState(account, { error: res.message });
       settle(tokens, unsent(account, res.message));
     } catch (err) {
+      sending = null;
       const message = err instanceof Error ? err.message : "Sync failed";
       setState(account, { busy: null, error: message });
       settle(tokens, unsent(account, message));
@@ -781,10 +845,12 @@ export function createSyncedDoc<T>(
 
   const unwatch = storage.watch((key, value) => {
     if (!key.startsWith(`lk:${spec.key}:`)) return;
+    const account = key.slice(slotKey("").length);
+    displace(account, value === null);
     const slot = decodeSlot(value);
     slots.set(key, slot);
     unstored.delete(key);
-    guestOwed.delete(key.slice(slotKey("").length));
+    guestOwed.delete(account);
     if (value === null) lastSeen.delete(key);
     else lastSeen.set(key, JSON.stringify(value));
     if (active !== undefined && key === slotKey(active)) {
@@ -819,14 +885,24 @@ export function createSyncedDoc<T>(
 
   function forget(account: string): void {
     const key = slotKey(account);
+    displace(account, true);
     storage.remove(key);
     slots.delete(key);
     lastSeen.delete(key);
     unstored.delete(key);
     transients.delete(key);
     attachments.delete(account);
-    unanswered.delete(account);
     guestOwed.delete(account);
+  }
+
+  /** Accounts, other than the active one, with nothing here left to send. */
+  function forgetSent(): void {
+    const prefix = slotKey("");
+    for (const key of storage.keys?.(prefix) ?? []) {
+      const account = key.slice(prefix.length);
+      if (key === slotKey(null) || account === active) continue;
+      if (!slotOf(account).dirty) forget(account);
+    }
   }
 
   // ── Public surface ───────────────────────────────────────────────────────
@@ -852,7 +928,32 @@ export function createSyncedDoc<T>(
       let slot = slotOf(account);
       // Guests have device questions too. Ignoring them lets Save drop the
       // other copy while the in-memory question stays open.
-      const pendingAsk = stateOf(account).ask ?? slot.ask;
+      let pendingAsk = stateOf(account).ask ?? slot.ask;
+      // Without a draft base, the edit was made from what this tab showed.
+      const basedOn =
+        opts?.basedOn ?? (shown?.account === account ? shown.data : undefined);
+      if (
+        account === null &&
+        pendingAsk?.source === "device" &&
+        spec.saveAnswersAsk === false &&
+        basedOn !== undefined &&
+        !spec.equal(basedOn, slot.data)
+      ) {
+        // Another tab opened a question while this draft was being edited.
+        // Keep the opposite side if we edited the question's remote copy.
+        if (spec.equal(basedOn, pendingAsk.remote)) {
+          pendingAsk = { ...pendingAsk, remote: slot.data };
+        } else {
+          // Rebase onto the stored draft before trying the other side.
+          const rebased = spec.merge(basedOn, next, slot.data);
+          if (rebased === "ask") {
+            // Neither stored copy can be discarded to make room for a third.
+            publish(account);
+            return Promise.resolve({ status: "ask", account });
+          }
+          next = rebased;
+        }
+      }
       if (account !== null && opts?.attach) {
         attachments.set(account, {
           ...attachments.get(account),
@@ -912,10 +1013,6 @@ export function createSyncedDoc<T>(
         setState(account, { ask: null });
         slot = answerAsk(slot, pendingAsk, "local");
       }
-      // Without a draft base, the edit was made from what this tab showed.
-      // Another tab may have stored newer data since (its event is late).
-      const basedOn =
-        opts?.basedOn ?? (shown?.account === account ? shown.data : undefined);
       if (
         basedOn !== undefined &&
         // The branch above already merged onto the open question's copies.
@@ -1050,6 +1147,24 @@ export function createSyncedDoc<T>(
         publish(null);
       });
       return run.then(() => released);
+    },
+
+    discard(account) {
+      if (active === account) {
+        active = null;
+        rememberStored(null, slotOf(null));
+        publish(null);
+      }
+      forget(account);
+      // A request in flight stores its answer when it lands.
+      return enqueue(async () => {
+        if (active !== account) forget(account);
+      });
+    },
+
+    forgetOthers() {
+      forgetSent();
+      return enqueue(async () => forgetSent());
     },
 
     async idle() {

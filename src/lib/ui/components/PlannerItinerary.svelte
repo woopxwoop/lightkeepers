@@ -10,11 +10,11 @@
   import { loadRosterWeapons } from "#lib/app/roster-inventory.js";
   import {
     aggregateGoalCosts,
-    cloneGoal,
     parseGoalsState,
     starredGoals,
   } from "#lib/planner/calculator-goals.js";
   import { GoalEditor } from "#lib/app/goal-editor.svelte.js";
+  import { useFarmDay } from "#lib/app/farm-day.svelte.js";
   import { useGoalsDraft } from "#lib/app/goals-draft.svelte.js";
   import { isSaved } from "#lib/sync/synced-doc.js";
   import type { Character, CharacterPortraitRef } from "#lib/definitions.js";
@@ -26,7 +26,6 @@
     farmTodayColumn,
     farmWeekDays,
     faceMaterialOnPlaces,
-    todayWeekday,
     uniqueGoalsOnPlaces,
     type FarmGoalRef,
     type FarmPlace,
@@ -57,7 +56,6 @@
 
   let catalogError = $state("");
   let weekExpanded = $state(false);
-  let weekdayTick = $state(0);
   let pickingGoals = $state(false);
   /** The editable goals: follows storage, merges on Save (`goals-draft`). */
   const draft = useGoalsDraft();
@@ -98,12 +96,6 @@
   }
 
   onMount(() => {
-    // The day column moves at the server reset. Re-reading goals on return is the
-    // layout's job (one refresh for every surface).
-    const onVisible = () => {
-      if (document.visibilityState === "visible") weekdayTick += 1;
-    };
-    document.addEventListener("visibilitychange", onVisible);
     loadUpgradeCosts()
       .then((data) => {
         editor.catalog = data;
@@ -112,30 +104,7 @@
         catalogError = (e as Error)?.message ?? "Couldn’t load upgrade costs";
       });
     void loadRosterWeapons().catch(() => {});
-    return () => document.removeEventListener("visibilitychange", onVisible);
   });
-
-  function starAll() {
-    draft.state = {
-      ...draft.state,
-      goals: draft.state.goals.map((g) => {
-        const next = cloneGoal(g);
-        next.starred = true;
-        return next;
-      }),
-    };
-  }
-
-  function starNone() {
-    draft.state = {
-      ...draft.state,
-      goals: draft.state.goals.map((g) => {
-        const next = cloneGoal(g);
-        delete next.starred;
-        return next;
-      }),
-    };
-  }
 
   async function saveStars() {
     if (draft.saving || (!hasUnsavedChanges && !draft.unsent)) return;
@@ -163,10 +132,8 @@
     return farmMaterialContributors(focusedGoals, catalog, focusedMaterials);
   });
 
-  let today = $derived.by(() => {
-    weekdayTick;
-    return todayWeekday();
-  });
+  const farmDay = useFarmDay();
+  let today = $derived(farmDay.today);
   let week = $derived(farmWeekDays(places, today));
   let todayCol = $derived(farmTodayColumn(places, today));
   let shownWeek = $derived(weekExpanded ? week : [todayCol]);
@@ -445,8 +412,8 @@
   onClose={finishClose}
   onStar={editor.toggleStar}
   onReorder={editor.reorder}
-  onStarAll={starAll}
-  onStarNone={starNone}
+  onStarAll={editor.starAll}
+  onStarNone={editor.starNone}
   onAddCharacter={() => editor.beginPick("character")}
   onAddWeapon={() => editor.beginPick("weapon")}
   onConfigure={editor.openConfigure}

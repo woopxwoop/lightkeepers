@@ -51,7 +51,9 @@ async function openTheater(
     );
   }, levels);
   await page.goto(path, { waitUntil: "domcontentloaded" });
-  await expect(page.getByRole("heading", { name: "Other acts" })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Acts", exact: true }),
+  ).toBeVisible();
 }
 
 const cast = (page: Page) => page.getByRole("region", { name: "Your cast" });
@@ -173,9 +175,14 @@ test("coming back to the tab finds newly uploaded seasons", async ({
 test("phones open an act's stages with a tap", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await openTheater(page, "/tools/theater?mode=lunar");
-  const acts = page.getByRole("region", { name: "Other acts" });
+  const acts = page.getByRole("region", { name: "Acts", exact: true });
 
-  await expect(page.getByText("Big Robot")).toBeVisible();
+  // One possible stage: nothing to open.
+  const boss = acts.getByRole("listitem").filter({ hasText: "Big Robot" });
+  await expect(boss.first()).toBeVisible();
+  await expect(boss.first()).toContainText("Lv. 89");
+  await expect(boss.first()).toContainText("Elite");
+  await expect(boss.getByRole("button")).toHaveCount(0);
   await expect(acts.getByRole("img", { name: "Pyro Slime" })).toBeHidden();
   await acts.getByRole("button", { name: "2 possible stages" }).click();
   await expect(acts.getByRole("img", { name: "Pyro Slime" })).toBeVisible();
@@ -183,6 +190,19 @@ test("phones open an act's stages with a tap", async ({ page }) => {
     () => document.documentElement.scrollWidth > window.innerWidth,
   );
   expect(overflow).toBe(false);
+});
+
+test("boss acts sit in act order with the others", async ({ page }) => {
+  await openTheater(page, "/tools/theater?mode=lunar");
+  const rows = page
+    .getByRole("region", { name: "Acts", exact: true })
+    .locator("ol > li");
+  await expect(rows).toHaveText([
+    /^1\s*Lv\. 84/,
+    /^2\s*Lv\. 89\s*Big Robot/,
+    /^3/,
+  ]);
+  await expect(page.getByRole("heading", { name: "Bosses" })).toHaveCount(0);
 });
 
 test("a failed load can be retried", async ({ page }) => {
@@ -197,5 +217,7 @@ test("a failed load can be retried", async ({ page }) => {
   await expect(retry).toBeVisible();
   fail = false;
   await retry.click();
-  await expect(page.getByRole("heading", { name: "Other acts" })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Acts", exact: true }),
+  ).toBeVisible();
 });

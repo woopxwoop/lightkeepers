@@ -3,7 +3,7 @@ import { gameDay, type Levels, type Need, type Section } from "./planner.ts";
 /** What the app sends: the materials left, by where the site says to get them. */
 export type Group = { kind: string; name: string; days: string[] | null; rows: Row[] };
 
-type Row = Omit<Need, "icon"> & { icon: string | null };
+type Row = Omit<Need, "icon"> & { id: string; icon: string | null };
 
 export type Selection = { scope: "starred" | "all" } | { scope: "goal"; goal: string };
 

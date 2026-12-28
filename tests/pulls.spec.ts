@@ -144,12 +144,12 @@ test("pulls reveals suggestion rows independently", async ({ page }) => {
   ).toHaveCount(0);
 });
 
-test("pulls shows stygian standouts without a roster", async ({ page }) => {
+test("pulls shows stygian standouts with every character marked unowned", async ({
+  page,
+}) => {
   attachBrowserDebug(page);
   await installApiMocks(page);
 
-  // Empty array is treated as "no cache" fallback to all-owned — mark each
-  // e2e character unowned explicitly so suggestions stay empty.
   await page.addInitScript(() => {
     const ids = [
       "Hutao",

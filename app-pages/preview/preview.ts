@@ -7,7 +7,7 @@ import page from "@window/index.html?raw";
 import type { Picks } from "../src/endgame/endgame.ts";
 import type { Edit, LiveGoal, Selection } from "../src/live.ts";
 import achievements from "./achievements.json";
-import { BUILDS, characters, endgame, goalFor, GROUPS } from "./data.ts";
+import { BUILDS, CHAINS, characters, endgame, goalFor, GROUPS } from "./data.ts";
 
 const STATES = [
   "ready", "planned", "no-roster", "no-key", "connecting", "disconnected", "offline", "outdated", "offline-empty", "loading",
@@ -44,7 +44,7 @@ function tracking() {
     offline: down,
     edits,
   });
-  emit("groups", [!has_key || !hasRoster ? null : state === "offline-empty" ? [] : GROUPS, null]);
+  emit("groups", [!has_key || !hasRoster ? null : state === "offline-empty" ? [] : GROUPS, null, null, CHAINS]);
 }
 
 const view = {

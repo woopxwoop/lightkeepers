@@ -2,10 +2,11 @@
   import { characterHref } from "#lib/characters/character-href.js";
   import { browser, dev } from "$app/env";
   import { page } from "$app/state";
-  import { untrack } from "svelte";
+  import { tick, untrack } from "svelte";
   import { MediaQuery } from "svelte/reactivity";
   import { get } from "svelte/store";
   import { loadAuditGrades } from "#lib/app/audit-grades.js";
+  import { useIgnored } from "#lib/app/ignored.svelte.js";
   import {
     getRosterWeaponsCached,
     rosterInventoryVersion,
@@ -28,12 +29,12 @@
   import { goalsSync } from "#lib/app/goals-sync.js";
   import { useGoalsDraft } from "#lib/app/goals-draft.svelte.js";
   import {
+    rosterLoadFailed,
     charactersHydrated,
     charactersOwned,
-    hasSavedRoster,
+    showRosterSetup,
   } from "#lib/stores/roster.js";
-  import { authClient } from "#lib/auth-client.js";
-  import { needsRosterSetup } from "#lib/roster/roster-setup.js";
+  import RosterLoadError from "#lib/ui/components/RosterLoadError.svelte";
   import {
     ensureTierList,
     tierList,
@@ -48,19 +49,23 @@
     auditFilters,
     auditSelectedRow,
     auditUsageLabel,
+    splitIgnored,
     type AuditFilter,
+    type AuditListItem,
   } from "#lib/roster/audit-view.js";
   import { addressUrl, readEnum } from "#lib/query-state.js";
+  import type { CharacterOwned } from "#lib/definitions.js";
   import type { UpgradeCostsCatalog } from "#lib/types/upgrade-costs.js";
   import { importPath, rosterPath } from "#lib/ui/nav-links.js";
   import { closePick, openPick, replaceQuery } from "#lib/ui/url-pick.js";
-  import AuditQueueRow from "#lib/ui/components/AuditQueueRow.svelte";
   import ModalSheet from "#lib/ui/components/ModalSheet.svelte";
   import AuditDetail from "./audit-detail/AuditDetail.svelte";
   import AuditFilterTiles from "./audit-detail/AuditFilterTiles.svelte";
+  import AuditIgnored from "./audit-detail/AuditIgnored.svelte";
+  import AuditIgnoredProblem from "./audit-detail/AuditIgnoredProblem.svelte";
+  import AuditQueue from "./audit-detail/AuditQueue.svelte";
   import Button from "#lib/ui/components/Button.svelte";
   import EmptyState from "#lib/ui/components/EmptyState.svelte";
-  import InfoPopover from "#lib/ui/components/InfoPopover.svelte";
   import LoadingState from "#lib/ui/components/LoadingState.svelte";
   import PageShell from "#lib/ui/components/PageShell.svelte";
   import SectionTabs from "#lib/ui/components/SectionTabs.svelte";
@@ -72,7 +77,11 @@
    */
   const artifactChecks: boolean = dev;
 
-  let grades = $state<AuditRow[] | null>(null);
+  /** The last load: how to grade, and who was owned then. */
+  let graded = $state.raw<{
+    grade: Awaited<ReturnType<typeof loadAuditGrades>>;
+    owned: readonly CharacterOwned[];
+  } | null>(null);
   let loading = $state(true);
   let loadError = $state(false);
   let gradeRetry = $state(0);
@@ -86,22 +95,13 @@
   let plannerBusy = $state(false);
   let plannerError = $state<string | null>(null);
 
-  const session = authClient.useSession();
-  /**
-   * Same gate as Abyss and the home-page card. A new guest's default roster
-   * owns nearly everyone, so `owned` alone is never empty for them.
-   */
-  let showRosterSetup = $derived(
-    needsRosterSetup({
-      sessionPending: $session.isPending,
-      hasSavedRoster: $hasSavedRoster,
-      sessionData: $session.data,
-    }),
-  );
-
   let owned = $derived($charactersOwned.filter((c) => c.isOwned));
   /** Regrade when ids or the progress those grades read changes, not on array identity. */
   let ownedFingerprint = $derived(auditRosterFingerprint(owned));
+
+  const ignored = useIgnored();
+  let split = $derived(splitIgnored(graded?.owned ?? owned, ignored.ids));
+  let grades = $derived(graded ? graded.grade(split.checked) : null);
 
   let usageByNameId = $derived(stygianUsageByNameId($tierList));
   let buildNext = $derived(grades ? buildNextRows(grades, usageByNameId) : []);
@@ -119,7 +119,9 @@
   /** Only marked as owned: nothing to compare with Builds. */
   let skipped = $derived(grades ? skippedRows(grades).length : 0);
   /** From one grading pass, so a roster change can't mix old and new counts. */
-  let checked = $derived(grades ? grades.length - skipped : owned.length);
+  let checked = $derived(
+    grades ? grades.length - skipped : split.checked.length,
+  );
   let hasArtifacts = $derived(grades?.some((row) => row.artifacts) ?? false);
   let emptyQueueMessage = $derived(
     grades ? auditEmptyQueueMessage(grades) : "",
@@ -131,13 +133,14 @@
   /** Wait for usage too so the ranking doesn't reshuffle; a usage failure just loses the ordering. */
   let view = $derived.by((): PageView => {
     if (!$charactersHydrated) return "loading";
-    if (showRosterSetup || owned.length === 0) return "no_roster";
+    if ($showRosterSetup || owned.length === 0) return "no_roster";
     if (loadError) return "error";
-    if (loading || !grades) return "loading";
+    if (loading || !grades || !ignored.known) return "loading";
     if (!$tierListLoaded && !$tierListError) return "loading";
     // Someone with levels who couldn't be graded needs that explained instead.
     if (
       skipped > 0 &&
+      split.ignored.length === 0 &&
       buildNext.length + onTrack.length === 0 &&
       !grades.some((row) => row.levelsKnown)
     ) {
@@ -155,35 +158,72 @@
   );
   /** Narrow screens get the list alone; a pick opens the bottom sheet. */
   const narrow = new MediaQuery("max-width: 899px");
+  /** The filter row scrolls here, so Ignored also gets a link up top. */
+  const phone = new MediaQuery("max-width: 640px");
 
   /** Shallow navigations keep the address in `page.shallow`, not `page.url`. */
   let address = $derived(addressUrl(page));
-  let filter = $derived(
-    readEnum(address, "show", auditFilters(hasArtifacts), "next"),
-  );
+  let filters = $derived(auditFilters(hasArtifacts, split.ignored.length > 0));
+  let filter = $derived(readEnum(address, "show", filters, "next"));
   let requested = $derived(address.searchParams.get("c"));
-  let counts = $derived(auditFilterCounts(buildNext, onTrack));
-  let listRows = $derived(auditFilterRows(filter, buildNext, onTrack));
-  /** Wide: the panel always shows someone, the first row by default. */
-  let selectedRow = $derived(auditSelectedRow(listRows, requested));
-  /** Narrow: the sheet opens only for an explicit pick. */
-  let sheetRow = $derived(
-    requested
-      ? (listRows.find((row) => row.nameId === requested) ?? null)
-      : null,
+  let counts = $derived(
+    auditFilterCounts(buildNext, onTrack, split.ignored.length),
   );
+
+  const checkedItem = (row: AuditRow): AuditListItem => ({
+    nameId: row.nameId,
+    character: row.character,
+    row,
+  });
+  const ignoredItem = (character: CharacterOwned): AuditListItem => ({
+    nameId: character.name_id,
+    character,
+    row: null,
+  });
+  let listItems = $derived(
+    filter === "ignored"
+      ? split.ignored.map(ignoredItem)
+      : auditFilterRows(filter, buildNext, onTrack).map(checkedItem),
+  );
+
+  /**
+   * Whoever was just ignored or stopped being ignored: they left the list, and
+   * the panel stays on them so it can be undone.
+   */
+  let heldId = $state<string | null>(null);
+  let held = $derived.by((): AuditListItem | null => {
+    if (!heldId) return null;
+    const row = grades?.find((r) => r.nameId === heldId);
+    if (row) return checkedItem(row);
+    const character = split.ignored.find((c) => c.name_id === heldId);
+    return character ? ignoredItem(character) : null;
+  });
+  /** Wide: the panel always shows someone, the first row by default. */
+  let selected = $derived(held ?? auditSelectedRow(listItems, requested));
+  /** Narrow: the sheet opens only for an explicit pick. */
+  let sheetItem = $derived.by((): AuditListItem | null => {
+    if (!requested) return null;
+    if (held?.nameId === requested) return held;
+    return listItems.find((item) => item.nameId === requested) ?? null;
+  });
+  let sheetOpen = $derived(narrow.current && sheetItem != null);
   /** Place in Build next, whichever filter is showing. */
   let rankByNameId = $derived(
     new Map(buildNext.map((row, i) => [row.nameId, i + 1])),
   );
 
-  const EMPTY_FILTER_MESSAGE: Record<Exclude<AuditFilter, "next">, string> = {
+  const EMPTY_FILTER_MESSAGE: Record<
+    Exclude<AuditFilter, "next" | "ignored">,
+    string
+  > = {
     levels: "Everyone meets their Builds targets.",
     artifacts: "No artifacts flagged.",
     done: "No one is fully on track yet.",
   };
   let emptyListMessage = $derived(
-    filter === "next" ? emptyQueueMessage : EMPTY_FILTER_MESSAGE[filter],
+    filter === "next" || filter === "ignored" || checked === 0
+      ? emptyQueueMessage
+      : EMPTY_FILTER_MESSAGE[filter],
   );
 
   function rankOf(row: AuditRow): number | null {
@@ -196,26 +236,32 @@
 
   /** On a phone the pick is pushed, so Back closes the sheet. */
   function select(nameId: string) {
+    heldId = null;
     if (narrow.current) openPick({ c: nameId });
     else replaceQuery({ c: nameId });
   }
 
   function pickFilter(next: AuditFilter) {
+    heldId = null;
     replaceQuery({ show: next === "next" ? null : next, c: null });
   }
 
-  /** ↑/↓ inside the list move the selection and focus with it. */
-  function onListKeydown(event: KeyboardEvent) {
-    if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
-    if (listRows.length === 0) return;
-    event.preventDefault();
-    const at = listRows.findIndex((row) => row.nameId === selectedRow?.nameId);
-    const delta = event.key === "ArrowDown" ? 1 : -1;
-    const next =
-      listRows[Math.min(listRows.length - 1, Math.max(0, at + delta))];
-    if (!narrow.current) select(next.nameId);
-    document.getElementById(`audit-row-${next.nameId}`)?.focus();
+  /** The button pressed is replaced by its opposite, so focus moves there. */
+  async function setIgnored(nameId: string, on: boolean) {
+    heldId = nameId;
+    ignored.set(nameId, on);
+    await tick();
+    document.querySelector<HTMLElement>("[data-ignore-toggle]")?.focus();
   }
+
+  // No one is ignored any more. Left in the address, the filter would come
+  // back by itself the next time someone is.
+  $effect(() => {
+    if (view !== "ready" || split.ignored.length > 0) return;
+    if (address.searchParams.get("show") === "ignored") {
+      untrack(() => replaceQuery({ show: null }));
+    }
+  });
 
   function retryGrades() {
     gradeRetry += 1;
@@ -281,9 +327,9 @@
     let cancelled = false;
     loading = true;
     loadError = false;
-    loadAuditGrades(roster, { artifactChecks })
-      .then((result) => {
-        if (!cancelled) grades = result;
+    loadAuditGrades({ artifactChecks })
+      .then((grade) => {
+        if (!cancelled) graded = { grade, owned: roster };
       })
       .catch(() => {
         if (!cancelled) loadError = true;
@@ -297,6 +343,29 @@
   });
 </script>
 
+{#snippet detail({ nameId, character, row }: AuditListItem, titled: boolean)}
+  {#if row}
+    <AuditDetail
+      {row}
+      rank={rankOf(row)}
+      usage={usageOf(row)}
+      href={characterHref(nameId)}
+      plannerState={rankOf(row) != null ? plannerStateFor(row) : "none"}
+      busy={plannerBusy}
+      onAdd={() => addToPlanner([row])}
+      onIgnore={() => setIgnored(nameId, true)}
+      {titled}
+    />
+  {:else}
+    <AuditIgnored
+      {nameId}
+      {character}
+      {titled}
+      onstop={() => setIgnored(nameId, false)}
+    />
+  {/if}
+{/snippet}
+
 <PageShell class="gap-6">
   <header class="page-head">
     <div class="page-head-text">
@@ -304,8 +373,19 @@
       <h1 class="page-title">Build Audit</h1>
       <p class="page-meta">
         {#if view !== "no_roster" && view !== "no_data"}
-          {checked} characters checked against Builds targets · ranked by Stygian
-          usage
+          {checked}
+          {checked === 1 ? "character" : "characters"} checked
+          {#if phone.current && view === "ready" && split.ignored.length > 0}
+            ·
+            <button
+              type="button"
+              class="text-link ignored-link"
+              onclick={() => pickFilter("ignored")}
+              >{split.ignored.length} ignored</button
+            ><br />Ranked by Stygian usage
+          {:else}
+            against Builds targets · ranked by Stygian usage
+          {/if}
         {:else}
           {artifactChecks
             ? "See which characters need levels, talents or artifacts next"
@@ -331,7 +411,9 @@
     {/if}
   </header>
 
-  {#if view === "loading"}
+  {#if $rosterLoadFailed}
+    <RosterLoadError />
+  {:else if view === "loading"}
     <LoadingState
       variant="pulse"
       message="Checking your characters against Builds targets…"
@@ -358,72 +440,32 @@
     {#if plannerSyncError}
       <p class="planner-error" role="status">{plannerSyncError}</p>
     {/if}
+    {#if !sheetOpen}<AuditIgnoredProblem {ignored} />{/if}
 
     <AuditFilterTiles
       {filter}
       {counts}
+      {filters}
       artifactChecks={hasArtifacts}
       onpick={pickFilter}
     />
 
     <div class="workspace">
-      <section class="queue" aria-labelledby="audit-list-title">
-        <div class="queue-head">
-          <h2 class="section-title" id="audit-list-title">
-            {#if filter === "done"}
-              {AUDIT_FILTER_LABEL[filter]}
-            {:else}
-              <InfoPopover label={AUDIT_FILTER_LABEL[filter]} align="start">
-                Ranked by Stygian usage.
-              </InfoPopover>
-            {/if}
-          </h2>
-          <span class="queue-count">{listRows.length}</span>
-        </div>
-        {#if listRows.length === 0}
-          <p class="section-lede">{emptyListMessage}</p>
-        {:else}
-          <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
-          <ol class="queue-list" onkeydown={onListKeydown}>
-            {#each listRows as row (row.nameId)}
-              <AuditQueueRow
-                {row}
-                rank={rankOf(row)}
-                usage={usageOf(row)}
-                selected={narrow.current
-                  ? sheetRow?.nameId === row.nameId
-                  : selectedRow?.nameId === row.nameId}
-                onselect={() => select(row.nameId)}
-              />
-            {/each}
-          </ol>
-        {/if}
-        <!-- An empty Build next already says it. -->
-        {#if ungradedNote && filter !== "done" && (filter !== "next" || listRows.length > 0)}
-          <p class="section-lede">{ungradedNote}</p>
-        {/if}
-        {#if skipped > 0 && filter !== "done"}
-          <p class="section-lede">
-            {skipped} without levels.
-            <a class="text-link" href={importPath}>Import account</a>
-          </p>
-        {/if}
-      </section>
+      <AuditQueue
+        {filter}
+        items={listItems}
+        selectedId={(narrow.current ? sheetItem : selected)?.nameId ?? null}
+        emptyMessage={emptyListMessage}
+        {ungradedNote}
+        {skipped}
+        {rankOf}
+        {usageOf}
+        arrowsSelect={!narrow.current}
+        onselect={select}
+      />
 
-      {#if !narrow.current && selectedRow}
-        <div class="pane">
-          <AuditDetail
-            row={selectedRow}
-            rank={rankOf(selectedRow)}
-            usage={usageOf(selectedRow)}
-            href={characterHref(selectedRow.nameId)}
-            plannerState={rankOf(selectedRow) != null
-              ? plannerStateFor(selectedRow)
-              : "none"}
-            busy={plannerBusy}
-            onAdd={() => selectedRow && addToPlanner([selectedRow])}
-          />
-        </div>
+      {#if !narrow.current && selected}
+        <div class="pane">{@render detail(selected, true)}</div>
       {/if}
     </div>
 
@@ -436,30 +478,20 @@
 
 {#if narrow.current && view === "ready"}
   <ModalSheet
-    open={sheetRow != null}
+    open={sheetOpen}
     onclose={() => closePick({ c: null })}
     size="bottom"
     openInUrl
-    label={sheetRow?.character.name ?? sheetRow?.nameId ?? "Character"}
+    label={sheetItem?.character.name ?? sheetItem?.nameId ?? "Character"}
   >
     {#snippet head()}
       <h2 class="sheet-title">
-        {sheetRow?.character.name ?? sheetRow?.nameId ?? ""}
+        {sheetItem?.character.name ?? sheetItem?.nameId ?? ""}
       </h2>
     {/snippet}
-    {#if sheetRow}
-      <AuditDetail
-        row={sheetRow}
-        rank={rankOf(sheetRow)}
-        usage={usageOf(sheetRow)}
-        href={characterHref(sheetRow.nameId)}
-        plannerState={rankOf(sheetRow) != null
-          ? plannerStateFor(sheetRow)
-          : "none"}
-        busy={plannerBusy}
-        onAdd={() => sheetRow && addToPlanner([sheetRow])}
-        titled={false}
-      />
+    {#if sheetItem}
+      <AuditIgnoredProblem {ignored} />
+      {@render detail(sheetItem, false)}
     {/if}
   </ModalSheet>
 {/if}
@@ -507,41 +539,15 @@
     color: var(--foreground-mid);
   }
 
+  .ignored-link {
+    cursor: pointer;
+  }
+
   .workspace {
     display: grid;
     grid-template-columns: minmax(20rem, 26rem) minmax(0, 1fr);
     align-items: start;
     gap: var(--space-5);
-  }
-
-  .queue {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-3);
-    min-width: 0;
-  }
-
-  .queue-head {
-    display: flex;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: var(--space-3);
-    padding: 0 0.25rem;
-  }
-
-  .queue-count {
-    font-size: var(--text-sm);
-    font-variant-numeric: tabular-nums;
-    color: var(--foreground-mid);
-  }
-
-  .queue-list {
-    list-style: none;
-    margin: 0;
-    padding: 0;
-    display: flex;
-    flex-direction: column;
-    gap: 0.4rem;
   }
 
   /* The list scrolls past it; the panel stays in view beside it, below the

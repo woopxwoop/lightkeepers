@@ -121,6 +121,7 @@ it("combines shared materials and Mora from stars and keeps EXP pools separate",
         },
       ],
       groups: [{ kind: "other", name: "Sweet Flower", materials: ["100058"] }],
+      crafting: [],
       exp: [
         {
           kind: "character",
@@ -149,6 +150,7 @@ it("returns empty totals without loading costs when no goals exist", async () =>
       mora: 0,
       materials: [],
       groups: [],
+      crafting: [],
       exp: [],
     });
 });
@@ -188,6 +190,40 @@ it("matches the documented response shape and omits zero EXP", async () => {
   });
 });
 
+it("sends the ranks that craft up to the highest one needed", async () => {
+  const rank = (id: number, craftIntoId?: number) => ({
+    id,
+    name: `Rank ${id}`,
+    icon: "",
+    rankLevel: id,
+    ...(craftIntoId ? { craftIntoId } : {}),
+  });
+  /** The flower the goal needs, with this many ranks under and over it. */
+  const crafting = async (under: number, over: number) => {
+    const ids = [
+      ...Array.from({ length: under }, (_, i) => i + 1),
+      100058,
+      ...Array.from({ length: over }, (_, i) => 200000 + i),
+    ];
+    const materials = Object.fromEntries(
+      ids.map((id, i) => [String(id), rank(id, ids[i + 1])]),
+    );
+    const result = await syncGoals([character], async () => ({
+      ...catalog,
+      materials: { ...catalog.materials, ...materials },
+    }));
+    return result.crafting;
+  };
+  assert.deepEqual(await crafting(2, 1), [
+    [
+      { id: "1", name: "Rank 1" },
+      { id: "2", name: "Rank 2" },
+      { id: "100058", name: "Rank 100058" },
+    ],
+  ]);
+  assert.deepEqual(await crafting(0, 2), []);
+});
+
 it("names a material the catalog lacks instead of failing", async () => {
   const goals = await syncGoals([character], async () => ({
     ...catalog,
@@ -219,13 +255,21 @@ it("lists all goals for every scope, including a deleted selection", async () =>
   );
   assert.deepEqual(
     await syncGoals(data, load, { scope: "goal", goal: "gone" }),
-    { goals: summaries, mora: 0, materials: [], groups: [], exp: [] },
+    {
+      goals: summaries,
+      mora: 0,
+      materials: [],
+      groups: [],
+      crafting: [],
+      exp: [],
+    },
   );
   assert.deepEqual(await syncGoals([ignored], load), {
     goals: [summaries[2]],
     mora: 0,
     materials: [],
     groups: [],
+    crafting: [],
     exp: [],
   });
 });

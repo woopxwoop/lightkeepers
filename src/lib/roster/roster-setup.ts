@@ -1,11 +1,12 @@
-/**
- * Shared gate for the “configure roster first” empty state.
- * Same inputs as home / Abyss / Stygian / Summary.
- */
+import type { SyncStatus } from "#lib/sync/synced-doc.js";
+
+/** Wait for the first account read. A missing local copy can still exist online. */
 export function needsRosterSetup(input: {
-  sessionPending: boolean;
   hasSavedRoster: boolean;
-  sessionData: unknown;
+  status: SyncStatus;
 }): boolean {
-  return !input.sessionPending && !input.hasSavedRoster && !input.sessionData;
+  return (
+    !input.hasSavedRoster &&
+    (input.status === "local" || input.status === "synced")
+  );
 }

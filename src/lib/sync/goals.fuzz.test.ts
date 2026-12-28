@@ -23,7 +23,8 @@
  * actor here edits levels (answering a question may drop it).
  *
  * Then the account is deleted and the person signs in again as a new one: what
- * this browser showed must all reach the new account.
+ * this browser showed, and what it had saved while signed out, must all reach
+ * the new account, or still be in this browser when it asks which copy to keep.
  *
  * Known gaps, not modelled: the old tab really keeps its whole copy of a goal
  * both sides changed, so starring there can undo an uploaded level until the
@@ -200,10 +201,11 @@ async function run(seed: number): Promise<void> {
   server.put(Array.from({ length: startCount }, () => newGoal("s")));
   log.push(`start ${startCount} goals`);
 
+  const browser = memorySlotStorage();
   const current: Actor = {
     name: "current",
     doc: createSyncedDoc(goalsDocSpec, {
-      storage: memorySlotStorage(),
+      storage: browser,
       transport: withGoalLimit(server.transport),
     }),
     cap: MAX_CALCULATOR_GOALS,
@@ -356,14 +358,29 @@ async function run(seed: number): Promise<void> {
   }
 
   // ── The account is deleted, then the person signs in as a new one ────
-  const shownBefore = view(current).data.goals.map((g) => g.id);
+  /** What it showed, and any goals saved here while signed out. */
+  const signedOut = browser.read(`lk:${goalsDocSpec.key}:guest`) as {
+    data: CalculatorGoalsState;
+  } | null;
+  const heldBefore = [
+    ...view(current).data.goals,
+    ...(signedOut?.data.goals ?? []),
+  ].map((g) => g.id);
   server.replaceAccount("b");
   if (await current.doc.releaseToGuest("a")) {
     current.doc.setAccount("b");
     await current.doc.idle();
-    for (const id of shownBefore) {
-      if (!server.ids().has(id))
-        fail(`lost ${id} when the account was deleted`);
+    // Both copies together were over the cap: this browser keeps them behind
+    // the "which copy?" question, and no account gets either until it is
+    // answered. They only count if they are really in one of those copies.
+    current.doc.setAccount(null);
+    const guest = view(current);
+    const asked = guest.status === "ask" && guest.remoteSource === "device";
+    const kept = asked
+      ? new Set([...guest.data.goals, ...guest.remote!.goals].map((g) => g.id))
+      : server.ids();
+    for (const id of heldBefore) {
+      if (!kept.has(id)) fail(`lost ${id} when the account was deleted`);
     }
   }
   for (const actor of actors) actor.doc.dispose();
@@ -374,15 +391,80 @@ describe("goals across client versions and the guest slot", () => {
   const seeds = only
     ? [Number(only)]
     : Array.from({ length: RUNS }, (_, i) => i + 1);
-  it(`never loses a goal no one deleted (${seeds.length} runs)`, async () => {
+  it("keeps both guest drafts when a stale tab saves during a device question", () =>
+    checkSeeds(guestDraft));
+  it(`never loses a goal no one deleted (${seeds.length} runs)`, () =>
+    checkSeeds(run));
+  async function checkSeeds(scenario: (seed: number) => Promise<void>) {
     if (!process.env.FUZZ_COUNT) {
-      for (const seed of seeds) await run(seed);
+      for (const seed of seeds) await scenario(seed);
       return;
     }
     const failed: number[] = [];
-    for (const seed of seeds) await run(seed).catch(() => failed.push(seed));
+    for (const seed of seeds)
+      await scenario(seed).catch(() => failed.push(seed));
     console.log(
       `failing seeds: ${failed.length}/${seeds.length} [${failed.slice(0, 10)}]`,
     );
-  });
+  }
 });
+
+async function guestDraft(seed: number) {
+  const rng = prng(seed);
+  const storage = memorySlotStorage();
+  const { transport } = goalsServer();
+  const open = () => {
+    const tab = createSyncedDoc(goalsDocSpec, { storage, transport });
+    tab.setAccount(null);
+    return tab;
+  };
+  const a = open();
+  const goal = (id: string) => ({ id, kind: "character", name_id: "Furina" });
+  const base = parseGoalsState({
+    goals: Array.from({ length: MAX_CALCULATOR_GOALS - 1 }, (_, i) =>
+      goal(String(i)),
+    ),
+  });
+  await a.commit(base);
+  const b = open();
+  const add = (id: string) =>
+    parseGoalsState({ goals: [...base.goals, goal(id)] });
+  const first = add("alpha");
+  await a.commit(first, { basedOn: base });
+  await b.commit(add("bravo"), { basedOn: base });
+  assert.equal(get(b.view).status, "ask");
+
+  // A has not received the storage event for B's question.
+  const basedOn = rng.pick([base, first]);
+  const index = rng.int(basedOn.goals.length);
+  const draft = {
+    ...basedOn,
+    goals: basedOn.goals.map((g, i) =>
+      i === index ? { ...g, starred: true as const } : g,
+    ),
+  };
+  await a.commit(draft, { basedOn });
+  const reload = open();
+  const view = get(reload.view);
+  assert.equal(view.status, "ask", "seed " + seed);
+  const both = [...view.data.goals, ...view.remote!.goals];
+  assert.ok(both.some((g) => g.id === "alpha"));
+  assert.ok(both.some((g) => g.id === "bravo"));
+  assert.ok(both.some((g) => g.id === draft.goals[index].id && g.starred));
+  await reload.commit(view.data, { basedOn: view.data });
+  assert.deepEqual(get(reload.view).remote, view.remote);
+  // Free one space. The two drafts now fit without choosing a side.
+  const remove = base.goals.find((g) => g.id !== draft.goals[index].id)!;
+  await reload.commit(
+    { ...view.data, goals: view.data.goals.filter((g) => g.id !== remove.id) },
+    { basedOn: view.data },
+  );
+  const saved = get(reload.view);
+  assert.equal(saved.remote, null);
+  assert.ok(saved.data.goals.some((g) => g.id === "alpha"));
+  assert.ok(saved.data.goals.some((g) => g.id === "bravo"));
+  assert.ok(
+    saved.data.goals.some((g) => g.id === draft.goals[index].id && g.starred),
+  );
+  for (const tab of [a, b, reload]) tab.dispose();
+}

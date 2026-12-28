@@ -1,7 +1,9 @@
 import assert from "node:assert/strict";
+import { prng } from "../testing/prng.ts";
 import { describe, it, before } from "node:test";
 import type { InventoryArtifact } from "../definitions.ts";
 import {
+  artifactSetByKey,
   characterBaseByKey,
   ensureBaseStatData,
   ensureEquipmentData,
@@ -167,7 +169,7 @@ describe("computeRosterSheetStats", () => {
       Math.abs(sheet.critRate - (base.baseCritRate + 0.311 + 0.1)) < 1e-9,
     );
     assert.equal(sheet.eleMas, 23);
-    assert.equal(sheet.dmgBonus.pyro_dmg_, 0.466);
+    assert.equal(sheet.dmgBonus.pyro_dmg_, 0.466 + 0.15);
     assert.equal(sheet.hp, base.hp + 4780);
     assert.equal(sheet.atk, base.atk + homa.baseAtk);
   });
@@ -257,7 +259,10 @@ describe("computeRosterSheetStats", () => {
     assert.equal(sheet.flatHp, 4780);
     assert.equal(sheet.flatAtk, 311);
     assert.equal(sheet.hpPct, ARTIFACT_MAIN_STAT_VALUE.hp_);
-    assert.equal(sheet.dmgBonus.pyro_dmg_, ARTIFACT_MAIN_STAT_VALUE.pyro_dmg_);
+    assert.equal(
+      sheet.dmgBonus.pyro_dmg_,
+      ARTIFACT_MAIN_STAT_VALUE.pyro_dmg_! + 0.15,
+    );
     assert.ok(
       Math.abs(
         sheet.critRate -
@@ -282,6 +287,129 @@ describe("computeRosterSheetStats", () => {
       (base.atk + homa.baseAtk) * (1 + sheet.atkPct) + sheet.flatAtk,
     );
   });
+});
+
+// Game set IDs, checked against the two-piece EquipAffix addProps.
+// A new set (even a lower-rarity one) needs a decision here.
+it("accounts for every set and applies only unconditional sheet stats", async () => {
+  await ensureEquipmentData();
+  const groups: [number[], string, number][] = [
+    [
+      [
+        10001, 10002, 15001, 15019, 15023, 15024, 15034, 15035, 15036, 15044,
+        15046, 15047, 15048, 15049,
+      ],
+      "atkPct",
+      0.18,
+    ],
+    [[10003, 15021], "defPct", 0.3],
+    [[10005], "critRate", 0.12],
+    [[10007, 15003, 15026, 15028, 15041, 15043], "eleMas", 80],
+    [[10009, 10012, 15020, 15042, 15045, 15050], "enerRech", 0.2],
+    [[10010], "flatHp", 1000],
+    [[10011], "flatDef", 100],
+    [[14001, 15004, 15040], "cryo_dmg_", 0.15],
+    [[14004, 15022, 15033], "heal", 0.15],
+    [[15002, 15027], "anemo_dmg_", 0.15],
+    [[15005], "electro_dmg_", 0.15],
+    [[15006], "pyro_dmg_", 0.15],
+    [[15008, 15018], "physical_dmg_", 0.25],
+    [[15014], "geo_dmg_", 0.15],
+    [[15016, 15029], "hydro_dmg_", 0.15],
+    [[15017, 15030], "hpPct", 0.2],
+    [[15025], "dendro_dmg_", 0.15],
+    // Resistance, incoming healing and shield strength have no sheet rows.
+    [[10004, 10013, 14002, 14003, 15015], "none", 0],
+    // Attack types, triggers, conditional effects and one-piece crowns.
+    [
+      [
+        10006, 10008, 15007, 15009, 15010, 15011, 15012, 15013, 15031, 15032,
+        15037, 15038, 15039,
+      ],
+      "none",
+      0,
+    ],
+  ];
+  assert.deepEqual(
+    groups.flatMap(([ids]) => ids).sort(),
+    [...artifactSetByKey.values()].map((s) => s.id).sort(),
+  );
+  const sheet = (key: string) =>
+    computeRosterSheetStats({
+      characterKey: "HuTao",
+      weaponKey: "StaffOfHoma",
+      pieces: [
+        piece({ slotKey: "flower", mainStatKey: "hp", setKey: key }),
+        piece({ slotKey: "plume", mainStatKey: "atk", setKey: key }),
+      ],
+    })!;
+  const base = sheet("Unknown");
+  for (const [key, set] of artifactSetByKey) {
+    const [, stat, value] = groups.find(([ids]) => ids.includes(set.id))!;
+    const expected = structuredClone(base);
+    if (stat.endsWith("_dmg_")) expected.dmgBonus[stat] = value;
+    else if (stat !== "none") {
+      const field = stat as Exclude<keyof typeof expected, "dmgBonus">;
+      expected[field] += value;
+    }
+    expected.hp = base.hpBase * (1 + expected.hpPct) + expected.flatHp;
+    expected.atk = base.atkBase * (1 + expected.atkPct) + expected.flatAtk;
+    expected.def = base.defBase * (1 + expected.defPct) + expected.flatDef;
+    assert.deepEqual(sheet(key), expected, set.name);
+  }
+});
+
+it("counts each active two-piece ER bonus once, including mixed rarities and split sets on both sheets", async () => {
+  await ensureEquipmentData();
+  const keys = [
+    "TheExile",
+    "Scholar",
+    "EmblemOfSeveredFate",
+    "SilkenMoonsSerenade",
+    "CelestialGift",
+    "EmpyreanSojourn",
+  ];
+  for (const key of keys) assert.ok(artifactSetByKey.has(key), key);
+  const r = prng(8736);
+  const slots = ["flower", "plume", "sands", "goblet", "circlet"] as const;
+  for (let i = 0; i < 350; i++) {
+    const first = keys[i % keys.length]!;
+    const second = i % 2 ? "Scholar" : "GoldenTroupe";
+    const n = r.int(6);
+    const worn = slots.map((slotKey, j) =>
+      piece({
+        slotKey,
+        setKey: j < n ? first : second,
+        mainStatKey: ["hp", "atk", "hp_", "pyro_dmg_", "critRate_"][j]!,
+        rarity: 3 + r.int(2),
+        level: 0,
+      }),
+    );
+    const expected =
+      keys.filter((key) => worn.filter((p) => p.setKey === key).length >= 2)
+        .length * 0.2;
+    const roster = (pieces: InventoryArtifact[]) =>
+      computeRosterSheetStats({ characterKey: "HuTao", pieces })!;
+    const base = roster(worn.map((p) => ({ ...p, setKey: "GoldenTroupe" })));
+    const result = roster(worn);
+    assert.ok(
+      Math.abs(result.enerRech - base.enerRech - expected) < 1e-9,
+      first + " " + n,
+    );
+    assert.deepEqual({ ...result, enerRech: base.enerRech }, base);
+    const build: CharacterBuild = {
+      key: "HuTao",
+      cons: 0,
+      level: 90,
+      talents: { auto: 9, skill: 9, burst: 9 },
+      weapon: { key: "StaffOfHoma", level: 90, refinement: 1 },
+      main_stats: { sands: "hp_", goblet: "pyro_dmg_", circlet: "critRate_" },
+      set: { key: first, count: n },
+      set2: second,
+      set2_count: 5 - n,
+    };
+    assert.equal(computeBuildSheetStats(build)?.enerRech, result.enerRech);
+  }
 });
 
 describe("formatSheetStat", () => {

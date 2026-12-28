@@ -1,5 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
-import { installApiMocks } from "./helpers";
+import { installApiMocks, THEATER_NOW } from "./helpers";
 
 const openCharacter = (page: Page) => new URL(page.url()).searchParams.get("c");
 
@@ -89,12 +89,29 @@ test("a first visit gets the roster tip, a saved roster doesn't", async ({
   await expect(page.getByRole("button", { name: /Edit roster/ })).toBeVisible();
   await expect(page.locator("#roster-tip")).toHaveCount(0);
 
-  await page.addInitScript(() => {
+  // Clear the seeded roster once. A later reload must keep the new save.
+  await page.evaluate(() => {
     localStorage.removeItem("charactersOwned");
     localStorage.setItem("lk:roster:guest", "{}");
   });
   await page.reload({ waitUntil: "domcontentloaded" });
   await expect(page.locator("#roster-tip")).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: /Edit roster 0 \/ [1-9]/ }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Start editing" }).click();
+  await expect(page.locator('[id^="card-"][aria-pressed=true]')).toHaveCount(0);
+  await page.locator("#card-Bennett").click();
+  await page
+    .getByRole("button", { name: "Save 1 change", exact: true })
+    .click();
+  await expect(
+    page.getByRole("button", { name: /Edit roster 1 \/ / }),
+  ).toBeVisible();
+  await page.reload();
+  await expect(
+    page.getByRole("button", { name: /Edit roster 1 \/ / }),
+  ).toBeVisible();
 });
 
 test("leaving with unsaved roster edits asks first", async ({ page }) => {
@@ -167,6 +184,9 @@ async function mockFurina(page: Page) {
         title: "Endless Solo of Solitude",
         element: "Hydro",
         is_traveler: false,
+        skills: [],
+        passives: [],
+        constellations: [],
         assets: { namecard: "UI_NameCardPic_Furina_P" },
       },
     }),
@@ -250,6 +270,55 @@ test("a character's own page is server-rendered and saves edits", async ({
   await page.waitForLoadState("networkidle");
   await page.getByRole("tab", { name: "You", exact: true }).click();
   await expect(level).toHaveValue("77");
+});
+
+test("a narrow card keeps arrows clear of healing and damage stats", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 740 });
+  await mockFurina(page);
+  await page.addInitScript(() => localStorage.removeItem("charactersOwned"));
+  const held = await holdRoster(page);
+  held.read();
+  await page.route("**/api/roster/artifacts", (route) =>
+    route.fulfill({
+      json: {
+        artifacts: ["flower", "plume", "goblet"].map((slotKey, i) => ({
+          slotKey,
+          mainStatKey: ["hp", "atk", "hydro_dmg_"][i],
+          setKey: "OceanHuedClam",
+          rarity: 5,
+          level: 20,
+          location: "Furina",
+          substats: [],
+          lock: false,
+        })),
+      },
+    }),
+  );
+  await page.goto("/characters/Furina");
+  const tab = page.getByRole("tab", { name: "You", exact: true });
+  const card = page.locator(".enka-wrap");
+  await expect(async () => {
+    await tab.click();
+    await expect(card).toBeVisible({ timeout: 900 });
+  }).toPass({ timeout: 18000 });
+  await expect(
+    card.locator(".row").filter({ hasText: "Healing Bonus" }),
+  ).toContainText("15.0%");
+  await expect(
+    card.locator(".row").filter({ hasText: "Hydro DMG Bonus" }),
+  ).toContainText("46.6%");
+  await card.locator(".nudge-right").click();
+  await expect(card.locator(".scroll-row")).toHaveClass(/more-left/);
+  expect(
+    await card.evaluate((el) => {
+      const bottom = el.querySelector(".Card")!.getBoundingClientRect().bottom;
+      return [...el.querySelectorAll(".nudge")].every(
+        (button) => button.getBoundingClientRect().top >= bottom,
+      );
+    }),
+  ).toBe(true);
 });
 
 /** Set Furina's level in the You tab of her own page. */
@@ -442,4 +511,162 @@ test("moving between two characters' own pages asks about unsaved edits", async 
   await expect.poll(() => asked).toBe(true);
   await expect(page).toHaveURL(/\/characters\/Furina$/);
   await expect(page.getByLabel("Exact level")).toHaveValue("77");
+});
+
+for (const path of [
+  "/",
+  "/tools/abyss",
+  "/tools/stygian",
+  "/tools/theater",
+  "/tools/abyss/summary",
+  "/tools/stygian/summary",
+  "/tools/audit",
+  "/tools/pulls",
+  "/tools/planner",
+]) {
+  test(`a new player can set up a roster from ${path}`, async ({ page }) => {
+    if (path === "/tools/theater")
+      await page.clock.install({ time: THEATER_NOW });
+    await installApiMocks(page);
+    await page.addInitScript(() => {
+      localStorage.removeItem("charactersOwned");
+      localStorage.setItem("lk:roster:guest", "{}");
+    });
+    await page.goto(path);
+    await expect(
+      page.locator('a[href="/characters?edit=1"]').first(),
+    ).toBeVisible();
+  });
+}
+
+test("a signed-in player with no saved roster also starts at zero", async ({
+  page,
+}) => {
+  await installApiMocks(page);
+  await page.addInitScript(() => {
+    localStorage.removeItem("charactersOwned");
+    localStorage.setItem("lk:roster:guest", "{}");
+  });
+  await page.route("**/api/auth/get-session*", (route) =>
+    route.fulfill({
+      json: {
+        user: { id: "u1", name: "New Player", email: "new@example.com" },
+        session: { id: "s1", userId: "u1" },
+      },
+    }),
+  );
+  await page.route("**/api/roster", (route) =>
+    route.fulfill({ json: { account: "u1", rev: null, roster: null } }),
+  );
+  await page.route("**/api/calculator-goals", (route) =>
+    route.fulfill({ json: { account: "u1", rev: null, goals: null } }),
+  );
+  await page.goto("/characters");
+  await expect(page.locator("#roster-tip")).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: /Edit roster 0 \/ [1-9]/ }),
+  ).toBeVisible();
+});
+
+for (const [path, message] of [
+  ["/tools/pulls", /Matching your roster/],
+  ["/tools/audit", /Checking your characters/],
+] as const) {
+  test(`${path} waits for a saved roster on a new device`, async ({ page }) => {
+    await installApiMocks(page);
+    await page.addInitScript(() => {
+      localStorage.removeItem("charactersOwned");
+      localStorage.setItem("lk:roster:guest", "{}");
+    });
+    const held = await holdRoster(page);
+    const requested = page.waitForRequest("**/api/roster");
+    await page.goto(path, { waitUntil: "domcontentloaded" });
+    await requested;
+    const loading = page.getByText(message);
+    await expect(loading).toBeVisible();
+    await expect(page.getByText("Configure roster")).toHaveCount(0);
+    held.read();
+    await expect(loading).toHaveCount(0);
+    await expect(page.getByText("Configure roster")).toHaveCount(0);
+  });
+}
+
+for (const path of [
+  "/characters",
+  "/characters?edit=1",
+  "/settings",
+  "/tools/abyss",
+  "/tools/stygian",
+  "/tools/theater",
+  "/tools/abyss/summary",
+  "/tools/stygian/summary",
+  "/tools/pulls",
+  "/tools/audit",
+]) {
+  test(`${path} retries a failed first roster read`, async ({ page }) => {
+    await installApiMocks(page);
+    await page.addInitScript(() => {
+      localStorage.removeItem("charactersOwned");
+      localStorage.setItem("lk:roster:guest", "{}");
+    });
+    const held = await holdRoster(page);
+    await page.route(
+      "**/api/roster",
+      (r) => r.fulfill({ status: 503, json: {} }),
+      { times: 1 },
+    );
+    const initial = page.waitForResponse("**/api/roster");
+    await page.goto(path, { waitUntil: "domcontentloaded" });
+    expect((await initial).status()).toBe(503);
+    if (path.endsWith("/summary"))
+      await page.getByText("Owned", { exact: true }).click();
+    const error = page.getByText("Couldn't load your roster.");
+    await expect(error).toBeVisible();
+    await expect(page.getByText("Configure roster")).toHaveCount(0);
+    const retried = page.waitForResponse("**/api/roster");
+    await page.getByRole("button", { name: "Try again", exact: true }).click();
+    held.read();
+    expect((await retried).ok()).toBe(true);
+    await expect(error).toHaveCount(0);
+    await expect(page.getByText("Configure roster")).toHaveCount(0);
+    if (path === "/characters") {
+      const edit = page.getByRole("button", { name: /Edit roster [1-9]/ });
+      await expect(edit).toBeVisible();
+      await page.route("**/api/roster", (r) =>
+        r.fulfill({ status: 503, json: {} }),
+      );
+      const failed = page.waitForResponse("**/api/roster");
+      await page.reload();
+      expect((await failed).status()).toBe(503);
+      await expect(edit).toBeVisible();
+      await expect(error).toHaveCount(0);
+    }
+  });
+}
+
+test("a failed roster read leaves public character cards and deep links available", async ({
+  page,
+}) => {
+  await mockFurina(page);
+  await holdRoster(page);
+  await page.route("**/api/roster", (r) =>
+    r.fulfill({ status: 503, json: {} }),
+  );
+  await page.goto("/characters?c=Furina");
+  await expect(page.getByText("Couldn't load your roster.")).toBeVisible();
+  await expect(page.getByRole("tab", { name: "Builds" })).toBeVisible();
+  await page.getByRole("tab", { name: "Kit" }).click();
+  await expect(page.getByRole("tab", { name: "Kit" })).toHaveAttribute(
+    "aria-selected",
+    "true",
+  );
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("button", { name: /Edit roster/ })).toHaveCount(
+    0,
+  );
+  await page.locator("#card-Furina").click();
+  await page.getByRole("tab", { name: "You", exact: true }).click();
+  await expect(
+    page.locator(".drawer").getByText("Couldn't load your roster."),
+  ).toBeVisible();
 });

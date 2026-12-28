@@ -139,6 +139,17 @@ it("the itinerary's new goals start starred", () => {
   );
 });
 
+it("star all and star none reach every goal, whatever it was", () => {
+  const { draft, editor } = setup({}, two());
+  const stars = () => draft.state.goals.map((goal) => !!goal.starred);
+  editor.toggleStar("a");
+  editor.starAll();
+  assert.deepEqual(stars(), [true, true]);
+  editor.toggleStar("a");
+  editor.starNone();
+  assert.deepEqual(stars(), [false, false]);
+});
+
 it("a goal that can't be added says why, until the next pick", () => {
   const { draft, editor } = setup();
   editor.addWeapon(404);

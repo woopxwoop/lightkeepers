@@ -9,6 +9,7 @@
     connectRequest,
     MAX_APP_NAME_LENGTH,
   } from "#lib/app/app-connect.js";
+  import { signOut } from "#lib/app/sign-out.js";
   import { authClient } from "#lib/auth-client.js";
   import Button from "#lib/ui/components/Button.svelte";
   import LoadingState from "#lib/ui/components/LoadingState.svelte";
@@ -62,7 +63,7 @@
           <span class="user-name">{user.name}</span>
           <span class="user-email">{user.email}</span>
         </div>
-        <Button disabled={busy} onclick={() => void authClient.signOut()}>
+        <Button disabled={busy} onclick={() => void signOut()}>
           Switch account
         </Button>
       </div>

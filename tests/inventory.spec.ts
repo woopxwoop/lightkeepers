@@ -58,8 +58,8 @@ const GOOD = {
   })),
 };
 
-/** Signed out, the bag lives in memory, so import and then follow the nav. */
-async function openInventory(page: Page): Promise<void> {
+/** Follow the nav to check the in-memory copy before any reload. */
+async function openInventory(page: Page, storageFull = false): Promise<void> {
   await installApiMocks(page);
   await page.goto("/settings", { waitUntil: "domcontentloaded" });
   await page.waitForLoadState("networkidle");
@@ -69,6 +69,10 @@ async function openInventory(page: Page): Promise<void> {
     buffer: Buffer.from(JSON.stringify(GOOD)),
   });
   await expect(page.getByText(/^Imported \d+ owned character/)).toBeVisible();
+  if (storageFull)
+    await expect(
+      page.getByText(/Weapons and artifacts couldn't be saved/),
+    ).toBeVisible();
   await page.evaluate(() => {
     const link = document.createElement("a");
     link.href = "/inventory";
@@ -139,4 +143,162 @@ test("on a phone the pick opens a sheet that Back closes", async ({ page }) => {
   }
   await page.goBack();
   await expect(page).toHaveURL(/\/settings/);
+});
+test("guest gear survives a reload", async ({ page }) => {
+  await openInventory(page);
+  await page.reload();
+  await expect(
+    page.getByRole("button", { name: /Artifacts 150/ }),
+  ).toBeVisible();
+  await expect(page.getByRole("button", { name: /Weapons 3/ })).toBeVisible();
+});
+
+test("a full browser warns the guest and keeps the import in this tab", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    const write = Storage.prototype.setItem;
+    Storage.prototype.setItem = function (key, value) {
+      if (key.startsWith("lk:inventory:guest:"))
+        throw new DOMException("Full", "QuotaExceededError");
+      write.call(this, key, value);
+    };
+  });
+  await openInventory(page, true);
+  await expect(pane(page)).toContainText("Noblesse Oblige");
+  await page.reload();
+  await expect(
+    page.getByText("No weapons or artifacts imported yet."),
+  ).toBeVisible();
+  await expect(page.getByText(/From your last GOOD file/)).toHaveCount(0);
+});
+
+test("moving a guest roster to an account leaves no gear on sign-out", async ({
+  page,
+}) => {
+  await openInventory(page);
+  let signedIn = true;
+  const posts: Record<string, unknown>[] = [];
+  await page.route("**/api/auth/get-session*", (r) =>
+    r.fulfill({
+      json: signedIn
+        ? {
+            user: { id: "u1", name: "Test", email: "test@example.com" },
+            session: { userId: "u1", id: "s1" },
+          }
+        : null,
+    }),
+  );
+  await page.route("**/api/calculator-goals", (r) =>
+    r.fulfill({ json: { account: "u1", goals: null, rev: null } }),
+  );
+  await page.route("**/api/roster", (r) => {
+    if (r.request().method() === "POST") posts.push(r.request().postDataJSON());
+    return r.fulfill({
+      json: { account: "u1", roster: null, rev: posts.length ? "r1" : null },
+    });
+  });
+  await page.reload();
+  await expect
+    .poll(() =>
+      page.evaluate(
+        () => JSON.parse(localStorage.getItem("lk:roster:guest")!).data.length,
+      ),
+    )
+    .toBe(0);
+  await expect(
+    page.getByText("No weapons or artifacts imported yet."),
+  ).toBeVisible();
+  await expect.poll(() => posts.length).toBeGreaterThan(0);
+  for (const post of posts) {
+    expect(post).not.toHaveProperty("weapons");
+    expect(post).not.toHaveProperty("artifacts");
+  }
+  signedIn = false;
+  await page.reload();
+  await expect(
+    page.getByText("No weapons or artifacts imported yet."),
+  ).toBeVisible();
+});
+
+test("rejecting a guest import after reload discards its gear", async ({
+  page,
+}) => {
+  await installApiMocks(page);
+  await page.goto("/settings");
+  await expect(page.getByRole("button", { name: "Choose file" })).toBeEnabled();
+  // Another tab saved since this tab last read the roster.
+  await page.evaluate(() => {
+    const key = "lk:roster:guest";
+    const slot = JSON.parse(localStorage.getItem(key)!);
+    slot.data = [{ name_id: "Yelan", isOwned: true }];
+    localStorage.setItem(key, JSON.stringify(slot));
+  });
+  await page.getByLabel("GOOD file", { exact: true }).setInputFiles({
+    name: "good.json",
+    mimeType: "application/json",
+    buffer: Buffer.from(JSON.stringify(GOOD)),
+  });
+  const saved = page.getByRole("button", { name: "Use saved" });
+  await expect(saved).toBeVisible();
+  await page.reload();
+  await saved.click();
+  await expect(saved).toHaveCount(0);
+  await page.goto("/inventory");
+  await expect(
+    page.getByText("No weapons or artifacts imported yet."),
+  ).toBeVisible();
+});
+test("a refused roster write cannot replace the last saved gear", async ({
+  page,
+}) => {
+  await openInventory(page);
+  await page.goto("/settings");
+  await expect(page.getByRole("button", { name: "Choose file" })).toBeEnabled();
+  await page.evaluate(() => {
+    const write = Storage.prototype.setItem;
+    Storage.prototype.setItem = function (key, value) {
+      if (key === "lk:roster:guest")
+        throw new DOMException("Full", "QuotaExceededError");
+      write.call(this, key, value);
+    };
+  });
+  await page.getByLabel("GOOD file", { exact: true }).setInputFiles({
+    name: "replacement.json",
+    mimeType: "application/json",
+    buffer: Buffer.from(
+      JSON.stringify({ ...GOOD, artifacts: [], weapons: [] }),
+    ),
+  });
+  await expect(page.getByRole("alert")).toBeVisible();
+  await page.goto("/inventory");
+  await expect(pane(page)).toContainText("Noblesse Oblige");
+});
+
+test("rejecting a competing import restores the saved roster's gear", async ({
+  page,
+}) => {
+  await openInventory(page);
+  await page.goto("/settings");
+  await expect(page.getByRole("button", { name: "Choose file" })).toBeEnabled();
+  await page.evaluate(() => {
+    const key = "lk:roster:guest";
+    const slot = JSON.parse(localStorage.getItem(key)!);
+    slot.data = [{ name_id: "Yelan", isOwned: true }];
+    localStorage.setItem(key, JSON.stringify(slot));
+  });
+  await page.getByLabel("GOOD file", { exact: true }).setInputFiles({
+    name: "replacement.json",
+    mimeType: "application/json",
+    buffer: Buffer.from(
+      JSON.stringify({ ...GOOD, artifacts: [], weapons: [] }),
+    ),
+  });
+  const saved = page.getByRole("button", { name: "Use saved" });
+  await expect(saved).toBeVisible();
+  await page.reload();
+  await saved.click();
+  await expect(saved).toHaveCount(0);
+  await page.goto("/inventory");
+  await expect(pane(page)).toContainText("Noblesse Oblige");
 });

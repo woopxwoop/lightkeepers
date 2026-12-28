@@ -19,10 +19,12 @@
     rosterBoardVersions,
   } from "#lib/stores/boards.js";
   import {
+    rosterLoadFailed,
     charactersOwned,
     charactersHydrated,
-    hasSavedRoster,
+    showRosterSetup,
   } from "#lib/stores/roster.js";
+  import RosterLoadError from "#lib/ui/components/RosterLoadError.svelte";
   import {
     displayPreferences,
     setDisplayPreferences,
@@ -80,8 +82,6 @@
   } from "#lib/definitions.js";
   import { STYGIAN_C0R0_CLEAR_MAX_COST } from "#lib/boards/team-cost.js";
   import { rosterPath } from "#lib/ui/nav-links.js";
-  import { authClient } from "#lib/auth-client.js";
-  import { needsRosterSetup } from "#lib/roster/roster-setup.js";
   import {
     ensureClearVideos,
     getClearVideosCached,
@@ -176,16 +176,6 @@
 
   let hasOwnedCharacters = $derived(
     $charactersOwned.some((character) => character.isOwned),
-  );
-
-  const session = authClient.useSession();
-  /** Same gate as the home-page “configure roster first” card. */
-  let showRosterSetup = $derived(
-    needsRosterSetup({
-      sessionPending: $session.isPending,
-      hasSavedRoster: $hasSavedRoster,
-      sessionData: $session.data,
-    }),
   );
 
   let cheapBoardVersion = $derived.by(() => {
@@ -415,7 +405,9 @@
   <Button variant="secondary" onclick={retryStaticBoards}>Try again</Button>
 {/if}
 
-{#if loading}
+{#if $rosterLoadFailed}
+  <RosterLoadError />
+{:else if loading}
   <LoadingState />
 {:else if boards.kind === "empty-error"}
   <EmptyState message="Could not load Stygian teams right now.">
@@ -423,7 +415,7 @@
       <Button variant="secondary" onclick={retryStaticBoards}>Try again</Button>
     {/snippet}
   </EmptyState>
-{:else if showRosterSetup && !live}
+{:else if $showRosterSetup && !live}
   <EmptyState
     message="Set up your roster to find Stygian clears that match what you own."
   >
@@ -443,7 +435,7 @@
       onreset={() => (pins = {})}
     />
 
-    {#if live && showRosterSetup}
+    {#if live && $showRosterSetup}
       <PullsCta href={rosterPath}>Configure roster</PullsCta>
     {/if}
     {#if boardStatus !== "board" && !(live && boardStatus === "none")}

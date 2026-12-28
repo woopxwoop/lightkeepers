@@ -4,7 +4,17 @@
   import GoalConfigureModal from "#lib/ui/components/GoalConfigureModal.svelte";
   import GoalPickModal from "#lib/ui/components/GoalPickModal.svelte";
 
-  let { editor }: { editor: GoalEditor } = $props();
+  let {
+    editor,
+    switchKind = false,
+    onShowMaterials,
+  }: {
+    editor: GoalEditor;
+    /** The pick dialog also asks whether it's a character or a weapon. */
+    switchKind?: boolean;
+    /** Adds a button that shows only this goal's materials. */
+    onShowMaterials?: (goalId: string) => void;
+  } = $props();
 </script>
 
 <GoalConfigureModal
@@ -16,6 +26,7 @@
   getCharacter={editor.portraitFor}
   onClose={editor.closeConfigure}
   onChange={editor.change}
+  {onShowMaterials}
   onAutofillCharacter={(nameId, goalId) => void editor.autofill(nameId, goalId)}
 />
 <GoalPickModal
@@ -30,6 +41,7 @@
   ownedIds={editor.ownedIds}
   roster={editor.roster}
   getCharacter={editor.portraitFor}
+  onKind={switchKind ? editor.beginPick : undefined}
   onClose={editor.cancelPick}
   onChoose={editor.choosePick}
 />

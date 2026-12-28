@@ -270,6 +270,8 @@
     width: 1.2143rem;
     height: 1.2143rem;
     object-fit: contain;
+    /* The game's stat icons are black. */
+    filter: brightness(0) invert(1);
   }
   .invest {
     display: grid;

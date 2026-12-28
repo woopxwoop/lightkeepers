@@ -13,15 +13,14 @@
   import type { AuditRow } from "#lib/roster/audit-grades.js";
   import { auditStepCrown, auditStepMeter } from "#lib/roster/audit-view.js";
   import type { AuditPlannerState } from "#lib/planner/audit-planner-goals.js";
-  import { elementBg } from "#lib/characters/element-colors.js";
   import { useWeapon } from "#lib/equipment/equipment-data.svelte.js";
   import type { InvestmentBuildKitIcons } from "#lib/investment/investment-build-card.js";
   import AuditArtifactDetail from "#lib/ui/components/AuditArtifactDetail.svelte";
+  import AuditHero from "./AuditHero.svelte";
   import AuditGearTiles from "./AuditGearTiles.svelte";
   import AuditMeter from "./AuditMeter.svelte";
   import CrownGain from "#lib/ui/components/CrownGain.svelte";
   import Button from "#lib/ui/components/Button.svelte";
-  import CharacterIcon from "#lib/ui/components/CharacterIcon.svelte";
   import { getUiAssetUrl } from "#lib/utils.js";
 
   let {
@@ -32,6 +31,7 @@
     plannerState,
     busy = false,
     onAdd,
+    onIgnore,
     titled = true,
   }: {
     row: AuditRow;
@@ -43,6 +43,7 @@
     plannerState: AuditPlannerState;
     busy?: boolean;
     onAdd: () => void;
+    onIgnore: () => void;
     /** False in the phone sheet, whose head already shows the name. */
     titled?: boolean;
   } = $props();
@@ -82,31 +83,15 @@
 </script>
 
 <article class="detail" aria-label={titled ? undefined : name}>
-  <header class="hero">
-    <a
-      class="hero-portrait"
-      {href}
-      tabindex="-1"
-      aria-hidden="true"
-      style="background: {elementBg(row.character.element)};"
-    >
-      <CharacterIcon
-        character={row.character}
-        iconStyle="enka"
-        loading="lazy"
-      />
-    </a>
-    <div class="hero-text">
-      <span class="hero-kicker">{kicker}</span>
-      {#if titled}
-        <h2 class="hero-name">{name}</h2>
-      {/if}
-      {#if why}
-        <p class="hero-why">{why}</p>
-      {/if}
-    </div>
-    <div class="hero-actions">
-      <a class="text-link" {href}>Open Builds</a>
+  <AuditHero
+    character={row.character}
+    {href}
+    {kicker}
+    {why}
+    {titled}
+    onignore={onIgnore}
+  >
+    {#snippet action()}
       {#if plannerState === "add"}
         <Button
           variant="secondary"
@@ -119,8 +104,8 @@
       {:else if plannerState === "full"}
         <span class="plan-state">Planner full</span>
       {/if}
-    </div>
-  </header>
+    {/snippet}
+  </AuditHero>
 
   <!-- Each part shows only when the roster has data for it. -->
   {#if meters.length > 0}
@@ -189,57 +174,6 @@
     min-width: 0;
   }
 
-  .hero {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--space-3) var(--space-4);
-  }
-
-  .hero-portrait {
-    flex-shrink: 0;
-    display: block;
-    width: 72px;
-    height: 72px;
-    overflow: hidden;
-    border-radius: var(--radius-lg);
-  }
-
-  .hero-text {
-    flex: 1 1 14rem;
-    min-width: 0;
-    display: flex;
-    flex-direction: column;
-    gap: 0.25rem;
-  }
-
-  .hero-kicker {
-    font-size: var(--text-xs);
-    font-weight: 700;
-    color: var(--foreground-mid);
-  }
-
-  .hero-name {
-    margin: 0;
-    font-family: var(--font-display);
-    font-size: 1.5rem;
-    font-weight: 600;
-    line-height: 1.15;
-  }
-
-  .hero-why {
-    margin: 0;
-    font-size: var(--text-sm);
-    color: var(--foreground-mid);
-  }
-
-  .hero-actions {
-    display: flex;
-    align-items: center;
-    gap: var(--space-3);
-    font-size: var(--text-sm);
-  }
-
   .plan-state {
     font-size: var(--text-sm);
     color: var(--foreground-mid);
@@ -291,16 +225,6 @@
   }
 
   @media (max-width: 640px) {
-    .hero-portrait {
-      width: 56px;
-      height: 56px;
-    }
-
-    .hero-actions {
-      flex: 1 1 100%;
-      justify-content: space-between;
-    }
-
     .meters {
       grid-template-columns: repeat(2, minmax(0, 1fr));
     }

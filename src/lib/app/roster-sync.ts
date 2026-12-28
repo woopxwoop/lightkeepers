@@ -9,13 +9,15 @@
  * `/api/roster` to save.
  */
 
+import { needsRosterSetup } from "#lib/roster/roster-setup.js";
 import { get } from "svelte/store";
 import { goalsSync, updateGoalsFromRoster } from "#lib/app/goals-sync.js";
 import type { Character } from "#lib/definitions.js";
 import {
   charactersHydrated,
   charactersOwned,
-  hasSavedRoster,
+  showRosterSetup,
+  rosterLoadFailed,
 } from "#lib/stores/roster.js";
 import {
   parseRosterDoc,
@@ -48,6 +50,9 @@ import {
 import {
   clearRosterInventory,
   expireRosterInventory,
+  setInventoryAccount,
+  guestRosterStorage,
+  useSavedGuestInventory,
 } from "#lib/app/roster-inventory.js";
 
 /** Keys from before per-account slots. Read once, then removed. */
@@ -205,7 +210,8 @@ export function rosterSync(): SyncedDoc<RosterDoc> {
     });
   }
   if (!instance) {
-    const storage = browserSlotStorage();
+    const browser = browserSlotStorage();
+    const storage = guestRosterStorage(browser);
     const pending = migrateLegacyRoster(legacyAwareStorage(storage));
     const transport = fetchTransport(
       rosterDocSpec.endpoint,
@@ -228,6 +234,13 @@ export function rosterSync(): SyncedDoc<RosterDoc> {
         );
       }),
     });
+    let owner: string | null | undefined;
+    instance.view.subscribe(({ ready, account }) => {
+      if (!ready) return;
+      if (owner === account) return;
+      owner = account;
+      setInventoryAccount(account, browser);
+    });
     watchInventoryRevision(instance.view);
   }
   return instance;
@@ -238,8 +251,6 @@ let fedJson = "";
 /**
  * Publish the active account's roster to the stores pages read. Waits until
  * the session is known, so pages never see a placeholder roster first.
- * `hasSavedRoster` is "this slot holds a saved roster": the default roster
- * is never stored.
  */
 export function feedRosterStores(
   characters: Character[],
@@ -251,8 +262,18 @@ export function feedRosterStores(
     fedJson = json;
     charactersOwned.set(rosterOwnedFrom(characters, view.data));
   }
-  hasSavedRoster.set(view.data.length > 0);
-  charactersHydrated.set(true);
+  showRosterSetup.set(
+    needsRosterSetup({
+      hasSavedRoster: view.data.length > 0,
+      status: view.status,
+    }),
+  );
+  // A new device has no local rows until the account read returns.
+  const failed = view.status === "offline" && view.data.length === 0;
+  rosterLoadFailed.set(failed);
+  charactersHydrated.set(
+    !failed && (view.data.length > 0 || view.status !== "loading"),
+  );
 }
 
 /**
@@ -287,11 +308,15 @@ export function watchRosterConflicts(
       // beside the copy the user just chose.
       if (view.account === null) guestImport = null;
       clearRosterInventory();
-      await sync.resolve("remote", remote);
+      const resolve = () => sync.resolve("remote", remote);
+      await (view.account === null
+        ? useSavedGuestInventory(resolve)
+        : resolve());
       return;
     }
     if (choice !== "upload-local") return;
     let result = await sync.resolve("local", remote);
+
     if (result.status === "local" && result.stored && guestImport) {
       const accepted = guestImport;
       guestImport = null;

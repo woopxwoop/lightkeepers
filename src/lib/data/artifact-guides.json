@@ -1,0 +1,646 @@
+{
+  "RaidenShogun": {
+    "sources": [
+      "https://genshin-impact-helper-team.github.io/genshin-builds/en/shogun-raiden",
+      "https://keqingmains.com/q/raiden-quickguide/"
+    ],
+    "builds": [
+      {
+        "name": "Hyperbloom",
+        "sets": [
+          {
+            "key": "FlowerOfParadiseLost",
+            "count": 4
+          },
+          {
+            "key": "GildedDreams",
+            "count": 4
+          },
+          {
+            "halves": [
+              [
+                "WanderersTroupe",
+                "GildedDreams",
+                "FlowerOfParadiseLost",
+                "NightOfTheSkysUnveiling",
+                "AubadeOfMorningstarAndMoon"
+              ],
+              [
+                "WanderersTroupe",
+                "GildedDreams",
+                "FlowerOfParadiseLost",
+                "NightOfTheSkysUnveiling",
+                "AubadeOfMorningstarAndMoon"
+              ]
+            ]
+          }
+        ],
+        "sands": ["eleMas"],
+        "goblet": ["eleMas"],
+        "circlet": ["eleMas"],
+        "must": ["eleMas"],
+        "nice": ["enerRech_"],
+        "er": null,
+        "avoid": [
+          {
+            "part": "sets",
+            "keys": [
+              "EmblemOfSeveredFate",
+              {
+                "halves": [["NoblesseOblige"], ["ThunderingFury"]]
+              }
+            ],
+            "why": "They only raise her own Burst and Electro damage, which this build doesn't use.",
+            "source": "Set bonuses"
+          },
+          {
+            "part": "sands",
+            "keys": ["enerRech_"],
+            "why": "Hyperbloom damage comes from EM and level. This build only uses her Skill.",
+            "source": "https://genshin-impact-helper-team.github.io/genshin-builds/en/shogun-raiden"
+          },
+          {
+            "part": "goblet",
+            "keys": ["electro_dmg_"],
+            "why": "Hyperbloom damage comes from EM and level. Electro DMG doesn't raise it.",
+            "source": "https://genshin-impact-helper-team.github.io/genshin-builds/en/shogun-raiden"
+          },
+          {
+            "part": "circlet",
+            "keys": ["critRate_", "critDMG_"],
+            "why": "Hyperbloom damage comes from EM and level. Her own crit stats don't raise it.",
+            "source": "https://genshin-impact-helper-team.github.io/genshin-builds/en/shogun-raiden"
+          },
+          {
+            "part": "substats",
+            "keys": ["critRate_", "critDMG_"],
+            "why": "CRIT does not increase Hyperbloom damage.",
+            "source": "https://genshin-impact-helper-team.github.io/genshin-builds/en/shogun-raiden"
+          }
+        ]
+      },
+      {
+        "name": "Burst damage",
+        "sets": [
+          {
+            "key": "EmblemOfSeveredFate",
+            "count": 4
+          },
+          {
+            "key": "TenacityOfTheMillelith",
+            "count": 4
+          },
+          {
+            "key": "MarechausseeHunter",
+            "count": 4,
+            "needs": {
+              "character": "Furina"
+            }
+          }
+        ],
+        "sands": ["enerRech_", "atk_"],
+        "goblet": ["electro_dmg_", "atk_"],
+        "circlet": ["critRate_", "critDMG_"],
+        "must": ["critRate_", "critDMG_"],
+        "nice": ["atk_", "enerRech_"],
+        "er": {
+          "note_below": 160,
+          "count_until": 220
+        },
+        "avoid": [
+          {
+            "part": "sets",
+            "keys": ["FlowerOfParadiseLost"],
+            "why": "Its 4-piece only raises Bloom-type reactions.",
+            "source": "Set bonuses"
+          },
+          {
+            "part": "goblet",
+            "keys": ["eleMas"],
+            "why": "Both guides want Electro DMG or ATK%. The sims that use EM are Hyperbloom teams.",
+            "source": "https://keqingmains.com/q/raiden-quickguide/"
+          }
+        ]
+      }
+    ]
+  },
+  "KukiShinobu": {
+    "sources": [
+      "https://genshin-impact-helper-team.github.io/genshin-builds/en/kuki-shinobu"
+    ],
+    "builds": [
+      {
+        "name": "Hyperbloom",
+        "sets": [
+          {
+            "key": "FlowerOfParadiseLost",
+            "count": 4
+          },
+          {
+            "key": "GildedDreams",
+            "count": 4
+          },
+          {
+            "halves": [
+              [
+                "WanderersTroupe",
+                "GildedDreams",
+                "FlowerOfParadiseLost",
+                "NightOfTheSkysUnveiling",
+                "AubadeOfMorningstarAndMoon"
+              ],
+              [
+                "WanderersTroupe",
+                "GildedDreams",
+                "FlowerOfParadiseLost",
+                "NightOfTheSkysUnveiling",
+                "AubadeOfMorningstarAndMoon"
+              ]
+            ]
+          }
+        ],
+        "sands": ["eleMas"],
+        "goblet": ["eleMas"],
+        "circlet": ["eleMas"],
+        "must": ["eleMas"],
+        "nice": ["hp_", "enerRech_"],
+        "er": null,
+        "avoid": [
+          {
+            "part": "substats",
+            "keys": ["critRate_"],
+            "why": "Hyperbloom damage depends on level and Elemental Mastery.",
+            "source": "https://genshin-impact-helper-team.github.io/genshin-builds/en/kuki-shinobu"
+          }
+        ]
+      }
+    ]
+  },
+  "Nahida": {
+    "sources": [
+      "https://genshin-impact-helper-team.github.io/genshin-builds/en/nahida",
+      "https://keqingmains.com/q/nahida-quickguide/"
+    ],
+    "builds": [
+      {
+        "name": "Standard",
+        "sets": [
+          {
+            "key": "DeepwoodMemories",
+            "count": 4
+          },
+          {
+            "key": "GoldenTroupe",
+            "count": 4
+          },
+          {
+            "key": "GildedDreams",
+            "count": 4
+          },
+          {
+            "key": "FlowerOfParadiseLost",
+            "count": 4
+          }
+        ],
+        "sands": ["eleMas"],
+        "goblet": ["dendro_dmg_", "eleMas"],
+        "circlet": ["critRate_", "critDMG_", "eleMas"],
+        "must": ["eleMas", "critRate_", "critDMG_"],
+        "nice": ["atk_", "enerRech_"],
+        "er": {
+          "note_below": 110,
+          "count_until": 140
+        },
+        "avoid": []
+      }
+    ]
+  },
+  "Furina": {
+    "sources": [
+      "https://genshin-impact-helper-team.github.io/genshin-builds/en/furina",
+      "https://keqingmains.com/q/furina-quickguide/"
+    ],
+    "builds": [
+      {
+        "name": "Off-field damage",
+        "sets": [
+          {
+            "key": "GoldenTroupe",
+            "count": 4
+          },
+          {
+            "key": "TenacityOfTheMillelith",
+            "count": 4
+          },
+          {
+            "key": "SilkenMoonsSerenade",
+            "count": 4
+          },
+          {
+            "halves": [["GoldenTroupe"], ["HeartOfDepth", "NymphsDream"]]
+          }
+        ],
+        "sands": ["hp_", "enerRech_"],
+        "goblet": ["hp_", "hydro_dmg_"],
+        "circlet": ["critRate_", "critDMG_"],
+        "must": ["critRate_", "critDMG_"],
+        "nice": ["hp_", "enerRech_"],
+        "er": {
+          "note_below": 140,
+          "count_until": 200
+        },
+        "avoid": []
+      }
+    ]
+  },
+  "Lauma": {
+    "sources": [
+      "https://genshin-impact-helper-team.github.io/genshin-builds/en/lauma",
+      "https://keqingmains.com/q/lauma-quickguide/"
+    ],
+    "builds": [
+      {
+        "name": "Support",
+        "sets": [
+          {
+            "key": "SilkenMoonsSerenade",
+            "count": 4
+          },
+          {
+            "key": "DeepwoodMemories",
+            "count": 4
+          }
+        ],
+        "sands": ["enerRech_", "eleMas"],
+        "goblet": ["eleMas"],
+        "circlet": ["eleMas"],
+        "must": ["eleMas", "enerRech_"],
+        "nice": ["critRate_", "critDMG_"],
+        "er": {
+          "note_below": 140,
+          "count_until": 210
+        },
+        "avoid": []
+      },
+      {
+        "name": "On-field damage",
+        "sets": [
+          {
+            "key": "SilkenMoonsSerenade",
+            "count": 4
+          },
+          {
+            "key": "DeepwoodMemories",
+            "count": 4
+          },
+          {
+            "key": "NightOfTheSkysUnveiling",
+            "count": 4
+          },
+          {
+            "key": "GildedDreams",
+            "count": 4
+          },
+          {
+            "halves": [
+              [
+                "WanderersTroupe",
+                "GildedDreams",
+                "FlowerOfParadiseLost",
+                "NightOfTheSkysUnveiling",
+                "AubadeOfMorningstarAndMoon"
+              ],
+              [
+                "WanderersTroupe",
+                "GildedDreams",
+                "FlowerOfParadiseLost",
+                "NightOfTheSkysUnveiling",
+                "AubadeOfMorningstarAndMoon"
+              ]
+            ]
+          }
+        ],
+        "sands": ["eleMas"],
+        "goblet": ["eleMas"],
+        "circlet": ["eleMas", "critRate_", "critDMG_"],
+        "must": ["eleMas"],
+        "nice": ["critRate_", "critDMG_", "enerRech_"],
+        "er": {
+          "note_below": 140,
+          "count_until": 175
+        },
+        "avoid": []
+      }
+    ]
+  },
+  "Bennett": {
+    "sources": [
+      "https://genshin-impact-helper-team.github.io/genshin-builds/en/bennett",
+      "https://keqingmains.com/q/bennett-quickguide/"
+    ],
+    "builds": [
+      {
+        "name": "Buffer",
+        "sets": [
+          {
+            "key": "NoblesseOblige",
+            "count": 4
+          },
+          {
+            "key": "Instructor",
+            "count": 4
+          },
+          {
+            "key": "ScrollOfTheHeroOfCinderCity",
+            "count": 4
+          },
+          {
+            "key": "DeepwoodMemories",
+            "count": 4,
+            "needs": {
+              "element": "Dendro"
+            }
+          }
+        ],
+        "sands": ["enerRech_", "hp_", "atk_"],
+        "goblet": ["hp_", "pyro_dmg_"],
+        "circlet": ["critRate_", "critDMG_", "heal_", "hp_"],
+        "must": ["enerRech_"],
+        "nice": ["hp_", "critRate_", "critDMG_"],
+        "er": {
+          "note_below": 170,
+          "count_until": 220
+        },
+        "avoid": []
+      }
+    ]
+  },
+  "Zhongli": {
+    "sources": [
+      "https://genshin-impact-helper-team.github.io/genshin-builds/en/zhongli",
+      "https://keqingmains.com/q/zhongli-quickguide/"
+    ],
+    "builds": [
+      {
+        "name": "Shield",
+        "sets": [
+          {
+            "key": "TenacityOfTheMillelith",
+            "count": 4
+          },
+          {
+            "key": "ArchaicPetra",
+            "count": 4
+          },
+          {
+            "key": "ScrollOfTheHeroOfCinderCity",
+            "count": 4
+          },
+          {
+            "key": "Instructor",
+            "count": 4
+          },
+          {
+            "key": "DeepwoodMemories",
+            "count": 4,
+            "needs": {
+              "element": "Dendro"
+            }
+          },
+          {
+            "halves": [
+              ["TenacityOfTheMillelith", "VourukashasGlow"],
+              ["TenacityOfTheMillelith", "VourukashasGlow"]
+            ]
+          }
+        ],
+        "sands": ["hp_"],
+        "goblet": ["hp_"],
+        "circlet": ["hp_"],
+        "must": ["hp_"],
+        "nice": ["enerRech_"],
+        "on_favonius": {
+          "circlet": ["critRate_"],
+          "must": ["critRate_"]
+        },
+        "er": null,
+        "avoid": [
+          {
+            "part": "sets",
+            "keys": [
+              "EmblemOfSeveredFate",
+              {
+                "halves": [["ArchaicPetra"], ["NoblesseOblige"]]
+              }
+            ],
+            "why": "They only raise his own Burst and Geo damage. The shield gets nothing.",
+            "source": "Set bonuses"
+          },
+          {
+            "part": "sets",
+            "keys": ["NoblesseOblige"],
+            "why": "The team buff needs his Burst, and shield Zhongli doesn't use it.",
+            "source": "https://keqingmains.com/q/zhongli-quickguide/"
+          },
+          {
+            "part": "sands",
+            "keys": ["atk_"],
+            "why": "The shield grows with HP only.",
+            "source": "https://keqingmains.com/q/zhongli-quickguide/"
+          },
+          {
+            "part": "goblet",
+            "keys": ["geo_dmg_"],
+            "why": "The shield grows with HP only.",
+            "source": "https://keqingmains.com/q/zhongli-quickguide/"
+          },
+          {
+            "part": "circlet",
+            "keys": ["critRate_", "critDMG_"],
+            "why": "CRIT Rate is only for triggering Favonius Lance.",
+            "source": "https://keqingmains.com/q/zhongli-quickguide/"
+          },
+          {
+            "part": "substats",
+            "keys": ["critRate_", "critDMG_", "atk_"],
+            "why": "ATK and CRIT do not strengthen the shield.",
+            "source": "https://keqingmains.com/q/zhongli-quickguide/"
+          }
+        ]
+      }
+    ]
+  },
+  "Xilonen": {
+    "sources": [
+      "https://genshin-impact-helper-team.github.io/genshin-builds/en/xilonen",
+      "https://keqingmains.com/q/xilonen-quickguide/"
+    ],
+    "builds": [
+      {
+        "name": "Support",
+        "sets": [
+          {
+            "key": "ScrollOfTheHeroOfCinderCity",
+            "count": 4
+          },
+          {
+            "key": "ArchaicPetra",
+            "count": 4
+          },
+          {
+            "key": "NoblesseOblige",
+            "count": 4
+          },
+          {
+            "key": "Instructor",
+            "count": 4
+          }
+        ],
+        "sands": ["def_", "enerRech_"],
+        "goblet": ["def_"],
+        "circlet": ["def_", "heal_"],
+        "must": ["enerRech_"],
+        "nice": ["def_"],
+        "on_favonius": {
+          "circlet": ["critRate_"],
+          "must": ["critRate_"]
+        },
+        "er": {
+          "note_below": null,
+          "count_until": 170
+        },
+        "avoid": [
+          {
+            "part": "circlet",
+            "keys": ["critRate_", "critDMG_"],
+            "why": "CRIT Rate is only for triggering Favonius Sword, and her own damage isn't worth building.",
+            "source": "https://keqingmains.com/q/xilonen-quickguide/"
+          },
+          {
+            "part": "substats",
+            "keys": ["critRate_", "critDMG_"],
+            "why": "CRIT Rate helps trigger Favonius Sword.",
+            "source": "https://keqingmains.com/q/xilonen-quickguide/"
+          }
+        ]
+      }
+    ]
+  },
+  "Yelan": {
+    "sources": [
+      "https://genshin-impact-helper-team.github.io/genshin-builds/en/yelan",
+      "https://keqingmains.com/q/yelan-quickguide/"
+    ],
+    "builds": [
+      {
+        "name": "Off-field damage",
+        "sets": [
+          {
+            "key": "EmblemOfSeveredFate",
+            "count": 4
+          },
+          {
+            "key": "NoblesseOblige",
+            "count": 4
+          },
+          {
+            "key": "ScrollOfTheHeroOfCinderCity",
+            "count": 4
+          },
+          {
+            "key": "SilkenMoonsSerenade",
+            "count": 4
+          },
+          {
+            "halves": [
+              ["HeartOfDepth", "NymphsDream"],
+              ["TenacityOfTheMillelith", "VourukashasGlow"]
+            ]
+          },
+          {
+            "key": "MarechausseeHunter",
+            "count": 4,
+            "needs": {
+              "character": "Furina"
+            }
+          }
+        ],
+        "sands": ["hp_", "enerRech_"],
+        "goblet": ["hydro_dmg_"],
+        "circlet": ["critRate_", "critDMG_"],
+        "must": ["critRate_", "critDMG_"],
+        "nice": ["hp_", "enerRech_"],
+        "er": {
+          "note_below": 120,
+          "count_until": 200
+        },
+        "avoid": []
+      }
+    ]
+  },
+  "Mavuika": {
+    "sources": [
+      "https://genshin-impact-helper-team.github.io/genshin-builds/en/mavuika",
+      "https://keqingmains.com/q/mavuika-quickguide/"
+    ],
+    "builds": [
+      {
+        "name": "On-field damage",
+        "sets": [
+          {
+            "key": "ObsidianCodex",
+            "count": 4
+          },
+          {
+            "key": "MarechausseeHunter",
+            "count": 4,
+            "needs": {
+              "character": "Furina"
+            }
+          }
+        ],
+        "sands": ["eleMas", "atk_"],
+        "goblet": ["pyro_dmg_"],
+        "circlet": ["critRate_", "critDMG_"],
+        "must": ["critRate_", "critDMG_"],
+        "nice": ["eleMas", "atk_"],
+        "er": null,
+        "avoid": []
+      },
+      {
+        "name": "Off-field support",
+        "sets": [
+          {
+            "key": "ScrollOfTheHeroOfCinderCity",
+            "count": 4
+          },
+          {
+            "key": "TenacityOfTheMillelith",
+            "count": 4
+          },
+          {
+            "key": "DeepwoodMemories",
+            "count": 4,
+            "needs": {
+              "element": "Dendro"
+            }
+          },
+          {
+            "key": "MarechausseeHunter",
+            "count": 4,
+            "needs": {
+              "character": "Furina"
+            }
+          }
+        ],
+        "sands": ["atk_", "eleMas"],
+        "goblet": ["pyro_dmg_"],
+        "circlet": ["critRate_", "critDMG_"],
+        "must": ["critRate_", "critDMG_"],
+        "nice": ["atk_", "eleMas"],
+        "er": null,
+        "avoid": []
+      }
+    ]
+  }
+}

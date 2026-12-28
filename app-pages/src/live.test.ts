@@ -23,7 +23,7 @@ test("every group shows once, and open domains come before closed ones", () => {
         kind,
         name: `G${i}`,
         days: kind === "domain" && pick(4) ? DAYS.filter(() => pick(2)) : null,
-        rows: [{ name: `M${i}`, icon: "", held: 0, needed: 1 }],
+        rows: [{ id: `material/${i}`, name: `M${i}`, icon: "", held: 0, needed: 1 }],
       };
     });
     const today = DAYS[pick(DAYS.length)]!;

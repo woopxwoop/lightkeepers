@@ -256,6 +256,7 @@ const STATIC_DATA_OWNER = "src/lib/equipment/equipment-data.ts";
 const OTHER_DATA_OWNERS: Record<string, string> = {
   "src/lib/data/game-builds.json": "src/lib/server/game-builds.ts",
   "src/lib/data/achievements.json": "src/lib/roster/achievement-catalog.ts",
+  "src/lib/data/wish-names-chs.json": "src/lib/pulls/pull-items.ts",
 };
 
 export function staticDataLane(files: SourceFile[]): Violation[] {
@@ -480,7 +481,7 @@ const MAX_COMPONENT_LINES = 600;
 // Today's oversized components, each capped at its current line count.
 // Only shrink these budgets or remove entries; never add or raise.
 const LARGE_COMPONENT_BUDGETS: Record<string, number> = {
-  "src/lib/ui/components/PlannerItinerary.svelte": 1005,
+  "src/lib/ui/components/PlannerItinerary.svelte": 785,
   "src/routes/dev/ui/sections/SolutionBoardChrome.svelte": 783,
   "src/routes/teams/[slug]/+page.svelte": 759,
   "src/lib/ui/components/InvestmentBuildCard.svelte": 732,

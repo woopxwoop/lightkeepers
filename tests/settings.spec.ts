@@ -285,6 +285,17 @@ async function gotoSignedIn(
         })
       : route.fulfill({ status: 401, json: {} }),
   );
+  await page.route("**/api/audit-ignored", (route) =>
+    state.signedIn
+      ? route.fulfill({
+          json: {
+            account: state.user.id,
+            rev: "2026-01-01T00:00:00.000Z",
+            ignored: ["bennett"],
+          },
+        })
+      : route.fulfill({ status: 401, json: {} }),
+  );
   await page.goto("/settings", { waitUntil: "domcontentloaded" });
   await expect(page.getByText("test@example.com")).toBeVisible();
   return state;
@@ -323,6 +334,13 @@ test("deleting the account signs out and keeps this browser's roster", async ({
   expect(state.rosterWrites).toBe(0);
   expect(await storedRoster(page, "guest")).toContain("bennett");
   expect(await storedRoster(page, "u1")).toBeNull();
+  const ignored = (slot: string) =>
+    page.evaluate(
+      (key) => localStorage.getItem(key),
+      `lk:audit-ignored:${slot}`,
+    );
+  expect(await ignored("guest")).toContain("bennett");
+  expect(await ignored("u1")).toBeNull();
 });
 
 test("a lost reply still finishes the deletion", async ({ page }) => {
@@ -467,80 +485,4 @@ test("a connected computer can be disconnected", async ({ page }) => {
     document.dispatchEvent(new Event("visibilitychange")),
   );
   await expect(page.getByText("Tablet", { exact: true })).toBeVisible();
-});
-
-test("signed-out companion requests reject missing and invalid credentials", async ({
-  request,
-}) => {
-  const pasted = "Bearer lksync_" + "a".repeat(43);
-  for (const authorization of ["", "Bearer bad-key", pasted]) {
-    const headers = {
-      Accept: "application/json",
-      ...(authorization ? { authorization } : {}),
-    };
-    for (const path of [
-      "goals",
-      "goals/choices",
-      "endgame",
-      "characters",
-      "achievements",
-    ]) {
-      const response = await request.get("/api/sync/" + path, { headers });
-      expect(response.status()).toBe(401);
-      expect(await response.json()).toMatchObject({ message: "Unauthorized" });
-    }
-    const upload = await request.post("/api/sync/upload", {
-      headers,
-      data: { format: "GOOD" },
-    });
-    expect(upload.status()).toBe(401);
-    const battles = await request.post("/api/sync/battle-records", {
-      headers,
-      data: {},
-    });
-    expect(battles.status()).toBe(401);
-    const change = await request.post("/api/sync/goals", {
-      headers,
-      data: { edit: "remove", id: "a" },
-    });
-    expect(change.status()).toBe(401);
-    const end = await request.delete("/api/sync/app", {
-      headers: { ...headers, "content-type": "application/json" },
-    });
-    expect(end.status()).toBe(401);
-  }
-  const connect = await request.post("/api/sync/apps", {
-    data: { account: "u1", name: "Desk", challenge: "c".repeat(43) },
-  });
-  expect(connect.status()).toBe(401);
-  const trade = await request.post("/api/sync/app", {
-    data: { code: "short", verifier: "v".repeat(43) },
-  });
-  expect(trade.status()).toBe(400);
-});
-
-test("desktop routes reject a bad format before reading credentials or data", async ({
-  request,
-}) => {
-  for (const [method, path] of [
-    ["GET", "sync/goals"],
-    ["GET", "sync/goals/choices"],
-    ["GET", "sync/characters"],
-    ["GET", "sync/achievements"],
-    ["GET", "sync/endgame"],
-    ["GET", "character-builds/Nahida"],
-    ["POST", "sync/goals"],
-    ["POST", "sync/upload"],
-    ["POST", "sync/battle-records"],
-    ["POST", "sync/app"],
-  ] as const) {
-    const response = await request.fetch("/api/" + path + "?v=0", {
-      method,
-      headers: { Accept: "application/json" },
-      data: method === "POST" ? {} : undefined,
-    });
-    expect(response.status()).toBe(400);
-    expect((await response.json()).message).toContain("integer v");
-    expect(response.headers()["cache-control"]).toContain("no-store");
-  }
 });

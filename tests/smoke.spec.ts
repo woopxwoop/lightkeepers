@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import { PRODUCTION_BUILD } from "./helpers";
 
 // Verifies that all main routes render without SSR crashes or blank pages.
 
@@ -42,6 +43,15 @@ for (const { from, to } of legacyRedirects) {
     expect(new URL(location, "http://127.0.0.1:5173").pathname).toBe(to);
   });
 }
+
+test("/history opens the pull history", async ({ page }) => {
+  test.skip(PRODUCTION_BUILD, "dev only");
+  await page.goto("/history");
+  await expect(page).toHaveURL(/\/history\/pulls$/);
+  await expect(
+    page.getByRole("heading", { name: "Pull history" }),
+  ).toBeVisible();
+});
 
 for (const route of routes) {
   test(`${route.path} loads`, async ({ page }) => {
