@@ -85,8 +85,11 @@
   <h1>Planner</h1>
   {#if problem}<p role="alert" class="problem">{problem}</p>{:else}
     <p role="status">
-      {status}{#if left !== undefined}{status && " / "}<Count value={left} {motion} />
-        {left === 1 ? "material" : "materials"} left{/if}
+      {status}{#if left !== undefined}{status && " / "}<Count
+          value={left}
+          {motion}
+          unit={["material", "materials"]}
+        /> left{/if}
     </p>
   {/if}
   {#if oncraft}

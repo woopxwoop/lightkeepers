@@ -5,13 +5,23 @@
    */
   import { moving, type CountMotion } from "#lib/ui/count-motion.svelte.js";
 
-  let { value, motion }: { value: number; motion: CountMotion } = $props();
+  let {
+    value,
+    motion,
+    unit,
+  }: {
+    value: number;
+    motion: CountMotion;
+    /** The word after it, for one and for more, so it fits the number shown. */
+    unit?: [one: string, more: string];
+  } = $props();
 
   const count = moving(
     () => value,
     () => motion,
   );
-  const text = (n: number) => n.toLocaleString("en-US");
+  const text = (n: number) =>
+    n.toLocaleString("en-US") + (unit ? ` ${unit[n === 1 ? 0 : 1]}` : "");
 </script>
 
 <span
