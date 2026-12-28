@@ -127,6 +127,11 @@ export class PullServer {
     await page.route("**/api/calculator-goals", (route) =>
       route.fulfill({ json: { account: this.user, rev: null, goals: null } }),
     );
+    // Every test shares the server's 60 requests a minute. Real ones from here
+    // would leave too few for tests that need the server.
+    await page.route("**/api/audit-ignored", (route) =>
+      route.fulfill({ status: 401, json: {} }),
+    );
     await page.route("**/api/pulls", (route) => {
       const request = route.request();
       if (!this.user) return route.fulfill({ status: 401 });
