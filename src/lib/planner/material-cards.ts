@@ -97,7 +97,7 @@ export function openDaysText(days: UpgradeMaterialWeekday[] = []): string {
 
 /**
  * An EXP pool counted in its best item, since any mix of books or ores counts.
- * `owned` is what brings `left` to 0, so the two always add up to `needed`.
+ * `owned` may be part of an item, so its bar shows progress within the last one.
  */
 function expAmount(
   { needed, owned, left }: MaterialLeft,
@@ -115,7 +115,7 @@ function expAmount(
       id: best.id,
       needed: total,
       left: short,
-      owned: owned === null ? null : total - short,
+      owned: owned === null ? null : (total * (needed - left)) / needed,
     },
   ];
 }

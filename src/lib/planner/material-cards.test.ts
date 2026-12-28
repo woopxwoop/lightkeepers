@@ -285,6 +285,11 @@ it("splits what is needed into missing and done", () => {
       if (m.owned === null) {
         seen.unknown++;
         assert.equal(m.left, m.needed, why);
+      } else if (m.id === "104013") {
+        // Its bar shows the EXP itself, not whole ores.
+        const { needed, left: short } = left.weaponExp;
+        const part = (needed - short) / needed;
+        assert.ok(Math.abs(m.owned! / m.needed - part) < 1e-9, why);
       } else assert.equal(m.owned! + m.left, m.needed, why);
       seen.missing++;
     }

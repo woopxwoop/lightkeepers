@@ -169,6 +169,26 @@ test("the crafting switch counts spares, and is remembered", async ({
   await expect(title(page)).toHaveText(/· 1 left/);
 });
 
+test("without spares it opens on the kind that is short again", async ({
+  page,
+}) => {
+  await gotoPlanner(page, { ...ENOUGH, 13: 0, 14: 11 });
+  // Six spare flowers make the two missing slimes.
+  const costs = structuredClone(COSTS);
+  Object.assign(costs.materials["14"]!, { craftIntoId: 13, rankLevel: 2 });
+  await page.route("**/api/upgrade-costs*", (r) => r.fulfill({ json: costs }));
+  await page.reload();
+  const selected = page.getByRole("tab", { selected: true });
+  await expect(selected).toHaveText(/Enemies\s*1/);
+  await craft(page).click();
+  await expect(title(page)).toHaveText(/all done/);
+  // After a reload no kind was picked.
+  await page.reload();
+  await expect(title(page)).toHaveText(/all done/);
+  await craft(page).click();
+  await expect(selected).toHaveText(/Enemies\s*1/);
+});
+
 test("amounts count to what the switch changes, unless motion is reduced", async ({
   page,
 }) => {

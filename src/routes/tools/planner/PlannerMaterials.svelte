@@ -109,8 +109,8 @@
   );
 
   function setCrafting(on: boolean) {
-    // Crafting can finish a tab. The player stays on it.
-    if (tab) picked = { id: tab.id, for: scope };
+    // Crafting can finish a tab. The player stays on it. "All done" has none.
+    if (tab && !finished) picked = { id: tab.id, for: scope };
     setDisplayPreferences({ craftSpareMaterials: on });
     motion.start();
   }
