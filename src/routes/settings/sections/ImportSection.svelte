@@ -187,8 +187,9 @@
         return;
       }
       if (result.status === "ask" && result.account === null)
-        rememberGuestImport(draft);
-      if (result.status === "local") await updateGoalsFromRoster(next);
+        rememberGuestImport({ roster: draft, weapons: inventory.weapons });
+      if (result.status === "local")
+        await updateGoalsFromRoster(next, inventory.weapons);
       importNote = gearOmitted
         ? `Imported ${countLabel} — weapons and artifacts were not saved on the server`
         : result.status === "unsent"

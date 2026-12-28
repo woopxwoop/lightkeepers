@@ -308,16 +308,17 @@ it("updates goals only when the imported copy is accepted", async () => {
           : { status: "written", rev: "3", wire: canonical };
       },
     },
-    (wire, account) => accepted.push({ wire, account }),
+    (wire, account, weapons) => accepted.push({ wire, account, weapons }),
   );
-  const bag = { weapons: [], artifacts: [] };
+  const weapons = [{ key: "FavoniusSword", level: 70, ascension: 4 }];
+  const bag = { weapons, artifacts: [] };
   await transport.write(imported, "1", "player", bag);
   assert.deepEqual(accepted, []);
   conflict = false;
   await transport.write([], "2", "player");
   assert.deepEqual(accepted, []);
   await transport.write(imported, "2", "player", bag);
-  assert.deepEqual(accepted, [{ wire: canonical, account: "player" }]);
+  assert.deepEqual(accepted, [{ wire: canonical, account: "player", weapons }]);
 });
 
 it("waits for an uncached account read before treating zero characters as final", () => {

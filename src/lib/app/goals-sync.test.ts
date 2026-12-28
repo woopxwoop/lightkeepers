@@ -10,6 +10,7 @@ import type { CharacterOwned } from "../definitions.ts";
 import type { CalculatorGoal } from "../types/calculator-goals.ts";
 import {
   createCharacterGoal,
+  createWeaponGoal,
   emptyGoalsState,
   MAX_CALCULATOR_GOALS,
   parseGoalsState,
@@ -292,7 +293,7 @@ describe("updateGoalsFromRoster", () => {
   it("waits for goals that are still loading", async () => {
     const server = slowServer([createCharacterGoal("Bennett")]);
     server.sync.setAccount("u");
-    const done = updateGoalsFromRoster(roster, server.sync);
+    const done = updateGoalsFromRoster(roster, [], server.sync);
     server.answer();
     await done;
     assert.deepEqual(server.levels(), [80]);
@@ -304,16 +305,40 @@ describe("updateGoalsFromRoster", () => {
     server.sync.setAccount("u");
     await server.sync.idle();
     server.put([createCharacterGoal("Bennett"), createCharacterGoal("Xiao")]);
-    await updateGoalsFromRoster(roster, server.sync);
+    await updateGoalsFromRoster(roster, [], server.sync);
     assert.deepEqual(server.levels(), [80, 1]);
-    await updateGoalsFromRoster(roster, server.sync);
+    await updateGoalsFromRoster(roster, [], server.sync);
     assert.equal(server.writes(), 1);
+  });
+
+  it("raises weapon goals too, and characters when the catalog is down", async (t) => {
+    t.mock.method(console, "error", () => {});
+    const server = slowServer([
+      createCharacterGoal("Bennett"),
+      createWeaponGoal(11401),
+    ]);
+    server.answer();
+    server.sync.setAccount("u");
+    const bag = [{ key: "FavoniusSword", level: 70, ascension: 4 }];
+    const raise = (costs: () => Promise<unknown>) =>
+      updateGoalsFromRoster(
+        roster,
+        bag,
+        server.sync,
+        costs as Parameters<typeof updateGoalsFromRoster>[3],
+      );
+    await raise(() => Promise.reject(new Error("down")));
+    assert.deepEqual(server.levels(), [80, 1]);
+    await raise(async () => ({
+      weapons: [{ id: 11401, name: "Favonius Sword" }],
+    }));
+    assert.deepEqual(server.levels(), [80, 70]);
   });
 
   it("leaves the next account's goals alone after a switch", async () => {
     const server = slowServer([createCharacterGoal("Bennett")]);
     server.sync.setAccount("u");
-    const done = updateGoalsFromRoster(roster, server.sync);
+    const done = updateGoalsFromRoster(roster, [], server.sync);
     server.sync.setAccount(null);
     server.answer();
     await done;
@@ -328,7 +353,7 @@ describe("updateGoalsFromRoster", () => {
     };
     let commits = 0;
     const view = writable({ ready: true, account: "u", status: "ask", data });
-    await updateGoalsFromRoster(roster, {
+    await updateGoalsFromRoster(roster, [], {
       view,
       refresh: async () => {},
       commit: async () => void commits++,

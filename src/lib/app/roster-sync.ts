@@ -12,7 +12,7 @@
 import { needsRosterSetup } from "#lib/roster/roster-setup.js";
 import { get } from "svelte/store";
 import { goalsSync, updateGoalsFromRoster } from "#lib/app/goals-sync.js";
-import type { Character } from "#lib/definitions.js";
+import type { Character, InventoryWeapon } from "#lib/definitions.js";
 import {
   charactersHydrated,
   charactersOwned,
@@ -154,7 +154,11 @@ function rosterWriteReport(body: Record<string, unknown>): WriteReport {
 /** An inventory attachment identifies a GOOD import, including on a retry. */
 export function rosterTransport(
   transport: SyncTransport,
-  importWritten: (wire: unknown, account: string) => void,
+  importWritten: (
+    wire: unknown,
+    account: string,
+    weapons: InventoryWeapon[],
+  ) => void,
 ): SyncTransport {
   return {
     ...transport,
@@ -164,7 +168,11 @@ export function rosterTransport(
         travelerElements: true,
       });
       if (result.status === "written" && attach?.weapons && attach.artifacts) {
-        importWritten("wire" in result ? result.wire : wire, account);
+        importWritten(
+          "wire" in result ? result.wire : wire,
+          account,
+          attach.weapons as InventoryWeapon[],
+        );
       }
       return result;
     },
@@ -200,10 +208,12 @@ export function watchInventoryRevision(
 }
 
 let instance: SyncedDoc<RosterDoc> | null = null;
-let guestImport: RosterDoc | null = null;
+type GuestImport = { roster: RosterDoc; weapons: InventoryWeapon[] };
+let guestImport: GuestImport | null = null;
 
-export function rememberGuestImport(roster: RosterDoc): void {
-  guestImport = roster;
+/** An import that waits for the player's answer. Its goals move after that. */
+export function rememberGuestImport(waiting: GuestImport): void {
+  guestImport = waiting;
 }
 
 /** This tab's roster document. Server renders get a fresh, inert one. */
@@ -229,10 +239,10 @@ export function rosterSync(): SyncedDoc<RosterDoc> {
             clearLegacyRosterKeys(storage),
           )
         : storage,
-      transport: rosterTransport(transport, (wire, account) => {
+      transport: rosterTransport(transport, (wire, account, weapons) => {
         const goals = goalsSync();
         if (get(goals.view).account !== account) return;
-        void updateGoalsFromRoster(parseRosterDoc(wire), goals).catch(
+        void updateGoalsFromRoster(parseRosterDoc(wire), weapons, goals).catch(
           (err: unknown) => {
             console.error("Updating goals after GOOD import:", err);
           },
@@ -327,9 +337,9 @@ export function watchRosterConflicts(
       guestImport = null;
       if (
         get(sync.view).account === null &&
-        rosterDocSpec.equal(view.data, accepted)
+        rosterDocSpec.equal(view.data, accepted.roster)
       ) {
-        await updateGoalsFromRoster(accepted);
+        await updateGoalsFromRoster(accepted.roster, accepted.weapons);
       }
     }
     while (
