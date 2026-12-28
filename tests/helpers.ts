@@ -23,8 +23,8 @@ import {
 } from "../src/lib/e2e/fixtures";
 
 /**
- * CI tests a production build, which leaves out what needs the unreleased
- * companion app (`companion.spec.ts` checks that).
+ * CI tests a production build, which leaves out pull history and what needs the
+ * unreleased companion app (`companion.spec.ts` checks that).
  */
 export const PRODUCTION_BUILD = !!process.env.CI;
 
