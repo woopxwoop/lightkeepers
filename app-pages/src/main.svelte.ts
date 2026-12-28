@@ -5,7 +5,7 @@ import { teams } from "./endgame/endgame.svelte.ts";
 import Endgame from "./endgame/Endgame.svelte";
 import { feats } from "./feats.svelte.ts";
 import { goals, type Tracking } from "./goals.svelte.ts";
-import type { Chain } from "./crafting.ts";
+import type { Chain } from "#lib/planner/crafting.js";
 import type { Group } from "./live.ts";
 import { people } from "./people.svelte.ts";
 import Planner from "./Planner.svelte";

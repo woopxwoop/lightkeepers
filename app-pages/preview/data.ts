@@ -1,7 +1,7 @@
 /** Made-up data for `pnpm app:dev`. Nothing the app builds from imports this folder. */
 import type { Builds, Character, Characters, Element, Progress } from "../src/characters.ts";
 import type { Answer, Endgame, Picks } from "../src/endgame/endgame.ts";
-import type { Chain } from "../src/crafting.ts";
+import type { Chain } from "#lib/planner/crafting.js";
 import type { Group, LiveGoal } from "../src/live.ts";
 import builds from "./builds.json";
 import answer from "./endgame.json";
