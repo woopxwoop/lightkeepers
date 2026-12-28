@@ -67,7 +67,55 @@ describe("a guest's Undo", () => {
   });
 });
 
+describe("a guest import without materials", () => {
+  it("keeps the saved amounts when its weapons don't fit", () => {
+    const disk = memorySlotStorage();
+    let tight = false;
+    const storage = {
+      ...disk,
+      write: (key: string, value: unknown) =>
+        tight && JSON.stringify(value).includes('"weapons"')
+          ? false
+          : disk.write(key, value),
+    };
+    const slots = guestRosterStorage(storage);
+    const importAs = (level: number, saved?: SavedMaterials) =>
+      saveGuestInventory(
+        { weapons: [], artifacts: [], ...(saved ? { materials: saved } : {}) },
+        () =>
+          slots.write("lk:roster:guest", {
+            data: [{ name_id: "Bennett", isOwned: true, level }],
+          }),
+      );
+    setInventoryAccount(null, storage);
+    importAs(1, SAVED);
+    tight = true;
+    const { result, gearStored } = importAs(2);
+    assert.deepEqual([result, gearStored], [true, false]);
+    assert.deepEqual(loadGuestMaterials(), SAVED);
+    setInventoryAccount("a", storage);
+  });
+});
+
 describe("an account's Remove", () => {
+  it("offers no Undo when nothing was there to remove", async () => {
+    let loads = 0;
+    mock.method(
+      globalThis,
+      "fetch",
+      async (_url: string, init: RequestInit) => {
+        if (init.method === "DELETE") return Response.json({ removed: null });
+        loads += 1;
+        return Response.json({ account: "a", saved: SAVED });
+      },
+    );
+    const owned = createOwnedMaterials();
+    await owned.open("a");
+    await owned.remove();
+    const { saved, removed, error } = get(owned.view);
+    assert.deepEqual([loads, saved, removed, error], [1, null, null, ""]);
+  });
+
   it("offers Undo when only the reply was lost", async () => {
     let stored: SavedMaterials | null = SAVED;
     mock.method(console, "error", () => {});

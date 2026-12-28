@@ -31,7 +31,7 @@ export type MaterialsSource = {
   /** Undo works only while this stays the same. */
   key(): string;
   load(): Promise<SavedMaterials | null>;
-  /** Returns what was removed. */
+  /** Returns what was removed, null when nothing was there. */
   remove(): Promise<SavedMaterials | null>;
   /** Puts it back if nothing newer is saved. Returns what is saved now. */
   restore(removed: SavedMaterials): Promise<SavedMaterials | null>;
@@ -180,7 +180,7 @@ export function createOwnedMaterials(
       const { saved: shown, busy } = get(view);
       if (!from || !shown || busy) return;
       const key = from.key();
-      const gone = (removed: SavedMaterials) => {
+      const gone = (removed: SavedMaterials | null) => {
         removedFrom = key;
         patch({ saved: null, removed });
       };
@@ -188,7 +188,7 @@ export function createOwnedMaterials(
         from,
         async () => {
           const removed = await from.remove();
-          if (from === source) gone(removed ?? shown);
+          if (from === source) gone(removed);
         },
         async () => {
           // Only the answer may have been lost.

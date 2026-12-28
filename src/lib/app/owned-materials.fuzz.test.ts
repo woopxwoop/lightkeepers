@@ -11,8 +11,8 @@
  *
  * Every import's amounts hold its number, and every roster its history: the
  * imports it was made from. Also checked: an account's amounts never reach
- * another account, Undo never replaces newer amounts, and an accepted import's
- * amounts are saved.
+ * another account, Undo never replaces newer amounts, an accepted import's
+ * amounts are saved, and a guest's file without materials erases none.
  *
  * Not covered: amounts already saved with a roster stay when the player later
  * uploads another device's roster over it, as its weapons and artifacts do.
@@ -72,12 +72,13 @@ function browserStorage() {
     () => new Set<(key: string, value: unknown) => void>(),
   );
   const events: { tab: number; key: string; json: string | null }[] = [];
-  const disk = { full: false };
+  /** `tight`: a bag with weapons no longer fits, but smaller writes do. */
+  const disk = { full: false, tight: false };
   const tab = (index: number): SlotStorage => ({
     read: (key) => parse(entries.get(key)),
     write(key, value) {
-      if (disk.full) return false;
       const json = JSON.stringify(value);
+      if (disk.full || (disk.tight && json.includes('"weapons"'))) return false;
       if (entries.get(key) !== json) {
         entries.set(key, json);
         events.push({ tab: 1 - index, key, json });
@@ -117,7 +118,14 @@ const inventories: Inventory[] = await Promise.all(
 );
 
 /** What the runs reached, so a rule can't pass by never being tested. */
-const reached = { saved: 0, undone: 0, refusedUndo: 0, guest: 0, conflicts: 0 };
+const reached = {
+  saved: 0,
+  undone: 0,
+  refusedUndo: 0,
+  guest: 0,
+  conflicts: 0,
+  tight: 0,
+};
 
 async function run(seed: number): Promise<void> {
   const rng = prng(seed);
@@ -333,7 +341,17 @@ async function run(seed: number): Promise<void> {
         ? { ...gear, materials: { materials, updatedAt } }
         : gear;
       const commit = () => tab.doc.commit(next, { basedOn: base });
+      const before = importOf(tab.inventory.loadGuestMaterials());
       void tab.inventory.saveGuestInventory(bag, commit).result;
+      const slot = parse(entries.get(GUEST)) as { ask?: unknown } | null;
+      const after = importOf(tab.inventory.loadGuestMaterials());
+      // A tab whose last answer storage refused has dropped the stored roster.
+      const own = before !== null && madeFrom(next).has(before);
+      if (!materials && own && !slot?.ask) {
+        if (disk.tight) reached.tight++;
+        if (after !== before)
+          fail(`import ${file} had no materials but erased ${before}`);
+      }
       return;
     }
     void tab.doc.commit(next, {
@@ -406,7 +424,10 @@ async function run(seed: number): Promise<void> {
     } else if (roll < 83) {
       net.mode = (["ok", "ok", "lost", "refused"] as const)[rng.int(4)]!;
       disk.full = chance(0.15);
-      log.push(`network ${net.mode}, storage ${disk.full ? "full" : "ok"}`);
+      disk.tight = chance(0.3);
+      log.push(
+        `network ${net.mode}, storage ${disk.full ? "full" : disk.tight ? "tight" : "ok"}`,
+      );
     } else if (roll < 88) {
       log.push(`${where} reloads`);
       tab.doc.dispose();
@@ -429,7 +450,7 @@ async function run(seed: number): Promise<void> {
 
   // ── Everything works again: import, remove and undo, on every account ───
   net.mode = "ok";
-  disk.full = false;
+  disk.full = disk.tight = false;
   const settled = async () => {
     for (let i = 0; i < 100; i++) await Promise.resolve();
     for (const t of tabs) await t.doc.idle();

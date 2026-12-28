@@ -106,17 +106,23 @@ export function guestRosterStorage(storage: SlotStorage): SlotStorage {
       );
       // A file without materials leaves the saved amounts as they were. The
       // side made without them gets a bag of its own, out of reach of Undo.
-      const next = job
+      const next: Bag | null = job
         ? { ...(materials && !foreign ? { materials } : {}), ...job.bag }
         : foreign
           ? gear
           : null;
+      let gearStored = true;
       if (next) {
         const fresh = bagPrefix + crypto.randomUUID();
-        bag = storage.write(fresh, next) ? fresh : undefined;
+        gearStored = storage.write(fresh, next);
+        // With no room for the file's gear, the amounts it left alone still stay.
+        const kept = !job?.bag.materials && next.materials;
+        const fits =
+          gearStored || (!!kept && storage.write(fresh, { materials: kept }));
+        bag = fits ? fresh : undefined;
       }
       const stored = storage.write(key, { ...slot, bag, savedBag });
-      if (job) job.stored = stored && !!bag;
+      if (job) job.stored = stored && gearStored;
       // Never delete a shared "current" key after awaiting a conflict answer.
       // Only retire immutable bags dropped by this successful slot write.
       if (stored) {
