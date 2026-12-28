@@ -931,7 +931,7 @@ describe("a save without a reply, and another tab", () => {
       transport,
     });
     server.session = "a";
-    return { server, first, here, other };
+    return { shared, server, first, here, other };
   }
 
   /** `here` saved t1, which its storage refused; `other` saved t2 without it. */
@@ -1056,6 +1056,58 @@ describe("a save without a reply, and another tab", () => {
     await here.commit(get(here.view).data);
     assert.deepEqual(server.rows.get("a")?.items.toSorted(), ["t1", "t2"]);
   });
+
+  for (const seenBy of ["storage event", "next read of storage"]) {
+    it(`keeps it when that sign-out came before the reply was lost (${seenBy})`, async () => {
+      const { shared, server, first, here, other } = twoTabs();
+      here.setAccount("a");
+      await here.idle();
+      let answer!: () => void;
+      first.reply = new Promise((done) => (answer = done));
+      first.loseReply = true;
+      const saving = here.commit(doc("t1"));
+      while (!server.rows.has("a")) await Promise.resolve();
+      await other.discard("a");
+      if (seenBy === "storage event") shared.emit("lk:t:a", null);
+      answer();
+      await saving;
+      first.loseReply = false;
+      here.setAccount(null);
+      server.failReads = true;
+      server.failWrites = true;
+      here.setAccount("a");
+      await here.idle();
+      await here.commit(doc("t2"));
+      server.failReads = false;
+      server.failWrites = false;
+      await here.refresh();
+      await here.commit(get(here.view).data);
+      assert.deepEqual(server.rows.get("a")?.items.toSorted(), ["t1", "t2"]);
+    });
+  }
+
+  for (const loseReply of [true, false]) {
+    it(`keeps it when this tab signs out and back in before the ${loseReply ? "reply is lost" : "reply"}`, async () => {
+      const { server, first, here } = twoTabs();
+      here.setAccount("a");
+      await here.idle();
+      let answer!: () => void;
+      first.reply = new Promise((done) => (answer = done));
+      first.loseReply = loseReply;
+      const saving = here.commit(doc("t1"));
+      while (!server.rows.has("a")) await Promise.resolve();
+      void here.discard("a");
+      here.setAccount("a");
+      const next = here.commit(doc("t2"));
+      answer();
+      await saving;
+      first.loseReply = false;
+      await next;
+      await here.refresh();
+      await here.commit(get(here.view).data);
+      assert.deepEqual(server.rows.get("a")?.items.toSorted(), ["t1", "t2"]);
+    });
+  }
 });
 
 describe("commit result", () => {

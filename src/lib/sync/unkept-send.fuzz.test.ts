@@ -5,7 +5,8 @@
  * Two tabs of one account share a storage that sometimes refuses writes, on a
  * network that refuses requests or loses replies. A tab may then have sent a
  * copy the other tab never had, and must not treat what the other tab lacks
- * as removed.
+ * as removed. Signing out removes the stored copy, also while a save is on its
+ * way; the other tab hears of it later, and an empty copy isn't a removal.
  *
  * Replay: `FUZZ_SEED=<seed> pnpm exec tsx --test src/lib/sync/unkept-send.fuzz.test.ts`.
  */
@@ -18,7 +19,7 @@ import { memorySlotStorage } from "./storage.ts";
 import { doc, fakeServer, makeSpec } from "./synced-doc.fixtures.ts";
 
 const RUNS = Number(process.env.FUZZ_RUNS ?? 2000);
-const STEPS = 20;
+const STEPS = 30;
 
 async function run(seed: number): Promise<void> {
   const rng = prng(seed);
@@ -31,6 +32,16 @@ async function run(seed: number): Promise<void> {
   const late: (() => void)[] = [];
   const refuses = [false, false];
   let loseReplies = false;
+  /** Replies held back until something waits for them. */
+  const replies: ((value: unknown) => void)[] = [];
+  const settle = async () => {
+    let idle = false;
+    void Promise.all(tabs.map((tab) => tab.idle())).then(() => (idle = true));
+    while (!idle) {
+      for (const reply of replies.splice(0)) reply(null);
+      await Promise.resolve();
+    }
+  };
   const tabs = [0, 1].map((i) =>
     createSyncedDoc(makeSpec(), {
       storage: {
@@ -42,7 +53,12 @@ async function run(seed: number): Promise<void> {
           late.push(() => listeners[1 - i](key, copy));
           return true;
         },
-        remove: shared.remove,
+        remove(key) {
+          if (!shared.entries.has(key)) return;
+          shared.remove(key);
+          late.push(() => listeners[1 - i](key, null));
+        },
+        keys: shared.keys,
         watch(onChange) {
           listeners[i] = onChange;
           return () => {};
@@ -52,7 +68,10 @@ async function run(seed: number): Promise<void> {
         ...transport,
         async write(...args) {
           const res = await transport.write(...args);
-          return loseReplies ? { status: "error", message: "timeout" } : res;
+          // Often still on its way when the next steps happen.
+          const lost = loseReplies;
+          if (rng.int(2) > 0) await new Promise((done) => replies.push(done));
+          return lost ? { status: "error", message: "timeout" } : res;
         },
       },
     }),
@@ -62,17 +81,27 @@ async function run(seed: number): Promise<void> {
   for (let step = 0; step < STEPS; step++) {
     const i = rng.int(2);
     const roll = rng.int(100);
-    if (roll < 35) {
+    if (roll < 8) {
+      const { account } = get(tabs[i].view);
+      if (account !== null && server.session !== null) {
+        log.push(`tab${i} signs out`);
+        server.session = null;
+        void tabs[i].discard(account);
+      } else {
+        if (account === null) server.session = "a";
+        log.push(`tab${i} hears of the session: ${server.session}`);
+        tabs[i].setAccount(server.session);
+        void tabs[i].forgetOthers();
+      }
+    } else if (roll < 35) {
       const { data } = get(tabs[i].view);
       log.push(`tab${i} adds t${step}`);
-      const saved = tabs[i].commit(doc(...data.items, `t${step}`), {
+      void tabs[i].commit(doc(...data.items, `t${step}`), {
         basedOn: data,
       });
-      if (rng.int(3) > 0) await saved;
     } else if (roll < 50) {
       log.push(`tab${i} refreshes`);
-      const read = tabs[i].refresh();
-      if (rng.int(3) > 0) await read;
+      void tabs[i].refresh();
     } else if (roll < 65) {
       refuses[i] = !refuses[i];
       log.push(`tab${i} storage refuses=${refuses[i]}`);
@@ -89,7 +118,8 @@ async function run(seed: number): Promise<void> {
       log.push("storage events arrive");
       for (const event of late.splice(0)) event();
     }
-    if (rng.int(3) > 0) for (const tab of tabs) await tab.idle();
+    if (rng.int(2) > 0) await settle();
+    else for (let n = rng.int(12); n > 0; n--) await Promise.resolve();
     const items = server.rows.get("a")?.items ?? [];
     for (const token of held) {
       assert.ok(
@@ -99,7 +129,7 @@ async function run(seed: number): Promise<void> {
     }
     for (const token of items) held.add(token);
   }
-  for (const tab of tabs) await tab.idle();
+  await settle();
   for (const tab of tabs) tab.dispose();
 }
 
