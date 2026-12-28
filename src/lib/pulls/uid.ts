@@ -44,3 +44,14 @@ export function uidServer(uid: string): UidServer {
   if (!server) throw new Error("Not a UID");
   return server;
 }
+
+/** What is wrong with a typed UID, or null when `isUid` takes it. */
+export function uidProblem(typed: string): string | null {
+  const uid = typed.trim();
+  const valid: boolean = isUid(uid);
+  if (valid) return null;
+  if (/[^0-9]/.test(uid)) return "Use digits only.";
+  if (uid.startsWith("0")) return "A UID can't start with 0.";
+  if (uid.length < 9 || uid.length > 10) return "A UID has 9 or 10 digits.";
+  return "No server uses this UID.";
+}

@@ -7,7 +7,7 @@ import {
   type BannerPity,
   type PullCount,
 } from "#lib/pulls/pity.js";
-import { WISH_BANNERS, type WishBanner } from "#lib/pulls/pull.js";
+import { WISH_BANNERS, type Pull, type WishBanner } from "#lib/pulls/pull.js";
 import { isUid, uidServer } from "#lib/pulls/uid.js";
 
 const LANES: readonly { banner: WishBanner; title: string }[] = [
@@ -62,6 +62,16 @@ export function pullDate(time: string, now: Date): string {
   const [year, month, day] = time.slice(0, 10).split("-").map(Number);
   const name = MONTHS[month - 1];
   return year === now.getFullYear() ? `${name} ${day}` : `${name} ${year}`;
+}
+
+/** "Jan 2025 – Dec 2026", or one month. */
+export function pullSpan(pulls: readonly Pull[]): string {
+  const times = pulls.map((pull) => pull.time).sort();
+  const month = (time = "") =>
+    `${MONTHS[Number(time.slice(5, 7)) - 1]} ${time.slice(0, 4)}`;
+  const from = month(times[0]);
+  const to = month(times.at(-1));
+  return from === to ? from : `${from} – ${to}`;
 }
 
 /** The banners this account has pulls on. The beginner one only if it gave a 5-star. */

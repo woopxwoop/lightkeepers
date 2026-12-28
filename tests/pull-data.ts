@@ -76,6 +76,7 @@ export class PullServer {
   /** Status to answer the next saves or loads with, instead of doing them. */
   failSave = 0;
   failLoad = 0;
+  failRemove = 0;
   posts = 0;
 
   /** How many pulls were new, or null when they disagree with the saved ones. */
@@ -126,6 +127,11 @@ export class PullServer {
     await page.route("**/api/calculator-goals", (route) =>
       route.fulfill({ json: { account: this.user, rev: null, goals: null } }),
     );
+    // Every test shares the server's 60 requests a minute. Real ones from here
+    // would leave too few for tests that need the server.
+    await page.route("**/api/audit-ignored", (route) =>
+      route.fulfill({ status: 401, json: {} }),
+    );
     await page.route("**/api/pulls", (route) => {
       const request = route.request();
       if (!this.user) return route.fulfill({ status: 401 });
@@ -133,6 +139,20 @@ export class PullServer {
         if (this.failLoad) return route.fulfill({ status: this.failLoad });
         const histories = this.saved.get(this.user) ?? [];
         return route.fulfill({ json: { account: this.user, histories } });
+      }
+      if (request.method() === "DELETE") {
+        if (this.failRemove) return route.fulfill({ status: this.failRemove });
+        const { account, uid } = request.postDataJSON() as {
+          account: string;
+          uid: string;
+        };
+        if (account !== this.user) return route.fulfill({ status: 403 });
+        const mine = this.saved.get(account) ?? [];
+        this.saved.set(
+          account,
+          mine.filter((history) => history.uid !== uid),
+        );
+        return route.fulfill({ json: { ok: true } });
       }
       this.posts++;
       if (this.failSave) return route.fulfill({ status: this.failSave });

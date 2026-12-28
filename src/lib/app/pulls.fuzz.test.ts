@@ -4,12 +4,15 @@
  * files), every user's history holds exactly the pulls sent for that user and
  * UID, and once a file is through, the counts are those of one whole upload.
  *
+ * Files without IDs go the same way, and removing a UID takes only that one.
+ *
  * The server here is the real body check and merge, in memory.
  */
 import assert from "node:assert/strict";
 import { afterEach, describe, it } from "node:test";
 import { isDeepStrictEqual } from "node:util";
 import { isHttpError } from "@sveltejs/kit";
+import { withMadeUpIds } from "../pulls/made-up-id.ts";
 import { bannerPity } from "../pulls/pity.ts";
 import {
   completeRanges,
@@ -19,7 +22,10 @@ import {
 } from "../pulls/pull-history.ts";
 import { WISH_BANNERS, type Pull, type PullBatch } from "../pulls/pull.ts";
 import { MAX_UIGF_FILE_BYTES } from "../pulls/uigf-import.ts";
-import { requirePullUpload } from "../server/validation/pulls.ts";
+import {
+  requirePullRemoval,
+  requirePullUpload,
+} from "../server/validation/pulls.ts";
 import { requireMatchingAccount } from "../server/validation/roster.ts";
 import { prng } from "../testing/prng.ts";
 import {
@@ -27,6 +33,7 @@ import {
   pullPieces,
   PULLS_PER_REQUEST,
   PullsError,
+  removePullHistory,
   savePullBatches,
 } from "./pulls.ts";
 
@@ -100,6 +107,12 @@ class FakeServer {
       });
     }
     try {
+      if (init.method === "DELETE") {
+        const body = requirePullRemoval(JSON.parse(String(init.body)));
+        requireMatchingAccount(body.account, this.cookie);
+        mine.delete(body.uid);
+        return Response.json({ ok: true });
+      }
       const body = requirePullUpload(JSON.parse(String(init.body)));
       requireMatchingAccount(body.account, this.cookie);
       const { uid, pulls } = body;
@@ -314,5 +327,63 @@ describe("importing", () => {
       /don't match the ones already saved/,
     );
     assert.deepEqual(server.saved, before);
+  });
+});
+
+describe("files without IDs", () => {
+  /** Oldest first, a minute apart. */
+  const dated = (rng: Rng, length: number) =>
+    history(rng, length).map((pull, i) => ({
+      ...pull,
+      time: new Date(Date.UTC(2026, 0, 2) + i * 60_000)
+        .toISOString()
+        .slice(0, 19)
+        .replace("T", " "),
+    }));
+
+  it("are sent in one piece", () => {
+    const pulls = withMadeUpIds(dated(prng(1), PULLS_PER_REQUEST + 10));
+    assert.deepEqual(pullPieces(pulls), [pulls]);
+  });
+
+  it("join what is saved, and another account's are refused", async () => {
+    const server = start();
+    const uid = UIDS[0];
+    const pulls = dated(prng(3), 40);
+    await savePullBatches("a", [{ uid, pulls: pulls.slice(20) }]);
+    const file = [{ uid, pulls: withMadeUpIds(pulls) }];
+    assert.equal(await savePullBatches("a", file), 20);
+    assert.equal(await savePullBatches("a", file), 0);
+
+    const before = structuredClone(server.saved);
+    const wrong = withMadeUpIds(dated(prng(4), 40));
+    await assert.rejects(
+      savePullBatches("a", [{ uid, pulls: wrong }]),
+      (err) => err instanceof PullsError && err.conflict,
+    );
+    assert.deepEqual(server.saved, before);
+  });
+});
+
+describe("removePullHistory", () => {
+  it("takes one game account of the signed-in user, or says it failed", async () => {
+    const server = start();
+    const batches = UIDS.map((uid, i) => ({ uid, pulls: history(prng(i), 9) }));
+    await savePullBatches("a", batches);
+    server.cookie = "b";
+    await savePullBatches("b", batches);
+    const before = structuredClone(server.saved);
+
+    await assert.rejects(removePullHistory("a", UIDS[0]), /sign-in changed/);
+    server.trouble = () => "down";
+    await assert.rejects(removePullHistory("b", UIDS[0]), /Could not remove/);
+    server.trouble = () => "lost";
+    await assert.rejects(removePullHistory("b", UIDS[0]), /Could not remove/);
+    assert.deepEqual(server.saved, before);
+
+    server.trouble = () => "";
+    await removePullHistory("b", UIDS[0]);
+    assert.deepEqual([...server.saved.get("b")!.keys()], [UIDS[1]]);
+    assert.deepEqual(server.saved.get("a"), before.get("a"));
   });
 });

@@ -112,7 +112,11 @@ const ascend = (weapon_id: number, starred: boolean) => ({
 });
 
 /** Thursday. Two swords share a material, and only the second is starred. */
-async function gotoMaterials(page: Page, goals: object[]) {
+async function gotoMaterials(
+  page: Page,
+  goals: object[],
+  selectedId: string | null = null,
+) {
   await page.clock.setFixedTime(new Date("2026-12-24T18:00:00Z"));
   await installApiMocks(page);
   await page.route("**/api/upgrade-costs*", (route) =>
@@ -150,11 +154,14 @@ async function gotoMaterials(page: Page, goals: object[]) {
       },
     }),
   );
-  await page.addInitScript((goals) => {
-    const data = { version: 1, goals, selectedId: null };
-    const slot = { v: 1, data, dirty: false, server: { state: "unseen" } };
-    localStorage.setItem("lk:goals:guest", JSON.stringify(slot));
-  }, goals);
+  await page.addInitScript(
+    (saved) => {
+      const data = { version: 1, ...saved };
+      const slot = { v: 1, data, dirty: false, server: { state: "unseen" } };
+      localStorage.setItem("lk:goals:guest", JSON.stringify(slot));
+    },
+    { goals, selectedId },
+  );
   await page.goto("/tools/planner");
 }
 
@@ -172,6 +179,7 @@ test("opens on today's domains, and a card shows who needs it", async ({
   await card.click();
   await expect(card).toHaveAttribute("aria-expanded", "true");
   await expect(page.locator(".needs img")).toHaveCount(2);
+  await expect(page.getByText("Open Mon, Thu and Sun")).toBeVisible();
 
   await page.getByRole("tab", { name: "Domains" }).press("ArrowRight");
   await expect(page.getByRole("tab", { name: /^Enemies/ })).toBeFocused();
@@ -230,4 +238,74 @@ test("widening the window closes the full goal list for good", async ({
   await expect(page.locator(".strip")).toBeVisible();
   await page.waitForTimeout(300);
   await expect(page.getByRole("dialog")).toHaveCount(0);
+});
+
+test("picking a goal shows only its materials, until it's picked again", async ({
+  page,
+}) => {
+  // Saved as selected on the last visit: the page still opens on every goal.
+  await gotoMaterials(page, [ascend(1, false), ascend(2, true)], "w2");
+  const title = page.locator(".materials .section-title");
+  const row = page.locator(".goal-select").filter({ hasText: "Second Sword" });
+  const thursday = page.getByRole("button", { name: /^Thursday Domain/ });
+  await expect(title).toHaveText(/^\s*Materials/);
+  await expect(row).toHaveAttribute("aria-pressed", "false");
+
+  await row.click();
+  await expect(title).toContainText("Second Sword");
+  await expect(row).toHaveAttribute("aria-pressed", "true");
+  await expect(thursday).toContainText("3");
+  await expect(
+    page.getByRole("button", { name: /^Friday Domain/ }),
+  ).toHaveCount(0);
+
+  // Editing other goals leaves the view alone.
+  await page.getByRole("button", { name: /^Star First Sword/ }).click();
+  await page
+    .getByRole("button", { name: /^Reorder First Sword/ })
+    .press("ArrowDown");
+  await page.locator(".goal-item").filter({ hasText: "First Sword" }).hover();
+  await page.getByRole("button", { name: "Configure First Sword" }).click();
+  await page.getByRole("button", { name: "Looks good" }).click();
+  await expect(title).toContainText("Second Sword");
+
+  await row.click();
+  await expect(title).toHaveText(/^\s*Materials/);
+  await row.click();
+  await page.getByRole("button", { name: "All 2" }).click();
+  await expect(thursday).toContainText("5");
+
+  await row.click();
+  await page.reload();
+  await expect(title).toHaveText(/^\s*Materials/);
+});
+
+test("removing the goal being shown goes back to every goal for good", async ({
+  page,
+}) => {
+  await gotoMaterials(page, [ascend(1, false), ascend(2, true)]);
+  const title = page.locator(".materials .section-title");
+  await page.locator(".goal-select").filter({ hasText: "Second" }).click();
+  await expect(title).toContainText("Second Sword");
+  await page.getByRole("button", { name: "Remove Second Sword" }).click();
+  await expect(title).toHaveText(/^\s*Materials/);
+  await page.getByRole("button", { name: "Keep Second Sword" }).click();
+  await expect(page.getByRole("button", { name: "All 2" })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+});
+
+test("phones show one goal's materials from its edit dialog", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await gotoMaterials(page, [ascend(1, false), ascend(2, true)]);
+  const title = page.locator(".materials .section-title");
+  await page.getByRole("button", { name: /^Configure Second Sword/ }).click();
+  await page.getByRole("button", { name: "Show materials" }).click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(title).toContainText("Second Sword");
+  await page.getByRole("button", { name: "All", exact: true }).click();
+  await expect(title).toHaveText(/^\s*Materials/);
 });

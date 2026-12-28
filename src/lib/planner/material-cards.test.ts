@@ -16,6 +16,7 @@ import {
   cardNeeds,
   materialDays,
   materialTabs,
+  openDaysText,
   type MaterialCard,
 } from "./material-cards.ts";
 
@@ -124,6 +125,10 @@ it("lays out each kind with its place, art, totals and who needs it", () => {
       ["Weapon EXP", "", null, 2],
     ],
   );
+  assert.deepEqual(
+    cards.map((card) => card.openDays),
+    ["Open Mon, Thu and Sun", "Open Mon, Thu and Sun", "", "", "", ""],
+  );
   const who = (title: string) =>
     cardNeeds(
       cards.find((card) => card.title === title)!,
@@ -137,6 +142,21 @@ it("lays out each kind with its place, art, totals and who needs it", () => {
   ]);
   assert.deepEqual(who("Mora"), [["Mora", "g1", "g2"]]);
   assert.deepEqual(who("Weapon EXP"), [["Weapon EXP", "g2"]]);
+});
+
+// Rule: the text names every day a domain is open and no other, from Monday on.
+it("names exactly the days a domain is open", () => {
+  const week = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"] as const;
+  // Every possible set of days, given in reverse order.
+  for (let set = 1; set < 127; set++) {
+    const open = week.filter((_, i) => set & (1 << i));
+    const text = openDaysText(open.toReversed());
+    assert.deepEqual(text.match(/Mon|Tue|Wed|Thu|Fri|Sat|Sun/g), open, text);
+  }
+  assert.equal(openDaysText(["Sun"]), "Open Sun");
+  assert.equal(openDaysText(["Sun", "Sat"]), "Open Sat and Sun");
+  assert.equal(openDaysText([...week]), "Open every day");
+  assert.equal(openDaysText(undefined), "Open every day");
 });
 
 it("has no tabs when nothing is needed", () => {
@@ -222,6 +242,7 @@ it("puts each domain once, under the first day from today it opens", () => {
         key: String(i),
         title: "",
         series: "",
+        openDays: "",
         art: null,
         ...(days.length ? { days } : {}),
         materials: [],
