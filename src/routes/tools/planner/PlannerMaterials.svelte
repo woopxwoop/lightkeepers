@@ -97,12 +97,12 @@
         {#each materialDays(tab.cards, farmDay.today) as { day, today, cards } (day)}
           <section class="day">
             <h3>{today ? `Open today · ${day}` : day}</h3>
-            <MaterialCards {cards} goals={scoped} {costs} {catalog} />
+            <MaterialCards {cards} goals={scoped} {catalog} />
           </section>
         {/each}
       {:else}
         {#key tab.id}
-          <MaterialCards cards={tab.cards} goals={scoped} {costs} {catalog} />
+          <MaterialCards cards={tab.cards} goals={scoped} {catalog} />
         {/key}
       {/if}
     </div>
