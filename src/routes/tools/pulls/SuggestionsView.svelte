@@ -436,7 +436,7 @@
     max-width: 60ch;
     font-size: var(--text-xs);
     line-height: 1.55;
-    color: var(--accent-2);
+    color: var(--foreground-mid);
   }
 
   .pulls-cta {

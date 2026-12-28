@@ -288,6 +288,7 @@
     font-size: 2rem;
     font-weight: 600;
     line-height: 1;
+    color: var(--display-color);
   }
 
   .total-of {
@@ -308,11 +309,8 @@
     flex: 0 0 100%;
     height: 6px;
     border-radius: var(--radius-pill);
-    background: linear-gradient(
-        var(--foreground-color),
-        var(--foreground-color)
-      )
-      0 0 / calc(var(--part) * 100%) 100% no-repeat var(--control-fill-hover);
+    background: linear-gradient(var(--display-color), var(--display-color)) 0
+      0 / calc(var(--part) * 100%) 100% no-repeat var(--control-fill-hover);
   }
 
   .stale {
@@ -371,7 +369,7 @@
 
   /* ADR-0012: selected = cream fill, dark text. */
   .show[aria-pressed="true"] {
-    background: var(--foreground-color);
+    background: var(--display-color);
     color: var(--background-color);
   }
 

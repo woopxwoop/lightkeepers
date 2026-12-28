@@ -462,7 +462,7 @@
     height: 3px;
     transform: translateY(-50%);
     border-radius: 1px;
-    background: var(--lane-accent, var(--foreground-color));
+    background: var(--lane-accent, var(--display-color));
     pointer-events: none;
   }
 
@@ -480,7 +480,7 @@
   .swap-link {
     position: absolute;
     width: 0;
-    border-left: 2px dotted var(--swap-accent, var(--foreground-mid));
+    border-left: 2px dotted var(--swap-accent, var(--display-mid));
     transform: translateX(-1px);
   }
 

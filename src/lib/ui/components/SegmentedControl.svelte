@@ -63,7 +63,7 @@
 
   /* ADR-0012: selected = cream fill, dark text. */
   .segment-active {
-    background: var(--foreground-color);
+    background: var(--display-color);
     color: var(--background-color);
   }
 </style>

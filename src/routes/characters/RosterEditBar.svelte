@@ -353,7 +353,7 @@
     width: 0.5rem;
     height: 0.5rem;
     border-radius: 999px;
-    background: var(--foreground-color);
+    background: var(--display-color);
   }
 
   .edit-hint {
@@ -376,7 +376,7 @@
 
   .bar-done,
   .bar-done:hover {
-    background: var(--foreground-color);
+    background: var(--display-color);
     color: var(--background-color);
     font-weight: 700;
   }

@@ -237,6 +237,7 @@
     margin: 0;
     font-family: var(--font-display);
     font-size: 1.15rem;
+    color: var(--display-color);
     font-weight: 600;
     letter-spacing: 0.01em;
     display: flex;

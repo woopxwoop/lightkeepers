@@ -215,6 +215,7 @@
     font-size: clamp(2.25rem, 5vw, 3.75rem);
     font-weight: 700;
     line-height: 1.05;
+    color: var(--display-color);
     letter-spacing: -0.02em;
   }
 
@@ -223,6 +224,7 @@
     font-size: clamp(1.5rem, 2.6vw, 2.1rem);
     font-weight: 600;
     line-height: 1.15;
+    color: var(--display-color);
   }
 
   h3 {
@@ -332,7 +334,7 @@
     border: 1px solid var(--board-border-subtle);
     border-radius: 14px;
     background: #131316;
-    color: #b9b2a3;
+    color: #b6b6bb;
   }
 
   .resin > span {

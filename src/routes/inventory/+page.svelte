@@ -361,7 +361,7 @@
 
   /* ADR-0012: selected = cream fill, dark text. */
   .tab[aria-pressed="true"] {
-    background: var(--foreground-color);
+    background: var(--display-color);
     color: var(--background-color);
   }
 

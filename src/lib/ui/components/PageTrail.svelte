@@ -74,7 +74,7 @@
   }
 
   .trail-list :global(.back-link:hover) {
-    color: var(--accent-1);
+    color: var(--foreground-color);
   }
 
   .trail-current {

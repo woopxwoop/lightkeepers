@@ -18,7 +18,11 @@
   } = $props();
 </script>
 
-<article class="slot-card" class:slot-card-active={active} data-panel-slot={slotKey}>
+<article
+  class="slot-card"
+  class:slot-card-active={active}
+  data-panel-slot={slotKey}
+>
   {@render children()}
 </article>
 
@@ -37,6 +41,6 @@
 
   .slot-card-active,
   .slot-card:has(:global(.offers-toggle[aria-expanded="true"])) {
-    box-shadow: 0 0 0 2px var(--foreground-color);
+    box-shadow: 0 0 0 2px var(--display-color);
   }
 </style>

@@ -91,7 +91,7 @@
   }
 
   .note-body :global(a) {
-    color: var(--accent-1);
+    color: var(--foreground-color);
     text-decoration: underline;
     text-underline-offset: 2px;
   }

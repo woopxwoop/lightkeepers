@@ -39,15 +39,43 @@ export const THEME_COLOR_KEYS = [
 
 export const DEFAULT_DARK_COLORS: Record<ThemeColorKey, string> = {
   "background-color": "#08080a",
-  "foreground-color": "#f4f1e8",
+  "foreground-color": "#f5f5f6",
   "background-mid": "#131316",
-  "foreground-mid": "#f3e6c9",
+  "foreground-mid": "#e7e7ea",
   "accent-1": "#d79a3e",
   "accent-2": "#f6d68a",
   "accent-3": "#ead7b0",
 };
 
 export type ThemeColorKey = (typeof THEME_COLOR_KEYS)[number];
+
+/**
+ * Large text and fills have warmer defaults than small text (ADR-0012). A color
+ * the player picked replaces both.
+ */
+const ALSO_SETS: Partial<Record<ThemeColorKey, string>> = {
+  "foreground-color": "--display-color",
+  "foreground-mid": "--display-mid",
+};
+
+/**
+ * Put the player's colors on the document root, over the defaults in app.css.
+ * They must be on the root: tokens built from other tokens (`--surface-raised`,
+ * `--tip-bg`) are worked out there, so colors set lower down never reach them.
+ */
+export function applyThemeColors(
+  root: { style: Pick<CSSStyleDeclaration, "setProperty" | "removeProperty"> },
+  colors: Partial<Record<ThemeColorKey, string>> | null,
+): void {
+  for (const key of THEME_COLOR_KEYS) {
+    const color = colors?.[key];
+    for (const name of [`--${key}`, ALSO_SETS[key]]) {
+      if (!name) continue;
+      if (color) root.style.setProperty(name, color);
+      else root.style.removeProperty(name);
+    }
+  }
+}
 
 /**
  * Normalize a hex color to exactly 6-digit `#rrggbb`.

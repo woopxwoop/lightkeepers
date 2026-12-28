@@ -198,7 +198,7 @@
     border: 1px solid rgba(255, 255, 255, 0.4);
     border-radius: 999px;
     background: rgba(0, 0, 0, 0.55);
-    color: #f4f1e8;
+    color: #f5f5f6;
     cursor: pointer;
     font-size: 0.75em;
     line-height: 1;

@@ -581,7 +581,7 @@
     font-weight: 600;
     letter-spacing: 0.04em;
     text-transform: uppercase;
-    color: var(--accent-3);
+    color: var(--foreground-mid);
     border: var(--border-width) solid rgba(255, 255, 255, 0.35);
     border-radius: var(--radius-sm);
     padding: 0.05rem 0.3rem;
@@ -591,7 +591,7 @@
   .col-dps {
     font-variant-numeric: tabular-nums;
     text-align: right;
-    color: var(--accent-1);
+    color: var(--foreground-color);
   }
 
   .row-pct,
@@ -682,7 +682,7 @@
   }
 
   .col-delta {
-    color: var(--accent-1);
+    color: var(--foreground-color);
   }
 
   .alts-toggle {

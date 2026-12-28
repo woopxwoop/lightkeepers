@@ -105,7 +105,7 @@
   }
 
   a[aria-current] {
-    background: var(--foreground-color);
+    background: var(--display-color);
     color: var(--background-color);
   }
 

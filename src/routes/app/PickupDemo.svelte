@@ -43,6 +43,7 @@
     font-size: clamp(1.5rem, 2.6vw, 2.1rem);
     font-weight: 600;
     line-height: 1.15;
+    color: var(--display-color);
     text-wrap: balance;
   }
 
@@ -83,7 +84,7 @@
     padding: 0.7rem 0.95rem;
     border-radius: 0.9rem;
     background: rgb(12 12 15 / 0.88);
-    color: #f4f1e8;
+    color: #f5f5f6;
     font-variant-numeric: tabular-nums;
     transform: translateX(-50%);
   }
@@ -101,7 +102,7 @@
   }
 
   .count {
-    color: #b9b2a3;
+    color: #b6b6bb;
     white-space: nowrap;
   }
 

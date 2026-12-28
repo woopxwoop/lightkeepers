@@ -63,8 +63,8 @@
   }
 
   button[aria-pressed="true"] {
-    border-color: var(--foreground-color);
-    background: var(--foreground-color);
+    border-color: var(--display-color);
+    background: var(--display-color);
     color: var(--background-color);
   }
 

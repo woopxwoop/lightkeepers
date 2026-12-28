@@ -42,7 +42,7 @@
   }
 
   .methodology a {
-    color: var(--accent-2);
+    color: var(--foreground-color);
     text-decoration: underline;
     text-underline-offset: 2px;
   }

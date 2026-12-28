@@ -153,6 +153,6 @@
 
   .save-error {
     font-size: var(--text-xs);
-    color: var(--accent-1);
+    color: var(--fix-strong);
   }
 </style>

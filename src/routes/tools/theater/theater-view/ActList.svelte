@@ -89,6 +89,7 @@
     font-size: 1.35rem;
     font-weight: 600;
     line-height: 1.2;
+    color: var(--display-color);
   }
 
   .stages {

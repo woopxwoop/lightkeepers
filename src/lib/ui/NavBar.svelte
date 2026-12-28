@@ -148,7 +148,7 @@
     font-size: 1.2rem;
     font-weight: 600;
     letter-spacing: var(--tracking-brand);
-    color: var(--foreground-color);
+    color: var(--display-color);
     text-decoration: none;
   }
 
@@ -215,7 +215,7 @@
     width: 24px;
     height: 2px;
     border-radius: 2px;
-    background: var(--foreground-color);
+    background: var(--display-color);
   }
 
   @media (min-width: 1024px) {

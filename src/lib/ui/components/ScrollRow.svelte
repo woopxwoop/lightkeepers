@@ -130,7 +130,7 @@
     padding: 0 0.55rem;
     border: 0;
     background: none;
-    color: var(--foreground-color);
+    color: var(--display-color);
     font-size: 1.75rem;
     line-height: 1;
     text-shadow: 0 1px 3px rgb(0 0 0 / 0.55);

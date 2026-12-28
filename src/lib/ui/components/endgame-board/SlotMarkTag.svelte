@@ -31,7 +31,7 @@
 
   .slot-mark-pick {
     color: var(--background-color);
-    background: var(--foreground-color);
-    border-color: var(--foreground-color);
+    background: var(--display-color);
+    border-color: var(--display-color);
   }
 </style>

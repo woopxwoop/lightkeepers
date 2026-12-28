@@ -59,7 +59,7 @@
 
   /* ADR-0012: selected = cream fill, dark text. */
   .section-tab[aria-current="page"] {
-    background: var(--foreground-color);
+    background: var(--display-color);
     color: var(--background-color);
   }
 

@@ -144,11 +144,11 @@
 
   .tile.selected {
     background: var(--surface-selected);
-    box-shadow: inset 0 0 0 2px var(--foreground-color);
+    box-shadow: inset 0 0 0 2px var(--display-color);
   }
 
   .tile:focus-visible {
-    outline: 2px solid var(--foreground-color);
+    outline: 2px solid var(--display-color);
     outline-offset: 2px;
   }
 

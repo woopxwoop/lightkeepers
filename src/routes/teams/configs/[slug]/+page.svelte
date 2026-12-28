@@ -106,7 +106,7 @@
         href={configUrl}
         target="_blank"
         rel="noopener noreferrer"
-        class="meta-link"
+        class="text-link"
       >
         Open raw →
       </a>
@@ -133,14 +133,6 @@
     flex-wrap: wrap;
     align-items: center;
     gap: 0.35rem 0.5rem;
-  }
-
-  .meta-link {
-    color: var(--accent-1);
-  }
-
-  .meta-link:hover {
-    text-decoration: underline;
   }
 
   .section {
