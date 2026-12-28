@@ -308,27 +308,39 @@ describe("pulls without IDs", () => {
   });
 
   it("keeps the order when a tracker corrects a time", () => {
-    const [a, b, c] = [0, 1, 2].map((n): Pull => ({
-      id: String(1_767_225_600_000_000_000n + BigInt(n)),
-      banner: "301",
-      itemId: `1300${n}`,
-      rank: 3,
-      time: "2026-01-01 00:00:05",
-    }));
-    let history = emptyPullHistory(UID);
-    for (const read of [
-      { real: false, pulls: [a, b, c] },
-      { real: true, pulls: [a, b] },
-      { real: true, pulls: [{ ...b, time: "2026-01-01 00:00:04" }] },
-    ]) {
-      const result = mergePulls(history, batchOf(read));
-      assert.ok(result.ok);
-      history = result.history;
-    }
-    assert.deepEqual(
-      bannerPulls(history.pulls, "301").map((pull) => pull.itemId),
-      [a, b, c].map((pull) => pull.itemId),
-    );
+    eachSeed((rng) => {
+      // Every item once, so that its place shows. Wishes a minute apart.
+      const full = Array.from({ length: 3 }, (_, wish) =>
+        Array.from({ length: 1 + rng.int(10) }, (_, i): Pull => ({
+          id: String(1_767_225_600_000_000_000n + BigInt(wish * 10 + i)),
+          banner: "301",
+          itemId: String(13_000 + wish * 10 + i),
+          rank: 3,
+          time: `2026-01-01 00:0${wish}:30`,
+        })),
+      ).flat();
+      const real = full.filter(() => rng.int(2) === 0);
+      const corrected = real
+        .filter(() => rng.int(2) === 0)
+        .map((pull) => ({
+          ...pull,
+          time: pull.time.replace(/30$/, String(10 + rng.int(41))),
+        }));
+      let history = emptyPullHistory(UID);
+      for (const read of [
+        { real: false, pulls: full },
+        { real: true, pulls: real },
+        { real: true, pulls: corrected },
+      ]) {
+        const result = mergePulls(history, batchOf(read));
+        assert.ok(result.ok);
+        history = result.history;
+      }
+      assert.deepEqual(
+        bannerPulls(history.pulls, "301").map((pull) => pull.itemId),
+        full.map((pull) => pull.itemId),
+      );
+    });
   });
 
   it("takes a second with more pulls than anyone makes in no time", () => {
