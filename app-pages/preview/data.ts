@@ -182,13 +182,18 @@ export const GROUPS: Group[] = [
     rows: [material("Guide to Equity", 104339, 4, 21), material("Philosophies of Equity", 104340, 2, 12)],
   },
   { kind: "weekly", name: "Narwhal", days: null, rows: [material("Lightless Silk String", 113060, 1, 4)] },
-  { kind: "enemy", name: "Whopperflowers", days: null, rows: [material("Whopperflower Nectar", 112041, 12, 30)] },
+  { kind: "enemy", name: "Whopperflowers", days: null, rows: [
+    material("Whopperflower Nectar", 112041, 1284, 36),
+    material("Shimmering Nectar", 112042, 40, 96),
+    material("Energy Nectar", 112043, 12, 64),
+  ] },
   { kind: "exp", name: "Mora", days: null, rows: [{ ...material("Mora", 202, 1_250_000, 2_100_000) }] },
 ];
 
 const rank = (id: number, held: number, needed = 0) => ({ id: `material/${id}`, held, needed });
 export const CHAINS: Chain[] = [
   [rank(104338, 64), rank(104339, 4, 21), rank(104340, 2, 12)],
+  [rank(112041, 1284, 36), rank(112042, 40, 96), rank(112043, 12, 64)],
 ];
 
 const ENDGAME = answer as Endgame;

@@ -1,8 +1,10 @@
 <script lang="ts">
   import type { Snippet } from "svelte";
+  import Count from "#lib/ui/components/Count.svelte";
+  import { moving, type CountMotion } from "#lib/ui/count-motion.svelte.js";
   import Face from "./Face.svelte";
-  import { fallback } from "./image.ts";
-  import type { Need, Section } from "./planner.ts";
+  import Need from "./Need.svelte";
+  import type { Section } from "./planner.ts";
 
   type Row = {
     id: string;
@@ -19,8 +21,10 @@
     shown,
     sections,
     status,
+    left,
     empty,
     crafting = false,
+    motion,
     oncraft,
     onshow,
     onstar,
@@ -36,10 +40,14 @@
     shown: string;
     sections: Section[];
     status: string;
+    /** How many materials are left, said after the status. */
+    left?: number;
     /** Said when there is nothing to list. */
     empty: string;
     /** The counts are what crafting would leave. */
     crafting?: boolean;
+    /** Started when the switch turns. */
+    motion: CountMotion;
     /** Without it there is no switch. */
     oncraft?: (on: boolean) => void;
     onshow: (what: string) => void;
@@ -59,26 +67,13 @@
 
   let one = $derived(rows.find(({ id }) => id === shown));
   let starred = $derived(rows.filter((row) => row.starred).length);
-  const count = (n: number) => n.toLocaleString("en-US");
+  /** From green to blue as the counts change to what crafting would leave. */
+  const blue = moving(
+    () => (crafting ? 100 : 0),
+    () => motion,
+    "color",
+  );
 </script>
-
-{#snippet need({ name, icon, held, needed }: Need)}
-  <div
-    class={["need", { met: held >= needed }]}
-    role="img"
-    title={name}
-    aria-label="{name}: {count(held)} of {count(needed)}"
-  >
-    <img src={icon} alt="" draggable="false" onerror={fallback} />
-    <span class="amount">
-      {#if held >= needed}
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg>
-      {/if}
-      <span><b>{count(held)}</b>/{count(needed)}</span>
-    </span>
-    <span class="bar"><span style:width="{Math.min(100, (held / needed) * 100)}%"></span></span>
-  </div>
-{/snippet}
 
 {#snippet star()}
   <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -88,7 +83,15 @@
 
 <div class="head">
   <h1>Planner</h1>
-  {#if problem}<p role="alert" class="problem">{problem}</p>{:else}<p role="status">{status}</p>{/if}
+  {#if problem}<p role="alert" class="problem">{problem}</p>{:else}
+    <p role="status">
+      {status}{#if left !== undefined}{status && " / "}<Count
+          value={left}
+          {motion}
+          unit={["material", "materials"]}
+        /> left{/if}
+    </p>
+  {/if}
   {#if oncraft}
     <label class="craft">
       Craft spare materials
@@ -102,7 +105,7 @@
   {/if}
 </div>
 
-<div class={["body", { crafting }]}>
+<div class="body" style:--blue="{blue.now}%">
   <div class="goals" role="group" aria-label="Goals">
     <button class="all" aria-pressed={shown === "starred"} onclick={() => onshow("starred")}>
       Starred goals <span>{starred}</span>
@@ -170,7 +173,9 @@
                 {/if}
               </div>
               <div class={["needs", { single: card.needs.length === 1 }]}>
-                {#each card.needs as item, j (j)}{@render need(item)}{/each}
+                {#each card.needs as need, j (j)}
+                  <Need {need} {motion} single={card.needs.length === 1} />
+                {/each}
               </div>
             </div>
           {/each}
@@ -219,7 +224,8 @@
     background: #7db8ff;
   }
   .body {
-    --done: #7ee0a1;
+    /* Blue all over while crafting, so it's clear these aren't the counts in the bag. */
+    --done: color-mix(in srgb, #7db8ff var(--blue), #7ee0a1);
     flex: 1;
     min-height: 0;
     display: grid;
@@ -227,10 +233,6 @@
     grid-template-rows: minmax(0, 1fr);
     gap: 1.7143rem;
     color: #f5f5f6;
-  }
-  /* Blue all over, so it's clear these aren't the counts in the bag. */
-  .body.crafting {
-    --done: #7db8ff;
   }
   button,
   .line-up :global(button) {
@@ -437,68 +439,8 @@
     grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 0.7143rem;
   }
-  .need {
-    display: grid;
-    justify-items: center;
-    gap: 0.2857rem;
-    font-size: 0.9286rem;
-    color: #b6b6bb;
-  }
-  .need img {
-    width: 2.8571rem;
-    height: 2.8571rem;
-    object-fit: contain;
-  }
-  .amount {
-    display: flex;
-    align-items: center;
-    gap: 0.2143rem;
-    white-space: nowrap;
-  }
-  b {
-    font-weight: 700;
-    color: #f5f5f6;
-  }
-  .amount svg {
-    width: 0.9286rem;
-    stroke-width: 3;
-    color: var(--done);
-  }
-  .met img {
-    opacity: 0.5;
-  }
-  .met b {
-    color: inherit;
-  }
-  .bar {
-    width: 100%;
-    height: 0.2143rem;
-    border-radius: 0.1429rem;
-    overflow: hidden;
-    background: rgb(255 255 255 / 0.12);
-  }
-  .bar span {
-    display: block;
-    height: 100%;
-    background: #e4e4e7;
-  }
-  .met .bar span {
-    background: var(--done);
-  }
   .single {
     grid-template-columns: minmax(0, 1fr);
-  }
-  .single .need {
-    grid-template-columns: 2.8571rem minmax(0, 1fr);
-    justify-items: start;
-    column-gap: 0.8571rem;
-    font-size: 1rem;
-  }
-  .single img {
-    grid-row: span 2;
-  }
-  .single .amount {
-    align-self: end;
   }
   .none {
     margin-top: 2.8571rem;

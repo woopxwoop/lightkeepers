@@ -4,8 +4,9 @@
   import Button from "#lib/ui/components/Button.svelte";
   import EmptyState from "#lib/ui/components/EmptyState.svelte";
   import LoadingState from "#lib/ui/components/LoadingState.svelte";
+  import SignInButtons from "#lib/ui/components/SignInButtons.svelte";
   import WishSlot from "#lib/ui/components/WishSlot.svelte";
-  import { settingsPath } from "#lib/ui/nav-links.js";
+  import { pullHistoryPath } from "#lib/ui/nav-links.js";
   import ImportPullsModal from "./ImportPullsModal.svelte";
   import type { PullHistoryState } from "./pull-history-state.svelte.js";
   import PullLane from "./PullLane.svelte";
@@ -64,7 +65,7 @@
 {:else if !history.account}
   <EmptyState message="Sign in to see your pulls.">
     {#snippet action()}
-      <a class="sign-in" href="{settingsPath}#account">Sign in</a>
+      <SignInButtons callbackURL={pullHistoryPath} />
     {/snippet}
   </EmptyState>
 {:else if !history.items}
@@ -177,23 +178,6 @@
     min-height: 2.75rem;
     padding-inline: 1.1rem;
     font-size: var(--text-md);
-  }
-
-  .sign-in {
-    display: inline-flex;
-    align-items: center;
-    min-height: 2.75rem;
-    padding-inline: 1.1rem;
-    border-radius: var(--radius-md);
-    background: var(--accent-1);
-    color: var(--control-knob-on);
-    font-size: var(--text-md);
-    font-weight: 600;
-    text-decoration: none;
-  }
-
-  .sign-in:hover {
-    background: color-mix(in srgb, var(--accent-1) 88%, white);
   }
 
   @media (max-width: 640px) {

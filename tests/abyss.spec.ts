@@ -14,16 +14,7 @@ test.beforeEach(async ({ page }) => {
   await installApiMocks(page);
 });
 
-test("abyss solver fills both slots", async ({ page }) => {
-  await page.goto("/tools/abyss");
-
-  await expect(page.getByText("Best board")).toBeVisible({ timeout: 15_000 });
-  await expect(
-    page.getByText("No team available for this side"),
-  ).not.toBeVisible();
-});
-
-test("abyss enemies toggle works", async ({ page }) => {
+test("Abyss fills both slots and toggles enemies", async ({ page }) => {
   const teamsRes = page.waitForResponse(
     (res) => new URL(res.url()).pathname.endsWith("/api/teams"),
     { timeout: CLIENT_API_TIMEOUT },
@@ -32,6 +23,9 @@ test("abyss enemies toggle works", async ({ page }) => {
   await page.goto("/tools/abyss");
   await expect(page.getByText("Best board")).toBeVisible({ timeout: 15_000 });
   await teamsRes;
+  await expect(
+    page.getByText("No team available for this side"),
+  ).not.toBeVisible();
 
   const toggle = page.getByRole("button", { name: /enemies/i });
   await expect(toggle).toBeVisible();
