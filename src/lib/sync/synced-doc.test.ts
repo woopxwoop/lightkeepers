@@ -900,6 +900,164 @@ describe("other tabs", () => {
   });
 });
 
+describe("a save without a reply, and another tab", () => {
+  /** Two tabs on one storage; the first one's writes can be refused. */
+  function twoTabs(mode?: { ask: boolean }) {
+    const shared = memorySlotStorage();
+    const { server, transport } = fakeServer();
+    const first = {
+      refused: false,
+      loseReply: false,
+      reply: Promise.resolve(),
+    };
+    const here = createSyncedDoc(makeSpec(mode), {
+      storage: {
+        ...shared,
+        write: (key, value) => !first.refused && shared.write(key, value),
+      },
+      transport: {
+        ...transport,
+        async write(...args) {
+          const res = await transport.write(...args);
+          await first.reply;
+          return first.loseReply
+            ? { status: "error", message: "timeout" }
+            : res;
+        },
+      },
+    });
+    const other = createSyncedDoc(makeSpec(mode), {
+      storage: shared,
+      transport,
+    });
+    server.session = "a";
+    return { server, first, here, other };
+  }
+
+  /** `here` saved t1, which its storage refused; `other` saved t2 without it. */
+  async function unrelated(mode?: { ask: boolean }) {
+    const tabs = twoTabs(mode);
+    const { server, first, here, other } = tabs;
+    server.failReads = true;
+    here.setAccount("a");
+    other.setAccount("a");
+    await here.idle();
+    await other.idle();
+    first.refused = true;
+    first.loseReply = true;
+    await here.commit(doc("t1"));
+    server.failWrites = true;
+    await other.commit(doc("t2"));
+    server.failWrites = false;
+    server.failReads = false;
+    first.refused = false;
+    first.loseReply = false;
+    await here.refresh();
+    return tabs;
+  }
+
+  it("keeps what the other tab never had", async () => {
+    const { server, other } = await unrelated();
+    await other.commit(get(other.view).data);
+    assert.deepEqual(server.rows.get("a")?.items.toSorted(), ["t1", "t2"]);
+  });
+
+  it("asks before replacing it, when the document asks", async () => {
+    const { here } = await unrelated({ ask: true });
+    assert.equal(get(here.view).status, "ask");
+    assert.deepEqual(get(here.view).remote?.items, ["t1"]);
+  });
+
+  it("keeps a removal the other tab made after seeing the save", async () => {
+    const { server, first, here, other } = twoTabs();
+    here.setAccount("a");
+    await here.idle();
+    first.loseReply = true;
+    await here.commit(doc("keep", "mistake"));
+    first.loseReply = false;
+    server.failReads = true;
+    other.setAccount("a");
+    await other.idle();
+    server.failWrites = true;
+    await other.commit(doc("keep"));
+    server.failWrites = false;
+    server.failReads = false;
+    await here.refresh();
+    await here.commit(get(here.view).data);
+    assert.deepEqual(server.rows.get("a")?.items, ["keep"]);
+  });
+
+  it("keeps it when the other tab saved before the reply was lost", async () => {
+    const { server, first, here, other } = twoTabs();
+    server.failReads = true;
+    here.setAccount("a");
+    other.setAccount("a");
+    await here.idle();
+    await other.idle();
+    let answer!: () => void;
+    first.reply = new Promise((done) => (answer = done));
+    first.refused = true;
+    first.loseReply = true;
+    const saving = here.commit(doc("t1"));
+    while (!server.rows.has("a")) await Promise.resolve();
+    server.failWrites = true;
+    await other.commit(doc("t2"));
+    answer();
+    await saving;
+    server.failWrites = false;
+    server.failReads = false;
+    first.refused = false;
+    first.loseReply = false;
+    await here.refresh();
+    await other.commit(get(other.view).data);
+    assert.deepEqual(server.rows.get("a")?.items.toSorted(), ["t1", "t2"]);
+  });
+
+  it("keeps a removal made from the last copy storage took", async () => {
+    const { server, first, here, other } = twoTabs();
+    here.setAccount("a");
+    await here.idle();
+    first.loseReply = true;
+    await here.commit(doc("keep", "mistake"));
+    first.loseReply = false;
+    first.refused = true;
+    server.failReads = true;
+    server.failWrites = true;
+    await here.commit(doc("keep", "mistake", "refused"));
+    other.setAccount("a");
+    await other.idle();
+    await other.commit(doc("keep"));
+    server.failWrites = false;
+    server.failReads = false;
+    first.refused = false;
+    await here.refresh();
+    await here.commit(get(here.view).data);
+    assert.deepEqual(server.rows.get("a")?.items, ["keep"]);
+  });
+
+  it("keeps it after another tab signed out and removed this browser's copy", async () => {
+    const { server, first, here, other } = twoTabs();
+    here.setAccount("a");
+    await here.idle();
+    first.loseReply = true;
+    await here.commit(doc("t1"));
+    first.loseReply = false;
+    await other.discard("a");
+    here.setAccount(null);
+    await here.idle();
+    server.failReads = true;
+    server.failWrites = true;
+    here.setAccount("a");
+    await here.idle();
+    await here.commit(doc("t2"));
+    server.failReads = false;
+    server.failWrites = false;
+    await here.refresh();
+    await here.commit(get(here.view).data);
+    assert.deepEqual(server.rows.get("a")?.items.toSorted(), ["t1", "t2"]);
+  });
+});
+
 describe("commit result", () => {
   it("a guest save is local", async () => {
     const { synced, signIn } = setup();
