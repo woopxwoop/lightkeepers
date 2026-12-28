@@ -42,7 +42,7 @@ const asia = {
 async function open(page: Page, server: PullServer) {
   await installApiMocks(page);
   await server.attach(page);
-  await page.goto("/tools/pulls?view=history");
+  await page.goto("/history/pulls");
 }
 
 const lane = (page: Page, name: string) => page.getByRole("region", { name });
@@ -293,9 +293,14 @@ test("signed out, failed and refreshed states", async ({ page }) => {
   server.user = null;
   await page.reload();
   await expect(page.getByText("Sign in to see your pulls.")).toBeVisible();
-  await expect(
-    page.getByRole("link", { name: "Sign in" }).last(),
-  ).toHaveAttribute("href", "/settings#account");
+
+  let callback = "";
+  await page.route("**/api/auth/sign-in/social", (route) => {
+    callback = route.request().postDataJSON().callbackURL;
+    return route.fulfill({ json: {} });
+  });
+  await page.getByRole("button", { name: "Continue with Google" }).click();
+  await expect.poll(() => callback).toBe("/history/pulls");
 });
 
 test("an account with only beginner pulls says so", async ({ page }) => {
@@ -303,26 +308,6 @@ test("an account with only beginner pulls says so", async ({ page }) => {
   server.save("u1", { uid: AMERICA, pulls: pullsFor("100", [], 8) });
   await open(page, server);
   await expect(page.getByText("No 5★ yet.")).toBeVisible();
-});
-
-test("switching views keeps the address", async ({ page }) => {
-  await installApiMocks(page);
-  await new PullServer().attach(page);
-  await page.goto("/tools/pulls");
-  const views = page.getByRole("group", { name: "Show" });
-  // The first click may come before the page is ready for it.
-  await expect(async () => {
-    await views.getByRole("button", { name: "History" }).click();
-    await expect(page).toHaveURL(/view=history/, { timeout: 1_000 });
-  }).toPass();
-  await expect(
-    page.getByRole("heading", { name: "Pull history" }),
-  ).toBeVisible();
-  await views.getByRole("button", { name: "Suggestions" }).click();
-  await expect(page).not.toHaveURL(/view=/);
-  await expect(
-    page.getByRole("heading", { name: "Pull Suggestions" }),
-  ).toBeVisible();
 });
 
 /** A paimon.moe export: a 5-star after 30 pulls, then 12 more. */

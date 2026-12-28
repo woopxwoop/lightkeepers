@@ -63,7 +63,21 @@
     color: var(--background-color);
   }
 
-  /* Three long tabs still fit the narrowest phones. */
+  /* Four tabs share a phone's width, whatever their padding would be. */
+  @media (max-width: 30rem) {
+    .section-tabs:has(:nth-child(4)) {
+      align-self: stretch;
+      gap: 0;
+    }
+
+    .section-tabs:has(:nth-child(4)) .section-tab {
+      flex: 1 1 auto;
+      padding-inline: 0;
+      text-align: center;
+    }
+  }
+
+  /* Long tabs still fit the narrowest phones. */
   @media (max-width: 24rem) {
     .section-tab {
       padding-inline: 0.5rem;
