@@ -125,7 +125,6 @@
       class:is-dragging={dragFrom === i}
       class:is-drop={dragOver === i && dragFrom !== null && dragFrom !== i}
       data-goal-index={i}
-      aria-current={active && !removed ? "true" : undefined}
     >
       <button
         type="button"
@@ -144,6 +143,7 @@
         <button
           type="button"
           class="goal-select"
+          aria-pressed={active}
           onclick={() => onSelect(goal.id)}
         >
           {@render face()}

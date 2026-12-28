@@ -7,6 +7,14 @@
     materialTabs,
     type MaterialTabId,
   } from "#lib/planner/material-cards.js";
+  import {
+    scopedGoals,
+    shownGoal,
+    type MaterialScope,
+  } from "#lib/planner/material-scope.js";
+  import { goalRowIcon } from "#lib/planner/goal-row.js";
+  import { itineraryGoalLabel } from "#lib/planner/planner-itinerary.js";
+  import { shownEmotes } from "#lib/stores/preferences.js";
   import SegmentedControl from "#lib/ui/components/SegmentedControl.svelte";
   import type { CalculatorGoal } from "#lib/types/calculator-goals.js";
   import type { UpgradeCostsCatalog } from "#lib/types/upgrade-costs.js";
@@ -17,41 +25,62 @@
     goals,
     catalog,
     narrow,
+    scope = $bindable(),
   }: {
     /** Every goal that isn't staged for removal. */
     goals: CalculatorGoal[];
     catalog: UpgradeCostsCatalog;
     narrow: boolean;
+    scope: MaterialScope;
   } = $props();
 
   const farmDay = useFarmDay();
-  let scope = $state<"all" | "starred">("all");
   let picked = $state<MaterialTabId>("domain");
 
   let starred = $derived(goals.filter((goal) => goal.starred));
-  let scoped = $derived(scope === "starred" ? starred : goals);
+  let scoped = $derived(scopedGoals(scope, goals));
+  let shown = $derived(shownGoal(scope, goals));
+  let shownIcon = $derived(
+    shown ? goalRowIcon(shown, catalog, $shownEmotes) : null,
+  );
   let costs = $derived(aggregateGoalCosts(scoped, catalog));
   let tabs = $derived(materialTabs(costs, catalog));
   /** A tab leaves when nothing in it is needed, so fall back to the first. */
   let tab = $derived(tabs.find(({ id }) => id === picked) ?? tabs[0]);
   let total = $derived(tabs.reduce((sum, { count }) => sum + (count ?? 0), 0));
-  let scopes = $derived([
-    { value: "all" as const, label: narrow ? "All" : `All ${goals.length}` },
-    {
-      value: "starred" as const,
-      label: narrow ? "Starred" : `Starred ${starred.length}`,
-    },
-  ]);
+  /** Neither is lit while one goal shows; either one leaves it. */
+  let scopes = $derived<{ value: "all" | "starred" | "goal"; label: string }[]>(
+    [
+      { value: "all" as const, label: narrow ? "All" : `All ${goals.length}` },
+      {
+        value: "starred" as const,
+        label: narrow ? "Starred" : `Starred ${starred.length}`,
+      },
+    ],
+  );
 </script>
 
 <section class="materials">
   <div class="head">
     <h2 class="section-title">
-      Materials{#if total > 0}&nbsp;· {total}{/if}
+      {#if shown}
+        {#if shownIcon}
+          <img src={shownIcon} alt="" width="32" height="32" />
+        {/if}
+        <span class="shown-name">{itineraryGoalLabel(shown, catalog)}</span>
+      {:else}
+        <span>Materials</span>
+      {/if}
+      {#if total > 0}&nbsp;· {total}{/if}
     </h2>
     <SegmentedControl
       options={scopes}
-      bind:value={scope}
+      bind:value={
+        () => (shown ? "goal" : scope === "starred" ? "starred" : "all"),
+        (value) => {
+          if (value !== "goal") scope = value;
+        }
+      }
       aria-label="Goals to count"
     />
   </div>
@@ -81,7 +110,9 @@
     <p class="nothing">
       {scope === "starred" && starred.length === 0
         ? "Star a goal to see it here."
-        : "Nothing to farm for these goals."}
+        : shown
+          ? "Nothing to farm for this goal."
+          : "Nothing to farm for these goals."}
     </p>
   {/if}
 </section>
@@ -100,6 +131,29 @@
     align-items: center;
     justify-content: space-between;
     gap: var(--space-2) var(--space-3);
+  }
+
+  .section-title {
+    display: flex;
+    align-items: center;
+    min-width: 0;
+    min-height: 2rem;
+  }
+
+  .section-title img {
+    flex: none;
+    width: 2rem;
+    height: 2rem;
+    margin-right: 0.5rem;
+    border-radius: var(--radius-sm);
+    background: var(--surface-inset);
+    object-fit: contain;
+  }
+
+  .shown-name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 
   .panel {

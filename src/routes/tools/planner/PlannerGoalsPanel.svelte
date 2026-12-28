@@ -10,13 +10,13 @@
   let {
     goals,
     catalog,
-    selectedId,
+    shownId,
     removedIds,
     addError,
     strip,
     onAdd,
     onSeeAll,
-    onSelect,
+    onShow,
     onStar,
     onReorder,
     onConfigure,
@@ -25,13 +25,14 @@
   }: {
     goals: CalculatorGoal[];
     catalog: UpgradeCostsCatalog;
-    selectedId: string | null;
+    /** The one goal whose materials show, if any. */
+    shownId: string | null;
     removedIds: ReadonlySet<string>;
     addError: string;
     strip: boolean;
     onAdd: () => void;
     onSeeAll: () => void;
-    onSelect: (id: string) => void;
+    onShow: (id: string) => void;
     onStar: (id: string) => void;
     onReorder: (from: number, to: number) => void;
     onConfigure: (id: string) => void;
@@ -84,7 +85,14 @@
   {/if}
 
   {#if strip}
-    <PlannerGoalStrip {goals} {catalog} {removedIds} {onAdd} {onConfigure} />
+    <PlannerGoalStrip
+      {goals}
+      {catalog}
+      {shownId}
+      {removedIds}
+      {onAdd}
+      {onConfigure}
+    />
   {:else}
     <div
       class="goals-scroll"
@@ -95,9 +103,9 @@
       <GoalList
         {goals}
         {catalog}
-        {selectedId}
+        selectedId={shownId}
         {removedIds}
-        {onSelect}
+        onSelect={onShow}
         {onStar}
         {onReorder}
         {onConfigure}

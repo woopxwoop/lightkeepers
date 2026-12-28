@@ -7,10 +7,13 @@
   let {
     editor,
     switchKind = false,
+    onShowMaterials,
   }: {
     editor: GoalEditor;
     /** The pick dialog also asks whether it's a character or a weapon. */
     switchKind?: boolean;
+    /** Adds a button that shows only this goal's materials. */
+    onShowMaterials?: (goalId: string) => void;
   } = $props();
 </script>
 
@@ -23,6 +26,7 @@
   getCharacter={editor.portraitFor}
   onClose={editor.closeConfigure}
   onChange={editor.change}
+  {onShowMaterials}
   onAutofillCharacter={(nameId, goalId) => void editor.autofill(nameId, goalId)}
 />
 <GoalPickModal

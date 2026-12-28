@@ -14,6 +14,12 @@
     countChangedGoals,
     parseSavedGoalsJson,
   } from "#lib/planner/planner-draft-changes.js";
+  import {
+    currentScope,
+    shownGoal,
+    toggleGoalScope,
+    type MaterialScope,
+  } from "#lib/planner/material-scope.js";
   import { useGoalsDraft } from "#lib/app/goals-draft.svelte.js";
   import { isSaved } from "#lib/sync/synced-doc.js";
   import { addressUrl, nextSearchPath } from "#lib/query-state.js";
@@ -147,6 +153,20 @@
   let keptGoals = $derived(
     goals.state.goals.filter((g) => !goals.pendingRemoveIds.has(g.id)),
   );
+
+  /** Whose materials show. Not `selectedId`, which is saved with the goals. */
+  let scope = $state<MaterialScope>("all");
+  $effect(() => {
+    // Forget a goal that left, so taking the removal back doesn't show it.
+    scope = currentScope(scope, keptGoals);
+  });
+  let shownId = $derived(shownGoal(scope, keptGoals)?.id ?? null);
+
+  function showMaterials(id: string) {
+    editor.closeConfigure();
+    seeingAll = false;
+    scope = { goalId: id };
+  }
 </script>
 
 <PageShell class="gap-8 planner-page">
@@ -193,20 +213,25 @@
         <PlannerGoalsPanel
           goals={goals.state.goals}
           {catalog}
-          selectedId={goals.state.selectedId}
+          {shownId}
           removedIds={goals.pendingRemoveIds}
           addError={editor.addError}
           strip={narrow.current}
           onAdd={addGoal}
           onSeeAll={() => (seeingAll = true)}
-          onSelect={editor.select}
+          onShow={(id) => (scope = toggleGoalScope(scope, id))}
           onStar={editor.toggleStar}
           onReorder={editor.reorder}
           onConfigure={editor.openConfigure}
           onRemove={editor.toggleRemove}
           onClear={clearGoals}
         />
-        <PlannerMaterials goals={keptGoals} {catalog} narrow={narrow.current} />
+        <PlannerMaterials
+          goals={keptGoals}
+          {catalog}
+          narrow={narrow.current}
+          bind:scope
+        />
       </div>
     {/if}
   {/if}
@@ -233,7 +258,11 @@
     onSave={saveGoals}
     onCancel={() => goals.cancel()}
   />
-  <GoalEditorModals {editor} switchKind />
+  <GoalEditorModals
+    {editor}
+    switchKind
+    onShowMaterials={narrow.current ? showMaterials : undefined}
+  />
 </PageShell>
 
 <style>
