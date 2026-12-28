@@ -3,6 +3,7 @@
  *
  * - what is saved is always the newest of the saves,
  *   whatever order they finish in;
+ * - an app upload with the same amounts moves the date at most once an hour;
  * - removing and Undo change only the amounts with the date they name, so
  *   neither touches newer ones, and removed ones stay removed;
  * - nothing a user does touches another user's amounts;
@@ -30,6 +31,7 @@ import {
   removeMaterials,
   restoreMaterials,
   saveMaterials,
+  saveSyncedMaterials,
 } from "./user-materials.ts";
 
 const RUNS = Number(process.env.FUZZ_RUNS ?? 40);
@@ -128,6 +130,54 @@ describe(
       }
     });
 
+    it("takes app uploads beside imports, and dates unchanged ones hourly", async () => {
+      const HOUR = 3_600_000;
+      let kept = 0;
+      let refreshed = 0;
+      let returned = 0;
+      for (const seed of SEEDS) {
+        const rng = prng(seed);
+        const [a, b] = await users(`u${seed}`);
+        let now = NONE;
+        let clock = 0;
+        for (let step = 1; step <= 40; step++) {
+          // Exactly an hour now and then, and sometimes a late arrival.
+          clock += rng.int(4) === 0 ? HOUR : 1 + rng.int(HOUR);
+          const when = rng.int(6) === 0 ? clock - rng.int(3 * HOUR) : clock;
+          const time = Math.max(0, when);
+          const materials = amounts(rng.int(2));
+          const date = now.saved?.updatedAt ?? now.removedAt;
+          const age =
+            date === null ? Infinity : START + time - Date.parse(date);
+          const saved = { materials, updatedAt: at(time) };
+          const roll = rng.int(10);
+          if (roll < 2 && now.saved) {
+            await removeMaterials(pool, a, now.saved.updatedAt);
+            now = { saved: null, removedAt: now.saved.updatedAt };
+          } else if (roll < 4) {
+            await saveMaterials(pool, a, materials, at(time));
+            if (age > 0) now = { saved, removedAt: null };
+          } else {
+            await saveSyncedMaterials(pool, a, materials, at(time));
+            const same = now.saved?.materials["202"] === materials["202"];
+            if (age > 0 && same && age < HOUR) kept++;
+            else if (age > 0) {
+              if (same) refreshed++;
+              if (now.removedAt) returned++;
+              now = { saved, removedAt: null };
+            }
+          }
+          assert.deepEqual(
+            await loadMaterials(pool, a),
+            now,
+            `seed ${seed} step ${step}`,
+          );
+        }
+        assert.deepEqual(await loadMaterials(pool, b), NONE);
+      }
+      if (SEEDS.length > 1) assert.ok(kept && refreshed && returned);
+    });
+
     it("ends on the newest of many saves at once", async () => {
       for (const seed of SEEDS) {
         const rng = prng(seed);
@@ -137,7 +187,12 @@ describe(
           .sort((x, y) => x.key - y.key);
         await Promise.all(
           order.map(({ n }, i) =>
-            saveMaterials(database.processes[i % 4]!, a, amounts(n), at(n)),
+            (i % 2 ? saveMaterials : saveSyncedMaterials)(
+              database.processes[i % 4]!,
+              a,
+              amounts(n),
+              at(n),
+            ),
           ),
         );
         assert.deepEqual(await loadMaterials(pool, a), {

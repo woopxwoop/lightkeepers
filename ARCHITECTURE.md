@@ -90,6 +90,7 @@ Postgres (Supabase)
   ├─ GET /api/sync/characters → every character, the player's own levels and gear, and suggested goals, gated by the app key
   ├─ GET /api/sync/achievements → achievements as the page shows them, gated by the app key
   ├─ GET /api/sync/endgame → the player's Abyss and Stygian boards and Theater cast, gated by the app key
+  ├─ GET/POST /api/sync/materials → the materials the planner knows, and how many the player has, gated by the app key (ADR-0045)
   ├─ GET /api/sync/goals   → planner goals and scoped totals, gated by the app key (ADR-0031)
   ├─ POST /api/sync/goals, GET /api/sync/goals/choices → one goal change, and what can be added; app keys only (ADR-0037)
   └─ /api/auth/*           → Better Auth
@@ -250,6 +251,7 @@ Supabase
   ├─ GET /api/sync/characters → every character, the player's own levels and gear, and suggested goals, gated by the app key
   ├─ GET /api/sync/achievements → achievements as the page shows them, gated by the app key
   ├─ GET /api/sync/endgame → the player's Abyss and Stygian boards and Theater cast, gated by the app key
+  ├─ GET/POST /api/sync/materials → the materials the planner knows, and how many the player has, gated by the app key (ADR-0045)
   ├─ GET /api/sync/goals   → planner goals and scoped totals, gated by the app key (ADR-0031)
   ├─ POST /api/sync/goals, GET /api/sync/goals/choices → one goal change, and what can be added; app keys only (ADR-0037)
   ├─ GET/POST/DELETE /api/pulls   → auth-gated wish history per game UID; DELETE removes one UID (ADR-0043)
@@ -352,6 +354,7 @@ Before writing a route or page, name the lane and use its single entry point:
 - **Desktop app page** → `/app`, dev-only until the app is released. Its button is `GET /app/download`, which redirects to the newest installer through `latestInstaller()` (`server/app-release.ts`).
 - **Companion planner read** (ADR-0031, Proposed) → `GET /api/sync/goals`: `requireAppKeyUser`, `goalsDoc.read`, then `syncGoals()` with the planner catalog.
 - **Traveler elements** → `roster/traveler-elements.ts`. The one roster entry shares level and gear; constellation and talents are per element (`progress.element`, `progress.otherElements`). Read them for a goal through `rosterProgressForNameId()`.
+- **Companion materials** (ADR-0045, Proposed) → `GET /api/sync/materials` sends `syncMaterials()`, the only materials the app answers for. `POST`: `requireAppKeyUser`, `requireSyncedMaterials`, then `saveSyncedMaterials()` (`server/user-materials.ts`) with the time the request arrived.
 - **Companion characters** → `GET /api/sync/characters`: `requireAppKeyUser`, then `syncCharacters()`, whose suggested goals come from the same `applyGoalEdit()` as an add. `GET /api/character-builds/[id]` is public and sends `appBuilds()`, the Builds tab's own picks as text and icons.
 - **Companion endgame** → `GET /api/sync/endgame`: `requireAppKeyUser`, then `syncEndgame()` (`server/sync-endgame.ts`) runs the pages' own `buildEndgameBoard()` and `theaterReadiness()` on the server. Boards for everyone come from `loadStaticBoards()` (`server/static-boards.ts`), which `/api/static` also sends.
 - **Companion planner edit** (ADR-0037) → `POST /api/sync/goals`: `requireAppKeyUser`, `requireGoalEdit`, then `saveGoalEdit()` applies `applyGoalEdit()` to the stored list and retries when another save got there first.

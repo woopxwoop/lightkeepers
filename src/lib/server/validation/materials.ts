@@ -6,6 +6,7 @@ import {
   type SavedMaterials,
 } from "#lib/planner/saved-materials.js";
 import { requireExactKeys } from "#lib/server/validation/core.js";
+import type { UpgradeCostsCatalog } from "#lib/types/upgrade-costs.js";
 
 const MESSAGE = "Invalid materials payload";
 
@@ -13,6 +14,22 @@ const MESSAGE = "Invalid materials payload";
 export function requireOwnedMaterials(value: unknown): OwnedMaterials {
   if (!isOwnedMaterials(value)) throw error(400, MESSAGE);
   return value;
+}
+
+/**
+ * Amounts from the companion app. Materials the planner doesn't know are
+ * dropped. Everyone has something, so all zeros means the app misread the bag.
+ */
+export function requireSyncedMaterials(
+  value: unknown,
+  { materials }: Pick<UpgradeCostsCatalog, "materials">,
+): OwnedMaterials {
+  const known = Object.entries(requireOwnedMaterials(value)).filter(([id]) =>
+    Object.hasOwn(materials, id),
+  );
+  if (!known.some(([, amount]) => amount > 0))
+    throw error(400, "No known materials.");
+  return Object.fromEntries(known);
 }
 
 function requireDate(value: unknown): string {

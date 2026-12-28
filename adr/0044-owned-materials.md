@@ -22,6 +22,8 @@ Enhancement Ores and writes 0 when it can't read a number.
   refuses the roster, it doesn't touch the amounts.
 - The row's date is the revision of that roster save. A save only replaces an
   older row, so requests that finish out of order leave the newest amounts.
+- The companion app sends amounts on its own route, dated when they arrive
+  ([ADR-0045](0045-companion-sends-materials.md)).
 - An import replaces every amount. One without materials changes nothing.
 - A missing ID means unknown. A stored 0 means none.
 - Removing clears the amounts but keeps their date. It names the date the player

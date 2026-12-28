@@ -18,8 +18,9 @@ hash in `app_keys` ([ADR-0037](0037-edit-goals-from-the-companion.md)).
 On 2026-12-23 the owner decided to remove pasted keys. They never reached production.
 
 - Only routes under `/api/sync/` accept the key. The app can upload a capture
-  (`POST /api/sync/upload`) and [battle records](0034-battle-records-and-usage.md)
-  (`POST /api/sync/battle-records`), read the player's game data, read and edit
+  (`POST /api/sync/upload`), [battle records](0034-battle-records-and-usage.md)
+  (`POST /api/sync/battle-records`) and [materials](0045-companion-sends-materials.md)
+  (`POST /api/sync/materials`), read the player's game data, read and edit
   [planner goals](0031-planner-overlay.md), and disconnect itself. The key
   never becomes a session or reveals an email address or sign-in provider.
 - The body is a GOOD file with `characters`, `weapons` and `artifacts`, all
