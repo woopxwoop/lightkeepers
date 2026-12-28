@@ -87,7 +87,7 @@
     <SettingsRow
       wide
       label="Delete your account"
-      hint="Deletes your account and the characters, weapons, artifacts, planner goals and ignored characters synced to it. This browser keeps its copy, but not your weapons and artifacts."
+      hint="Deletes your account and the characters, weapons, artifacts, planner goals, ignored characters and pulls saved to it. This browser keeps its copy, but not your weapons, artifacts or pulls."
     >
       {#if !confirming}
         <button

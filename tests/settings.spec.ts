@@ -323,6 +323,10 @@ test("deleting the account signs out and keeps this browser's roster", async ({
     status: 200,
     body: { success: true, message: "User deleted" },
   });
+  // Pulls are only saved to the account, so the warning has to name them.
+  await expect(page.locator("#delete")).toContainText(
+    "This browser keeps its copy, but not your weapons, artifacts or pulls.",
+  );
   await confirmDelete(page);
 
   await expect(page.getByText("Your account was deleted.")).toBeVisible();
