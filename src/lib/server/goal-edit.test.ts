@@ -406,6 +406,8 @@ async function run(seed: number) {
 /** Runs an upload's steps at random points while the app adds a goal. */
 async function addDuringUpload(seed: number) {
   const { int } = prng(seed);
+  // A copy at level 90 would mean the goal is for another one.
+  const [item, top] = seed % 2 ? ["Hutao", 90] : ["13501", 88];
   const s = server([]);
   const real = structuredClone({ hutao, homa });
   let rosterRev = 1;
@@ -414,7 +416,7 @@ async function addDuringUpload(seed: number) {
   let raising: Awaited<ReturnType<typeof read>> | null = null;
   const levels = [
     [84, 6],
-    [90, 6],
+    [top, 6],
   ];
   /** The roster, then the goals read, then written, as `saveCaptureGoals`. */
   const steps = levels.flatMap(([level, ascension]) => {
@@ -422,6 +424,7 @@ async function addDuringUpload(seed: number) {
     return [
       async () => {
         Object.assign(real.hutao, { level, ascension });
+        Object.assign(real.homa, { level, ascension });
         rosterRev++;
       },
       raise,
@@ -429,7 +432,10 @@ async function addDuringUpload(seed: number) {
         for (;;) {
           const stored = parseGoalsState({ goals: raising!.data });
           const owned = rosterOwnedFrom(rows, parseRosterDoc(doc()));
-          const raised = goalsAfterRoster(stored, owned);
+          const raised = goalsAfterRoster(stored, owned, {
+            bag: [real.homa],
+            catalog: catalog.weapons,
+          });
           if (raised === stored) return;
           const { goals } = raised;
           const saved = await write("u", { goals }, raising!.rev);
@@ -462,11 +468,11 @@ async function addDuringUpload(seed: number) {
   };
   s.sources.builds = async () => (await advance(), null);
 
-  assert.equal((await s.edit(add("a"))).status, "ok");
+  assert.equal((await s.edit(add("a", item))).status, "ok");
   while (steps.length) await steps.shift()!();
   const [goal] = s.goals();
   const at = [goal.start.level, goal.start.ascension];
-  assert.deepEqual(at, [90, 6], `seed ${seed}: old levels`);
+  assert.deepEqual(at, [top, 6], `seed ${seed}: old levels`);
   assert.ok(targetAtLeastStart(goal), `seed ${seed}`);
 }
 

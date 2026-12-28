@@ -245,9 +245,11 @@ describe("the Traveler's elements", () => {
     const progress = upload(null, [
       record("TravelerGeo", { constellation: 0, talents: geo.talents }, 90),
     ]);
-    const after = goalsAfterRoster({ ...emptyGoalsState(), goals }, [
-      traveler(progress),
-    ]).goals.map((goal) => (goal.kind === "character" ? goal.start : null));
+    const after = goalsAfterRoster(
+      { ...emptyGoalsState(), goals },
+      [traveler(progress)],
+      null,
+    ).goals.map((goal) => (goal.kind === "character" ? goal.start : null));
     assert.deepEqual(after[0]?.talents, geo.talents);
     assert.deepEqual(after[1]?.talents, START.talents);
     assert.equal(after[1]?.level, 90);

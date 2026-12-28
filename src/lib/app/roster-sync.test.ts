@@ -308,16 +308,41 @@ it("updates goals only when the imported copy is accepted", async () => {
           : { status: "written", rev: "3", wire: canonical };
       },
     },
-    (wire, account) => accepted.push({ wire, account }),
+    (wire, account, weapons) => accepted.push({ wire, account, weapons }),
   );
-  const bag = { weapons: [], artifacts: [] };
+  const weapons = [{ key: "FavoniusSword", level: 70, ascension: 4 }];
+  const bag = { weapons, artifacts: [] };
   await transport.write(imported, "1", "player", bag);
   assert.deepEqual(accepted, []);
   conflict = false;
   await transport.write([], "2", "player");
   assert.deepEqual(accepted, []);
   await transport.write(imported, "2", "player", bag);
-  assert.deepEqual(accepted, [{ wire: canonical, account: "player" }]);
+  assert.deepEqual(accepted, [{ wire: canonical, account: "player", weapons }]);
+});
+
+it("leaves out weapons the server could not store, so no goal moves from them", async () => {
+  const weapons = [{ key: "FavoniusSword", level: 70, ascension: 4 }];
+  for (const [omitted, passed] of [
+    [["weapons", "artifacts"], []],
+    [["materials"], weapons],
+    [undefined, weapons],
+  ] as const) {
+    const accepted: unknown[] = [];
+    const transport = rosterTransport(
+      {
+        read: async () => ({ status: "error", message: "unexpected read" }),
+        write: async () => ({
+          status: "written",
+          rev: "2",
+          ...(omitted ? { omitted: [...omitted] } : {}),
+        }),
+      },
+      (_wire, _account, bag) => accepted.push(bag),
+    );
+    await transport.write([], "1", "player", { weapons, artifacts: [] });
+    assert.deepEqual(accepted, [passed], `omitted ${omitted}`);
+  }
 });
 
 it("waits for an uncached account read before treating zero characters as final", () => {

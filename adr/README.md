@@ -55,5 +55,5 @@ page, and add it to the table.
 | [0041](0041-artifact-guides.md)                         | Artifact guides add picks unless a build excludes them | Proposed |
 | [0042](0042-ignored-characters-list.md)                 | The ignored list saves itself, leaves with the account | Proposed |
 | [0043](0043-pull-history.md)                            | Save wish history with the game UID; only ever add     | Proposed |
-| [0044](0044-owned-materials.md)                         | Owned materials are saved with their roster            | Proposed |
+| [0044](0044-owned-materials.md)                         | Owned materials are saved with their roster            | Accepted |
 | [0045](0045-companion-sends-materials.md)               | The companion sends owned materials                    | Proposed |

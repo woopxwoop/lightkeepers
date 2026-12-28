@@ -143,10 +143,25 @@ test("a GOOD file imports from the page, and a bad one says why", async ({
       start: config(1, 0, 1),
       target: config(90, 6, 9),
     };
-    const data = { version: 1, goals: [goal], selectedId: "g1" };
+    const weapon = {
+      id: "g2",
+      kind: "weapon",
+      weapon_id: 11401,
+      start: { level: 20, ascension: 1 },
+      target: { level: 90, ascension: 6 },
+    };
+    const data = { version: 1, goals: [goal, weapon], selectedId: "g1" };
     const slot = { v: 1, data, dirty: false, server: { state: "unseen" } };
     localStorage.setItem("lk:goals:guest", JSON.stringify(slot));
   });
+  await page.route("**/api/upgrade-costs*", (route) =>
+    route.fulfill({
+      json: {
+        characters: [],
+        weapons: [{ id: 11401, name: "Favonius Sword" }],
+      },
+    }),
+  );
   await gotoSettings(page);
   const input = page.getByLabel("GOOD file", { exact: true });
   const pick = (body: string) =>
@@ -173,13 +188,23 @@ test("a GOOD file imports from the page, and a bad one says why", async ({
           talent: { auto: 1, skill: 8, burst: 10 },
         },
       ],
+      weapons: [
+        {
+          key: "FavoniusSword",
+          level: 70,
+          ascension: 4,
+          refinement: 1,
+          location: "Bennett",
+          lock: false,
+        },
+      ],
     }),
   );
   await expect(page.getByText(/^Imported \d+ owned character/)).toBeVisible();
   await expect(page.getByRole("alert")).toHaveCount(0);
-  // The planner goal now starts from the imported levels.
-  const goal = await page.evaluate(
-    () => JSON.parse(localStorage.getItem("lk:goals:guest")!).data.goals[0],
+  // The planner goals now start from the imported levels.
+  const [goal, weapon] = await page.evaluate(
+    () => JSON.parse(localStorage.getItem("lk:goals:guest")!).data.goals,
   );
   expect(goal.start).toEqual({
     level: 80,
@@ -188,6 +213,8 @@ test("a GOOD file imports from the page, and a bad one says why", async ({
   });
   expect(goal.target.level).toBe(90);
   expect(goal.target.talents).toEqual({ normal: 9, skill: 9, burst: 10 });
+  expect(weapon.start).toEqual({ level: 70, ascension: 4 });
+  expect(weapon.target).toEqual({ level: 90, ascension: 6 });
 });
 
 /**
