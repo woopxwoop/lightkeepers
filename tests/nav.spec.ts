@@ -30,6 +30,7 @@ const tabs = [
   { path: "/tools/theater", section: "Endgame", tab: "Theater" },
   { path: "/characters", section: "Account", tab: "Characters" },
   { path: "/inventory", section: "Account", tab: "Inventory" },
+  { path: "/history/pulls", section: "Account", tab: "History" },
   { path: "/tools/planner", section: "Planner", tab: "Planner" },
   { path: "/tools/audit", section: "Planner", tab: "Audit" },
   { path: "/tools/pulls", section: "Planner", tab: "Pulls" },
@@ -112,6 +113,9 @@ test("phone drawer has one close button and closes on navigation", async ({
   await page.getByRole("button", { name: "Open menu" }).click();
   const drawer = page.getByRole("dialog", { name: "Navigation menu" });
   await expect(drawer.getByRole("button", { name: /close/i })).toHaveCount(1);
+  await expect(drawer.getByRole("link", { name: /^Account/ })).toContainText(
+    "Characters, inventory and history",
+  );
 
   await drawer.getByRole("link", { name: /^Planner/ }).click();
   await expect(page).toHaveURL(/\/tools\/planner$/);

@@ -21,6 +21,7 @@ const routes: Array<
   { path: "/tools/stygian", kind: "heading", name: "Stygian Onslaught" },
   { path: "/tools/theater", kind: "heading", name: "Imaginarium Theater" },
   { path: "/tools/pulls", kind: "heading", name: "Pull Suggestions" },
+  { path: "/history/pulls", kind: "heading", name: "Pull history" },
   // Settings has a second <nav> for sections — assert the page title instead.
   { path: "/settings", kind: "heading", name: "Settings" },
 ];
@@ -42,6 +43,11 @@ for (const { from, to } of legacyRedirects) {
     expect(new URL(location, "http://127.0.0.1:5173").pathname).toBe(to);
   });
 }
+
+test("/history opens the pull history", async ({ page }) => {
+  await page.goto("/history");
+  await expect(page).toHaveURL(/\/history\/pulls$/);
+});
 
 for (const route of routes) {
   test(`${route.path} loads`, async ({ page }) => {
