@@ -61,7 +61,7 @@ export function changedFiles(cwd) {
 if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
   const reason = databaseReason({
     event: process.env.GITHUB_EVENT_NAME,
-    base: process.env.GITHUB_BASE_REF,
+    base: "develop",
     changed: changedFiles(),
   });
   console.log(reason ? `Database test runs: ${reason}` : "No database test.");
