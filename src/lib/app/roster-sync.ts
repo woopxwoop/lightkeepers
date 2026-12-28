@@ -171,7 +171,10 @@ export function rosterTransport(
         importWritten(
           "wire" in result ? result.wire : wire,
           account,
-          attach.weapons as InventoryWeapon[],
+          // Goals must not count a weapon the server says it didn't store.
+          result.omitted?.includes("weapons")
+            ? []
+            : (attach.weapons as InventoryWeapon[]),
         );
       }
       return result;
