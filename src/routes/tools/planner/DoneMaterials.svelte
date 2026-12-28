@@ -5,17 +5,19 @@
   import { assetUrl } from "#lib/asset-urls.js";
   import type { MaterialAmount } from "#lib/planner/material-cards.js";
   import { formatShortCount } from "#lib/planner/planner-cost-view.js";
+  import Count from "#lib/ui/components/Count.svelte";
+  import type { CountMotion } from "#lib/ui/count-motion.svelte.js";
   import IconChevronDown from "#lib/ui/icons/IconChevronDown.svelte";
 
   let {
     materials,
-    crafting,
-  }: { materials: MaterialAmount[]; crafting: boolean } = $props();
+    motion,
+  }: { materials: MaterialAmount[]; motion: CountMotion } = $props();
 
   let open = $state(false);
 </script>
 
-<div class="done" class:crafting>
+<div class="done">
   <button
     type="button"
     aria-expanded={open}
@@ -26,7 +28,7 @@
       <path d="M5 12.5l4.5 4.5L19 7.5" />
     </svg>
     <span class="label">Done</span>
-    <span class="count">{materials.length}</span>
+    <span class="count"><Count value={materials.length} {motion} /></span>
     <span class="chevron" class:open>
       <IconChevronDown size={12} strokeWidth={2.5} />
     </span>
@@ -81,12 +83,12 @@
     width: 1rem;
     height: 1rem;
     fill: none;
-    stroke: var(--gain-strong);
+    stroke: color-mix(
+      in srgb,
+      var(--crafting-color) var(--crafting),
+      var(--gain-strong)
+    );
     stroke-width: 3;
-  }
-
-  .crafting .check {
-    stroke: var(--crafting-color);
   }
 
   .label {

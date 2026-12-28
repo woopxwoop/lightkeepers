@@ -169,6 +169,44 @@ test("the crafting switch counts spares, and is remembered", async ({
   await expect(title(page)).toHaveText(/· 1 left/);
 });
 
+test("amounts count to what the switch changes, unless motion is reduced", async ({
+  page,
+}) => {
+  // Has 4 of 8 chunks, and 3 spare fragments to make one more.
+  await gotoPlanner(page, { ...ENOUGH, 11: 9, 12: 4 });
+  const bar = card(page, "Thursday Domain").locator(".bar span");
+  await expect(bar).toHaveAttribute("style", /width: 50%/);
+  /** Widths the bar goes through while `change` happens. */
+  const widths = async (change: () => Promise<void>, end: RegExp) => {
+    const seen = await bar.evaluateHandle((el: HTMLElement) => {
+      const list: number[] = [];
+      new MutationObserver(() => list.push(parseFloat(el.style.width))).observe(
+        el,
+        { attributeFilter: ["style"] },
+      );
+      return list;
+    });
+    await change();
+    await expect(bar).toHaveAttribute("style", end);
+    return seen.jsonValue();
+  };
+  const between = (list: number[]) => list.filter((w) => w > 50 && w < 62.5);
+
+  await expect(async () => {
+    if (await craft(page).isChecked()) await craft(page).click();
+    await expect(bar).toHaveAttribute("style", /width: 50%/);
+    const seen = await widths(() => craft(page).click(), /width: 62.5%/);
+    expect(between(seen).length).toBeGreaterThan(0);
+  }).toPass();
+  await expect(card(page, "Thursday Domain")).toContainText("3");
+
+  await craft(page).click();
+  await expect(bar).toHaveAttribute("style", /width: 50%/);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  const still = await widths(() => craft(page).click(), /width: 62.5%/);
+  expect(between(still)).toEqual([]);
+});
+
 test("everything done leaves one list, with Mora and EXP first", async ({
   page,
 }) => {

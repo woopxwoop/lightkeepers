@@ -6,13 +6,18 @@
     MaterialTabId,
   } from "#lib/planner/material-cards.js";
 
+  import Count from "#lib/ui/components/Count.svelte";
+  import type { CountMotion } from "#lib/ui/count-motion.svelte.js";
+
   let {
     tabs,
     value,
+    motion,
     onpick,
   }: {
     tabs: MaterialTab[];
     value: MaterialTabId;
+    motion: CountMotion;
     onpick: (id: MaterialTabId) => void;
   } = $props();
 
@@ -71,7 +76,9 @@
       onkeydown={(event) => onkeydown(event, index)}
     >
       {label}
-      {#if count !== null}<span class="count">{count}</span>{/if}
+      {#if count !== null}<span class="count"
+          ><Count value={count} {motion} /></span
+        >{/if}
     </button>
   {/each}
 </div>

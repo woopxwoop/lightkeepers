@@ -24,8 +24,10 @@
     shownEmotes,
   } from "#lib/stores/preferences.js";
   import { importPath } from "#lib/ui/nav-links.js";
+  import Count from "#lib/ui/components/Count.svelte";
   import LoadingState from "#lib/ui/components/LoadingState.svelte";
   import SegmentedControl from "#lib/ui/components/SegmentedControl.svelte";
+  import { CountMotion, moving } from "#lib/ui/count-motion.svelte.js";
   import type { CalculatorGoal } from "#lib/types/calculator-goals.js";
   import type { UpgradeCostsCatalog } from "#lib/types/upgrade-costs.js";
   import CraftSwitch from "./CraftSwitch.svelte";
@@ -69,6 +71,14 @@
   let crafting = $derived(
     owned !== null && $displayPreferences.craftSpareMaterials,
   );
+  /** Only the switch starts it, so a new import or another goal shows at once. */
+  const motion = new CountMotion();
+  /** Bars and checks turn blue with the switch. */
+  const blue = moving(
+    () => (crafting ? 100 : 0),
+    () => motion,
+    "color",
+  );
   let tabs = $derived(
     materialTabs(
       costs,
@@ -102,10 +112,11 @@
     // Crafting can finish a tab. The player stays on it.
     if (tab) picked = { id: tab.id, for: scope };
     setDisplayPreferences({ craftSpareMaterials: on });
+    motion.start();
   }
 </script>
 
-<section class="materials">
+<section class="materials" style:--crafting="{blue.now}%">
   <div class="head">
     <div class="title">
       {#if shown && shownIcon}
@@ -121,7 +132,11 @@
           {#if finished}
             &nbsp;· all done
           {:else if total > 0 && !waiting}
-            &nbsp;· {total}{owned ? " left" : ""}
+            <span
+              >&nbsp;· <Count value={total} {motion} />{owned
+                ? " left"
+                : ""}</span
+            >
           {/if}
         </h2>
         {#if amounts.saved}
@@ -153,11 +168,12 @@
   {#if waiting}
     <LoadingState message="Loading your materials…" />
   {:else if finished}
-    <DoneMaterials materials={finished} {crafting} />
+    <DoneMaterials materials={finished} {motion} />
   {:else if tab}
     <MaterialTabBar
       {tabs}
       value={tab.id}
+      {motion}
       onpick={(id) => (picked = { id, for: scope })}
     />
     <div
@@ -170,22 +186,17 @@
         {#each materialDays(tab.cards, farmDay.today) as { day, today, cards } (day)}
           <section class="day">
             <h3>{today ? `Open today · ${day}` : day}</h3>
-            <MaterialCards {cards} goals={scoped} {catalog} {crafting} />
+            <MaterialCards {cards} goals={scoped} {catalog} {motion} />
           </section>
         {/each}
       {:else if tab.cards.length > 0}
         {#key tab.id}
-          <MaterialCards
-            cards={tab.cards}
-            goals={scoped}
-            {catalog}
-            {crafting}
-          />
+          <MaterialCards cards={tab.cards} goals={scoped} {catalog} {motion} />
         {/key}
       {/if}
       {#if tab.done.length > 0}
         {#key tab.id}
-          <DoneMaterials materials={tab.done} {crafting} />
+          <DoneMaterials materials={tab.done} {motion} />
         {/key}
       {/if}
     </div>
@@ -202,7 +213,7 @@
 
 <style>
   .materials {
-    /* Bars, the check and the switch turn blue together (app planner too). */
+    /* The same blue as the app planner. */
     --crafting-color: #7db8ff;
     display: flex;
     flex-direction: column;

@@ -8,20 +8,22 @@
   import { formatCount } from "#lib/planner/planner-cost-view.js";
   import { itineraryGoalLabel } from "#lib/planner/planner-itinerary.js";
   import { shownEmotes } from "#lib/stores/preferences.js";
+  import type { CountMotion } from "#lib/ui/count-motion.svelte.js";
   import type { CalculatorGoal } from "#lib/types/calculator-goals.js";
   import type { UpgradeCostsCatalog } from "#lib/types/upgrade-costs.js";
+  import MissingAmount from "./MissingAmount.svelte";
 
   let {
     cards,
     goals,
     catalog,
-    crafting = false,
+    motion,
   }: {
     cards: MaterialCard[];
     goals: CalculatorGoal[];
     catalog: UpgradeCostsCatalog;
-    /** The amounts are what crafting would leave, so the bars turn blue. */
-    crafting?: boolean;
+    /** Started by the crafting switch. */
+    motion: CountMotion;
   } = $props();
 
   let opened = $state<string | null>(null);
@@ -31,7 +33,7 @@
   }
 </script>
 
-<div class="cards" class:crafting>
+<div class="cards">
   {#each cards as card (card.key)}
     {@const open = opened === card.key}
     <button
@@ -74,15 +76,12 @@
                 ><strong>?</strong> / {formatCount(material.needed)}</span
               >
             {:else}
-              <strong>{formatCount(material.left)}</strong>
-              {#if material.owned !== undefined}
-                <span class="bar" class:wide={material.needed >= 1e6}>
-                  <span
-                    class:some={material.owned > 0}
-                    style:width="{(material.owned / material.needed) * 100}%"
-                  ></span>
-                </span>
-              {/if}
+              <MissingAmount
+                left={material.left}
+                owned={material.owned}
+                needed={material.needed}
+                {motion}
+              />
             {/if}
           </span>
         {/each}
@@ -214,11 +213,8 @@
     object-fit: contain;
   }
 
-  .amount strong {
-    font-size: var(--text-base);
+  .unknown strong {
     font-weight: 700;
-    line-height: 1.2;
-    font-variant-numeric: tabular-nums;
   }
 
   .unknown {
@@ -229,34 +225,6 @@
     font-variant-numeric: tabular-nums;
     /* As tall as a count with its bar. */
     padding-bottom: calc(3px + 0.2rem);
-  }
-
-  .bar {
-    display: block;
-    width: 2.75rem;
-    height: 3px;
-    border-radius: 2px;
-    background: color-mix(in srgb, var(--foreground-color) 16%, transparent);
-    overflow: hidden;
-  }
-
-  .bar.wide {
-    width: 4.75rem;
-  }
-
-  .bar span {
-    display: block;
-    height: 100%;
-    border-radius: inherit;
-    background: var(--foreground-color);
-  }
-
-  .bar .some {
-    min-width: 4px;
-  }
-
-  .crafting .bar span {
-    background: var(--crafting-color);
   }
 
   .needs {
