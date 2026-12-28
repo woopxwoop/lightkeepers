@@ -1,13 +1,17 @@
 /**
  * The Planner page's materials, one kind at a time: tabs of cards.
- * Groups come from `groupMaterials` and amounts from the goals' cost bag;
- * this only decides where each one shows.
+ * Groups come from `groupMaterials`, totals from the goals' cost bag and what
+ * is left from `materialsLeft`; this only decides where each one shows.
  */
 import { costsForGoal } from "#lib/planner/calculator-goals.js";
 import {
   groupMaterials,
   type MaterialGroup,
 } from "#lib/planner/material-groups.js";
+import type {
+  MaterialLeft,
+  MaterialsLeft,
+} from "#lib/planner/owned-materials.js";
 import {
   characterExpBooks,
   weaponExpOres,
@@ -41,6 +45,10 @@ export type MaterialAmount = {
   icon: string;
   /** Total every goal in scope needs. */
   needed: number;
+  /** All of `needed` while what the player owns isn't known. */
+  left: number;
+  /** Null: this one is unknown. Undefined: the player saved no amounts. */
+  owned?: number | null;
 };
 
 export type MaterialCard = {
@@ -53,15 +61,18 @@ export type MaterialCard = {
   days?: UpgradeMaterialWeekday[];
   /** When a domain is open, in words. Empty for everything else. */
   openDays: string;
+  /** Only what is left to get. */
   materials: MaterialAmount[];
 };
 
 export type MaterialTab = {
   id: MaterialTabId;
   label: string;
-  /** Materials in the tab; Mora and EXP have none to count. */
+  /** Materials left in the tab; Mora and EXP have none to count. */
   count: number | null;
   cards: MaterialCard[];
+  /** What the player already has enough of. */
+  done: MaterialAmount[];
 };
 
 export type MaterialDay = {
@@ -84,18 +95,53 @@ export function openDaysText(days: UpgradeMaterialWeekday[] = []): string {
   return `Open ${open.length ? `${open.join(", ")} and ` : ""}${last}`;
 }
 
-/** Tabs that have something to get, in the order they show. */
+/**
+ * An EXP pool counted in its best item, since any mix of books or ores counts.
+ * `owned` may be part of an item, so its bar shows progress within the last one.
+ */
+function expAmount(
+  { needed, owned, left }: MaterialLeft,
+  items: readonly { id: number; exp: number }[],
+): ({ id: number } & MaterialLeft)[] {
+  const best = items.reduce<{ id: number; exp: number } | null>(
+    (top, item) => (item.exp > (top?.exp ?? 0) ? item : top),
+    null,
+  );
+  if (!best || needed <= 0) return [];
+  const total = Math.ceil(needed / best.exp);
+  const short = Math.ceil(left / best.exp);
+  return [
+    {
+      id: best.id,
+      needed: total,
+      left: short,
+      owned: owned === null ? null : (total * (needed - left)) / needed,
+    },
+  ];
+}
+
+/**
+ * Tabs the goals need something from, in the order they show. With `left`,
+ * what the player has enough of moves from the cards to `done`.
+ */
 export function materialTabs(
   costs: AggregatedUpgradeCosts,
   catalog: UpgradeCostsCatalog,
+  left: MaterialsLeft | null = null,
 ): MaterialTab[] {
-  const amount = (id: string | number, needed: number): MaterialAmount => {
+  const amount = (
+    id: string | number,
+    needed: number,
+    known?: MaterialLeft,
+  ): MaterialAmount => {
     const meta = catalog.materials[String(id)];
     return {
       id: String(id),
       name: meta?.name ?? `Material ${id}`,
       icon: meta?.icon ?? `UI_ItemIcon_${id}`,
       needed,
+      left: known ? known.left : needed,
+      ...(known ? { owned: known.owned } : {}),
     };
   };
   const portraits = new Map<string, string>();
@@ -111,7 +157,11 @@ export function materialTabs(
       .filter((group) => group.kind === id)
       .map((group) => {
         const materials = group.materials.map((material) =>
-          amount(material, costs.materials[material]!),
+          amount(
+            material,
+            costs.materials[material]!,
+            left?.materials[material],
+          ),
         );
         return {
           key: `${id}:${group.materials[0]}`,
@@ -126,40 +176,83 @@ export function materialTabs(
           materials,
         };
       });
-    const count = cards.reduce((sum, card) => sum + card.materials.length, 0);
-    return { id, label, count, cards };
+    const tab = splitDone(cards);
+    const count = tab.cards.reduce((sum, c) => sum + c.materials.length, 0);
+    return { id, label, count, ...tab };
   });
 
   const pools = [
     {
       key: "mora",
       title: "Mora",
-      materials: costs.mora > 0 ? [amount(MORA_ID, costs.mora)] : [],
+      materials:
+        costs.mora > 0 ? [amount(MORA_ID, costs.mora, left?.mora)] : [],
     },
     {
       key: "characterExp",
       title: "Character EXP",
-      materials: characterExpBooks(costs.characterExp, catalog).map((item) =>
-        amount(item.id, item.count),
-      ),
+      materials: left
+        ? expAmount(left.characterExp, catalog.curves.avatarExpItems).map(
+            (item) => amount(item.id, item.needed, item),
+          )
+        : characterExpBooks(costs.characterExp, catalog).map((item) =>
+            amount(item.id, item.count),
+          ),
     },
     {
       key: "weaponExp",
       title: "Weapon EXP",
-      materials: weaponExpOres(costs.weaponExp, catalog).map((item) =>
-        amount(item.id, item.count),
-      ),
+      materials: left
+        ? expAmount(left.weaponExp, catalog.curves.weaponExpItems).map((item) =>
+            amount(item.id, item.needed, item),
+          )
+        : weaponExpOres(costs.weaponExp, catalog).map((item) =>
+            amount(item.id, item.count),
+          ),
     },
   ];
   tabs.push({
     id: "exp",
     label: "Mora and EXP",
     count: null,
-    cards: pools
-      .filter((pool) => pool.materials.length > 0)
-      .map((pool) => ({ ...pool, series: "", art: null, openDays: "" })),
+    ...splitDone(
+      pools.map((pool) => ({ ...pool, series: "", art: null, openDays: "" })),
+      // "Character EXP", not the item it happens to be counted in.
+      (card, material) => ({ ...material, name: card.title }),
+    ),
   });
-  return tabs.filter((tab) => tab.cards.length > 0);
+  return tabs.filter((tab) => tab.cards.length > 0 || tab.done.length > 0);
+}
+
+/** Moves finished materials out of their cards, and drops empty cards. */
+function splitDone(
+  cards: MaterialCard[],
+  named = (_card: MaterialCard, material: MaterialAmount) => material,
+): Pick<MaterialTab, "cards" | "done"> {
+  return {
+    cards: cards
+      .map((card) => ({
+        ...card,
+        materials: card.materials.filter(({ left }) => left > 0),
+      }))
+      .filter((card) => card.materials.length > 0),
+    done: cards.flatMap((card) =>
+      card.materials
+        .filter(({ left }) => left === 0)
+        .map((material) => named(card, material)),
+    ),
+  };
+}
+
+/** Everything the goals need, when the player has all of it. Else null. */
+export function allDone(tabs: MaterialTab[]): MaterialAmount[] | null {
+  if (tabs.length === 0 || tabs.some((tab) => tab.cards.length > 0))
+    return null;
+  // Mora and EXP first.
+  const pools = tabs.filter(({ id }) => id === "exp");
+  return [...pools, ...tabs.filter(({ id }) => id !== "exp")].flatMap(
+    ({ done }) => done,
+  );
 }
 
 /** Domain cards under the next day each one opens, starting from today. */

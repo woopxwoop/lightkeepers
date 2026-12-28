@@ -170,7 +170,13 @@ describe("an account's Remove", () => {
     const owned = createOwnedMaterials();
     await owned.open("a");
     const shows = (saved: unknown, removed: unknown, error = "") =>
-      assert.deepEqual(get(owned.view), { saved, removed, error, busy: false });
+      assert.deepEqual(get(owned.view), {
+        saved,
+        removed,
+        error,
+        busy: false,
+        status: "loaded",
+      });
     return { ...owned, shows };
   }
 
@@ -220,6 +226,30 @@ describe("an account's Remove", () => {
     await owned.undo();
     owned.shows(null, null);
     assert.equal(now.materials, null);
+  });
+
+  it("doesn't claim there are none when the first read fails", async () => {
+    let down = true;
+    const owned = createOwnedMaterials(() => ({
+      load: async () => {
+        if (down) throw new Error("down");
+        return { saved: null, removedAt: null };
+      },
+      remove: () => Promise.reject(new Error("unused")),
+      restore: () => Promise.reject(new Error("unused")),
+    }));
+    const status = () => get(owned.view).status;
+    assert.equal(status(), "loading");
+    await owned.open("a");
+    assert.equal(status(), "failed");
+    down = false;
+    await owned.open("a");
+    assert.equal(status(), "loaded");
+    down = true;
+    await owned.open("a");
+    assert.equal(status(), "loaded", "what was read still stands");
+    await owned.open("b");
+    assert.equal(status(), "failed", "nothing is known about another account");
   });
 
   it("refuses another account's reply", async () => {

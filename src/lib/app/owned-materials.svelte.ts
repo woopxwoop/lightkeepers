@@ -45,6 +45,9 @@ export function useOwnedMaterials() {
     get busy() {
       return view.current.busy;
     },
+    get status() {
+      return view.current.status;
+    },
     get error() {
       return view.current.error;
     },
