@@ -7,8 +7,9 @@
  *
  * The oracle is `mergePulls` in memory, one read at a time.
  *
- * Skipped without TEST_DATABASE_URL, except in CI, where that is a failure. It
- * must be a server on this machine.
+ * Skipped without TEST_DATABASE_URL. In CI that is a failure, unless
+ * `ci-database.mjs` found that the PR can't affect this test. The address must
+ * be a server on this machine.
  * The test makes its own database there and drops it. Pulls are made up.
  *
  *   TEST_DATABASE_URL=postgres://postgres@127.0.0.1:5432/postgres \
@@ -92,7 +93,8 @@ function expected(saves: Save[], user: string): PullHistory[] {
   });
 }
 
-const skip = !SERVER && !process.env.CI;
+const skip =
+  process.env.SKIP_DATABASE_TEST === "1" || (!SERVER && !process.env.CI);
 
 describe("pulls on a real database", { skip }, () => {
   const name = `pulls_test_${process.pid}`;
