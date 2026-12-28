@@ -82,6 +82,30 @@ export async function saveMaterials(
 }
 
 /**
+ * Replace the amounts with those the companion app sent at `arrivedAt`.
+ * Amounts from a later save stay. The same amounts only refresh the date, at
+ * most once an hour.
+ */
+export async function saveSyncedMaterials(
+  pool: MaterialsPool,
+  userId: string,
+  materials: OwnedMaterials,
+  arrivedAt: string,
+): Promise<void> {
+  await firstRow(
+    pool,
+    `INSERT INTO public.user_materials AS saved (user_id, materials, updated_at)
+     VALUES ($1, $2::jsonb, $3::timestamptz)
+     ON CONFLICT (user_id) DO UPDATE
+       SET materials = excluded.materials, updated_at = excluded.updated_at
+       WHERE saved.updated_at < excluded.updated_at
+         AND (saved.materials IS DISTINCT FROM excluded.materials
+           OR saved.updated_at <= excluded.updated_at - interval '1 hour')`,
+    [userId, JSON.stringify(materials), arrivedAt],
+  );
+}
+
+/**
  * Remove the amounts dated `updatedAt`, but keep that date. Newer ones stay.
  * Returns what is saved now.
  */

@@ -8,6 +8,7 @@
 
   const synced = [
     ["Roster", "Characters, weapons and artifacts, each time you log in."],
+    ["Materials", "What you have for upgrades, and Mora, while you play."],
     ["Achievements", "What you've finished, and how far along the rest are."],
     [
       "Battle teams",
@@ -155,8 +156,8 @@
     <details>
       <summary>What stays on my PC?</summary>
       <p>
-        Your material counts and resin. Your UID stays too, unless you import
-        your pulls on the site.
+        Your resin, Primogems, food and quest items. Your UID stays too, unless
+        you import your pulls on the site.
       </p>
       <p>
         The app's key is kept in Windows Credential Manager and sent only to
