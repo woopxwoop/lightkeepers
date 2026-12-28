@@ -19,11 +19,14 @@
     goals,
     costs,
     catalog,
+    crafting = false,
   }: {
     cards: MaterialCard[];
     goals: CalculatorGoal[];
     costs: AggregatedUpgradeCosts;
     catalog: UpgradeCostsCatalog;
+    /** The amounts are what crafting would leave, so the bars turn blue. */
+    crafting?: boolean;
   } = $props();
 
   let opened = $state<string | null>(null);
@@ -33,7 +36,7 @@
   }
 </script>
 
-<div class="cards">
+<div class="cards" class:crafting>
   {#each cards as card (card.key)}
     {@const open = opened === card.key}
     <button
@@ -71,7 +74,21 @@
               loading="lazy"
               onerror={hide}
             />
-            <strong>{formatCount(material.needed)}</strong>
+            {#if material.owned === null}
+              <span class="unknown"
+                ><strong>?</strong> / {formatCount(material.needed)}</span
+              >
+            {:else}
+              <strong>{formatCount(material.left)}</strong>
+              {#if material.owned !== undefined}
+                <span class="bar" class:wide={material.needed >= 1e6}>
+                  <span
+                    class:some={material.owned > 0}
+                    style:width="{(material.owned / material.needed) * 100}%"
+                  ></span>
+                </span>
+              {/if}
+            {/if}
           </span>
         {/each}
       </span>
@@ -88,6 +105,17 @@
         {#each cardNeeds(card, goals, costs, catalog) as need (need.key)}
           <li>
             <strong>{need.name}</strong>
+            {#if need.material}
+              <span class="have">
+                <span class="have-word">Have</span>
+                <strong
+                  >{need.material.owned == null
+                    ? "?"
+                    : formatCount(need.material.owned)}</strong
+                >
+                / {formatCount(need.material.needed)}
+              </span>
+            {/if}
             <span class="faces">
               {#each need.goals as goal (goal.id)}
                 {@const name = itineraryGoalLabel(goal, catalog)}
@@ -212,6 +240,44 @@
     font-variant-numeric: tabular-nums;
   }
 
+  .unknown {
+    color: var(--foreground-mid);
+    font-size: var(--text-base);
+    line-height: 1.2;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+    /* As tall as a count with its bar. */
+    padding-bottom: calc(3px + 0.2rem);
+  }
+
+  .bar {
+    display: block;
+    width: 2.75rem;
+    height: 3px;
+    border-radius: 2px;
+    background: color-mix(in srgb, var(--foreground-color) 16%, transparent);
+    overflow: hidden;
+  }
+
+  .bar.wide {
+    width: 4.75rem;
+  }
+
+  .bar span {
+    display: block;
+    height: 100%;
+    border-radius: inherit;
+    background: var(--foreground-color);
+  }
+
+  .bar .some {
+    min-width: 4px;
+  }
+
+  .crafting .bar span {
+    background: var(--crafting-color);
+  }
+
   .needs {
     grid-column: 1 / -1;
     padding: 0.375rem 1.125rem;
@@ -233,8 +299,19 @@
     font-size: var(--text-sm);
   }
 
-  .needs li strong {
+  .needs li > strong {
     flex: 1 0 5.5rem;
+  }
+
+  .have {
+    flex: none;
+    color: var(--foreground-mid);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  .have strong {
+    color: var(--foreground-color);
   }
 
   .needs li + li {
@@ -277,6 +354,10 @@
 
     .needs {
       padding-inline: 0.875rem;
+    }
+
+    .have-word {
+      display: none;
     }
 
     .faces img {

@@ -19,12 +19,14 @@ import {
 } from "#lib/planner/saved-materials.js";
 
 export type OwnedMaterialsView = {
-  /** Null: none saved, or not loaded yet. */
+  /** Only once `loaded` does null mean that none are saved. */
   saved: SavedMaterials | null;
   /** What Undo would put back. */
   removed: SavedMaterials | null;
   busy: boolean;
   error: string;
+  /** `failed`: the first read did, so nothing is known. */
+  status: "loading" | "loaded" | "failed";
 };
 
 /** Where one account's amounts, or a guest's, are kept. */
@@ -104,6 +106,7 @@ const EMPTY: OwnedMaterialsView = {
   removed: null,
   busy: false,
   error: "",
+  status: "loading",
 };
 
 export function createOwnedMaterials(
@@ -126,7 +129,12 @@ export function createOwnedMaterials(
   /** Undo is offered only while the removed amounts are the ones held here. */
   function show({ saved, removedAt }: MaterialsState) {
     const undoable = !saved && removedAt && mine?.updatedAt === removedAt;
-    patch({ saved, removed: undoable ? mine : null, error: "" });
+    patch({
+      saved,
+      removed: undoable ? mine : null,
+      error: "",
+      status: "loaded",
+    });
   }
 
   /** False when it failed or something newer took over. */
@@ -139,6 +147,8 @@ export function createOwnedMaterials(
       return true;
     } catch (err) {
       console.error("Loading owned materials failed:", err);
+      if (run === latest && from === source && get(view).status === "loading")
+        patch({ status: "failed" });
       return false;
     }
   }

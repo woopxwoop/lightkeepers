@@ -94,6 +94,8 @@ export type DisplayPreferences = {
   stygianSolverMode: StygianSolverMode;
   /** Dire / Fearless filter for hybrid + video-clear seating. */
   stygianClearDifficulty: StygianClearDifficulty;
+  /** Planner: count what spare materials could be crafted into. */
+  craftSpareMaterials: boolean;
 };
 
 const defaultDisplayPreferences: DisplayPreferences = {
@@ -107,6 +109,7 @@ const defaultDisplayPreferences: DisplayPreferences = {
   themeColors: null,
   stygianSolverMode: STYGIAN_SOLVER_MODE_DEFAULT,
   stygianClearDifficulty: STYGIAN_CHEAP_CLEARS_DIFFICULTY,
+  craftSpareMaterials: false,
 };
 
 export const displayPreferences = writable<DisplayPreferences>({
@@ -167,6 +170,7 @@ export function initDisplayPreferences(): void {
       )
         ? parsed.stygianClearDifficulty
         : defaultDisplayPreferences.stygianClearDifficulty,
+      craftSpareMaterials: parsed.craftSpareMaterials === true,
     });
   } catch {
     displayPreferences.set({ ...defaultDisplayPreferences });

@@ -13,12 +13,15 @@ import {
   createWeaponGoal,
 } from "./calculator-goals.ts";
 import {
+  allDone,
   cardNeeds,
   materialDays,
   materialTabs,
   openDaysText,
   type MaterialCard,
 } from "./material-cards.ts";
+import { materialsLeft, MORA_ID } from "./owned-materials.ts";
+import { formatShortCount } from "./planner-cost-view.ts";
 
 const material = (
   id: number,
@@ -222,6 +225,129 @@ it("shows every material once with its full total, and exactly who needs it", ()
       Number(a[0]) - Number(b[0]);
     assert.deepEqual(rows.sort(byId), expected.sort(byId), `seed ${seed}`);
   }
+});
+
+/**
+ * Rule: with saved amounts, everything the goals need shows exactly once: on a
+ * card with what is missing, or under Done when the player has enough. What
+ * isn't known stays on a card, never as 0 owned and never under Done.
+ */
+it("splits what is needed into missing and done", () => {
+  const seen = { missing: 0, done: 0, unknown: 0, all: 0, crafted: 0 };
+  for (let seed = 1; seed <= 2000; seed++) {
+    const { int } = prng(seed);
+    const materials = Array.from({ length: 1 + int(7) }, (_, i) => ({
+      ...material(
+        i + 1,
+        `M${i + 1}`,
+        int(3) ? { kind: "common", name: `Place ${int(3)}` } : undefined,
+      ),
+      // Ranks of three: 1 → 2 → 3, 4 → 5 → 6.
+      ...(i % 3 < 2 ? { craftIntoId: i + 2, rankLevel: 1 + (i % 3) } : {}),
+    }));
+    const bag = Object.fromEntries(materials.map((m) => [m.id, int(4)]));
+    const catalog = catalogOf(
+      [...materials, material(202, "Mora"), material(104013, "Mystic")],
+      [bag],
+      int(3) * 700,
+    );
+    catalog.curves.weaponExpItems.unshift({ id: 104011, count: 0, exp: 300 });
+    const goals = [goal(1, "g1", int(3) ? 21 + int(60) : 20)];
+    const costs = aggregateGoalCosts(goals, catalog);
+    const plenty = int(4) === 0;
+    const owned = Object.fromEntries(
+      [...materials.map((m) => m.id), 202, 104011, 104013]
+        .filter(() => plenty || int(6) > 0)
+        .map((id) => [id, plenty ? 1e6 : id === 202 ? int(1500) : int(7)]),
+    );
+    const craft = int(2) === 0;
+    const left = materialsLeft(costs, owned, catalog, craft);
+    const tabs = materialTabs(costs, catalog, left);
+    const why = `seed ${seed}`;
+
+    const cards = tabs.flatMap((tab) => tab.cards.flatMap((c) => c.materials));
+    const done = tabs.flatMap((tab) => tab.done);
+    const total = materialTabs(costs, catalog).flatMap((tab) =>
+      tab.id === "exp" ? [] : tab.cards.flatMap((c) => c.materials),
+    );
+    const ids = [...cards, ...done].map((m) => m.id);
+    assert.equal(new Set(ids).size, ids.length, why);
+    const need = [
+      ...total.map((m) => m.id),
+      ...(costs.mora > 0 ? [MORA_ID] : []),
+      ...(costs.weaponExp > 0 ? ["104013"] : []),
+    ];
+    assert.deepEqual([...ids].sort(), need.sort(), why);
+    for (const m of cards) {
+      assert.ok(m.left > 0, why);
+      if (m.owned === null) {
+        seen.unknown++;
+        assert.equal(m.left, m.needed, why);
+      } else assert.equal(m.owned! + m.left, m.needed, why);
+      seen.missing++;
+    }
+    for (const m of done) {
+      seen.done++;
+      assert.ok(m.owned != null && m.owned >= m.needed, why);
+    }
+    for (const m of [...cards, ...done]) {
+      if (m.id === "104013") {
+        const { left: short } = left.weaponExp;
+        // The fewest whole ores that finish it.
+        assert.ok(m.left * 1000 >= short, why);
+        assert.ok(short === 0 ? m.left === 0 : (m.left - 1) * 1000 < short);
+        const known = "104011" in owned && "104013" in owned;
+        assert.equal(m.owned !== null, known, why);
+        continue;
+      }
+      const saved = owned[Number(m.id)];
+      assert.equal(m.owned === null, saved === undefined, why);
+      if (m.owned != null && m.owned !== saved) {
+        seen.crafted++;
+        assert.ok(craft, why);
+      }
+    }
+    for (const tab of tabs)
+      if (tab.id !== "exp")
+        assert.equal(
+          tab.count,
+          tab.cards.flatMap((card) => card.materials).length,
+          why,
+        );
+    const all = allDone(tabs);
+    assert.equal(all !== null, cards.length === 0 && done.length > 0, why);
+    if (all) {
+      seen.all++;
+      assert.deepEqual(all.map((m) => m.id).sort(), ids.sort(), why);
+    }
+  }
+  for (const [what, times] of Object.entries(seen))
+    assert.ok(times > 100, `${what} was reached only ${times} times`);
+});
+
+it("names EXP by its item once amounts are saved, and shortens only Mora", () => {
+  const catalog = catalogOf(
+    [material(202, "Mora"), material(104013, "Mystic Ore")],
+    [{}],
+    500,
+  );
+  const goals = [goal(1, "g1", 40)];
+  const costs = aggregateGoalCosts(goals, catalog);
+  const expCard = (owned: Record<string, number>) => {
+    const left = materialsLeft(costs, owned, catalog, false);
+    const card = materialTabs(costs, catalog, left)[0]!.cards.at(-1)!;
+    return cardNeeds(card, goals, costs, catalog)[0]!;
+  };
+  const known = expCard({ 104013: 1 });
+  assert.equal(known.name, "Mystic Ore");
+  assert.deepEqual([known.material?.owned, known.material?.needed], [1, 2]);
+  assert.equal(expCard({ 202: 9 }).material?.owned, null);
+  assert.deepEqual([940, 2971, 99_999, 16_740_000].map(formatShortCount), [
+    "940",
+    "2,971",
+    "99,999",
+    "16.7M",
+  ]);
 });
 
 it("puts each domain once, under the first day from today it opens", () => {
