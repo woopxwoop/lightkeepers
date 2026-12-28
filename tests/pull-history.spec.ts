@@ -247,13 +247,37 @@ test("a long history folds to one row", async ({ page }) => {
   server.save("u1", { uid: ASIA, pulls: pullsFor("301", fives, 2) });
   await open(page, server);
   const items = lane(page, "Character").getByRole("listitem");
-  await expect(items).toHaveCount(4);
+  await expect(items).toHaveCount(5);
   await page.getByRole("button", { name: "Show all 24" }).click();
   await expect(items).toHaveCount(25);
   await noSideScroll(page);
   await page.getByRole("button", { name: "Show less" }).click();
-  await expect(items).toHaveCount(4);
+  await expect(items).toHaveCount(5);
 });
+
+for (const width of [390, 1280, 1920]) {
+  test(`plates are one size and link nowhere at ${width}px`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 900 });
+    const server = new PullServer();
+    server.save("u1", america);
+    server.save("u1", {
+      uid: AMERICA,
+      pulls: pullsFor("200", [{ itemId: AMOS, pity: 9, day: "2026-02-01" }], 4),
+    });
+    await open(page, server);
+    const plates = page.locator("ol > li > :first-child");
+    await expect(plates).toHaveCount(3 + 3 + 2);
+    await expect(async () => {
+      const widths = await plates.evaluateAll((all) =>
+        all.map((plate) => plate.getBoundingClientRect().width),
+      );
+      expect(Math.max(...widths) - Math.min(...widths)).toBeLessThan(1.5);
+    }).toPass();
+    await expect(page.locator("ol a")).toHaveCount(0);
+  });
+}
 
 test("signed out, failed and refreshed states", async ({ page }) => {
   const server = new PullServer();
