@@ -8,26 +8,42 @@ import type {
   AccountBuildAdviceKind,
   AccountBuildAdviceStep,
 } from "#lib/roster/account-build-grade.js";
-import { artifactChips, type ArtifactAudit } from "#lib/roster/artifact-audit.js";
+import {
+  artifactChips,
+  type ArtifactAudit,
+} from "#lib/roster/artifact-audit.js";
 import { TALENT_SLOT_LABELS } from "#lib/characters/character-builds.js";
 import {
   openCrown,
   type TalentCrown,
 } from "#lib/investment/upgrade-priority.js";
 import { UNCROWNED_TALENT_MAX } from "#lib/planner/planner-targets.js";
+import type { CharacterOwned } from "#lib/definitions.js";
 import type { CharacterIndex, TalentSlot } from "#lib/types/investment.js";
 import type { AuditRow } from "#lib/roster/audit-grades.js";
 
 /** Summary tiles double as the list filter; `next` is the default view. */
-export const AUDIT_FILTERS = ["next", "levels", "artifacts", "done"] as const;
+export const AUDIT_FILTERS = [
+  "next",
+  "levels",
+  "artifacts",
+  "done",
+  "ignored",
+] as const;
 export type AuditFilter = (typeof AUDIT_FILTERS)[number];
 
 /**
  * Filters on offer. Without artifact checks Build next holds only level,
- * talent and weapon gaps, so "levels" would list the same rows twice.
+ * talent and weapon gaps, so "levels" would list the same rows twice. Ignored shows once it has someone.
  */
-export function auditFilters(artifactChecks: boolean): readonly AuditFilter[] {
-  return artifactChecks ? AUDIT_FILTERS : ["next", "done"];
+export function auditFilters(
+  artifactChecks: boolean,
+  hasIgnored: boolean,
+): readonly AuditFilter[] {
+  return AUDIT_FILTERS.filter((id) => {
+    if (id === "ignored") return hasIgnored;
+    return artifactChecks || id === "next" || id === "done";
+  });
 }
 
 export const AUDIT_FILTER_LABEL: Record<AuditFilter, string> = {
@@ -35,6 +51,7 @@ export const AUDIT_FILTER_LABEL: Record<AuditFilter, string> = {
   levels: "Levels & talents",
   artifacts: "Artifacts",
   done: "On track",
+  ignored: "Ignored",
 };
 
 /** Below a level, talent or weapon target (the grade's own bucket). */
@@ -49,7 +66,7 @@ export function needsArtifacts(row: Pick<AuditRow, "artifacts">): boolean {
 
 /** Rows a filter lists. Levels and Artifacts are subsets of Build next, in its order. */
 export function auditFilterRows(
-  filter: AuditFilter,
+  filter: Exclude<AuditFilter, "ignored">,
   buildNext: readonly AuditRow[],
   onTrack: readonly AuditRow[],
 ): readonly AuditRow[] {
@@ -68,12 +85,38 @@ export function auditFilterRows(
 export function auditFilterCounts(
   buildNext: readonly AuditRow[],
   onTrack: readonly AuditRow[],
+  ignored: number,
 ): Record<AuditFilter, number> {
   return {
     next: buildNext.length,
     levels: buildNext.filter(needsLevels).length,
     artifacts: buildNext.filter(needsArtifacts).length,
     done: onTrack.length,
+    ignored,
+  };
+}
+
+/** Someone in a list; `row` is null for an ignored character. */
+export type AuditListItem = {
+  nameId: string;
+  character: CharacterOwned;
+  row: AuditRow | null;
+};
+
+/**
+ * Owned characters the audit checks, and the ignored ones by name. Grading
+ * only `checked` makes ignoring someone the same as not owning them.
+ */
+export function splitIgnored(
+  owned: readonly CharacterOwned[],
+  ignored: ReadonlySet<string>,
+): { checked: CharacterOwned[]; ignored: CharacterOwned[] } {
+  const nameOf = (c: CharacterOwned) => c.name ?? c.name_id;
+  return {
+    checked: owned.filter((c) => !ignored.has(c.name_id)),
+    ignored: owned
+      .filter((c) => ignored.has(c.name_id))
+      .sort((a, b) => nameOf(a).localeCompare(nameOf(b))),
   };
 }
 
@@ -82,10 +125,10 @@ export function auditFilterCounts(
  * first. A stale `?c=` (character now on track, or filtered out) falls back
  * instead of showing a character the list doesn't.
  */
-export function auditSelectedRow(
-  rows: readonly AuditRow[],
+export function auditSelectedRow<T extends { nameId: string }>(
+  rows: readonly T[],
   requested: string | null,
-): AuditRow | null {
+): T | null {
   if (requested) {
     const hit = rows.find((row) => row.nameId === requested);
     if (hit) return hit;
@@ -110,7 +153,8 @@ export type AuditRowTag =
  * problem in a word or two. The detail panel has the numbers.
  */
 export function auditRowTags(
-  row: Pick<AuditRow, "grade" | "artifacts"> & Partial<Pick<AuditRow, "builds">>,
+  row: Pick<AuditRow, "grade" | "artifacts"> &
+    Partial<Pick<AuditRow, "builds">>,
 ): AuditRowTag[] {
   const tags: AuditRowTag[] = [];
   const steps = row.grade.adviceSteps.length;
@@ -163,7 +207,9 @@ function auditArtifactTag(audit: ArtifactAudit | null): AuditRowTag | null {
   if (!audit?.needsAttention) return null;
   const problems = artifactChips(audit).filter((chip) => chip.tone !== "ok");
   if (problems.length === 0) return null;
-  const tone = problems.some((chip) => chip.tone !== "mild") ? "strong" : "mild";
+  const tone = problems.some((chip) => chip.tone !== "mild")
+    ? "strong"
+    : "mild";
   if (problems.length === 1) return { text: problems[0].text, tone };
   return { text: `Artifacts · ${problems.length} issues`, tone };
 }

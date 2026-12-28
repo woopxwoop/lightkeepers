@@ -223,6 +223,17 @@ export interface SyncedDoc<T> {
    * can't be stored or already holds an unanswered question.
    */
   releaseToGuest(account: string): Promise<boolean>;
+  /**
+   * Remove `account`'s copy from this device, unsent edits included (the
+   * player signed out). Work already queued for it can't store it again.
+   */
+  discard(account: string): Promise<void>;
+  /**
+   * Remove every account's copy but the active one's. A copy with unsent
+   * edits stays: its session ended without the player signing out, and
+   * nothing else has those edits.
+   */
+  forgetOthers(): Promise<void>;
   /** Resolves when queued work has finished. */
   idle(): Promise<void>;
   /** Stop watching other tabs. */
@@ -399,11 +410,15 @@ export function createSyncedDoc<T>(
     const raw = storage.read(key);
     const json = raw === null ? null : JSON.stringify(raw);
     let slot = slots.get(key);
-    if (!slot || (json !== null && json !== lastSeen.get(key))) {
+    // Stored before and gone now: another tab removed it (it signed out), and
+    // its storage event is still on the way. Storing this copy would undo that.
+    const removed = json === null && lastSeen.has(key);
+    if (!slot || removed || (json !== null && json !== lastSeen.get(key))) {
       slot = decodeSlot(raw);
       slots.set(key, slot);
       unstored.delete(key);
       if (json !== null) lastSeen.set(key, json);
+      else lastSeen.delete(key);
       if (account !== null) guestOwed.delete(account);
       rememberStored(account, slot);
     }
@@ -716,7 +731,12 @@ export function createSyncedDoc<T>(
         // Drop it only when it is still the one this request carried.
         if (attachments.get(account) === attach) attachments.delete(account);
         // Same document, but an attachment queued in flight has not been sent.
-        const edited = !spec.equal(now.data, sent);
+        // Another tab removed this copy (it signed out): the empty slot is not
+        // an edit, or the next sign-in would empty the server's copy.
+        const removed =
+          !unstored.has(slotKey(account)) &&
+          storage.read(slotKey(account)) === null;
+        const edited = !removed && !spec.equal(now.data, sent);
         const written = "wire" in res ? spec.fromWire(res.wire, sent) : sent;
         const dirty =
           (edited && !spec.equal(now.data, written)) ||
@@ -827,6 +847,16 @@ export function createSyncedDoc<T>(
     attachments.delete(account);
     unanswered.delete(account);
     guestOwed.delete(account);
+  }
+
+  /** Accounts, other than the active one, with nothing here left to send. */
+  function forgetSent(): void {
+    const prefix = slotKey("");
+    for (const key of storage.keys?.(prefix) ?? []) {
+      const account = key.slice(prefix.length);
+      if (key === slotKey(null) || account === active) continue;
+      if (!slotOf(account).dirty) forget(account);
+    }
   }
 
   // ── Public surface ───────────────────────────────────────────────────────
@@ -1071,6 +1101,24 @@ export function createSyncedDoc<T>(
         publish(null);
       });
       return run.then(() => released);
+    },
+
+    discard(account) {
+      if (active === account) {
+        active = null;
+        rememberStored(null, slotOf(null));
+        publish(null);
+      }
+      forget(account);
+      // A request in flight stores its answer when it lands.
+      return enqueue(async () => {
+        if (active !== account) forget(account);
+      });
+    },
+
+    forgetOthers() {
+      forgetSent();
+      return enqueue(async () => forgetSent());
     },
 
     async idle() {

@@ -4,6 +4,7 @@
    */
   import { page } from "$app/state";
   import { untrack } from "svelte";
+  import { signOut } from "#lib/app/sign-out.js";
   import { authClient } from "#lib/auth-client.js";
   import { DISCORD_INVITE_URL } from "#lib/site.js";
   import ProfileAvatar from "#lib/ui/components/ProfileAvatar.svelte";
@@ -50,9 +51,9 @@
     triggerEl?.focus();
   }
 
-  function signOut() {
+  function leave() {
     open = false;
-    void authClient.signOut();
+    void signOut();
   }
 </script>
 
@@ -108,7 +109,7 @@
 
       {#if user}
         <div class="profile-group">
-          <button type="button" class="profile-item" onclick={signOut}
+          <button type="button" class="profile-item" onclick={leave}
             >Sign out</button
           >
         </div>
