@@ -215,3 +215,19 @@ test("phones keep goals in a strip, with the full list behind it", async ({
   await page.keyboard.press("Escape");
   await expect(page.locator(".strip .star")).toHaveCount(2);
 });
+
+test("widening the window closes the full goal list for good", async ({
+  page,
+}) => {
+  const phone = { width: 390, height: 844 };
+  await page.setViewportSize(phone);
+  await gotoMaterials(page, [ascend(1, false)]);
+  await page.getByRole("button", { name: "See all 1" }).click();
+  await expect(page.getByRole("dialog")).toBeVisible();
+  await page.setViewportSize({ width: 1280, height: 844 });
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await page.setViewportSize(phone);
+  await expect(page.locator(".strip")).toBeVisible();
+  await page.waitForTimeout(300);
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+});

@@ -40,6 +40,10 @@
   const narrow = new MediaQuery("max-width: 800px");
   /** The full goal list, which phones open over the page. */
   let seeingAll = $state(false);
+  $effect(() => {
+    // Widening the window closes it for good, not until the next phone width.
+    if (!narrow.current) seeingAll = false;
+  });
   /** Dirty ignores selectedId — picking a row shouldn't demand Save. */
   let hasUnsavedChanges = $derived(goals.unsaved);
   /** Why the last read or send failed. */

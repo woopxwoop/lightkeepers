@@ -107,7 +107,7 @@
 <style>
   .cards {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(min(100%, 24rem), 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 21rem), 1fr));
     /* Lets the next card fill the gap an open card leaves beside it. */
     grid-auto-flow: dense;
     gap: 0.625rem;
@@ -152,7 +152,7 @@
   }
 
   .place:has(.art) {
-    flex-basis: 11.5rem;
+    flex-basis: 10.5rem;
   }
 
   .art {
