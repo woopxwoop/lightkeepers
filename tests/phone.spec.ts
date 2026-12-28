@@ -1,5 +1,10 @@
 import { test, expect, type Page } from "@playwright/test";
-import { ABYSS_TEAM_BOTTOM, ABYSS_TEAM_TOP, installApiMocks } from "./helpers";
+import {
+  ABYSS_TEAM_BOTTOM,
+  ABYSS_TEAM_TOP,
+  installApiMocks,
+  PRODUCTION_BUILD,
+} from "./helpers";
 
 // Phone-size behaviour: Back closes what's open (ADR-0020), and no page
 // scrolls sideways.
@@ -157,6 +162,7 @@ for (const path of [
   "/",
   "/characters",
   "/inventory",
+  ...(PRODUCTION_BUILD ? [] : ["/history/pulls"]),
   "/tools/abyss",
   "/tools/stygian",
   "/tools/planner",
@@ -170,6 +176,27 @@ for (const path of [
     expect(await sideways(page)).toEqual({ page: 0, cards: 0 });
   });
 }
+
+test("the Account tabs fit one row on the narrowest phone", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 700 });
+  await installApiMocks(page);
+  await gotoHydrated(page, "/inventory");
+  const boxes = await page
+    .getByRole("navigation", { name: "Account pages" })
+    .getByRole("link")
+    .evaluateAll((links) =>
+      links.map((link) => {
+        const { top, right } = link.getBoundingClientRect();
+        return { top, right, wraps: link.getClientRects().length > 1 };
+      }),
+    );
+  expect(boxes).toHaveLength(PRODUCTION_BUILD ? 2 : 4);
+  expect(new Set(boxes.map((box) => box.top)).size).toBe(1);
+  expect(Math.max(...boxes.map((box) => box.right))).toBeLessThanOrEqual(320);
+  expect(await sideways(page)).toEqual({ page: 0, cards: 0 });
+});
 
 for (const width of [320, 360, 412]) {
   test(`team hands fit a ${width}px screen`, async ({ page }) => {

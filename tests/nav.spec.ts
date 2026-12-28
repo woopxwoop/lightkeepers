@@ -1,5 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
-import { installApiMocks } from "./helpers";
+import { installApiMocks, PRODUCTION_BUILD } from "./helpers";
 
 // Nav sections (ADR-0017), their pages as tabs, and the phone drawer.
 
@@ -30,10 +30,13 @@ const tabs = [
   { path: "/tools/theater", section: "Endgame", tab: "Theater" },
   { path: "/characters", section: "Account", tab: "Characters" },
   { path: "/inventory", section: "Account", tab: "Inventory" },
+  ...(PRODUCTION_BUILD
+    ? []
+    : [{ path: "/history/pulls", section: "Account", tab: "History" }]),
   { path: "/tools/planner", section: "Planner", tab: "Planner" },
   { path: "/tools/audit", section: "Planner", tab: "Audit" },
   { path: "/tools/pulls", section: "Planner", tab: "Pulls" },
-] as const;
+];
 
 for (const { path, section, tab } of tabs) {
   test(`${path} is the ${tab} tab of ${section}`, async ({ page }) => {
@@ -112,19 +115,16 @@ test("phone drawer has one close button and closes on navigation", async ({
   await page.getByRole("button", { name: "Open menu" }).click();
   const drawer = page.getByRole("dialog", { name: "Navigation menu" });
   await expect(drawer.getByRole("button", { name: /close/i })).toHaveCount(1);
+  await expect(drawer.getByRole("link", { name: /^Account/ })).toContainText(
+    PRODUCTION_BUILD
+      ? "Characters and inventory"
+      : "Characters, inventory and history",
+  );
 
   await drawer.getByRole("link", { name: /^Planner/ }).click();
   await expect(page).toHaveURL(/\/tools\/planner$/);
   await expect(drawer).toHaveCount(0);
 });
-
-for (const from of ["/settings?tab=inventory", "/settings/inventory"]) {
-  test(`${from} redirects to /inventory`, async ({ request }) => {
-    const res = await request.get(from, { maxRedirects: 0 });
-    expect(res.status()).toBe(308);
-    expect(res.headers()["location"]).toContain("/inventory");
-  });
-}
 
 test("phone drawer slides in instead of jumping", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });

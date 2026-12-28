@@ -12,6 +12,7 @@ const charactersPath = resolve("characters");
 /** The Account section opens on Characters. */
 export const accountPath = charactersPath;
 export const inventoryPath = resolve("inventory");
+export const pullHistoryPath = resolve("history/pulls");
 const achievementsPath = resolve("achievements");
 export const settingsPath = resolve("settings");
 /** Where a GOOD file is imported. */
@@ -50,10 +51,14 @@ export const navSections: NavSection[] = [
   {
     id: "account",
     label: "Account",
-    hint: "Characters and inventory",
+    hint: dev
+      ? "Characters, inventory and history"
+      : "Characters and inventory",
     links: [
       { label: "Characters", path: charactersPath },
       { label: "Inventory", path: inventoryPath },
+      // Dev only for now, like its page.
+      ...(dev ? [{ label: "History", path: pullHistoryPath }] : []),
       // Dev only until the companion app is released, like its page.
       ...(dev ? [{ label: "Achievements", path: achievementsPath }] : []),
     ],

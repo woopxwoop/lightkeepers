@@ -79,12 +79,11 @@ export type Need = Stock & { needed: number };
 export type Card = { title: string; note: string; open: boolean; needs: Need[] };
 export type Section = { title: string; cards: Card[] };
 
-/** "12 materials left" */
-export function unfinished(sections: Section[]): string {
-  const left = sections
+/** How many materials are left. */
+export function unfinished(sections: Section[]): number {
+  return sections
     .flatMap(({ cards }) => cards.flatMap(({ needs }) => needs))
     .filter(({ held, needed }) => held < needed).length;
-  return `${left} ${left === 1 ? "material" : "materials"} left`;
 }
 
 /** Weekday in the game, where a day starts at 4 AM on the server. */

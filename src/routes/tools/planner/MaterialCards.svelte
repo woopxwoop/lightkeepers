@@ -4,25 +4,20 @@
   import { prefersReducedMotion } from "svelte/motion";
   import { assetUrl } from "#lib/asset-urls.js";
   import { goalRowIcon } from "#lib/planner/goal-row.js";
-  import { cardNeeds, type MaterialCard } from "#lib/planner/material-cards.js";
+  import { cardGoals, type MaterialCard } from "#lib/planner/material-cards.js";
   import { formatCount } from "#lib/planner/planner-cost-view.js";
   import { itineraryGoalLabel } from "#lib/planner/planner-itinerary.js";
   import { shownEmotes } from "#lib/stores/preferences.js";
-  import type {
-    AggregatedUpgradeCosts,
-    CalculatorGoal,
-  } from "#lib/types/calculator-goals.js";
+  import type { CalculatorGoal } from "#lib/types/calculator-goals.js";
   import type { UpgradeCostsCatalog } from "#lib/types/upgrade-costs.js";
 
   let {
     cards,
     goals,
-    costs,
     catalog,
   }: {
     cards: MaterialCard[];
     goals: CalculatorGoal[];
-    costs: AggregatedUpgradeCosts;
     catalog: UpgradeCostsCatalog;
   } = $props();
 
@@ -77,32 +72,29 @@
       </span>
     </button>
     {#if open}
-      <ul
+      <div
         class="needs"
         id="needs-{card.key}"
         transition:slide={{ duration: prefersReducedMotion.current ? 0 : 180 }}
       >
         {#if card.openDays}
-          <li class="open-days">{card.openDays}</li>
+          <span class="open-days">{card.openDays}</span>
         {/if}
-        {#each cardNeeds(card, goals, costs, catalog) as need (need.key)}
-          <li>
-            <strong>{need.name}</strong>
-            <span class="faces">
-              {#each need.goals as goal (goal.id)}
-                {@const name = itineraryGoalLabel(goal, catalog)}
-                <img
-                  src={goalRowIcon(goal, catalog, $shownEmotes)}
-                  alt={name}
-                  title={name}
-                  width="38"
-                  height="38"
-                />
-              {/each}
-            </span>
-          </li>
-        {/each}
-      </ul>
+        <ul class="faces" aria-label="Goals that need {card.title}">
+          {#each cardGoals(card, goals, catalog) as goal (goal.id)}
+            {@const name = itineraryGoalLabel(goal, catalog)}
+            <li>
+              <img
+                src={goalRowIcon(goal, catalog, $shownEmotes)}
+                alt={name}
+                title={name}
+                width="44"
+                height="44"
+              />
+            </li>
+          {/each}
+        </ul>
+      </div>
     {/if}
   {/each}
 </div>
@@ -213,44 +205,31 @@
   }
 
   .needs {
+    display: flex;
     grid-column: 1 / -1;
-    padding: 0.375rem 1.125rem;
+    align-items: center;
+    gap: 0.5rem 1rem;
+    padding: 0.75rem 1rem;
     border-radius: var(--radius-lg);
     background: var(--surface-selected);
   }
 
-  .needs li {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 0.75rem;
-    padding-block: 0.5rem;
-    font-size: var(--text-md);
-  }
-
-  .needs .open-days {
+  .open-days {
+    flex: none;
     color: var(--foreground-mid);
     font-size: var(--text-sm);
-  }
-
-  .needs li strong {
-    flex: 1 0 5.5rem;
-  }
-
-  .needs li + li {
-    border-top: 1px solid var(--board-border-subtle);
   }
 
   .faces {
     display: flex;
     flex-wrap: wrap;
-    justify-content: flex-end;
-    gap: 0.3rem;
+    gap: 0.375rem;
   }
 
   .faces img {
-    width: 2.375rem;
-    height: 2.375rem;
+    display: block;
+    width: 2.75rem;
+    height: 2.75rem;
     border-radius: var(--radius-md);
     background: var(--background-mid);
     object-fit: contain;
@@ -276,12 +255,13 @@
     }
 
     .needs {
-      padding-inline: 0.875rem;
+      flex-direction: column;
+      align-items: flex-start;
     }
 
     .faces img {
-      width: 2rem;
-      height: 2rem;
+      width: 2.5rem;
+      height: 2.5rem;
     }
   }
 </style>

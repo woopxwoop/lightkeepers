@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import { PRODUCTION_BUILD } from "./helpers";
 
 // Verifies that all main routes render without SSR crashes or blank pages.
 
@@ -26,6 +27,11 @@ const routes: Array<
 ];
 
 const legacyRedirects = [
+  { from: "/settings?tab=inventory", to: "/inventory" },
+  { from: "/settings/inventory", to: "/inventory" },
+  { from: "/settings?tab=display", to: "/settings#display" },
+  { from: "/settings?tab=account", to: "/settings#account" },
+  { from: "/settings/display", to: "/settings#display" },
   { from: "/abyss", to: "/tools/abyss" },
   { from: "/stygian", to: "/tools/stygian" },
   { from: "/stygian/enemies", to: "/tools/stygian/enemies" },
@@ -38,10 +44,19 @@ for (const { from, to } of legacyRedirects) {
   test(`${from} redirects to ${to}`, async ({ request }) => {
     const res = await request.get(from, { maxRedirects: 0 });
     expect(res.status()).toBe(308);
-    const location = res.headers()["location"] ?? "";
-    expect(new URL(location, "http://127.0.0.1:5173").pathname).toBe(to);
+    const location = new URL(res.headers().location, res.url());
+    expect(location.pathname + location.hash).toBe(to);
   });
 }
+
+test("/history opens the pull history", async ({ page }) => {
+  test.skip(PRODUCTION_BUILD, "dev only");
+  await page.goto("/history");
+  await expect(page).toHaveURL(/\/history\/pulls$/);
+  await expect(
+    page.getByRole("heading", { name: "Pull history" }),
+  ).toBeVisible();
+});
 
 for (const route of routes) {
   test(`${route.path} loads`, async ({ page }) => {

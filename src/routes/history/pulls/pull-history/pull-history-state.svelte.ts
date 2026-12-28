@@ -1,6 +1,6 @@
 /**
- * The signed-in player's pull histories on the Pulls page: loading them, which
- * game account is shown, and reloading after an import.
+ * The signed-in player's pull histories on the Pull history page: loading
+ * them, which game account is shown, and reloading after an import.
  */
 import { untrack } from "svelte";
 import { loadPullHistories } from "#lib/app/pulls.js";
@@ -18,8 +18,6 @@ export type PullHistoryState = ReturnType<typeof usePullHistory>;
 /** Call during component init. */
 export function usePullHistory(opts: {
   account: () => string | null;
-  /** Nothing loads until the history is on screen. */
-  active: () => boolean;
   characters: () => readonly PullCharacter[];
 }) {
   const account = $derived(opts.account());
@@ -59,7 +57,7 @@ export function usePullHistory(opts: {
   $effect(() => {
     // An import started for one account must not go on for the next.
     if (!account) importing = false;
-    if (account && opts.active()) untrack(() => void refresh());
+    if (account) untrack(() => void refresh());
     return () => {
       latest += 1;
       importing = false;
