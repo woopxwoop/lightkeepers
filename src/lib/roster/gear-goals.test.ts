@@ -290,6 +290,7 @@ describe("gearGoals", () => {
       current: 11,
       target: 52,
       reached: false,
+      mild: true,
     });
     assert.equal(find(goals, "CRIT"), undefined);
   });

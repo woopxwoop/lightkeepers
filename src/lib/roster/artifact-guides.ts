@@ -31,6 +31,43 @@ export type GuideBuild = Record<Slot, string[]> & {
 };
 export type ArtifactGuide = { sources: string[]; builds: GuideBuild[] };
 
+const needsFields = (needs: Teammate) =>
+  "element" in needs
+    ? { needsElement: needs.element }
+    : { needsCharacter: needs.character };
+
+/** The teammate a set only works with, if any. */
+export function setTeammate(
+  set: Pick<RecommendedSet, "needsElement" | "needsCharacter">,
+): Teammate | undefined {
+  if (set.needsCharacter) return { character: set.needsCharacter };
+  if (set.needsElement) return { element: set.needsElement };
+  return undefined;
+}
+
+/**
+ * Label the sets a guide only approves with a teammate. A set that any of the
+ * guide's builds takes in every team stays unlabelled. Never adds, drops or
+ * reorders a set.
+ */
+export function labelTeammateSets(
+  sets: readonly RecommendedSet[],
+  guide: ArtifactGuide | undefined,
+): RecommendedSet[] {
+  const picks = guide?.builds.flatMap((build) => build.sets) ?? [];
+  return sets.map((set) => {
+    if (set.kind !== "single" || setTeammate(set)) return set;
+    const same = picks.filter(
+      (pick) =>
+        "key" in pick && pick.key === set.key && pick.count === set.count,
+    );
+    const needs = same[0]?.needs;
+    return needs && same.every((pick) => pick.needs)
+      ? { ...set, ...needsFields(needs) }
+      : set;
+  });
+}
+
 export function avoidedStats(
   build: GuideBuild,
   part: Slot | "substats",
@@ -89,11 +126,7 @@ export function guidedSets(
     .flatMap((pick): typeof picks => {
       if (pick.kind === "single") {
         if (excluded.includes(pick.key)) return [];
-        return [
-          pick.needs && "element" in pick.needs
-            ? { ...pick, needsElement: pick.needs.element }
-            : pick,
-        ];
+        return [pick.needs ? { ...pick, ...needsFields(pick.needs) } : pick];
       }
       // Keep the other combinations when a sim group contains a banned pair.
       const [left, right] = pick.halves;
@@ -137,9 +170,7 @@ export function guidedSets(
           ? [match.key]
           : [],
     match,
-    needs:
-      match?.needs ??
-      (match?.needsElement ? { element: match.needsElement } : undefined),
+    needs: match && setTeammate(match),
     banned:
       bannedPair ||
       excluded.some((s) => typeof s === "string" && count(s) >= 4),

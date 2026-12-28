@@ -174,13 +174,13 @@ function simAt(cost: number, dps: number, kind: string) {
   };
 }
 
-async function mockFurina(page: Page) {
+async function mockFurina(page: Page, name = "Furina") {
   await installApiMocks(page);
   await page.route("**/api/character-kit/**", (route) =>
     route.fulfill({
       json: {
-        name_id: "Furina",
-        name: "Furina",
+        name_id: name,
+        name,
         title: "Endless Solo of Solitude",
         element: "Hydro",
         is_traveler: false,
@@ -214,6 +214,31 @@ async function mockFurina(page: Page) {
     }),
   );
 }
+
+test("Builds says which teammate an artifact set needs", async ({ page }) => {
+  await mockFurina(page, "Yelan");
+  const set = (key: string) => ({ key, count: 4, teams: 1, pct_vs_best: [0] });
+  await page.route("**/api/character-summary/**", (route) =>
+    route.fulfill({
+      json: {
+        key: "Yelan",
+        upToDate: true,
+        weapons: [],
+        sets: [{ key: "EmblemOfSeveredFate", count: 4, teams: 1 }],
+        set_ranking: [set("EmblemOfSeveredFate"), set("MarechausseeHunter")],
+        main_stats: { sands: [], goblet: [], circlet: [] },
+      },
+    }),
+  );
+  await page.goto("/characters?c=Yelan");
+  const drawer = page.getByRole("tabpanel", { name: "Builds" });
+  await expect(
+    drawer.getByRole("heading", { name: "Furina teams" }),
+  ).toBeVisible();
+  await expect(
+    drawer.getByRole("heading", { name: "Artifact sets" }),
+  ).toBeVisible();
+});
 
 test("simulated teams rank by cost or at their baseline", async ({ page }) => {
   await mockFurina(page);

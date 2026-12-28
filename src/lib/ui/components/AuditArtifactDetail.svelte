@@ -46,7 +46,7 @@
   }
 </script>
 
-<div class="detail">
+<div class="detail" class:modest>
   <!-- Why rolls aren't graded, or never flagged. -->
   {#if !rolls}
     <span class="label">
@@ -174,6 +174,11 @@
     background: var(--gain-strong);
   }
 
+  /* Never flagged, so nothing here looks like a failure. */
+  .modest .grade-poor {
+    background: var(--fix-mild);
+  }
+
   .grade-note {
     margin: 0;
     font-size: var(--text-sm);
@@ -201,6 +206,11 @@
   .piece.weak {
     background: color-mix(in srgb, var(--fix-strong) 8%, transparent);
     box-shadow: inset 0 0 0 1.5px var(--fix-strong);
+  }
+
+  .modest .piece.weak {
+    background: color-mix(in srgb, var(--foreground-color) 4%, transparent);
+    box-shadow: none;
   }
 
   .piece-head {

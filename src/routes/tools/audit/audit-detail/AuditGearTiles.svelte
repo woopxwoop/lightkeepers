@@ -2,7 +2,7 @@
   /**
    * Artifact set, main stat, ER and CRIT goals as the same tiles the levels
    * use. An unmet main stat shows what to equip instead; an unmet set lists the
-   * approved ones on tap. Renders list items; the
+   * approved ones on tap, and one that needs a teammate says which. Renders list items; the
    * detail panel owns the grid.
    */
   import { useEquipmentData } from "#lib/equipment/equipment-data.svelte.js";
@@ -10,8 +10,11 @@
     artifactSetIconSrc,
     artifactSetName,
   } from "#lib/equipment/equipment-data.js";
+  import type { RecommendedSet } from "#lib/characters/character-builds.js";
+  import { setTeammate } from "#lib/roster/artifact-guides.js";
   import { shortStatName, type GearGoal } from "#lib/roster/gear-goals.js";
   import { artifactSlotIconUrl, statIconUrl } from "#lib/utils.js";
+  import TeammateLabel from "#lib/ui/components/TeammateLabel.svelte";
   import SetPairHalves from "#lib/ui/components/SetPairHalves.svelte";
   import InfoPopover from "#lib/ui/components/InfoPopover.svelte";
   import AuditMeter from "./AuditMeter.svelte";
@@ -48,17 +51,15 @@
   </span>
 {/snippet}
 
-{#snippet approvedSet(set: {
-  key: string;
-  count: number;
-  needsElement?: string;
-})}
+{#snippet approvedSet(set: RecommendedSet & { kind: "single" })}
   {@const src = setIcon(set.key)}
+  {@const needs = setTeammate(set)}
   <span class="set">
     {#if src}<img {src} alt="" />{/if}
     <span>
       {setName(set.key)}
-      {#if set.needsElement}<span class="needs">{set.needsElement} teams</span
+      {#if needs}<span class="needs"
+          ><TeammateLabel {needs} icon={false} /></span
         >{/if}
     </span>
     <span class="set-count">{set.count}pc</span>
@@ -93,6 +94,8 @@
               </span>
             </InfoPopover>
           </span>
+        {:else if goal.needs}
+          <span class="detail"><TeammateLabel needs={goal.needs} /></span>
         {/if}
       {/snippet}
     </AuditMeter>
@@ -102,6 +105,7 @@
       label={goal.label}
       name="{goal.label} main stat"
       reached={goal.reached}
+      mild={goal.mild}
     >
       {#snippet value()}
         {#if goal.reached === false}{goal.current
@@ -127,8 +131,11 @@
       icon={statIconUrl(goal.statKey)}
       iconClass="stat-icon"
       label={goal.label}
-      name="{shortStatName(goal.statKey)} from artifacts"
+      name={goal.total
+        ? `Total ${shortStatName(goal.statKey)}`
+        : `${shortStatName(goal.statKey)} from artifacts`}
       reached={goal.reached}
+      mild={goal.mild}
       currentPct={pct(goal.current, goal.target)}
     >
       {#snippet value()}
@@ -184,6 +191,7 @@
   }
 
   .needs {
+    display: block;
     opacity: 0.7;
   }
 
