@@ -270,6 +270,13 @@ test("signed out, failed and refreshed states", async ({ page }) => {
   ).toHaveAttribute("href", "/settings#account");
 });
 
+test("an account with only beginner pulls says so", async ({ page }) => {
+  const server = new PullServer();
+  server.save("u1", { uid: AMERICA, pulls: pullsFor("100", [], 8) });
+  await open(page, server);
+  await expect(page.getByText("No 5★ yet.")).toBeVisible();
+});
+
 test("switching views keeps the address", async ({ page }) => {
   await installApiMocks(page);
   await new PullServer().attach(page);

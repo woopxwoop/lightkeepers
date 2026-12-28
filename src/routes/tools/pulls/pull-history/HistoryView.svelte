@@ -75,6 +75,9 @@
       onclick={() => (history.importing = true)}>Import a file</Button
     >
   </section>
+{:else if lanes.length === 0}
+  <!-- Only beginner pulls, and no 5-star among them. -->
+  <EmptyState message="No 5★ yet." />
 {:else}
   <div class="lanes">
     {#each lanes as lane (`${history.current.uid} ${lane.banner}`)}

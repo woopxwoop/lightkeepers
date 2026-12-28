@@ -3,7 +3,11 @@
  * kept in the browser: the server joins every import with what it has, so the
  * page reads the result back instead of working it out.
  */
-import type { PullHistory } from "#lib/pulls/pull-history.js";
+import {
+  emptyPullHistory,
+  mergePulls,
+  type PullHistory,
+} from "#lib/pulls/pull-history.js";
 import {
   comparePullIds,
   type Pull,
@@ -14,12 +18,11 @@ import {
 export class PullsError extends Error {}
 
 const SIGNED_OUT = "Your sign-in changed. Reload the page.";
+const CONFLICT = "These pulls don't match the ones already saved.";
 
 function messageFor(status: number): string {
   if (status === 401 || status === 403) return SIGNED_OUT;
-  if (status === 409) {
-    return "These pulls don't match the ones already saved.";
-  }
+  if (status === 409) return CONFLICT;
   if (status === 429) return "Too many tries. Wait a minute.";
   if (status === 400) return "This file can't be saved.";
   return "Could not save your pulls. Try again.";
@@ -29,8 +32,8 @@ function messageFor(status: number): string {
 export async function loadPullHistories(
   account: string,
 ): Promise<PullHistory[]> {
-  const res = await fetch("/api/pulls");
-  if (!res.ok) throw new PullsError(`HTTP ${res.status}`);
+  const res = await fetch("/api/pulls").catch(() => null);
+  if (!res?.ok) throw new PullsError(messageFor(res?.status ?? 0));
   const body = (await res.json()) as {
     account: string;
     histories: PullHistory[];
@@ -66,6 +69,22 @@ export function pullPieces(
 }
 
 /**
+ * Refuse a conflict before the first of several requests. The server refuses
+ * each request whole, but the ones before it would stay saved.
+ */
+async function requireNoConflict(
+  account: string,
+  batches: readonly PullBatch[],
+): Promise<void> {
+  const saved = await loadPullHistories(account);
+  for (const batch of batches) {
+    const known =
+      saved.find(({ uid }) => uid === batch.uid) ?? emptyPullHistory(batch.uid);
+    if (!mergePulls(known, batch).ok) throw new PullsError(CONFLICT);
+  }
+}
+
+/**
  * Save a file's accounts and return how many pulls were new. Every request
  * names the account it is for, so a sign-in from another tab is refused. After
  * a failure, sending the file again is safe: saved pulls are only added to.
@@ -74,17 +93,19 @@ export async function savePullBatches(
   account: string,
   batches: readonly PullBatch[],
 ): Promise<number> {
+  const requests = batches.flatMap(({ uid, pulls }) =>
+    pullPieces(pulls).map((piece) => ({ account, uid, pulls: piece })),
+  );
+  if (requests.length > 1) await requireNoConflict(account, batches);
   let total = 0;
-  for (const { uid, pulls } of batches) {
-    for (const piece of pullPieces(pulls)) {
-      const res = await fetch("/api/pulls", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ account, uid, pulls: piece }),
-      }).catch(() => null);
-      if (!res?.ok) throw new PullsError(messageFor(res?.status ?? 0));
-      total += ((await res.json()) as { added: number }).added;
-    }
+  for (const request of requests) {
+    const res = await fetch("/api/pulls", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(request),
+    }).catch(() => null);
+    if (!res?.ok) throw new PullsError(messageFor(res?.status ?? 0));
+    total += ((await res.json()) as { added: number }).added;
   }
   return total;
 }

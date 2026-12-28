@@ -8,6 +8,7 @@
  */
 import assert from "node:assert/strict";
 import { afterEach, describe, it } from "node:test";
+import { isDeepStrictEqual } from "node:util";
 import { isHttpError } from "@sveltejs/kit";
 import { bannerPity } from "../pulls/pity.ts";
 import {
@@ -257,6 +258,28 @@ describe("importing", () => {
       } catch (err) {
         throw new Error(`FUZZ_SEED=${seed}`, { cause: err });
       }
+    }
+  });
+
+  it("saves nothing when any part of a big file conflicts", async () => {
+    const server = start();
+    const pulls = history(prng(1), PULLS_PER_REQUEST + 10);
+    const last = pulls.at(-1)!;
+    const wrong = { ...last, itemId: "11999" };
+    const small = history(prng(2), 5);
+    await savePullBatches("a", [{ uid: UIDS[1], pulls: [wrong] }]);
+    const before = structuredClone(server.saved);
+    // In the second request, for one account and for the second of two.
+    for (const batches of [
+      [{ uid: UIDS[1], pulls }],
+      [
+        { uid: UIDS[0], pulls: small },
+        { uid: UIDS[1], pulls: [last] },
+      ],
+    ]) {
+      await assert.rejects(savePullBatches("a", batches), /don't match/);
+      // Printing the difference would take most of a minute.
+      assert.ok(isDeepStrictEqual(server.saved, before), "saved a part");
     }
   });
 
