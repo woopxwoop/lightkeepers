@@ -1,15 +1,15 @@
 /**
- * Whether this CI run needs a Postgres for `pulls-store.db.test.ts`.
+ * Whether this CI run needs a Postgres for the `*.db.test.ts` files.
  *
  * Playwright.yml runs it before installing anything, so it uses Node only. A
- * PR into develop that touches nothing the test depends on goes without. When
- * anything is unclear, the test runs.
+ * PR into develop that touches nothing the tests depend on goes without. When
+ * anything is unclear, they run.
  */
 import { execFileSync } from "node:child_process";
 import { appendFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 
-/** What the test depends on. A folder ends in "/". */
+/** What the tests depend on. A folder ends in "/". */
 export const DATABASE_TEST_PATHS = [
   ".github/workflows/playwright.yml",
   "ci-database.mjs",
@@ -18,16 +18,22 @@ export const DATABASE_TEST_PATHS = [
   "pnpm-lock.yaml",
   "pnpm-workspace.yaml",
   "src/lib/account-header.ts",
+  "src/lib/planner/saved-materials.ts",
   "src/lib/pulls/",
   "src/lib/server/account-deletion.ts",
   "src/lib/server/pool.ts",
   "src/lib/server/pulls-store.db.test.ts",
   "src/lib/server/pulls-store.ts",
   "src/lib/server/transaction.ts",
+  "src/lib/server/user-materials.db.test.ts",
+  "src/lib/server/user-materials.ts",
   "src/lib/server/validation/core.ts",
+  "src/lib/server/validation/materials.ts",
   "src/lib/server/validation/pulls.ts",
   "src/lib/testing/prng.ts",
+  "src/lib/testing/test-database.ts",
   "src/routes/api/pulls/",
+  "src/routes/api/roster/",
 ];
 
 export const isDatabaseTestPath = (file) =>

@@ -9,7 +9,10 @@
     saveGuestInventory,
   } from "#lib/app/roster-inventory.js";
   import { rememberGuestImport, rosterSync } from "#lib/app/roster-sync.js";
+  import { loadUpgradeCosts } from "#lib/app/upgrade-costs.js";
   import { authClient } from "#lib/auth-client.js";
+  import { ownedFromGood } from "#lib/planner/owned-materials.js";
+  import type { OwnedMaterials } from "#lib/planner/saved-materials.js";
   import { serializeGoodDocument } from "#lib/roster/good-export.js";
   import {
     applyGoodRoster,
@@ -26,6 +29,7 @@
   import Button from "#lib/ui/components/Button.svelte";
   import GoodImportModal from "#lib/ui/components/GoodImportModal.svelte";
   import IconCloudUp from "#lib/ui/icons/IconCloudUp.svelte";
+  import OwnedMaterialsRow from "./OwnedMaterialsRow.svelte";
   import SettingsRow from "./SettingsRow.svelte";
   import SettingsSection from "./SettingsSection.svelte";
 
@@ -77,6 +81,23 @@
     dragging = !busy;
   }
 
+  /** The file's amounts, or why it has some that can't be used. */
+  async function readMaterials(
+    raw: unknown,
+  ): Promise<{ materials?: OwnedMaterials; problem?: string }> {
+    if (!raw || typeof raw !== "object" || Object.keys(raw).length === 0)
+      return {};
+    try {
+      const materials = ownedFromGood(raw, await loadUpgradeCosts());
+      return materials
+        ? { materials }
+        : { problem: "No materials in this file could be read." };
+    } catch (err) {
+      console.error("Material list for GOOD import:", err);
+      return { problem: "Materials weren't imported. Import again." };
+    }
+  }
+
   async function importGoodSource(text: string) {
     if (importing) return;
     if (!$charactersHydrated) {
@@ -95,6 +116,12 @@
         return;
       }
 
+      const { account } = $rosterView;
+      const { materials, problem } = await readMaterials(parsed.materials);
+      if (account !== $rosterView.account) {
+        importError = "Account changed during import — import again.";
+        return;
+      }
       const next = applyGoodRoster($charactersOwned, parsed.characters);
       const ownedCount = next.filter((c) => c.isOwned).length;
       const inventory = {
@@ -108,9 +135,22 @@
       const sync = rosterSync();
       const write =
         $rosterView.account === null
-          ? saveGuestInventory(inventory, () => sync.commit(draft))
+          ? saveGuestInventory(
+              materials
+                ? {
+                    ...inventory,
+                    materials: {
+                      materials,
+                      updatedAt: new Date().toISOString(),
+                    },
+                  }
+                : inventory,
+              () => sync.commit(draft),
+            )
           : {
-              result: sync.commit(draft, { attach: inventory }),
+              result: sync.commit(draft, {
+                attach: { ...inventory, ...(materials ? { materials } : {}) },
+              }),
               gearStored: true,
             };
       const result = await write.result;
@@ -120,16 +160,20 @@
         importError = "Account changed during import — import again.";
         return;
       }
-      const attachmentOmitted =
-        result.status === "sent" && result.attachmentOmitted === true;
+      const omitted = (result.status === "sent" && result.omitted) || [];
+      const gearOmitted = omitted.includes("weapons");
       // Even a refused save leaves the new roster in this tab, so its gear
       // goes with it.
       const { gearStored } = write;
-      if (result.account !== null && !attachmentOmitted)
+      if (result.account !== null && !gearOmitted)
         setRosterInventory(inventory);
+      if (problem) importError = problem;
+      if (omitted.includes("materials"))
+        importError = "Materials weren't saved. Import again.";
       if (!gearStored)
-        importError =
-          "Weapons and artifacts couldn't be saved in this browser.";
+        importError = materials
+          ? "Weapons, artifacts and materials couldn't be saved in this browser."
+          : "Weapons and artifacts couldn't be saved in this browser.";
       if (result.status === "local" && !result.stored) {
         importError = gearStored
           ? ($rosterView.error ?? "Couldn't save to this browser.")
@@ -145,7 +189,7 @@
       if (result.status === "ask" && result.account === null)
         rememberGuestImport(draft);
       if (result.status === "local") await updateGoalsFromRoster(next);
-      importNote = attachmentOmitted
+      importNote = gearOmitted
         ? `Imported ${countLabel} — weapons and artifacts were not saved on the server`
         : result.status === "unsent"
           ? result.error
@@ -249,6 +293,7 @@
       >Download</Button
     >
   </SettingsRow>
+  <OwnedMaterialsRow />
 </SettingsSection>
 
 <GoodImportModal

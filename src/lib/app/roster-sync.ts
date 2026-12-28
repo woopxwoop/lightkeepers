@@ -141,9 +141,14 @@ function legacyAwareStorage(storage: SlotStorage): SlotStorage {
   };
 }
 
-/** The roster route names a dropped inventory attachment `inventoryOmitted`. */
+/** What an import sent that the roster route could not store. */
 function rosterWriteReport(body: Record<string, unknown>): WriteReport {
-  return { attachmentOmitted: body.inventoryOmitted === true };
+  return {
+    omitted: [
+      ...(body.inventoryOmitted === true ? ["weapons", "artifacts"] : []),
+      ...(body.materialsOmitted === true ? ["materials"] : []),
+    ],
+  };
 }
 
 /** An inventory attachment identifies a GOOD import, including on a retry. */

@@ -26,18 +26,18 @@ export type TransportWrite =
       rev: string;
       /** Canonical document when the server saved a different shape. */
       wire?: unknown;
-      /** The document was stored and the attachment on this write was not. */
-      attachmentOmitted?: boolean;
+      /** Attached fields that were not stored, though the document was. */
+      omitted?: string[];
     }
   | { status: "conflict"; wire: unknown; rev: string | null }
   | { status: "error"; message: string };
 
 /**
- * Facts a route adds to a successful write. The engine only knows that an
- * attachment was dropped; the document's transport reads its own body.
+ * Facts a route adds to a successful write. The engine passes them on; the
+ * document's transport reads its own body.
  */
 export type WriteReport = {
-  attachmentOmitted?: boolean;
+  omitted?: string[];
 };
 
 export interface SyncTransport {
@@ -135,7 +135,7 @@ export function fetchTransport(
             status: "written",
             rev: body.rev,
             ...(field in body ? { wire: body[field] } : {}),
-            ...(report?.attachmentOmitted ? { attachmentOmitted: true } : {}),
+            ...(report?.omitted?.length ? { omitted: report.omitted } : {}),
           };
         }
         return { status: "error", message: failure(res.status, body) };

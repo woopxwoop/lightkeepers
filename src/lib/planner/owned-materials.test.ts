@@ -9,6 +9,7 @@
  *
  * Replay with FUZZ_SEED, sample with FUZZ_RUNS.
  */
+import type { OwnedMaterials } from "./saved-materials.ts";
 import assert from "node:assert/strict";
 import { it } from "node:test";
 import { prng } from "../testing/prng.ts";
@@ -18,7 +19,6 @@ import {
   materialsLeft,
   ownedFromGood,
   type MaterialLeft,
-  type OwnedMaterials,
 } from "./owned-materials.ts";
 
 /** Names as in the game; each list crafts upwards. */

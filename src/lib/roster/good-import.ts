@@ -1,7 +1,8 @@
 /**
  * Import a GOOD JSON roster (any `source`; see `#lib/types/good/good.js`).
  * Characters, weapons (including unequipped), and artifacts are kept.
- * Materials and extra producer fields (GO `id`, etc.) are ignored.
+ * Materials are passed on as they are, for `ownedFromGood()`. Extra producer
+ * fields (GO `id`, etc.) are ignored.
  * Spec ranges that exceed planner caps (character level 100, talent 15)
  * are clamped on ingest.
  */
@@ -42,6 +43,7 @@ import {
   MAX_LEVEL,
   MAX_TALENT,
 } from "#lib/planner/upgrade-costs.js";
+import { parseSavedMaterials } from "#lib/planner/saved-materials.js";
 import {
   importTravelerProgress,
   isTravelerNameId,
@@ -91,6 +93,8 @@ export type GoodParseResult =
       characters: Map<string, GoodCharacterRecord>;
       weapons: InventoryWeapon[];
       artifacts: InventoryArtifact[];
+      /** Not checked. Undefined when the file has none. */
+      materials: unknown;
     }
   | { ok: false; message: string };
 
@@ -208,10 +212,12 @@ function parseGoodArtifact(row: unknown): InventoryArtifact | null {
   return parsed;
 }
 
-/** Revalidate the two inventory slices stored by a signed-out import. */
+/** Revalidate what a signed-out import stored. */
 export function parseGuestInventory(value: unknown) {
   const bag = isRecord(value) ? value : {};
+  const materials = parseSavedMaterials(bag.materials);
   return {
+    ...(materials ? { materials } : {}),
     weapons: Array.isArray(bag.weapons)
       ? bag.weapons.map(parseGoodWeapon).filter((row) => row !== null)
       : [],
@@ -320,7 +326,13 @@ export function parseGoodRoster(value: unknown): GoodParseResult {
   if (characters.size === 0) {
     return { ok: false, message: "GOOD file lists no characters." };
   }
-  return { ok: true, characters, weapons, artifacts };
+  return {
+    ok: true,
+    characters,
+    weapons,
+    artifacts,
+    materials: value.materials,
+  };
 }
 
 function pickGoodRecord(
