@@ -114,6 +114,9 @@ export async function installApiMocks(
   await page.route("**/api/roster/artifacts", async (route: Route) => {
     await route.fulfill({ json: { artifacts: [] } });
   });
+  await page.route("**/api/roster/materials", async (route: Route) => {
+    await route.fulfill({ json: { account: null, saved: null } });
+  });
   await page.route("**/api/roster", async (route: Route) => {
     await route.fulfill({ status: 401, body: "Unauthorized" });
   });

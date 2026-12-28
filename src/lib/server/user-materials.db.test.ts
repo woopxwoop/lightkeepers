@@ -76,7 +76,7 @@ describe(
           if (roll < 5) {
             // Now and then a save that is older than what is stored.
             const late = rng.int(3) === 0 ? rng.int(200) : 0;
-          const n = 1000 + step * 10 - late;
+            const n = 1000 + step * 10 - late;
             await saveMaterials(pool, user, amounts(n), at(n));
             if (!saved || saved.updatedAt < at(n))
               model.set(user, { materials: amounts(n), updatedAt: at(n) });

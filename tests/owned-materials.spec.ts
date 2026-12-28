@@ -52,6 +52,7 @@ async function signIn(page: Page, amounts: Saved | null) {
     omit: false,
     conflict: false,
     posts: [] as Record<string, unknown>[],
+    loads: 0,
   };
   await page.route("**/api/auth/get-session*", (r) =>
     r.fulfill({
@@ -86,14 +87,17 @@ async function signIn(page: Page, amounts: Saved | null) {
       json: {
         ok: true,
         rev: state.rev,
-        ...(state.omit ? { materialsOmitted: true } : {}),
+        ...(state.omit && body.materials ? { materialsOmitted: true } : {}),
       },
     });
   });
   await page.route("**/api/roster/materials", (r) => {
     const method = r.request().method();
-    if (method === "GET")
+    if (method === "GET") {
+      state.loads += 1;
+
       return r.fulfill({ json: { account: "u1", saved: state.amounts } });
+    }
     const { account, ...removed } = r.request().postDataJSON();
     expect(account).toBe("u1");
     if (method === "POST") {
@@ -178,6 +182,13 @@ test("signed in, materials go with the roster and Undo keeps their date", async 
   const state = await signIn(page, old);
   await open(page);
   await expect(row(page)).toContainText("From 2 days ago");
+  // A return visit asks once. The first one here also asks after the first save.
+  await expect.poll(() => state.loads).toBe(2);
+  state.loads = 0;
+  await page.reload();
+  await expect(row(page)).toContainText("From 2 days ago");
+  await page.waitForLoadState("networkidle");
+  expect(state.loads).toBe(1);
   await row(page).getByRole("button", { name: "Remove" }).click();
   await row(page).getByRole("button", { name: "Undo" }).click();
   await expect(row(page)).toContainText("From 2 days ago");
@@ -187,6 +198,15 @@ test("signed in, materials go with the roster and Undo keeps their date", async 
   await imported(page);
   await expect(row(page)).toContainText("From today");
   expect(state.posts.at(-1)).toMatchObject({ materials: { "202": 1000 } });
+
+  // The same roster still sends new amounts, also after another device saved it.
+  await importFile(page, good({ Mora: 2000 }));
+  await expect.poll(() => state.amounts?.materials["202"]).toBe(2000);
+  state.conflict = true;
+  state.rev = new Date().toISOString();
+  await importFile(page, good({ Mora: 1000 }));
+  await expect.poll(() => state.amounts?.materials["202"]).toBe(1000);
+  expect(state.conflict).toBe(false);
 
   // Without materials in the file, the request must not mention them.
   await importFile(page, good(undefined, 81));
@@ -252,7 +272,9 @@ test("a missing material list doesn't stop the import", async ({ page }) => {
 
 test("the amounts need a sign-in", async ({ request }) => {
   const url = "/api/roster/materials";
-  expect((await request.get(url)).status()).toBe(401);
-  expect((await request.post(url, { data: {} })).status()).toBe(401);
-  expect((await request.delete(url, { data: {} })).status()).toBe(401);
+  // Its own per-minute budget, as in desktop-api.spec.ts.
+  const headers = { "CF-Connecting-IP": "192.0.2.2" };
+  expect((await request.get(url, { headers })).status()).toBe(401);
+  expect((await request.post(url, { headers, data: {} })).status()).toBe(401);
+  expect((await request.delete(url, { headers, data: {} })).status()).toBe(401);
 });

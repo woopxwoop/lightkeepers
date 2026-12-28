@@ -20,7 +20,7 @@ export function useOwnedMaterials() {
 
   $effect(() => {
     void rev;
-    void bag.current;
+    if (account === null) void bag.current;
     if (!ready) return;
     const active = account;
     untrack(() => void store.open(active));
