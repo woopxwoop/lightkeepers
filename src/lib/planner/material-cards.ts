@@ -54,6 +54,8 @@ export type MaterialCard = {
   /** Boss or enemy portrait. */
   art: string | null;
   days?: UpgradeMaterialWeekday[];
+  /** When a domain is open, in words. Empty for everything else. */
+  openDays: string;
   materials: MaterialAmount[];
 };
 
@@ -75,6 +77,14 @@ function bookSeries(name: string): string {
   return (
     /^(?:Teachings of|Guide to|Philosophies of) (.+)$/.exec(name)?.[1] ?? ""
   );
+}
+
+/** "Open Mon, Thu and Sun", from Monday on. No days means it never closes. */
+export function openDaysText(days: UpgradeMaterialWeekday[] = []): string {
+  const open = [...WEEK.slice(1), WEEK[0]].filter((day) => days.includes(day));
+  if (open.length === 0 || open.length === WEEK.length) return "Open every day";
+  const last = open.pop();
+  return `Open ${open.length ? `${open.join(", ")} and ` : ""}${last}`;
 }
 
 /** Tabs that have something to get, in the order they show. */
@@ -115,6 +125,7 @@ export function materialTabs(
               ? null
               : (portraits.get(group.name) ?? null),
           ...(group.days ? { days: group.days } : {}),
+          openDays: id === "domain" ? openDaysText(group.days) : "",
           materials,
         };
       });
@@ -149,7 +160,7 @@ export function materialTabs(
     count: null,
     cards: pools
       .filter((pool) => pool.materials.length > 0)
-      .map((pool) => ({ ...pool, series: "", art: null })),
+      .map((pool) => ({ ...pool, series: "", art: null, openDays: "" })),
   });
   return tabs.filter((tab) => tab.cards.length > 0);
 }
