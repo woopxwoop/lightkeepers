@@ -136,7 +136,10 @@ test("shows what is missing, and moves the rest to Done", async ({ page }) => {
   await expect(thursday.locator(".amount")).toHaveCount(1);
   await expect(thursday.locator(".amount")).toContainText("3");
   await thursday.click();
-  await expect(page.locator(".needs")).toContainText(/Have\s*5\s*\/ 8/);
+  // Only the goals that need the chunks, without amounts.
+  const who = page.getByRole("list", { name: /need Thursday Domain/ });
+  await expect(who.getByRole("img")).toHaveCount(2);
+  await expect(page.locator(".needs")).toHaveText("Open Mon, Thu and Sun");
   await expect(done(page)).toContainText("1");
   await done(page).click();
   await expect(page.locator("#done-materials img")).toHaveAttribute(
@@ -191,8 +194,6 @@ test("an amount nobody knows is a question mark, never done", async ({
   const flower = card(page, "Test Flower");
   await expect(flower).toContainText("? / 5");
   await expect(flower.locator(".bar")).toHaveCount(0);
-  await flower.click();
-  await expect(page.locator(".needs")).toContainText(/Have\s*\?\s*\/ 5/);
   await page.getByRole("tab", { name: "Mora and EXP" }).click();
   await expect(card(page, "Mora")).toContainText("150,000");
   await expect(card(page, "Weapon EXP")).toContainText("? / 4");

@@ -48,21 +48,23 @@
 
   p {
     position: absolute;
-    inset: auto 0 calc(var(--part) + 2.5%);
+    /* Never in the narrow tips, which would cut it off. */
+    inset: auto 0 max(12%, var(--part) + 2.5%);
     margin: 0;
+    padding-inline: 3px;
     font-family: var(--font-display);
     font-variant-numeric: tabular-nums;
     text-align: center;
   }
 
   p.filled {
-    inset: calc(100% - var(--part) + 3%) 0 auto;
+    inset: max(10%, 100% - var(--part) + 3%) 0 auto;
     color: var(--background-color);
   }
 
   strong {
     display: block;
-    font-size: clamp(1.9rem, 40cqi, 2.75rem);
+    font-size: clamp(1.5rem, 40cqi, 2.75rem);
     font-weight: 600;
     line-height: 1;
   }
@@ -70,7 +72,7 @@
   p span {
     display: block;
     margin-top: 0.3rem;
-    font-size: clamp(0.72rem, 11.7cqi, var(--text-sm));
+    font-size: var(--text-xs);
     font-weight: 600;
     line-height: 1.2;
   }
@@ -84,7 +86,7 @@
 
   .guarantee {
     margin-top: 0.15rem;
-    font-size: var(--text-sm);
+    font-size: var(--text-xs);
     font-weight: 500;
     line-height: 1.2;
   }

@@ -16,10 +16,7 @@ import {
   characterExpBooks,
   weaponExpOres,
 } from "#lib/planner/planner-cost-view.js";
-import {
-  farmMaterialContributors,
-  opensOn,
-} from "#lib/planner/planner-itinerary.js";
+import { opensOn } from "#lib/planner/planner-itinerary.js";
 import type {
   AggregatedUpgradeCosts,
   CalculatorGoal,
@@ -276,47 +273,16 @@ export function materialDays(
   return days;
 }
 
-export type MaterialNeed = {
-  key: string;
-  name: string;
-  /** What the player has of it, if they saved amounts. */
-  material: MaterialAmount | null;
-  goals: CalculatorGoal[];
-};
-
-/** Who needs what is on a card. An EXP card is one need, whatever the item. */
-export function cardNeeds(
-  card: MaterialCard,
+/** The goals that need anything on a card, each once and in their own order. */
+export function cardGoals(
+  { key, materials }: MaterialCard,
   goals: CalculatorGoal[],
-  costs: AggregatedUpgradeCosts,
   catalog: UpgradeCostsCatalog,
-): MaterialNeed[] {
-  const pool = card.key;
-  if (pool === "mora" || pool === "characterExp" || pool === "weaponExp") {
-    const material = card.materials[0] ?? null;
-    const known = material?.owned !== undefined;
-    return [
-      {
-        key: pool,
-        name: known ? material!.name : card.title,
-        material: known ? material : null,
-        goals: goals.filter((goal) => costsForGoal(goal, catalog)[pool] > 0),
-      },
-    ];
-  }
-  const contributors = farmMaterialContributors(
-    goals,
-    catalog,
-    costs.materials,
-  );
-  return card.materials.map((material) => {
-    const { id, name } = material;
-    const ids = new Set(contributors.get(id)?.map((ref) => ref.id));
-    return {
-      key: id,
-      name,
-      material: material.owned === undefined ? null : material,
-      goals: goals.filter((goal) => ids.has(goal.id)),
-    };
+): CalculatorGoal[] {
+  return goals.filter((goal) => {
+    const costs = costsForGoal(goal, catalog);
+    if (key === "mora" || key === "characterExp" || key === "weaponExp")
+      return costs[key] > 0;
+    return materials.some(({ id }) => (costs.materials[id] ?? 0) > 0);
   });
 }

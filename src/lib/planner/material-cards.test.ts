@@ -14,7 +14,7 @@ import {
 } from "./calculator-goals.ts";
 import {
   allDone,
-  cardNeeds,
+  cardGoals,
   materialDays,
   materialTabs,
   openDaysText,
@@ -133,18 +133,16 @@ it("lays out each kind with its place, art, totals and who needs it", () => {
     ["Open Mon, Thu and Sun", "Open Mon, Thu and Sun", "", "", "", ""],
   );
   const who = (title: string) =>
-    cardNeeds(
+    cardGoals(
       cards.find((card) => card.title === title)!,
       goals,
-      costs,
       catalog,
-    ).map((need) => [need.name, ...need.goals.map((g) => g.id)]);
-  assert.deepEqual(who("Forsaken Rift"), [
-    ["Guide to Freedom", "g1", "g2"],
-    ["Philosophies of Freedom", "g2"],
-  ]);
-  assert.deepEqual(who("Mora"), [["Mora", "g1", "g2"]]);
-  assert.deepEqual(who("Weapon EXP"), [["Weapon EXP", "g2"]]);
+    ).map((g) => g.id);
+  // g2 needs two of its materials.
+  assert.deepEqual(who("Forsaken Rift"), ["g1", "g2"]);
+  assert.deepEqual(who("Cecilia"), ["g2"]);
+  assert.deepEqual(who("Mora"), ["g1", "g2"]);
+  assert.deepEqual(who("Weapon EXP"), ["g2"]);
 });
 
 // Rule: the text names every day a domain is open and no other, from Monday on.
@@ -167,7 +165,9 @@ it("has no tabs when nothing is needed", () => {
   assert.deepEqual(materialTabs(aggregateGoalCosts([], catalog), catalog), []);
 });
 
-it("shows every material once with its full total, and exactly who needs it", () => {
+// Rule: a card's goals are exactly those that need any of its materials, each
+// once and in the goals' order.
+it("shows every material once with its full total, and each card's goals once", () => {
   const kinds = ["domain", "weekly", "boss", "elite", "common"] as const;
   for (let seed = 1; seed <= 500; seed++) {
     const { int } = prng(seed);
@@ -198,32 +198,34 @@ it("shows every material once with its full total, and exactly who needs it", ()
     const keys = shown.map((card) => card.key);
     assert.equal(new Set(keys).size, keys.length, `seed ${seed}`);
 
-    const needs = shown.flatMap((card) =>
-      cardNeeds(card, goals, costs, catalog),
-    );
     const rows = shown
       .flatMap((card) => card.materials)
-      .map((m) => [
-        m.id,
-        m.needed,
-        needs.find((need) => need.key === m.id)!.goals.map((g) => g.id),
-      ]);
+      .map((m) => [m.id, m.needed]);
     // The slow way: ask each goal about each material.
     const expected = materials
       .map((m) => {
         const wants = goals.map(
           (g) => costsForGoal(g, catalog).materials[m.id] ?? 0,
         );
-        return [
-          String(m.id),
-          wants.reduce((a, b) => a + b, 0),
-          goals.filter((_, i) => wants[i]! > 0).map((g) => g.id),
-        ] as const;
+        return [String(m.id), wants.reduce((a, b) => a + b, 0)] as const;
       })
       .filter(([, total]) => total > 0);
     const byId = (a: readonly unknown[], b: readonly unknown[]) =>
       Number(a[0]) - Number(b[0]);
     assert.deepEqual(rows.sort(byId), expected.sort(byId), `seed ${seed}`);
+
+    // Straight from the made-up costs: weapon n is goal n, and costs bags[n].
+    for (const card of shown) {
+      const who: string[] = [];
+      for (const [n, bag] of bags.entries())
+        if (card.materials.some((m) => bag[Number(m.id)]! > 0))
+          who.push(goals[n]!.id);
+      assert.deepEqual(
+        cardGoals(card, goals, catalog).map((g) => g.id),
+        who,
+        `seed ${seed} ${card.key}`,
+      );
+    }
   }
 });
 
@@ -325,7 +327,7 @@ it("splits what is needed into missing and done", () => {
     assert.ok(times > 100, `${what} was reached only ${times} times`);
 });
 
-it("names EXP by its item once amounts are saved, and shortens only Mora", () => {
+it("counts EXP in its best item once amounts are saved, and shortens only Mora", () => {
   const catalog = catalogOf(
     [material(202, "Mora"), material(104013, "Mystic Ore")],
     [{}],
@@ -333,15 +335,16 @@ it("names EXP by its item once amounts are saved, and shortens only Mora", () =>
   );
   const goals = [goal(1, "g1", 40)];
   const costs = aggregateGoalCosts(goals, catalog);
-  const expCard = (owned: Record<string, number>) => {
+  const exp = (owned: Record<string, number>) => {
     const left = materialsLeft(costs, owned, catalog, false);
     const card = materialTabs(costs, catalog, left)[0]!.cards.at(-1)!;
-    return cardNeeds(card, goals, costs, catalog)[0]!;
+    assert.deepEqual(cardGoals(card, goals, catalog), goals);
+    return card.materials[0]!;
   };
-  const known = expCard({ 104013: 1 });
+  const known = exp({ 104013: 1 });
   assert.equal(known.name, "Mystic Ore");
-  assert.deepEqual([known.material?.owned, known.material?.needed], [1, 2]);
-  assert.equal(expCard({ 202: 9 }).material?.owned, null);
+  assert.deepEqual([known.owned, known.needed], [1, 2]);
+  assert.equal(exp({ 202: 9 }).owned, null);
   assert.deepEqual([940, 2971, 99_999, 16_740_000].map(formatShortCount), [
     "940",
     "2,971",
