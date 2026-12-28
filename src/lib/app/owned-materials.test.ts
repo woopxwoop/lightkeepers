@@ -13,6 +13,7 @@ import {
   loadGuestMaterials,
   saveGuestInventory,
   setInventoryAccount,
+  useSavedGuestInventory,
 } from "./roster-inventory.ts";
 
 const SAVED: SavedMaterials = {
@@ -67,6 +68,41 @@ describe("a guest's Undo", () => {
   });
 });
 
+describe("a guest's saved copy that storage refused", () => {
+  it("shows and removes its own amounts, not the other copy's", async () => {
+    const storage = memorySlotStorage();
+    const slots = guestRosterStorage(storage);
+    const other = { ...SAVED, materials: { "202": 9 } };
+    const data = (name_id: string) => [{ name_id, isOwned: true }];
+    const importAs = (saved: SavedMaterials, slot: object) =>
+      saveGuestInventory({ weapons: [], artifacts: [], materials: saved }, () =>
+        slots.write("lk:roster:guest", slot),
+      );
+    setInventoryAccount(null, storage);
+    importAs(SAVED, { data: data("Bennett") });
+    importAs(other, {
+      data: data("Yelan"),
+      ask: { source: "device", remote: data("Bennett") },
+    });
+    const owned = createOwnedMaterials();
+    await owned.open(null);
+    assert.deepEqual(get(owned.view).saved, other);
+    storage.failWrites = true;
+    useSavedGuestInventory(() =>
+      slots.write("lk:roster:guest", { data: data("Bennett") }),
+    );
+    storage.failWrites = false;
+    await owned.open(null);
+    assert.deepEqual(get(owned.view).saved, SAVED);
+    await owned.remove();
+    assert.equal(loadGuestMaterials(), null);
+    const amounts = [...storage.entries.values()].join();
+    assert.ok(amounts.includes('"202":9'));
+    assert.ok(!amounts.includes('"202":5'));
+    setInventoryAccount("a", storage);
+  });
+});
+
 describe("a guest import without materials", () => {
   it("keeps the saved amounts when its weapons don't fit", () => {
     const disk = memorySlotStorage();
@@ -98,49 +134,96 @@ describe("a guest import without materials", () => {
 });
 
 describe("an account's Remove", () => {
-  it("offers no Undo when nothing was there to remove", async () => {
-    let loads = 0;
-    mock.method(
-      globalThis,
-      "fetch",
-      async (_url: string, init: RequestInit) => {
-        if (init.method === "DELETE") return Response.json({ removed: null });
-        loads += 1;
-        return Response.json({ account: "a", saved: SAVED });
-      },
-    );
-    const owned = createOwnedMaterials();
-    await owned.open("a");
-    await owned.remove();
-    const { saved, removed, error } = get(owned.view);
-    assert.deepEqual([loads, saved, removed, error], [1, null, null, ""]);
-  });
-
-  it("offers Undo when only the reply was lost", async () => {
-    let stored: SavedMaterials | null = SAVED;
+  const NEWER: SavedMaterials = {
+    materials: { "202": 9 },
+    updatedAt: "2026-01-02T00:00:00.000Z",
+  };
+  /** The route's rules. A `lost` method does its work, then the reply fails. */
+  function server() {
+    const state = {
+      materials: SAVED.materials as SavedMaterials["materials"] | null,
+      updatedAt: SAVED.updatedAt,
+      lost: [] as string[],
+    };
     mock.method(console, "error", () => {});
     mock.method(
       globalThis,
       "fetch",
       async (_url: string, init: RequestInit) => {
-        if (init.method === "GET")
-          return Response.json({ account: "a", saved: stored });
-        assert.deepEqual(JSON.parse(String(init.body)), { account: "a" });
-        stored = null;
-        throw new TypeError("connection lost");
+        const body = init.body ? JSON.parse(String(init.body)) : {};
+        if (body.updatedAt === state.updatedAt) {
+          if (init.method === "DELETE") state.materials = null;
+          else state.materials ??= body.materials;
+        }
+        if (state.lost.includes(init.method!)) throw new TypeError("lost");
+        const { materials, updatedAt } = state;
+        return Response.json({
+          account: "a",
+          saved: materials && { materials, updatedAt },
+          removedAt: materials ? null : updatedAt,
+        });
       },
     );
+    return state;
+  }
+  async function opened() {
     const owned = createOwnedMaterials();
     await owned.open("a");
+    const shows = (saved: unknown, removed: unknown, error = "") =>
+      assert.deepEqual(get(owned.view), { saved, removed, error, busy: false });
+    return { ...owned, shows };
+  }
+
+  it("offers Undo when only the reply was lost", async () => {
+    const now = server();
+    const owned = await opened();
+    now.lost = ["DELETE"];
     await owned.remove();
-    const { saved, removed, error } = get(owned.view);
-    assert.deepEqual([saved, removed, error], [null, SAVED, ""]);
+    owned.shows(null, SAVED);
+    await owned.undo();
+    owned.shows(SAVED, null);
+  });
+
+  it("still offers Undo when the next read fails too", async () => {
+    const now = server();
+    const owned = await opened();
+    now.lost = ["DELETE", "GET"];
+    await owned.remove();
+    owned.shows(SAVED, null, "Couldn't remove them. Try again.");
+    now.lost = [];
+    await owned.remove();
+    owned.shows(null, SAVED);
+  });
+
+  it("leaves newer amounts alone, and shows them", async () => {
+    const now = server();
+    const owned = await opened();
+    Object.assign(now, NEWER, { lost: ["DELETE"] });
+    await owned.remove();
+    owned.shows(NEWER, null);
+  });
+
+  it("offers no Undo for amounts that were replaced and removed", async () => {
+    const now = server();
+    const owned = await opened();
+    Object.assign(now, NEWER, { materials: null });
+    await owned.remove();
+    owned.shows(null, null);
+  });
+
+  it("withdraws Undo once another device removed newer amounts", async () => {
+    const now = server();
+    const owned = await opened();
+    await owned.remove();
+    owned.shows(null, SAVED);
+    Object.assign(now, NEWER, { materials: null });
+    await owned.undo();
+    owned.shows(null, null);
+    assert.equal(now.materials, null);
   });
 
   it("refuses another account's reply", async () => {
-    mock.method(globalThis, "fetch", async () =>
-      Response.json({ account: "b", saved: SAVED }),
-    );
-    await assert.rejects(accountSource("a").load());
+    server();
+    await assert.rejects(accountSource("b").load());
   });
 });

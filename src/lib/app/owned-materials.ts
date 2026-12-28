@@ -14,6 +14,7 @@ import {
 } from "#lib/app/roster-inventory.js";
 import {
   parseSavedMaterials,
+  type MaterialsState,
   type SavedMaterials,
 } from "#lib/planner/saved-materials.js";
 
@@ -28,52 +29,43 @@ export type OwnedMaterialsView = {
 
 /** Where one account's amounts, or a guest's, are kept. */
 export type MaterialsSource = {
-  /** Undo works only while this stays the same. */
-  key(): string;
-  load(): Promise<SavedMaterials | null>;
-  /** Returns what was removed, null when nothing was there. */
-  remove(): Promise<SavedMaterials | null>;
-  /** Puts it back if nothing newer is saved. Returns what is saved now. */
-  restore(removed: SavedMaterials): Promise<SavedMaterials | null>;
+  load(): Promise<MaterialsState>;
+  /** Removes `shown` unless it was replaced. Returns what is there now. */
+  remove(shown: SavedMaterials): Promise<MaterialsState>;
+  /** Puts it back if it is what was removed. Returns what is there now. */
+  restore(removed: SavedMaterials): Promise<MaterialsState>;
 };
 
 const ENDPOINT = "/api/roster/materials";
 const TIMEOUT_MS = 15_000;
 
-async function request(
-  method: string,
-  body?: unknown,
-): Promise<Record<string, unknown>> {
-  const res = await fetch(ENDPOINT, {
-    method,
-    signal: AbortSignal.timeout(TIMEOUT_MS),
-    ...(body
-      ? {
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(body),
-        }
-      : {}),
-  });
-  if (!res.ok) throw new Error(`HTTP ${res.status}`);
-  return (await res.json()) as Record<string, unknown>;
-}
-
 export function accountSource(account: string): MaterialsSource {
+  async function request(
+    method: string,
+    body?: Record<string, unknown>,
+  ): Promise<MaterialsState> {
+    const res = await fetch(ENDPOINT, {
+      method,
+      signal: AbortSignal.timeout(TIMEOUT_MS),
+      ...(body
+        ? {
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ account, ...body }),
+          }
+        : {}),
+    });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const now = (await res.json()) as Record<string, unknown>;
+    if (now.account !== account) throw new Error("Signed-in user changed");
+    return {
+      saved: parseSavedMaterials(now.saved),
+      removedAt: typeof now.removedAt === "string" ? now.removedAt : null,
+    };
+  }
   return {
-    key: () => account,
-    async load() {
-      const body = await request("GET");
-      if (body.account !== account) throw new Error("Signed-in user changed");
-      return parseSavedMaterials(body.saved);
-    },
-    async remove() {
-      const { removed } = await request("DELETE", { account });
-      return parseSavedMaterials(removed);
-    },
-    async restore(removed) {
-      const { saved } = await request("POST", { account, ...removed });
-      return parseSavedMaterials(saved);
-    },
+    load: () => request("GET"),
+    remove: ({ updatedAt }) => request("DELETE", { updatedAt }),
+    restore: (removed) => request("POST", removed),
   };
 }
 
@@ -81,19 +73,28 @@ export function guestSource(
   // Tests run two tabs, each with its own copy of the module.
   bag = { guestBag, loadGuestMaterials, storeGuestMaterials },
 ): MaterialsSource {
+  /** Every import gets its own bag: another bag may be of another roster. */
+  let removed: { bag: string | undefined; at: string } | null = null;
+  const now = (): MaterialsState => {
+    const saved = bag.loadGuestMaterials();
+    const undoable = !saved && removed && removed.bag === bag.guestBag();
+    return { saved, removedAt: undoable ? removed!.at : null };
+  };
+  const store = (amounts: SavedMaterials | null) => {
+    if (!bag.storeGuestMaterials(amounts)) throw new Error("Storage refused");
+  };
   return {
-    // Every import gets its own bag, so nothing newer can be in the same one.
-    // Another bag may belong to a different roster.
-    key: () => bag.guestBag() ?? "",
-    load: async () => bag.loadGuestMaterials(),
-    async remove() {
-      const saved = bag.loadGuestMaterials();
-      if (!bag.storeGuestMaterials(null)) throw new Error("Storage refused");
-      return saved;
+    load: async () => now(),
+    async remove(shown) {
+      if (now().saved?.updatedAt === shown.updatedAt) {
+        store(null);
+        removed = { bag: bag.guestBag(), at: shown.updatedAt };
+      }
+      return now();
     },
-    async restore(removed) {
-      if (!bag.storeGuestMaterials(removed)) throw new Error("Storage refused");
-      return bag.loadGuestMaterials();
+    async restore(amounts) {
+      if (now().removedAt === amounts.updatedAt) store(amounts);
+      return now();
     },
   };
 }
@@ -112,8 +113,8 @@ export function createOwnedMaterials(
   const view = writable<OwnedMaterialsView>(EMPTY);
   let account: string | null | undefined;
   let source: MaterialsSource | null = null;
-  /** `source.key()` when `removed` was removed. */
-  let removedFrom = "";
+  /** The amounts this tab last tried to remove. The reply may have been lost. */
+  let mine: SavedMaterials | null = null;
   /** Only the newest load may show its result. */
   let latest = 0;
   /** A load was asked for while a button's request ran. */
@@ -122,15 +123,19 @@ export function createOwnedMaterials(
   const patch = (part: Partial<OwnedMaterialsView>) =>
     view.update((now) => ({ ...now, ...part }));
 
+  /** Undo is offered only while the removed amounts are the ones held here. */
+  function show({ saved, removedAt }: MaterialsState) {
+    const undoable = !saved && removedAt && mine?.updatedAt === removedAt;
+    patch({ saved, removed: undoable ? mine : null, error: "" });
+  }
+
   /** False when it failed or something newer took over. */
   async function load(from: MaterialsSource): Promise<boolean> {
     const run = ++latest;
     try {
-      const saved = await from.load();
+      const now = await from.load();
       if (run !== latest || from !== source) return false;
-      const { removed } = get(view);
-      const undoable = !saved && removed && from.key() === removedFrom;
-      patch({ saved, removed: undoable ? removed : null, error: "" });
+      show(now);
       return true;
     } catch (err) {
       console.error("Loading owned materials failed:", err);
@@ -140,14 +145,15 @@ export function createOwnedMaterials(
 
   async function change(
     from: MaterialsSource,
-    work: () => Promise<void>,
+    work: () => Promise<MaterialsState>,
     failed: () => Promise<void>,
   ): Promise<void> {
     // A load already running may answer with what was there before.
     latest += 1;
     patch({ busy: true, error: "" });
     try {
-      await work();
+      const now = await work();
+      if (from === source) show(now);
     } catch (err) {
       console.error("Changing owned materials failed:", err);
       if (from === source) await failed();
@@ -169,6 +175,7 @@ export function createOwnedMaterials(
         account = next;
         source = sourceOf(next);
         again = false;
+        mine = null;
         view.set(EMPTY);
       }
       if (get(view).busy) again = true;
@@ -179,21 +186,14 @@ export function createOwnedMaterials(
       const from = source;
       const { saved: shown, busy } = get(view);
       if (!from || !shown || busy) return;
-      const key = from.key();
-      const gone = (removed: SavedMaterials | null) => {
-        removedFrom = key;
-        patch({ saved: null, removed });
-      };
+      mine = shown;
       await change(
         from,
-        async () => {
-          const removed = await from.remove();
-          if (from === source) gone(removed);
-        },
+        () => from.remove(shown),
         async () => {
           // Only the answer may have been lost.
-          if ((await load(from)) && !get(view).saved) gone(shown);
-          else if (from === source)
+          await load(from);
+          if (from === source && get(view).saved?.updatedAt === shown.updatedAt)
             patch({ error: "Couldn't remove them. Try again." });
         },
       );
@@ -203,19 +203,12 @@ export function createOwnedMaterials(
       const from = source;
       const { removed, busy } = get(view);
       if (!from || !removed || busy) return;
-      if (from.key() !== removedFrom) {
-        await load(from);
-        return;
-      }
       await change(
         from,
-        async () => {
-          const saved = await from.restore(removed);
-          if (from === source) patch({ saved, removed: null });
-        },
+        () => from.restore(removed),
         async () => {
           await load(from);
-          if (from === source && !get(view).saved)
+          if (from === source && get(view).removed)
             patch({ error: "Couldn't undo. Try again." });
         },
       );

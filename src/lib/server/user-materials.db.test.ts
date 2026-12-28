@@ -1,9 +1,10 @@
 /**
  * Owned amounts on a real Postgres, with migration 0015 as it ships:
  *
- * - what is saved is always the newest of the saves since the last removal,
+ * - what is saved is always the newest of the saves,
  *   whatever order they finish in;
- * - Undo puts back exactly what was removed, and never over newer amounts;
+ * - removing and Undo change only the amounts with the date they name, so
+ *   neither touches newer ones, and removed ones stay removed;
  * - nothing a user does touches another user's amounts;
  * - deleting the account removes them, also while saves run.
  *
@@ -13,7 +14,10 @@
 import assert from "node:assert/strict";
 import { after, before, describe, it } from "node:test";
 import type { Pool } from "pg";
-import type { SavedMaterials } from "../planner/saved-materials.ts";
+import type {
+  MaterialsState,
+  SavedMaterials,
+} from "../planner/saved-materials.ts";
 import { prng } from "../testing/prng.ts";
 import {
   createTestDatabase,
@@ -35,6 +39,9 @@ const SEEDS = process.env.FUZZ_SEED
 const START = Date.parse("2026-01-01T00:00:00Z");
 
 const at = (n: number) => new Date(START + n).toISOString();
+/** As a roster's revision has it: clients see no more than milliseconds. */
+const rev = (n: number) => at(n).replace("Z", "789Z");
+const NONE: MaterialsState = { saved: null, removedAt: null };
 /** Amounts no other save has. */
 const amounts = (n: number) => ({ "202": n, "104301": n % 7, "101201": 0 });
 
@@ -66,35 +73,54 @@ describe(
       for (const seed of SEEDS) {
         const rng = prng(seed);
         const ids = await users(`s${seed}`);
-        const model = new Map<string, SavedMaterials>();
-        const removed = new Map<string, SavedMaterials>();
+        const model = new Map<string, MaterialsState>();
+        /** Amounts each user has seen: any may be removed or undone late. */
+        const known = new Map<string, SavedMaterials[]>(
+          ids.map((id) => [id, []]),
+        );
         let undone = 0;
         for (let step = 1; step <= 40; step++) {
           const user = ids[rng.int(2)]!;
           const roll = rng.int(10);
-          const saved = model.get(user) ?? null;
-          if (roll < 5) {
+          const now = model.get(user) ?? NONE;
+          const date = now.saved?.updatedAt ?? now.removedAt ?? "";
+          const seen = known.get(user)!;
+          if (roll < 5 || !seen.length) {
             // Now and then a save that is older than what is stored.
             const late = rng.int(3) === 0 ? rng.int(200) : 0;
             const n = 1000 + step * 10 - late;
-            await saveMaterials(pool, user, amounts(n), at(n));
-            if (!saved || saved.updatedAt < at(n))
-              model.set(user, { materials: amounts(n), updatedAt: at(n) });
-          } else if (roll < 8) {
-            assert.deepEqual(await removeMaterials(pool, user), saved);
-            if (saved) removed.set(user, saved);
-            model.delete(user);
-          } else if (removed.has(user)) {
-            const undo = removed.get(user)!;
-            const now = await restoreMaterials(pool, user, undo);
-            assert.deepEqual(now, saved ?? undo, `seed ${seed}`);
-            if (!saved) undone++;
-            model.set(user, now!);
+            await saveMaterials(pool, user, amounts(n), rev(n));
+            const saved = { materials: amounts(n), updatedAt: at(n) };
+            if (date < at(n)) {
+              model.set(user, { saved, removedAt: null });
+              seen.push(saved);
+            }
+          } else {
+            const one =
+              seen[rng.int(3) ? seen.length - 1 : rng.int(seen.length)]!;
+            const { updatedAt } = one;
+            const next =
+              roll < 8
+                ? { saved: null, removedAt: updatedAt }
+                : { saved: one, removedAt: null };
+            const work =
+              roll < 8
+                ? removeMaterials(pool, user, updatedAt)
+                : restoreMaterials(pool, user, one);
+            if (updatedAt === date) {
+              if (roll >= 8 && !now.saved) undone++;
+              model.set(user, next);
+            }
+            assert.deepEqual(
+              await work,
+              model.get(user),
+              `seed ${seed} step ${step}`,
+            );
           }
           for (const id of ids)
             assert.deepEqual(
               await loadMaterials(pool, id),
-              model.get(id) ?? null,
+              model.get(id) ?? NONE,
               `seed ${seed} step ${step}`,
             );
         }
@@ -115,20 +141,21 @@ describe(
           ),
         );
         assert.deepEqual(await loadMaterials(pool, a), {
-          materials: amounts(12),
-          updatedAt: at(12),
+          saved: { materials: amounts(12), updatedAt: at(12) },
+          removedAt: null,
         });
       }
     });
 
-    it("never gives undone amounts a date in the future", async () => {
-      const [a] = await users("future");
-      const updatedAt = new Date(Date.now() + 86_400_000).toISOString();
-      const saved = await restoreMaterials(pool, a, {
-        materials: amounts(1),
-        updatedAt,
-      });
-      assert.ok(Date.parse(saved!.updatedAt) <= Date.now() + 60_000);
+    it("knows its own date again, whatever its fraction", async () => {
+      const [a] = await users("fraction");
+      for (let ms = 0; ms < 1000; ms += 7) {
+        await saveMaterials(pool, a, amounts(ms), rev(ms));
+        const { saved } = await loadMaterials(pool, a);
+        assert.equal(saved!.updatedAt, at(ms));
+        const { removedAt } = await removeMaterials(pool, a, at(ms));
+        assert.equal(removedAt, at(ms));
+      }
     });
 
     it("goes with the account, also while saves run", async () => {
@@ -143,8 +170,11 @@ describe(
           deleteAccountRows(pool, a),
           Promise.allSettled(saves),
         ]);
-        assert.equal(await loadMaterials(pool, a), null);
-        assert.deepEqual((await loadMaterials(pool, b))?.materials, amounts(2));
+        assert.deepEqual(await loadMaterials(pool, a), NONE);
+        assert.deepEqual(
+          (await loadMaterials(pool, b)).saved?.materials,
+          amounts(2),
+        );
       }
     });
 

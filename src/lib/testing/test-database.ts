@@ -38,13 +38,31 @@ export async function createTestDatabase(
   );
   const name = `${prefix}_${process.pid}`;
   const admin = new Pool({ connectionString: url.href, max: 1 });
-  await admin.query(`CREATE DATABASE ${name}`);
+  await admin.query(`CREATE DATABASE ${name}`).catch(async (err) => {
+    await admin.end();
+    throw err;
+  });
   url.pathname = `/${name}`;
   const processes = Array.from(
     { length: 4 },
     () => new Pool({ connectionString: url.href, max: 4 }),
   );
-  const pool = processes[0]!;
+  const drop = async () => {
+    await Promise.all(processes.map((p) => p.end()));
+    await admin.query(`DROP DATABASE IF EXISTS ${name}`);
+    await admin.end();
+  };
+  try {
+    await setUp(processes[0]!, migration);
+  } catch (err) {
+    // The caller gets nothing to drop.
+    await drop();
+    throw err;
+  }
+  return { processes, drop };
+}
+
+async function setUp(pool: Pool, migration: string): Promise<void> {
   const sql = readFileSync(path.join(ROOT, "migrations", migration), "utf8");
   for (const role of ["anon", "authenticated", "service_role"]) {
     // Two test files can create the same role at once.
@@ -73,12 +91,4 @@ export async function createTestDatabase(
     "ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT ALL ON TABLES TO anon, authenticated, service_role",
   );
   await pool.query(sql);
-  return {
-    processes,
-    async drop() {
-      await Promise.all(processes.map((p) => p.end()));
-      await admin.query(`DROP DATABASE IF EXISTS ${name}`);
-      await admin.end();
-    },
-  };
 }

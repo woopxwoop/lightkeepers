@@ -15,6 +15,21 @@ export function requireOwnedMaterials(value: unknown): OwnedMaterials {
   return value;
 }
 
+function requireDate(value: unknown): string {
+  const at = typeof value === "string" && value.length <= 64 ? value : "";
+  if (!Number.isFinite(Date.parse(at))) throw error(400, MESSAGE);
+  return new Date(at).toISOString();
+}
+
+/** The body of a removal: the date of the amounts the player saw. */
+export function requireMaterialsRemoval(value: unknown): {
+  account: unknown;
+  updatedAt: string;
+} {
+  const body = requireExactKeys(value, ["account", "updatedAt"], MESSAGE);
+  return { account: body.account, updatedAt: requireDate(body.updatedAt) };
+}
+
 /** The body of an Undo: the amounts and date a removal took away. */
 export function requireMaterialsRestore(
   value: unknown,
@@ -24,13 +39,9 @@ export function requireMaterialsRestore(
     ["account", "materials", "updatedAt"],
     MESSAGE,
   );
-  if (typeof updatedAt !== "string" || updatedAt.length > 64)
-    throw error(400, MESSAGE);
-  const at = new Date(updatedAt);
-  if (!Number.isFinite(at.getTime())) throw error(400, MESSAGE);
   return {
     account,
     materials: requireOwnedMaterials(materials),
-    updatedAt: at.toISOString(),
+    updatedAt: requireDate(updatedAt),
   };
 }

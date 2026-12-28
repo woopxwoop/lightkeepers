@@ -24,8 +24,10 @@ Enhancement Ores and writes 0 when it can't read a number.
   older row, so requests that finish out of order leave the newest amounts.
 - An import replaces every amount. One without materials changes nothing.
 - A missing ID means unknown. A stored 0 means none.
-- Removing deletes the row. The browser keeps what was removed until the page
-  closes, and Undo puts it back only if nothing newer was saved.
+- Removing clears the amounts but keeps their date. It names the date the player
+  saw, so newer amounts stay. The browser keeps what was removed until the page
+  closes, and Undo works only while that date is still the row's. So a lost reply
+  can't offer the wrong amounts, and a late save can't bring removed ones back.
 - Signed out, they sit in the browser with the imported weapons and artifacts,
   and like those don't move to the account at sign-in.
 - When the browser asks which of its two copies to keep, each copy has its own
@@ -39,5 +41,12 @@ Enhancement Ores and writes 0 when it can't read a number.
 - If the player uploads this device's roster over another device's, amounts
   already saved from the other one stay, as weapons and artifacts do. Settings
   can remove them.
+- When a second tab still holds the same unsent import, or browser storage is
+  full, the sync engine can send an import twice. Amounts removed in between come
+  back. Weapons and artifacts have the same limit.
+- A signed-out tab that still runs the version before this one drops the amounts
+  when it imports.
+- If the player answers "which copy?" for an import, a failure to save its
+  amounts isn't shown. The same is true of weapons and artifacts.
 - The code reads and writes the table through the direct pool, so it doesn't
   need generated types.

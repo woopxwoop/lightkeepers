@@ -6,6 +6,7 @@
  */
 import { error } from "@sveltejs/kit";
 import type {
+  MaterialsState,
   OwnedMaterials,
   SavedMaterials,
 } from "#lib/planner/saved-materials.js";
@@ -19,24 +20,22 @@ export type MaterialsPool = {
   }>;
 };
 
-type Row = { materials: OwnedMaterials; updated_at: Date };
+type Row = { materials: OwnedMaterials | null; ms: number };
 
-/** One statement. Its error is logged by code only: the rest repeats the row. */
-async function rows(
+/** The date as clients know it. The database rounds, so both sides agree. */
+const MS = "floor(extract(epoch FROM updated_at) * 1000)::float8";
+
+/** One statement, and its first row. Its error is logged by code only: the rest repeats the row. */
+async function firstRow(
   pool: MaterialsPool,
   sql: string,
   values: unknown[],
-): Promise<SavedMaterials | null> {
+): Promise<Row | undefined> {
   try {
     const result = await inTransaction(pool, (client) =>
       client.query(sql, values),
     );
-    const row = result.rows[0] as Row | undefined;
-    if (!row) return null;
-    return {
-      materials: row.materials,
-      updatedAt: row.updated_at.toISOString(),
-    };
+    return result.rows[0] as Row | undefined;
   } catch (err) {
     const code = (err as { code?: unknown } | null)?.code;
     console.error("[materials] database error:", String(code ?? "unknown"));
@@ -44,15 +43,21 @@ async function rows(
   }
 }
 
-export function loadMaterials(
+export async function loadMaterials(
   pool: MaterialsPool,
   userId: string,
-): Promise<SavedMaterials | null> {
-  return rows(
+): Promise<MaterialsState> {
+  const row = await firstRow(
     pool,
-    `SELECT materials, updated_at FROM public.user_materials WHERE user_id = $1`,
+    `SELECT materials, ${MS} AS ms FROM public.user_materials WHERE user_id = $1`,
     [userId],
   );
+  if (!row) return { saved: null, removedAt: null };
+  const { materials } = row;
+  const updatedAt = new Date(row.ms).toISOString();
+  return materials
+    ? { saved: { materials, updatedAt }, removedAt: null }
+    : { saved: null, removedAt: updatedAt };
 }
 
 /**
@@ -65,7 +70,7 @@ export async function saveMaterials(
   materials: OwnedMaterials,
   rev: string,
 ): Promise<void> {
-  await rows(
+  await firstRow(
     pool,
     `INSERT INTO public.user_materials AS saved (user_id, materials, updated_at)
      VALUES ($1, $2::jsonb, $3::timestamptz)
@@ -76,34 +81,37 @@ export async function saveMaterials(
   );
 }
 
-/** Delete the amounts and return them, so the player can undo it. */
-export function removeMaterials(
+/**
+ * Remove the amounts dated `updatedAt`, but keep that date. Newer ones stay.
+ * Returns what is saved now.
+ */
+export async function removeMaterials(
   pool: MaterialsPool,
   userId: string,
-): Promise<SavedMaterials | null> {
-  return rows(
+  updatedAt: string,
+): Promise<MaterialsState> {
+  await firstRow(
     pool,
-    `DELETE FROM public.user_materials WHERE user_id = $1
-     RETURNING materials, updated_at`,
-    [userId],
+    `UPDATE public.user_materials SET materials = NULL
+     WHERE user_id = $1
+       AND ${MS} = $2`,
+    [userId, Date.parse(updatedAt)],
   );
+  return loadMaterials(pool, userId);
 }
 
-/**
- * Undo a removal, with the old date. Amounts saved since then stay. Returns
- * what is saved now.
- */
+/** Undo a removal, unless other amounts were saved since. */
 export async function restoreMaterials(
   pool: MaterialsPool,
   userId: string,
   { materials, updatedAt }: SavedMaterials,
-): Promise<SavedMaterials | null> {
-  await rows(
+): Promise<MaterialsState> {
+  await firstRow(
     pool,
-    `INSERT INTO public.user_materials (user_id, materials, updated_at)
-     VALUES ($1, $2::jsonb, LEAST($3::timestamptz, now()))
-     ON CONFLICT (user_id) DO NOTHING`,
-    [userId, JSON.stringify(materials), updatedAt],
+    `UPDATE public.user_materials SET materials = $2::jsonb
+     WHERE user_id = $1
+       AND ${MS} = $3`,
+    [userId, JSON.stringify(materials), Date.parse(updatedAt)],
   );
   return loadMaterials(pool, userId);
 }

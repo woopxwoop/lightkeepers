@@ -139,6 +139,7 @@ export function guestRosterStorage(storage: SlotStorage): SlotStorage {
           bag: kept,
           savedBag: choosingSaved ? bag : savedBag,
         };
+        if (kept !== disk) version.update((n) => n + 1);
       }
       if (!stored && choosingSaved && guestStorage) {
         // The answer only took effect in this tab. Leave both disk copies intact.
@@ -178,11 +179,13 @@ export function saveGuestInventory<T>(bag: Bag, commit: () => T) {
   }
 }
 
-/** The stored bag's key: a new one for every import. */
+/** The key of the bag beside this tab's roster: a new one for every import. */
 export function guestBag(): string | undefined {
-  return guestStorage
-    ? bagKey(record(guestStorage.read(guestKey)).bag)
-    : undefined;
+  if (!guestStorage) return undefined;
+  const slot = record(guestStorage.read(guestKey));
+  return refused?.disk === JSON.stringify(slot)
+    ? refused.bag
+    : bagKey(slot.bag);
 }
 
 export function loadGuestMaterials(): SavedMaterials | null {

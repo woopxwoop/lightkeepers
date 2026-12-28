@@ -13,6 +13,13 @@ export type SavedMaterials = {
   updatedAt: string;
 };
 
+/** What an account or a guest has now. */
+export type MaterialsState = {
+  saved: SavedMaterials | null;
+  /** The date of the amounts that were removed, while nothing newer is saved. */
+  removedAt: string | null;
+};
+
 /** Several times the planner's catalog. */
 const MAX_MATERIALS = 4096;
 

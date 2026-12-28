@@ -41,6 +41,13 @@ const good = (materials?: Record<string, number>, level = 80) => ({
   ...(materials ? { materials } : {}),
 });
 
+/** By the calendar, as the page counts: a day can have 23 or 25 hours. */
+function daysAgo(days: number): string {
+  const at = new Date();
+  at.setDate(at.getDate() - days);
+  return at.toISOString();
+}
+
 type Saved = { materials: Record<string, number>; updatedAt: string };
 
 /** The parts of the server a signed-in import uses. */
@@ -53,6 +60,7 @@ async function signIn(page: Page, amounts: Saved | null) {
     conflict: false,
     posts: [] as Record<string, unknown>[],
     loads: 0,
+    removedAt: null as string | null,
   };
   await page.route("**/api/auth/get-session*", (r) =>
     r.fulfill({
@@ -93,20 +101,25 @@ async function signIn(page: Page, amounts: Saved | null) {
   });
   await page.route("**/api/roster/materials", (r) => {
     const method = r.request().method();
-    if (method === "GET") {
-      state.loads += 1;
-
-      return r.fulfill({ json: { account: "u1", saved: state.amounts } });
+    if (method === "GET") state.loads += 1;
+    else {
+      const { account, ...body } = r.request().postDataJSON();
+      expect(account).toBe("u1");
+      if (method === "DELETE" && body.updatedAt === state.amounts?.updatedAt) {
+        state.removedAt = body.updatedAt;
+        state.amounts = null;
+      } else if (method === "POST" && body.updatedAt === state.removedAt) {
+        state.removedAt = null;
+        state.amounts = body;
+      }
     }
-    const { account, ...removed } = r.request().postDataJSON();
-    expect(account).toBe("u1");
-    if (method === "POST") {
-      state.amounts ??= removed;
-      return r.fulfill({ json: { saved: state.amounts } });
-    }
-    const taken = state.amounts;
-    state.amounts = null;
-    return r.fulfill({ json: { removed: taken } });
+    return r.fulfill({
+      json: {
+        account: "u1",
+        saved: state.amounts,
+        removedAt: state.removedAt,
+      },
+    });
   });
   return state;
 }
@@ -177,7 +190,7 @@ test("signed in, materials go with the roster and Undo keeps their date", async 
   await installApiMocks(page);
   const old = {
     materials: { "202": 5 },
-    updatedAt: new Date(Date.now() - 2 * 86_400_000).toISOString(),
+    updatedAt: daysAgo(2),
   };
   const state = await signIn(page, old);
   await open(page);
@@ -221,7 +234,7 @@ test("turning an import down turns its materials down too", async ({
   await installApiMocks(page);
   const kept = {
     materials: { "202": 5 },
-    updatedAt: new Date(Date.now() - 86_400_000).toISOString(),
+    updatedAt: daysAgo(1),
   };
   const state = await signIn(page, kept);
   state.roster = [{ name_id: "Furina", isOwned: true, progress: null }];
@@ -268,6 +281,39 @@ test("a missing material list doesn't stop the import", async ({ page }) => {
   await expect(alert(page)).toHaveText(
     "Materials weren't imported. Import again.",
   );
+});
+
+test("an import stops when the player signs out while it loads", async ({
+  page,
+}) => {
+  await installApiMocks(page);
+  const state = await signIn(page, null);
+  await open(page);
+  await expect.poll(() => state.rev).not.toBeNull();
+  const posts = state.posts.length;
+  let answer = () => {};
+  const held = new Promise<void>((resolve) => (answer = resolve));
+  await page.route("**/api/upgrade-costs*", async (r) => {
+    await held;
+    await r.fulfill({ json: COSTS });
+  });
+  await page.route("**/api/auth/sign-out", (r) =>
+    r.fulfill({ json: { success: true } }),
+  );
+  const asked = page.waitForRequest("**/api/upgrade-costs*");
+  await importFile(page, good({ Mora: 1000 }));
+  await asked;
+  await page.route("**/api/auth/get-session*", (r) =>
+    r.fulfill({ json: null }),
+  );
+  await page.getByRole("button", { name: "Sign out" }).first().click();
+  await expect(page.getByText("test@example.com")).toHaveCount(0);
+  answer();
+  await expect(alert(page)).toHaveText(
+    "Account changed during import — import again.",
+  );
+  await expect(row(page)).toHaveCount(0);
+  expect(state.posts).toHaveLength(posts);
 });
 
 test("the amounts need a sign-in", async ({ request }) => {

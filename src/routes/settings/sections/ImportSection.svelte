@@ -116,7 +116,12 @@
         return;
       }
 
+      const { account } = $rosterView;
       const { materials, problem } = await readMaterials(parsed.materials);
+      if (account !== $rosterView.account) {
+        importError = "Account changed during import — import again.";
+        return;
+      }
       const next = applyGoodRoster($charactersOwned, parsed.characters);
       const ownedCount = next.filter((c) => c.isOwned).length;
       const inventory = {

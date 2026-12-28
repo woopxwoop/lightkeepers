@@ -757,7 +757,7 @@ export function createSyncedDoc<T>(
 
       if (res.status === "written") {
         emit({ account, step: "write", detail: `written ${res.rev}` });
-        const now = slotOf(account);
+        let now = slotOf(account);
         // Another tab already recorded a newer server revision. Keep that
         // merge base; this response is for an older write.
         if (
@@ -771,6 +771,17 @@ export function createSyncedDoc<T>(
         // A commit during this write may have replaced the attachment.
         // Drop it only when it is still the one this request carried.
         if (attachments.get(account) === attach) attachments.delete(account);
+        // An open question may hold it for the saved copy: it has been sent.
+        const { ask } = now;
+        if (
+          attach &&
+          ask?.source === "device" &&
+          JSON.stringify(ask.attach) === JSON.stringify(attach)
+        ) {
+          now = { ...now, ask: { ...ask, attach: null } };
+          storeSlot(account, now);
+          setState(account, { ask: now.ask });
+        }
         // The accepted copy is news to the slot, like any other server copy.
         if (send.orphaned) {
           const wire = "wire" in res ? res.wire : spec.toWire(sent);
