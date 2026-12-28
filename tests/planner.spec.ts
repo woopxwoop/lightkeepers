@@ -178,7 +178,11 @@ test("opens on today's domains, and a card shows who needs it", async ({
   await expect(card).toContainText("5");
   await card.click();
   await expect(card).toHaveAttribute("aria-expanded", "true");
-  await expect(page.locator(".needs img")).toHaveCount(2);
+  const who = page.getByRole("list", { name: /need Thursday Domain/ });
+  await expect(who.getByRole("img")).toHaveCount(2);
+  await expect(who.getByRole("img", { name: "Second Sword" })).toBeVisible();
+  // No row, or name, for each material.
+  await expect(page.locator(".needs")).toHaveText("Open Mon, Thu and Sun");
   await expect(page.getByText("Open Mon, Thu and Sun")).toBeVisible();
 
   await page.getByRole("tab", { name: "Domains" }).press("ArrowRight");
