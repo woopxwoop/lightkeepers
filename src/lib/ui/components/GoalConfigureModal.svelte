@@ -37,6 +37,7 @@
     onClose,
     onChange,
     onAutofillCharacter,
+    onShowMaterials,
   }: {
     open?: boolean;
     goal?: CalculatorGoal | null;
@@ -47,6 +48,7 @@
     onClose: () => void;
     onChange: (goal: CalculatorGoal) => void;
     onAutofillCharacter?: (nameId: string, goalId: string) => void;
+    onShowMaterials?: (goalId: string) => void;
   } = $props();
 
   type ConfigSide = "start" | "goal";
@@ -237,6 +239,9 @@
     </div>
 
     <div class="config-actions">
+      {#if onShowMaterials}
+        <Button onclick={() => onShowMaterials(goal.id)}>Show materials</Button>
+      {/if}
       <Button variant="primary" onclick={onClose}>Looks good</Button>
     </div>
   {/if}

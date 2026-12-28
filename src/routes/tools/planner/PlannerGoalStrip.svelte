@@ -10,12 +10,14 @@
   let {
     goals,
     catalog,
+    shownId,
     removedIds,
     onAdd,
     onConfigure,
   }: {
     goals: CalculatorGoal[];
     catalog: UpgradeCostsCatalog;
+    shownId: string | null;
     removedIds: ReadonlySet<string>;
     onAdd: () => void;
     onConfigure: (id: string) => void;
@@ -38,6 +40,8 @@
       <button
         type="button"
         class="goal"
+        class:is-shown={goal.id === shownId}
+        aria-current={goal.id === shownId ? "true" : undefined}
         aria-label={`Configure ${name}, ${goalRowSummary(goal, catalog)}`}
         disabled={removedIds.has(goal.id)}
         onclick={() => onConfigure(goal.id)}
@@ -98,6 +102,11 @@
   .goal {
     display: block;
     width: 100%;
+  }
+
+  .is-shown .face {
+    outline: 2px solid var(--foreground-color);
+    outline-offset: -2px;
   }
 
   .goal:disabled {
