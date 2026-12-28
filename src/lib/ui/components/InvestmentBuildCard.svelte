@@ -115,8 +115,7 @@
     ];
     const rel = relevantKeySet;
     if (!rel) {
-      // Team-config default: full sheet without heal (usually 0 / unused).
-      return rows.filter((row) => row.key !== "heal");
+      return rows.filter((row) => row.key !== "heal" || row.value > 0);
     }
     // Team stat goals: the rows that matter for her, goals tinted.
     const mains = Object.values(build.main_stats ?? {}).filter(

@@ -223,6 +223,32 @@ describe("pulls on random histories", () => {
     });
   });
 
+  it("loses nothing by dropping reads", () => {
+    eachSeed((rng) => {
+      const uid = UIDS[rng.int(3)];
+      let history = emptyPullHistory(uid);
+      const all: PullHistory["reads"][number][] = [];
+      for (const read of randomReads(rng, fullHistory(rng))) {
+        const batch = { uid, pulls: withHoles(rng, read) };
+        // On its own, a read keeps what it claimed.
+        const alone = mergePulls(emptyPullHistory(uid), batch);
+        const result = mergePulls(history, batch);
+        assert.ok(alone.ok && result.ok);
+        all.push(...alone.history.reads);
+        history = result.history;
+        const sorted = [...all].sort((a, b) =>
+          Number(BigInt(a.first) - BigInt(b.first)),
+        );
+        for (const banner of BANNERS) {
+          assert.deepEqual(
+            bannerPity(history, banner),
+            bannerPity({ ...history, reads: sorted }, banner),
+          );
+        }
+      }
+    });
+  });
+
   it("matches a slow count over the full history", () => compareCounts(false));
   it("trusts no exact count to reads that disagree", () => compareCounts(true));
 

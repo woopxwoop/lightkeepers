@@ -272,6 +272,55 @@ test("a character's own page is server-rendered and saves edits", async ({
   await expect(level).toHaveValue("77");
 });
 
+test("a narrow card keeps arrows clear of healing and damage stats", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 740 });
+  await mockFurina(page);
+  await page.addInitScript(() => localStorage.removeItem("charactersOwned"));
+  const held = await holdRoster(page);
+  held.read();
+  await page.route("**/api/roster/artifacts", (route) =>
+    route.fulfill({
+      json: {
+        artifacts: ["flower", "plume", "goblet"].map((slotKey, i) => ({
+          slotKey,
+          mainStatKey: ["hp", "atk", "hydro_dmg_"][i],
+          setKey: "OceanHuedClam",
+          rarity: 5,
+          level: 20,
+          location: "Furina",
+          substats: [],
+          lock: false,
+        })),
+      },
+    }),
+  );
+  await page.goto("/characters/Furina");
+  const tab = page.getByRole("tab", { name: "You", exact: true });
+  const card = page.locator(".enka-wrap");
+  await expect(async () => {
+    await tab.click();
+    await expect(card).toBeVisible({ timeout: 900 });
+  }).toPass({ timeout: 18000 });
+  await expect(
+    card.locator(".row").filter({ hasText: "Healing Bonus" }),
+  ).toContainText("15.0%");
+  await expect(
+    card.locator(".row").filter({ hasText: "Hydro DMG Bonus" }),
+  ).toContainText("46.6%");
+  await card.locator(".nudge-right").click();
+  await expect(card.locator(".scroll-row")).toHaveClass(/more-left/);
+  expect(
+    await card.evaluate((el) => {
+      const bottom = el.querySelector(".Card")!.getBoundingClientRect().bottom;
+      return [...el.querySelectorAll(".nudge")].every(
+        (button) => button.getBoundingClientRect().top >= bottom,
+      );
+    }),
+  ).toBe(true);
+});
+
 /** Set Furina's level in the You tab of her own page. */
 async function setLevel(page: Page, level: string) {
   const input = page.getByRole("textbox", { name: "Exact level" });

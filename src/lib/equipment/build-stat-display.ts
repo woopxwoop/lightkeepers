@@ -64,6 +64,13 @@ export function sheetStatRows(sheet: SheetStatBag | null): SheetStatRow[] {
     },
   ];
   if (!sheet) return core;
+  if (sheet.heal > 0)
+    core.push({
+      key: "heal",
+      label: translateStatKey("heal_"),
+      icon: "heal_",
+      value: sheet.heal,
+    });
   const dmg = Object.entries(sheet.dmgBonus)
     .filter(([, v]) => v > 0)
     .sort((a, b) => b[1] - a[1])
