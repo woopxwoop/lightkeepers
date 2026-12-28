@@ -92,4 +92,9 @@ it("names accounts by server, with the UID only to tell two apart", () => {
     ),
     ["America", "Asia 800000001", "Asia 1800000001"],
   );
+  // Not a UID we would take now, but the database could hold it.
+  assert.deepEqual(
+    accountOptions(["600000001", "1000000001"]).map((o) => o.label),
+    ["America", "Unknown server"],
+  );
 });

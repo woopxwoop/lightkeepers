@@ -276,11 +276,25 @@ describe("importing", () => {
         { uid: UIDS[0], pulls: small },
         { uid: UIDS[1], pulls: [last] },
       ],
+      // One account listed twice, and nothing of it saved yet.
+      [
+        { uid: UIDS[0], pulls: [last] },
+        { uid: UIDS[0], pulls: [wrong] },
+      ],
     ]) {
       await assert.rejects(savePullBatches("a", batches), /don't match/);
       // Printing the difference would take most of a minute.
       assert.ok(isDeepStrictEqual(server.saved, before), "saved a part");
     }
+  });
+
+  it("calls an answer that breaks off a failed save", async () => {
+    const [pull] = history(prng(1), 1);
+    globalThis.fetch = async () => new Response('{"ok":tr');
+    await assert.rejects(
+      savePullBatches("a", [{ uid: UIDS[0], pulls: [pull] }]),
+      /Could not save your pulls/,
+    );
   });
 
   it("refuses another account's histories", async () => {

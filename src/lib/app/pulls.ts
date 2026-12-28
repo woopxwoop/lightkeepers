@@ -34,10 +34,11 @@ export async function loadPullHistories(
 ): Promise<PullHistory[]> {
   const res = await fetch("/api/pulls").catch(() => null);
   if (!res?.ok) throw new PullsError(messageFor(res?.status ?? 0));
-  const body = (await res.json()) as {
+  const body = (await res.json().catch(() => null)) as {
     account: string;
     histories: PullHistory[];
-  };
+  } | null;
+  if (!body) throw new PullsError(messageFor(0));
   if (body.account !== account) throw new PullsError(SIGNED_OUT);
   return body.histories;
 }
@@ -77,10 +78,14 @@ async function requireNoConflict(
   batches: readonly PullBatch[],
 ): Promise<void> {
   const saved = await loadPullHistories(account);
+  const histories = new Map(saved.map((history) => [history.uid, history]));
   for (const batch of batches) {
-    const known =
-      saved.find(({ uid }) => uid === batch.uid) ?? emptyPullHistory(batch.uid);
-    if (!mergePulls(known, batch).ok) throw new PullsError(CONFLICT);
+    const { uid } = batch;
+    const known = histories.get(uid) ?? emptyPullHistory(uid);
+    const merged = mergePulls(known, batch);
+    if (!merged.ok) throw new PullsError(CONFLICT);
+    // A file can list one game account twice.
+    histories.set(uid, merged.history);
   }
 }
 
@@ -105,7 +110,12 @@ export async function savePullBatches(
       body: JSON.stringify(request),
     }).catch(() => null);
     if (!res?.ok) throw new PullsError(messageFor(res?.status ?? 0));
-    total += ((await res.json()) as { added: number }).added;
+    // The connection can still fail while the answer is read.
+    const saved = (await res.json().catch(() => null)) as {
+      added: number;
+    } | null;
+    if (!saved) throw new PullsError(messageFor(0));
+    total += saved.added;
   }
   return total;
 }

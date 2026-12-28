@@ -8,7 +8,7 @@ import {
   type PullCount,
 } from "#lib/pulls/pity.js";
 import { WISH_BANNERS, type WishBanner } from "#lib/pulls/pull.js";
-import { uidServer } from "#lib/pulls/uid.js";
+import { isUid, uidServer } from "#lib/pulls/uid.js";
 
 const LANES: readonly { banner: WishBanner; title: string }[] = [
   { banner: WISH_BANNERS.character, title: "Character" },
@@ -105,7 +105,10 @@ function nextPull({ since, guarantee }: BannerPity, max: number): NextPull {
 export function accountOptions(
   uids: readonly string[],
 ): { value: string; label: string }[] {
-  const names = uids.map((uid) => uidServer(uid).name);
+  const names = uids.map((uid) =>
+    // The database takes more than `isUid` does.
+    isUid(uid) ? uidServer(uid).name : "Unknown server",
+  );
   return uids.map((uid, i) => {
     const alone = names.filter((name) => name === names[i]).length === 1;
     return { value: uid, label: alone ? names[i] : `${names[i]} ${uid}` };

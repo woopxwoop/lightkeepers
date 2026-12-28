@@ -48,6 +48,8 @@ as later work.
   piece repeats the last pull of every banner sent before it, so rule 3 still
   finds the counts exact. The page checks the whole import against the saved
   pulls before the first piece, because the server can only refuse a piece.
+  If another tab saves a conflicting pull between that check and the last piece,
+  the earlier pieces stay saved.
 - Some trackers make up pull IDs. Such a pull would be saved twice once its real
   ID arrives, so these files are refused. The game's IDs start with a time close
   to the pull's. That comes from a few published files, not from a rule the game
