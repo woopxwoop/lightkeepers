@@ -1,6 +1,7 @@
 <script lang="ts">
   import { onMount } from "svelte";
   import type { Chain } from "#lib/planner/crafting.js";
+  import { CountMotion } from "#lib/ui/count-motion.svelte.js";
   import { crafted } from "./crafting.ts";
   import { dismiss } from "./escape.ts";
   import GoalEditor from "./GoalEditor.svelte";
@@ -38,6 +39,8 @@
   const KEPT = "craft";
   let craft = $state(localStorage.getItem(KEPT) === "on");
   let crafting = $derived(craft && chains.length > 0);
+  /** Only the switch starts it, so a pickup or another goal shows at once. */
+  const motion = new CountMotion();
 
   let now = $state(Date.now());
   /** An editor names its goal, because the app takes a moment to show a new one. */
@@ -61,8 +64,10 @@
     const read = readAt
       ? `Last read ${new Date(readAt * 1000).toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}`
       : "";
-    return [read, goals.note || (list.length ? unfinished(list) : "")].filter(Boolean).join(" / ");
+    return [read, goals.note].filter(Boolean).join(" / ");
   });
+
+  let left = $derived(goals.note || !list.length ? undefined : unfinished(list));
 
   function show(what: string) {
     const next: Selection =
@@ -72,8 +77,14 @@
     void tauri.core.invoke("tracking", { selection: next });
   }
 
-  function setCraft(on: boolean) {
+  function turn(on: boolean) {
+    if (on === craft) return;
     craft = on;
+    motion.start();
+  }
+
+  function setCraft(on: boolean) {
+    turn(on);
     localStorage.setItem(KEPT, on ? "on" : "off");
   }
 
@@ -106,7 +117,7 @@
 
   // The app's window and the one over the game share this.
   function follow({ key, newValue }: StorageEvent) {
-    if (key === KEPT) craft = newValue === "on";
+    if (key === KEPT) turn(newValue === "on");
   }
 
   onMount(() => {
@@ -122,10 +133,12 @@
   {shown}
   sections={list}
   {status}
+  {left}
   {busy}
   problem={goals.problem}
   empty={list.length ? "" : goals.note || "You have everything these goals need."}
   {crafting}
+  {motion}
   oncraft={list.length && chains.length ? setCraft : undefined}
   onshow={show}
   onstar={editable ? star : undefined}
