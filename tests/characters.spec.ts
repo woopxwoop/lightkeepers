@@ -215,7 +215,9 @@ async function mockFurina(page: Page, name = "Furina") {
   );
 }
 
-test("Builds says which teammate an artifact set needs", async ({ page }) => {
+test("Builds says which teammate or reaction an artifact set needs", async ({
+  page,
+}) => {
   await mockFurina(page, "Yelan");
   const set = (key: string) => ({ key, count: 4, teams: 1, pct_vs_best: [0] });
   await page.route("**/api/character-summary/**", (route) =>
@@ -225,7 +227,11 @@ test("Builds says which teammate an artifact set needs", async ({ page }) => {
         upToDate: true,
         weapons: [],
         sets: [{ key: "EmblemOfSeveredFate", count: 4, teams: 1 }],
-        set_ranking: [set("EmblemOfSeveredFate"), set("MarechausseeHunter")],
+        set_ranking: [
+          set("EmblemOfSeveredFate"),
+          set("MarechausseeHunter"),
+          set("SilkenMoonsSerenade"),
+        ],
         main_stats: { sands: [], goblet: [], circlet: [] },
       },
     }),
@@ -234,6 +240,9 @@ test("Builds says which teammate an artifact set needs", async ({ page }) => {
   const drawer = page.getByRole("tabpanel", { name: "Builds" });
   await expect(
     drawer.getByRole("heading", { name: "Furina teams" }),
+  ).toBeVisible();
+  await expect(
+    drawer.getByRole("heading", { name: "Lunar teams" }),
   ).toBeVisible();
   await expect(
     drawer.getByRole("heading", { name: "Artifact sets" }),

@@ -34,8 +34,14 @@ import {
   setTeammate,
   type ArtifactGuide,
   type GuideBuild,
+  type Teammate,
 } from "./artifact-guides.ts";
-import type { RecommendedSet } from "../characters/character-builds.ts";
+import {
+  recommendedSets,
+  type RecommendedSet,
+} from "../characters/character-builds.ts";
+import { isReaction } from "../characters/reactions.ts";
+import { SET_NEEDS } from "../characters/set-needs.ts";
 
 const guides = await loadArtifactGuides();
 await ensureBaseStatData();
@@ -94,12 +100,19 @@ function summary(
   } as unknown as CharacterIndex;
 }
 const single = (build: GuideBuild) => ({ sources: [], builds: [build] });
+const isElement = (name: string) =>
+  Object.hasOwn(stats[5][20], name.toLowerCase() + "_dmg_");
+function knownNeeds(needs: Teammate): boolean {
+  if ("element" in needs) return isElement(needs.element);
+  if ("reaction" in needs) return isReaction(needs.reaction);
+  return Object.hasOwn(bases, needs.character);
+}
 const rank = (grade?: string) =>
   ["poor", "fair", "good", "great"].indexOf(grade ?? "");
-it("validates all 13 builds against character, set and stat data", () => {
+it("validates all 24 builds against character, set and stat data", () => {
   const known = new Set(sets.map((s) => toGoodKey(s.name)));
-  assert.equal(guides.size, 10);
-  assert.equal([...guides.values()].flatMap((g) => g.builds).length, 13);
+  assert.equal(guides.size, 21);
+  assert.equal([...guides.values()].flatMap((g) => g.builds).length, 24);
   for (const [key, g] of guides) {
     assert.ok(Object.hasOwn(bases, key), key);
     for (const b of g.builds) {
@@ -114,14 +127,7 @@ it("validates all 13 builds against character, set and stat data", () => {
       for (const s of b.sets) {
         check(s);
         if (s.needs)
-          assert.ok(
-            "character" in s.needs
-              ? Object.hasOwn(bases, s.needs.character)
-              : Object.hasOwn(
-                  stats[5][20],
-                  s.needs.element.toLowerCase() + "_dmg_",
-                ),
-          );
+          assert.ok(knownNeeds(s.needs), `${key} ${JSON.stringify(s.needs)}`);
       }
       const keys = [
         ...b.sands,
@@ -630,4 +636,89 @@ it("teammate labels on Builds never add, drop or reorder a set", () => {
     assert.deepEqual(labelTeammateSets(sets, undefined), sets);
   }
   assert.ok(labelled > 0);
+});
+
+it("hand-kept set labels name real characters, sets and needs, and no set a guide picks", () => {
+  const known = new Set(sets.map((s) => toGoodKey(s.name)));
+  for (const [key, labels] of Object.entries(SET_NEEDS)) {
+    assert.ok(Object.hasOwn(bases, key), key);
+    const picks = guides.get(key)?.builds.flatMap((b) => b.sets) ?? [];
+    for (const [set, label] of Object.entries(labels)) {
+      assert.ok(known.has(set), set);
+      // The guide labels what it picks, so an entry would be a second source.
+      assert.ok(
+        !picks.some((p) => "key" in p && p.key === set),
+        `${key} ${set}`,
+      );
+      assert.ok(knownNeeds(setTeammate(label)!), `${key} ${set}`);
+    }
+  }
+});
+
+it("labels change nothing but the label: same sets, same order, for any sims", () => {
+  const r = prng(7302);
+  const all = sets.map((s) => toGoodKey(s.name)!);
+  const seen = { labelled: 0, kept: 0 };
+  const plain = (list: readonly RecommendedSet[]) =>
+    list.map(
+      ({ needsElement: _e, needsReaction: _r, needsCharacter: _c, ...set }) =>
+        set,
+    );
+  const keys = [...Object.keys(SET_NEEDS), ...guides.keys(), "Amber"];
+  for (let i = 0; i < 600; i++) {
+    const key = keys[r.int(keys.length)]!;
+    const own = [
+      ...Object.keys(SET_NEEDS[key] ?? {}),
+      ...(guides
+        .get(key)
+        ?.builds.flatMap((b) =>
+          b.sets.flatMap((s) => ("key" in s ? s.key : [])),
+        ) ?? []),
+    ];
+    const pool = [...new Set([...own, ...all.slice(r.int(20), 30)])];
+    const set_ranking = pool
+      .filter(() => r.int(2))
+      .map((set) => ({
+        key: set,
+        count: r.int(4) ? 4 : 2,
+        pct_vs_best: [-r.int(8)],
+        ...(r.int(4) ? {} : { needs_element: "Dendro" }),
+      }));
+    const builds = { key, sets: [], set_ranking } as unknown as CharacterIndex;
+    const bare = recommendedSets({ ...builds, key: "nobody" });
+    const listed = labelTeammateSets(recommendedSets(builds), guides.get(key));
+    assert.deepEqual(plain(listed), plain(bare));
+    for (const [n, set] of listed.entries()) {
+      if (set.kind !== "single") continue;
+      // What the sims say always wins, and two-piece bonuses need no reaction.
+      if (bare[n]!.needsElement) {
+        assert.equal(set.needsElement, "Dendro");
+        assert.equal(set.needsReaction, undefined);
+        seen.kept++;
+      }
+      if (set.count !== 4 && !bare[n]!.needsElement)
+        assert.equal(setTeammate(set), undefined);
+      if (set.needsReaction) seen.labelled++;
+    }
+  }
+  assert.ok(seen.labelled > 50 && seen.kept > 50, JSON.stringify(seen));
+});
+
+it("shows the reaction label in the audit when the set is worn", () => {
+  for (const [key, set, needs] of [
+    ["YaeMiko", "HeartOfTheFurnace", { reaction: "stellarConduct" }],
+    ["Faruzan", "HeartOfTheFurnace", { reaction: "stellarSwirl" }],
+    ["Yelan", "SilkenMoonsSerenade", { reaction: "lunar" }],
+    ["Bennett", "ArchaicPetra", { element: "Geo" }],
+  ] as const) {
+    const builds = summary(key, set, yelan, []);
+    const view = rosterBuildViewFromOwned(
+      character(key),
+      [],
+      pieces(key, set, yelan),
+    );
+    const audit = auditArtifacts({ view, builds, guide: guides.get(key) });
+    const goal = gearGoals(builds, audit).find((g) => g.kind === "set")!;
+    assert.deepEqual(goal.needs, needs, key);
+  }
 });
