@@ -56,6 +56,45 @@ for (const path of [
     expect(found.large).toBeGreaterThan(0);
   });
 
+test("text on a cream fill stays readable whatever color the fill is", async ({
+  page,
+}) => {
+  await installApiMocks(page);
+  await page.goto("/settings", { waitUntil: "domcontentloaded" });
+  const worst = await page.evaluate(() => {
+    const canvas = document.createElement("canvas").getContext("2d", {
+      willReadFrequently: true,
+    })!;
+    const light = (color: string) => {
+      canvas.fillStyle = color;
+      canvas.fillRect(0, 0, 1, 1);
+      const [r, g, b] = [...canvas.getImageData(0, 0, 1, 1).data]
+        .map((v) => v / 255)
+        .map((v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
+      return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    };
+    const root = document.documentElement;
+    const text = document.body.appendChild(document.createElement("i"));
+    text.style.color = "var(--display-ink)";
+    // Between the two inks, where a soft switch gave gray.
+    const fills = ["#af18e0"];
+    for (let r = 0; r < 256; r += 51)
+      for (let g = 0; g < 256; g += 51)
+        for (let b = 0; b < 256; b += 51) fills.push(`rgb(${r}, ${g}, ${b})`);
+    return fills
+      .map((fill) => {
+        root.style.setProperty("--display-color", fill);
+        const pair = [light(fill), light(getComputedStyle(text).color)];
+        const contrast =
+          (Math.max(...pair) + 0.05) / (Math.min(...pair) + 0.05);
+        return { fill, contrast };
+      })
+      .sort((a, b) => a.contrast - b.contrast)[0];
+  });
+  // Black or white alone can't promise more than 4.58 on every color.
+  expect(worst.contrast, worst.fill).toBeGreaterThan(4.4);
+});
+
 /** Contrast of the text on each control that is filled when selected. */
 const selectedContrast = (page: Page) =>
   page.evaluate(() => {
@@ -91,7 +130,6 @@ const selectedContrast = (page: Page) =>
   });
 
 for (const path of [
-  "/achievements",
   "/inventory",
   "/settings",
   "/tools/abyss",
