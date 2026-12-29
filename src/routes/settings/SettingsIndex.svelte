@@ -127,9 +127,8 @@
     }
 
     a[aria-current] {
-      background: var(--control-fill);
+      background: var(--control-fill-hover);
       color: var(--foreground-color);
-      box-shadow: inset 2px 0 0 var(--accent-1);
     }
   }
 </style>

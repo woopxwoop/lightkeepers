@@ -273,6 +273,11 @@
     gap: var(--space-4) var(--space-8);
   }
 
+  /* The section tabs need the full width on a phone. */
+  .page-head-text {
+    flex: 1 1 auto;
+  }
+
   .total {
     flex: 0 1 26rem;
     display: flex;

@@ -150,7 +150,7 @@
     closeOnNavigate
   >
     {#snippet head()}
-      <h2 class="sheet-title">Other teams · {label}</h2>
+      <h2 class="section-title">Other teams · {label}</h2>
     {/snippet}
     {@render list()}
   </ModalSheet>
@@ -302,15 +302,5 @@
     color: var(--background-color);
     background: var(--display-color);
     cursor: default;
-  }
-
-  .sheet-title {
-    margin: 0;
-    font-family: var(--font-display);
-    font-size: var(--text-sm);
-    font-weight: 600;
-    letter-spacing: var(--tracking-title);
-    text-transform: uppercase;
-    color: var(--foreground-color);
   }
 </style>

@@ -27,7 +27,7 @@
 </script>
 
 <div class="half-head">
-  <h2 class="half-heading">{label}</h2>
+  <h2 class="section-title">{label}</h2>
   {#if mark}<SlotMarkTag {mark} />{/if}
 </div>
 
@@ -84,16 +84,6 @@
     gap: 0.625rem;
     min-height: 1.6rem;
     padding: 0.875rem 1rem 0;
-  }
-
-  .half-heading {
-    margin: 0;
-    font-family: var(--font-display);
-    font-size: 0.8125rem;
-    font-weight: 700;
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
-    color: var(--foreground-color);
   }
 
   .enemy-disclosure {

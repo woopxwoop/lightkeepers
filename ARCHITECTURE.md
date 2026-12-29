@@ -209,7 +209,7 @@ changes").
   with a small declarative public surface.
 - **Styling:** tokens and shared classes are in `src/app.css` (`.section-title`,
   `.page-title`, `.text-link`, `.board-section`, …) — reuse them, don't redeclare
-  them in a component. Cream hairlines on mid surfaces; controls sit on a
+  them in a component. Panels are filled, without an outline; controls sit on a
   neutral `--control-fill`, not a gold outline (ADR-0012); never gold text on
   the black page background.
 - **Generated files** — `src/lib/types/database.types.ts`, `materialKey.ts`, and

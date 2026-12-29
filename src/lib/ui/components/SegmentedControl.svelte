@@ -38,15 +38,17 @@
     display: inline-flex;
     gap: 0.15rem;
     padding: 0.2rem;
-    border-radius: var(--radius-md);
+    border-radius: calc(var(--radius-md) + 0.2rem);
     background: var(--control-fill);
   }
 
   .segment {
-    padding: 0.35rem 0.75rem;
+    min-height: calc(var(--control-height) - 0.4rem);
+    padding: 0 0.8rem;
     font-size: var(--text-sm);
+    font-weight: 600;
     text-transform: capitalize;
-    border-radius: calc(var(--radius-md) - 2px);
+    border-radius: var(--radius-md);
     color: var(--foreground-mid);
     transition: var(--control-transition);
     touch-action: manipulation;
