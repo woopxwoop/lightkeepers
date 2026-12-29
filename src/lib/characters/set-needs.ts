@@ -12,6 +12,8 @@ export type SetNeeds = { needsReaction: Reaction } | { needsElement: string };
 const STELLAR_CONDUCT = { needsReaction: "stellarConduct" } as const;
 const LUNAR = { needsReaction: "lunar" } as const;
 const GEO = { needsElement: "Geo" } as const;
+const CRYO = { needsElement: "Cryo" } as const;
+const ELECTRO = { needsElement: "Electro" } as const;
 
 /** Character GOOD key → 4-piece set GOOD key → what the team must bring. */
 export const SET_NEEDS: Readonly<
@@ -20,12 +22,14 @@ export const SET_NEEDS: Readonly<
   Bennett: { ArchaicPetra: GEO },
   HuTao: { NightOfTheSkysUnveiling: LUNAR },
   Kaeya: { ArchaicPetra: GEO },
-  Lohen: { DisenchantmentInDeepShadow: STELLAR_CONDUCT },
+  // Disenchantment also works with plain Superconduct, so any teammate of the
+  // other element will do.
+  Lohen: { DisenchantmentInDeepShadow: ELECTRO },
   Nilou: { SilkenMoonsSerenade: LUNAR },
-  Wriothesley: { DisenchantmentInDeepShadow: STELLAR_CONDUCT },
+  Wriothesley: { DisenchantmentInDeepShadow: ELECTRO },
   Xingqiu: { SilkenMoonsSerenade: LUNAR },
   YaeMiko: {
-    DisenchantmentInDeepShadow: STELLAR_CONDUCT,
+    DisenchantmentInDeepShadow: CRYO,
     HeartOfTheFurnace: STELLAR_CONDUCT,
   },
 };

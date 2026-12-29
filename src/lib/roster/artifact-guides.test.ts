@@ -707,6 +707,8 @@ it("labels change nothing but the label: same sets, same order, for any sims", (
 it("shows the reaction label in the audit when the set is worn", () => {
   for (const [key, set, needs] of [
     ["YaeMiko", "HeartOfTheFurnace", { reaction: "stellarConduct" }],
+    ["YaeMiko", "DisenchantmentInDeepShadow", { element: "Cryo" }],
+    ["Lohen", "DisenchantmentInDeepShadow", { element: "Electro" }],
     ["Faruzan", "HeartOfTheFurnace", { reaction: "stellarSwirl" }],
     ["Yelan", "SilkenMoonsSerenade", { reaction: "lunar" }],
     ["Bennett", "ArchaicPetra", { element: "Geo" }],
