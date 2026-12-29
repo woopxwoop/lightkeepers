@@ -437,9 +437,16 @@ a:focus-visible {
   box-shadow: var(--focus-ring);
 }
 
+/* High contrast drops fills and shadows, so controls need a real edge. */
 @media (forced-colors: active) {
+  .control,
+  .search-input {
+    border: 1px solid;
+  }
+
   button:focus-visible,
-  a:focus-visible {
+  a:focus-visible,
+  .search-input:focus {
     outline: 2px solid CanvasText;
     outline-offset: 2px;
     box-shadow: none;
