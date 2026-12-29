@@ -13,10 +13,10 @@ import type { LayoutServerLoad } from "./$types";
 import { loadCharacters } from "#lib/server/characters.js";
 import { isPlaywrightE2e } from "#lib/server/e2e.js";
 import { e2eStaticPayload } from "#lib/e2e/fixtures.js";
-import { listPatchNotes } from "#lib/patch-notes/patch-notes-catalog.js";
+import { popupNote } from "#lib/server/patch-notes.js";
 import { getLayoutVersionNumbers } from "#lib/server/version-validation.js";
 
-export const load: LayoutServerLoad = async () => {
+export const load: LayoutServerLoad = async ({ cookies }) => {
   const [versions, characters] = await Promise.all([
     (async () => {
       if (isPlaywrightE2e()) {
@@ -35,21 +35,10 @@ export const load: LayoutServerLoad = async () => {
     loadCharacters(),
   ]);
 
-  // Skip in Playwright so the popup never blocks e2e flows.
-  const latest = isPlaywrightE2e() ? undefined : listPatchNotes()[0];
-  const latestPatchNote = latest
-    ? {
-        slug: latest.slug,
-        title: latest.title,
-        date: latest.date,
-        summary: latest.summary,
-      }
-    : null;
-
   return {
     characters,
     abyssVersionNumber: versions.abyssVersionNumber,
     stygianVersionNumber: versions.stygianVersionNumber,
-    latestPatchNote,
+    latestPatchNote: popupNote(cookies),
   };
 };

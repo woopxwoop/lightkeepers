@@ -1,10 +1,15 @@
 import assert from "node:assert/strict";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { describe, it } from "node:test";
+import { prng } from "../testing/prng.ts";
 import {
   isPatchNoteFilename,
   parsePatchNoteMarkdown,
+  patchNoteClips,
+  patchNoteParts,
   renderPatchNoteBody,
   slugFromFilename,
+  withoutClips,
 } from "./patch-notes.ts";
 
 const SAMPLE = `---
@@ -103,5 +108,76 @@ describe("patch notes", () => {
     assert.match(html, /<ol start="3">/);
     assert.match(html, /<li>Third<\/li>/);
     assert.match(html, /<li>Fourth<\/li>/);
+  });
+});
+
+describe("clips in patch notes", () => {
+  it("reads a clip's file, title and text, with other words for phones", () => {
+    const body =
+      'Before\n\n![One](a-1.mp4 "It\'s here.")\n\n![Two](b.mp4 "At the top. | In the menu.")\nAfter';
+    assert.deepEqual(patchNoteParts(body), [
+      "Before",
+      { name: "a-1", title: "One", text: "It's here.", phoneText: undefined },
+      {
+        name: "b",
+        title: "Two",
+        text: "At the top.",
+        phoneText: "In the menu.",
+      },
+      "After",
+    ]);
+  });
+
+  it("rejects a clip line it can't read", () => {
+    assert.throws(() => patchNoteParts('![One](a.gif "Text")'), /bad clip/);
+    assert.throws(() => patchNoteParts("![One](a.mp4)"), /bad clip/);
+  });
+
+  // The rule: adding clips to a note changes nothing about its words.
+  it("gives back the exact words of any note, wherever its clips are", () => {
+    const words = [
+      "## Heading",
+      "A [link](https://example.com) and **bold**.",
+      "- one\n- two",
+      "Two\nlines",
+      "1. first",
+    ];
+    for (let seed = 0; seed < 500; seed++) {
+      const { int } = prng(seed);
+      const note = Array.from({ length: 1 + int(6) }, () => words[int(5)]!);
+      const mixed: string[] = [];
+      let clips = 0;
+      const maybeClip = () => {
+        while (int(3) === 0) mixed.push(`![T](c${clips++}.mp4 "Text")`);
+      };
+      maybeClip();
+      for (const block of note) {
+        mixed.push(block);
+        maybeClip();
+      }
+      const body = mixed.join("\n\n");
+      assert.equal(withoutClips(body), note.join("\n\n"), `seed ${seed}`);
+      assert.deepEqual(
+        patchNoteClips(body).map((clip) => clip.name),
+        Array.from({ length: clips }, (_, i) => `c${i}`),
+        `seed ${seed}`,
+      );
+    }
+  });
+
+  it("every published note's clips have all their files", () => {
+    const dir = new URL("../../../patch-notes/", import.meta.url);
+    for (const file of readdirSync(dir).filter(isPatchNoteFilename)) {
+      const raw = readFileSync(new URL(file, dir), "utf8");
+      const { body } = parsePatchNoteMarkdown(file, raw);
+      const clips = patchNoteClips(body);
+      if (!clips.length) assert.equal(withoutClips(body), body);
+      for (const { name } of clips)
+        for (const cut of ["wide", "phone"])
+          for (const end of [".mp4", ".webp", "-result.webp"]) {
+            const path = `clips/${name}-${cut}${end}`;
+            assert.ok(existsSync(new URL(path, dir)), `${file}: no ${path}`);
+          }
+    }
   });
 });

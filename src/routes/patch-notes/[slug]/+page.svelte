@@ -1,6 +1,7 @@
 <script lang="ts">
   import { resolve } from "$app/paths";
   import PageShell from "#lib/ui/components/PageShell.svelte";
+  import PatchClip from "#lib/ui/components/PatchClip.svelte";
   import PageTrail from "#lib/ui/components/PageTrail.svelte";
 
   let { data } = $props();
@@ -34,7 +35,13 @@
   </header>
 
   <article class="note-body">
-    {@html data.note.html}
+    {#each data.note.parts as part, i (i)}
+      {#if typeof part === "string"}
+        {@html part}
+      {:else}
+        <div class="note-clip"><PatchClip clip={part} /></div>
+      {/if}
+    {/each}
   </article>
 </PageShell>
 
@@ -53,6 +60,14 @@
     color: var(--foreground);
     font-size: var(--text-sm);
     line-height: 1.6;
+  }
+
+  .note-clip {
+    margin: 0.25rem 0;
+    border-radius: 0.75rem;
+    overflow: hidden;
+    box-shadow: 0 0 0 1px
+      color-mix(in srgb, var(--foreground-color) 12%, transparent);
   }
 
   .note-body :global(h2) {

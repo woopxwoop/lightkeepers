@@ -14,6 +14,24 @@ export type PatchNote = PatchNoteMeta & {
   body: string;
 };
 
+/** A screen recording in a note. Its files are in `patch-notes/clips/`. */
+export type PatchNoteClip = {
+  /** File name without its cut: `craft` for `craft-wide.mp4`. */
+  name: string;
+  title: string;
+  text: string;
+  /** Only when a phone needs different words. */
+  phoneText?: string;
+};
+
+/** One shape of a clip. `still` is its first frame, `result` a later one. */
+export type ClipCut = { video: string; still: string; result: string };
+export type PlayableClip = PatchNoteClip & { wide: ClipCut; phone: ClipCut };
+export type PopupNote = PatchNoteMeta & { clips: PlayableClip[] };
+
+/** `![Title](name.mp4 "Sentence")`, or `"Sentence | Sentence on a phone"`. */
+const CLIP_RE = /^!\[([^\]]+)\]\(([\w-]+)\.mp4 "([^"|]+?)(?: \| ([^"|]+))?"\)$/;
+
 const NOTE_FILENAME_RE = /^\d{4}-\d{2}-\d{2}-.+\.md$/i;
 
 function parseFrontmatter(raw: string): {
@@ -91,6 +109,43 @@ export function parsePatchNoteMarkdown(
     summary,
     body,
   };
+}
+
+/** A note's body in order: stretches of markdown and the clips between them. */
+export function patchNoteParts(body: string): (string | PatchNoteClip)[] {
+  const parts: (string | PatchNoteClip)[] = [];
+  let text: string[] = [];
+  const endText = () => {
+    const md = text.join("\n").trim();
+    if (md) parts.push(md);
+    text = [];
+  };
+  for (const line of body.split("\n")) {
+    if (!line.startsWith("![")) {
+      text.push(line);
+      continue;
+    }
+    const match = CLIP_RE.exec(line.trim());
+    if (!match) throw new Error(`patch note has a bad clip line: ${line}`);
+    endText();
+    const [, title, name, sentence, phoneText] = match;
+    parts.push({ name: name!, title: title!, text: sentence!, phoneText });
+  }
+  endText();
+  return parts;
+}
+
+export function patchNoteClips(body: string): PatchNoteClip[] {
+  return patchNoteParts(body).filter((part) => typeof part !== "string");
+}
+
+/** The body for places that show clips another way, or not at all. */
+export function withoutClips(body: string): string {
+  // Untouched without clips: published notes are compared by their exact text.
+  if (!patchNoteClips(body).length) return body;
+  return patchNoteParts(body)
+    .filter((part) => typeof part === "string")
+    .join("\n\n");
 }
 
 /**

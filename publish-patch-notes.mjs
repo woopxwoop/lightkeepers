@@ -9,6 +9,10 @@
  *   sent id=… hash=…  posted; later changes edit that message. No hash means
  *                     the edit is still owed.
  * A release with no marker predates this script and counts as posted.
+ *
+ * A note's clips (desktop cuts) are attached to its Discord message when it is
+ * first posted. Edits keep them as they are: a clip that is changed, added or
+ * removed later only changes on the site.
  */
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
@@ -18,14 +22,19 @@ import { pathToFileURL } from "node:url";
 import {
   isPatchNoteFilename,
   parsePatchNoteMarkdown,
+  patchNoteClips,
+  withoutClips,
 } from "./src/lib/patch-notes/patch-notes.ts";
 
 const SITE = "https://lightkeepers.moe";
 /** Discord's error code for a message that no longer exists. */
 const UNKNOWN_MESSAGE = 10008;
+/** Discord's limit for each file. */
+const MAX_FILE_BYTES = 20 * 1024 * 1024;
 const MARKER_RE = /\s*<!-- discord:(\w+)((?: \w+=\w+)*) -->\s*$/;
 
 /** @typedef {{ slug: string, title: string, date: string, summary: string, body: string }} Note */
+/** @typedef {{ name: string, title: string, data: Buffer }} ClipFile */
 /** @typedef {{ id: number, tag_name: string, name: string | null, body: string | null }} Release */
 
 /** @param {Note} note */
@@ -33,7 +42,7 @@ export const tagFor = (note) => `patch-notes/${note.slug}`;
 
 /** @param {Note} note */
 export function releaseText(note) {
-  return `${note.summary}\n\n${note.body}\n\n---\nSite: ${SITE}/patch-notes/${note.slug}`;
+  return `${note.summary}\n\n${withoutClips(note.body)}\n\n---\nSite: ${SITE}/patch-notes/${note.slug}`;
 }
 
 /** @param {string | null} body */
@@ -52,13 +61,13 @@ export function withMarker(note, marker) {
   return `${releaseText(note)}\n\n<!-- discord:${marker} -->`;
 }
 
-/** @param {Note} note */
+/** Leaves clips out, since an edit never touches them. @param {Note} note */
 export function noteHash(note) {
   const content = JSON.stringify([
     note.title,
     note.date,
     note.summary,
-    note.body,
+    withoutClips(note.body),
   ]);
   return createHash("sha256").update(content).digest("hex").slice(0, 16);
 }
@@ -93,13 +102,14 @@ export function planNote(note, release) {
  * @param {{
  *   github: ReturnType<typeof githubClient>,
  *   discord: ReturnType<typeof discordClient>,
+ *   clipFiles: (note: Note) => ClipFile[],
  *   log?: (line: string) => void,
  * }} clients
  * @returns {Promise<string[]>} problems that need a person or another run
  */
 export async function publishNotes(
   notes,
-  { github, discord, log = console.log },
+  { github, discord, clipFiles, log = console.log },
 ) {
   const releases = new Map(
     (await github.list()).map((release) => [release.tag_name, release]),
@@ -113,7 +123,11 @@ export async function publishNotes(
     const plan = planNote(note, release);
     log(`${tag}: ${plan}`);
     try {
-      const problem = await runPlan(plan, note, release, github, discord);
+      const problem = await runPlan(plan, note, release, {
+        github,
+        discord,
+        clipFiles,
+      });
       if (problem) problems.push(`${tag}: ${problem}`);
     } catch (err) {
       problems.push(`${tag}: ${err instanceof Error ? err.message : err}`);
@@ -126,11 +140,10 @@ export async function publishNotes(
  * @param {ReturnType<typeof planNote>} plan
  * @param {Note} note
  * @param {Release | undefined} release
- * @param {ReturnType<typeof githubClient>} github
- * @param {ReturnType<typeof discordClient>} discord
+ * @param {Omit<Parameters<typeof publishNotes>[1], "log">} clients
  * @returns {Promise<string | undefined>} what went wrong, if anything
  */
-async function runPlan(plan, note, release, github, discord) {
+async function runPlan(plan, note, release, { github, discord, clipFiles }) {
   if (plan === "none") return;
 
   if (plan === "unclear") {
@@ -144,6 +157,8 @@ async function runPlan(plan, note, release, github, discord) {
   }
 
   if (plan === "create" || plan === "retry") {
+    // First: a missing or oversized clip throws here, with nothing changed.
+    const files = clipFiles(note);
     // Must be saved before posting. Creating a tag that exists fails, so this
     // also stops a second run from posting the same note.
     const sending = withMarker(note, "sending");
@@ -151,7 +166,7 @@ async function runPlan(plan, note, release, github, discord) {
       ? await github.update(release.id, note.title, sending)
       : await github.create(tagFor(note), note.title, sending);
 
-    const result = await discord.post(note);
+    const result = await discord.post(note, files);
     if (result.status === "unclear") {
       return `${result.detail}. Discord may have posted it, so it will not be retried. Check the channel.`;
     }
@@ -229,31 +244,64 @@ export function githubClient(repo, sha) {
 
 /** @param {string} webhook @param {string} repo @param {typeof fetch} [fetchFn] */
 export function discordClient(webhook, repo, fetchFn = fetch) {
-  /** @param {string} method @param {string} path @param {Note} note */
-  const send = (method, path, note) => {
+  /**
+   * @param {string} method @param {string} path
+   * @param {{ payload?: object, files?: ClipFile[] }} [content]
+   */
+  const send = (method, path, { payload, files = [] } = {}) => {
     const url = new URL(webhook);
     url.pathname += path;
     url.searchParams.set("wait", "true");
+    // Cloudflare in front of Discord blocks some default user agents.
+    /** @type {Record<string, string>} */
+    const headers = { "User-Agent": "lightkeepers-patch-notes/1.0" };
+    /** @type {string | FormData | undefined} */
+    let body;
+    if (files.length) {
+      // fetch sets the multipart Content-Type itself, with its boundary.
+      body = new FormData();
+      const attachments = files.map(({ name, title }, id) => ({
+        id,
+        filename: name,
+        description: title,
+      }));
+      body.set("payload_json", JSON.stringify({ ...payload, attachments }));
+      for (const [i, { name, data }] of files.entries()) {
+        const file = new Blob([new Uint8Array(data)], { type: "video/mp4" });
+        body.set(`files[${i}]`, file, name);
+      }
+    } else if (payload) {
+      headers["Content-Type"] = "application/json";
+      body = JSON.stringify(payload);
+    }
     return fetchFn(url, {
       method,
-      headers: {
-        "Content-Type": "application/json",
-        // Cloudflare in front of Discord blocks some default user agents.
-        "User-Agent": "lightkeepers-patch-notes/1.0",
-      },
-      body: JSON.stringify({ embeds: [embedFor(note, repo)] }),
-      signal: AbortSignal.timeout(20_000),
+      headers,
+      body,
+      // A timed out post is never retried, so give uploads plenty of time.
+      signal: AbortSignal.timeout(files.length ? 120_000 : 20_000),
     });
   };
 
+  /**
+   * Someone deleted the message: leave it deleted. Any other 404 (a deleted
+   * webhook, say) is not proof of that.
+   * @param {Response} res
+   */
+  const messageGone = async (res) =>
+    res.status === 404 && (await res.json())?.code === UNKNOWN_MESSAGE;
+
   return {
     /**
-     * @param {Note} note
+     * @param {Note} note @param {ClipFile[]} [files]
      * @returns {Promise<{ status: "sent", id: string } | { status: "rejected" | "unclear", detail: string }>}
      */
-    async post(note) {
+    async post(note, files) {
       try {
-        const res = await send("POST", "", note);
+        const res = await send("POST", "", {
+          payload: { embeds: [embedFor(note, repo)] },
+          files,
+        });
         if (res.ok) {
           const id = (await res.json())?.id;
           if (/^\d+$/.test(id)) return { status: "sent", id };
@@ -279,12 +327,22 @@ export function discordClient(webhook, repo, fetchFn = fetch) {
      */
     async edit(id, note) {
       try {
-        const res = await send("PATCH", `/messages/${id}`, note);
-        if (res.ok) return { ok: true };
-        // Someone deleted the message: leave it deleted. Any other 404 (a
-        // deleted webhook, say) is not proof of that.
-        if (res.status === 404 && (await res.json())?.code === UNKNOWN_MESSAGE)
-          return { ok: true };
+        const path = `/messages/${id}`;
+        /** @type {{ embeds: object[], attachments?: { id: string }[] }} */
+        const payload = { embeds: [embedFor(note, repo)] };
+        if (patchNoteClips(note.body).length) {
+          // Discord removes attachments an edit doesn't list.
+          const current = await send("GET", path);
+          if (await messageGone(current)) return { ok: true };
+          const attachments = current.ok && (await current.json())?.attachments;
+          if (!Array.isArray(attachments)) {
+            const detail = `Discord returned HTTP ${current.status} for the message to edit`;
+            return { ok: false, detail };
+          }
+          payload.attachments = attachments.map(({ id }) => ({ id }));
+        }
+        const res = await send("PATCH", path, { payload });
+        if (res.ok || (await messageGone(res))) return { ok: true };
         return {
           ok: false,
           detail: `Discord edit returned HTTP ${res.status}`,
@@ -326,6 +384,19 @@ export function readNotes(dir) {
     );
 }
 
+/**
+ * The desktop cuts of a note's clips. Throws if one can't be sent.
+ * @param {string} dir @returns {(note: Note) => ClipFile[]}
+ */
+export const clipReader = (dir) => (note) =>
+  patchNoteClips(note.body).map(({ name, title }) => {
+    const file = `${name}-wide.mp4`;
+    const data = readFileSync(join(dir, file));
+    if (data.length > MAX_FILE_BYTES)
+      throw new Error(`${file} is over Discord's 20 MiB limit`);
+    return { name: file, title, data };
+  });
+
 async function main() {
   const repo = process.env.GITHUB_REPOSITORY;
   if (!repo) throw new Error("GITHUB_REPOSITORY is not set");
@@ -346,6 +417,7 @@ async function main() {
   const problems = await publishNotes(notes, {
     github,
     discord: discordClient(webhook, repo),
+    clipFiles: clipReader(join(import.meta.dirname, "patch-notes", "clips")),
   });
   for (const problem of problems) console.log(`::error::${problem}`);
   if (problems.length) process.exitCode = 1;
