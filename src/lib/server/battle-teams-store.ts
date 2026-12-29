@@ -14,7 +14,7 @@ import type {
 import {
   charactersInTeams,
   lockBattleRecords,
-  storedOwnedLists,
+  storedBattleSeasons,
   type BattleRecordsPool,
 } from "#lib/server/battle-records-store.js";
 import { inTransaction } from "#lib/server/transaction.js";
@@ -138,12 +138,20 @@ export async function writeBattleTeams(
     if ((counted[0] as { teams: number }).teams > MAX_TEAMS)
       throw error(400, "Too many battle teams.");
 
-    const stored = await storedOwnedLists(client, userId);
+    const stored = await storedBattleSeasons(client, userId);
     const used = await charactersInTeams(client, userId);
-    const lists = seasons.flatMap(({ mode, scheduleId, closes }) => {
+    const lists = seasons.flatMap(({ mode, scheduleId, closes, record }) => {
       if (closes === null) return [];
       const key = battleRecordKey({ server, mode, scheduleId });
-      const before = stored.get(key) ?? null;
+      const previous = stored.get(key);
+      const before = previous?.owned ?? null;
+      const newer =
+        record &&
+        !record.run?.fights.some((f) =>
+          f.team.some((id) => unknownCharacters.includes(id)),
+        ) &&
+        (!previous?.recordReadAt ||
+          Date.parse(readAt) > Date.parse(previous.recordReadAt));
       const after = ownedForSeason({
         used: used.get(key) ?? [],
         closes,
@@ -151,10 +159,11 @@ export async function writeBattleTeams(
         readAt,
         stored: before,
       });
-      return after === before
+      return after === before && !newer
         ? []
         : [
             {
+              record: newer ? record : null,
               mode,
               schedule_id: Number(scheduleId),
               owned_character_ids: after?.characters ?? null,
@@ -163,19 +172,18 @@ export async function writeBattleTeams(
           ];
     });
     if (lists.length === 0) return answer;
-    // `record` is what earlier HoYoLAB imports stored. Nothing reads it, but the
-    // column requires a value until it is dropped.
     await client.query(
       `INSERT INTO public.user_battle_records
          (user_id, server, mode, schedule_id, record, owned_character_ids,
           owned_read_at)
-       SELECT $1, $2, s.mode, s.schedule_id, '{}'::jsonb,
+       SELECT $1, $2, s.mode, s.schedule_id, coalesce(s.record, '{}'::jsonb),
               s.owned_character_ids, s.owned_read_at
        FROM jsonb_to_recordset($3::jsonb) AS s(
-         mode text, schedule_id bigint, owned_character_ids integer[],
+         mode text, schedule_id bigint, record jsonb, owned_character_ids integer[],
          owned_read_at timestamptz
        )
        ON CONFLICT (user_id, server, mode, schedule_id) DO UPDATE SET
+         record = CASE WHEN excluded.record = '{}'::jsonb THEN user_battle_records.record ELSE excluded.record END,
          owned_character_ids = excluded.owned_character_ids,
          owned_read_at = excluded.owned_read_at,
          updated_at = now()`,

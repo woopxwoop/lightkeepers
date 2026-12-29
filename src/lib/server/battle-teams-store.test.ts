@@ -1,6 +1,10 @@
 import assert from "node:assert/strict";
 import { it } from "node:test";
-import type { BattleTeamsUpload } from "#lib/boards/battle-teams.js";
+import { prng } from "#lib/testing/prng.js";
+import {
+  battleTeamsUpload,
+  type BattleTeamsUpload,
+} from "#lib/boards/battle-teams.js";
 import {
   MAX_TEAMS,
   teamKey,
@@ -36,6 +40,8 @@ const upload = (
 
 function fakePool(
   options: {
+    schedule?: string;
+    recordAt?: string;
     owned?: number[] | null;
     readAt?: string;
     teams?: number;
@@ -46,7 +52,8 @@ function fakePool(
 ) {
   const log: string[] = [];
   let teams: { team_key: string; best_seconds: number | null }[] = [];
-  let lists: { owned_character_ids: number[] | null }[] | undefined;
+  let lists:
+    { record?: unknown; owned_character_ids: number[] | null }[] | undefined;
   return {
     log,
     /** The owned lists written, or undefined when none were. */
@@ -75,7 +82,7 @@ function fakePool(
               {
                 server: "os_usa",
                 mode: "stygian",
-                schedule_id: "1",
+                schedule_id: options.schedule ?? "1",
                 characters: (options.used ?? [11]).map(String),
               },
             ],
@@ -90,7 +97,8 @@ function fakePool(
                       server: "os_usa",
                       mode: "stygian",
                       // `pg` returns bigint as text.
-                      schedule_id: "1",
+                      schedule_id: options.schedule ?? "1",
+                      record_read_at: options.recordAt,
                       owned_character_ids: options.owned,
                       owned_read_at: options.readAt
                         ? new Date(options.readAt)
@@ -221,4 +229,59 @@ it("does nothing when every season is unknown", async () => {
   const pool = fakePool();
   await writeBattleTeams(pool, "u1", upload({ teams: [], seasons: [] }));
   assert.deepEqual(pool.log, []);
+});
+
+it("keeps only the latest whole menu read independently of owned lists", async () => {
+  const { int } = prng(440);
+  for (let i = 0; i < Number(process.env.FUZZ_RUNS ?? 100); i++) {
+    const time = (n: number) =>
+      new Date(Date.UTC(2027, 0, 1, 0, 0, n)).toISOString();
+    const old = int(5),
+      next = int(5),
+      duplicate = int(2),
+      seconds = 1 + int(200);
+    const run = {
+      scheduleId: 5269012,
+      difficulty: 5,
+      fights: [{ fight: 2, team: [10000025], seconds }],
+    };
+    const data = battleTeamsUpload(
+      {
+        version: 2,
+        server: "os_usa",
+        readAt: time(next),
+        stygian: duplicate ? [run, { ...run, difficulty: 4 }] : [run],
+      },
+      [],
+    );
+    const pool = fakePool({
+      known: [10000025],
+      owned: null,
+      recordAt: time(old),
+      schedule: "5269012",
+    });
+    await writeBattleTeams(pool, "u1", data);
+    assert.deepEqual(
+      pool.lists()?.[0]?.record,
+      next <= old
+        ? undefined
+        : {
+            kind: "stygian-v1",
+            readAt: time(next),
+            run: duplicate
+              ? null
+              : {
+                  difficulty: 5,
+                  fights: [
+                    {
+                      stage: 2,
+                      team: [10000025],
+                      travelerElement: "",
+                      seconds,
+                    },
+                  ],
+                },
+          },
+    );
+  }
 });
