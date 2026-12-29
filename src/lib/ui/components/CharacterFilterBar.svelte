@@ -243,7 +243,7 @@
   /* ADR-0012: selected = cream fill (an element: its color), dark text. */
   .chip.chip-active {
     background: var(--chip-on, var(--display-color));
-    color: var(--background-color);
+    color: var(--display-ink);
   }
 
   /* Element colors don't change with the player's colors, so their text doesn't. */

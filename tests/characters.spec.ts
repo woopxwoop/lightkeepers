@@ -717,10 +717,12 @@ test("cards say who isn't owned, and nothing for who is", async ({ page }) => {
 const chipContrast = (chip: Locator) =>
   chip.evaluate((el) => {
     const light = (color: string) => {
-      const [r, g, b] = color
-        .match(/[\d.]+/g)!
-        .slice(0, 3)
-        .map((v) => Number(v) / 255)
+      // The browser turns any color format into bytes.
+      const draw = new OffscreenCanvas(1, 1).getContext("2d")!;
+      draw.fillStyle = color;
+      draw.fillRect(0, 0, 1, 1);
+      const [r, g, b] = [...draw.getImageData(0, 0, 1, 1).data]
+        .map((v) => v / 255)
         .map((v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
       return 0.2126 * r + 0.7152 * g + 0.0722 * b;
     };
@@ -752,27 +754,45 @@ test("selected filters stay readable", async ({ page }) => {
   await expectReadableChips(page, 16);
 });
 
-test("a player's own background color leaves element filters readable", async ({
-  page,
-}) => {
+for (const [what, themeColors] of Object.entries({
   // The same blue as Hydro.
-  await page.addInitScript(() =>
-    localStorage.setItem(
-      "displayPreferences",
-      JSON.stringify({ themeColors: { "background-color": "#5eb8f5" } }),
-    ),
-  );
-  await gotoCharacters(page);
-  await expect(page.locator("body")).toHaveCSS(
-    "background-color",
-    "rgb(94, 184, 245)",
-  );
-  await page.getByRole("button", { name: /^Filters/ }).click();
-  const hydro = page.locator(".filters-panel .chip", { hasText: "Hydro" });
-  await hydro.click();
-  await expect(hydro).toHaveClass(/chip-active/);
-  await expect.poll(() => chipContrast(hydro)).toBeGreaterThan(4.5);
-});
+  "their own background": { "background-color": "#5eb8f5" },
+  "dark text on a light page": {
+    "background-color": "#f0f0f0",
+    "background-mid": "#ffffff",
+    "foreground-color": "#202020",
+    "foreground-mid": "#303030",
+  },
+})) {
+  test(`selected filters stay readable with ${what}`, async ({ page }) => {
+    await page.addInitScript(
+      (colors) =>
+        localStorage.setItem(
+          "displayPreferences",
+          JSON.stringify({ themeColors: colors }),
+        ),
+      themeColors,
+    );
+    // Characters' filters, then the weapon ones.
+    await gotoCharacters(page);
+    await expect
+      .poll(() =>
+        page.evaluate(() =>
+          document.documentElement.style.getPropertyValue("--background-color"),
+        ),
+      )
+      .toBe(themeColors["background-color"]);
+    await page.getByRole("button", { name: /^Filters/ }).click();
+    await expectReadableChips(page, 16);
+    await page.goto("/tools/planner", { waitUntil: "domcontentloaded" });
+    await page.waitForLoadState("networkidle");
+    await page.getByRole("button", { name: /add/i }).first().click();
+    const picker = page.getByRole("dialog");
+    await picker.getByText("Weapon", { exact: true }).click();
+    await picker.getByRole("button", { name: /^Filters/ }).click();
+    await expectReadableChips(page, 8);
+  });
+}
 
 test("selected filters stay readable in the goal picker", async ({ page }) => {
   await installApiMocks(page);
