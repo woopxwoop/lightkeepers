@@ -31,6 +31,8 @@
      Secondary text colors set these too (applyThemeColors). */
   --display-color: #f4f1e8;
   --display-mid: #f3e6c9;
+  /* Text on a --display-color fill. Set to black or white below. */
+  --display-ink: var(--background-color);
 
   --accent-1: #d79a3e;
   --accent-2: #f6d68a;
@@ -112,4 +114,14 @@
     var(--display-color) 58%,
     transparent
   );
+}
+
+/* A player can change the fill and the page background separately, so this
+   goes by the fill alone: black on a light one, white on a dark one. */
+@supports (color: oklch(from white l c h)) {
+  :root {
+    --display-ink: oklch(
+      from var(--display-color) clamp(0, (0.57 - l) * 1000, 1) 0 0
+    );
+  }
 }
