@@ -99,7 +99,7 @@
 
   /* ── Tips, focus, knobs, scrollbars ─────────────────────────────────── */
   --tip-bg: var(--display-color);
-  --tip-fg: var(--background-color);
+  --tip-fg: var(--display-ink);
   /* Silver, not gold (ADR-0012): a focus outline is a border too. */
   --focus-ring: 0 0 0 2px rgb(220 224 230 / 0.85);
   /* Toggle knob / on-accent text — near-bg with enough accent to read on page base */

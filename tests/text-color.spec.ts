@@ -55,3 +55,63 @@ for (const path of [
     expect(found.small).toBeGreaterThan(10);
     expect(found.large).toBeGreaterThan(0);
   });
+
+/** Contrast of the text on each control that is filled when selected. */
+const selectedContrast = (page: Page) =>
+  page.evaluate(() => {
+    const canvas = document.createElement("canvas").getContext("2d", {
+      willReadFrequently: true,
+    })!;
+    const light = (color: string) => {
+      canvas.clearRect(0, 0, 1, 1);
+      canvas.fillStyle = color;
+      canvas.fillRect(0, 0, 1, 1);
+      const [r, g, b] = [...canvas.getImageData(0, 0, 1, 1).data]
+        .map((v) => v / 255)
+        .map((v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
+      return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    };
+    const fill = light("#f4f1e8"); // --display-color
+    return [
+      ...document.querySelectorAll(
+        "[aria-pressed=true], [aria-current], [aria-checked=true], .segment-active",
+      ),
+    ]
+      .filter((el) => el.checkVisibility())
+      .map((el) => ({ el, style: getComputedStyle(el) }))
+      .filter(({ style }) => light(style.backgroundColor) === fill)
+      .map(({ el, style }) => {
+        const text = light(style.color);
+        const [low, high] = [text, fill].sort((a, b) => a - b);
+        return {
+          name: el.textContent!.trim(),
+          contrast: (high + 0.05) / (low + 0.05),
+        };
+      });
+  });
+
+for (const path of [
+  "/achievements",
+  "/inventory",
+  "/settings",
+  "/tools/abyss",
+  "/tools/theater",
+])
+  test(`${path}: a player's own background leaves selected controls readable`, async ({
+    page,
+  }) => {
+    await installApiMocks(page);
+    await page.addInitScript(() =>
+      localStorage.setItem(
+        "displayPreferences",
+        JSON.stringify({ themeColors: { "background-color": "#5eb8f5" } }),
+      ),
+    );
+    await page.goto(path, { waitUntil: "domcontentloaded" });
+    await page.waitForLoadState("networkidle");
+    await expect
+      .poll(async () => (await selectedContrast(page)).length)
+      .toBeGreaterThan(0);
+    for (const { name, contrast } of await selectedContrast(page))
+      expect(contrast, name).toBeGreaterThan(4.5);
+  });

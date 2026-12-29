@@ -416,7 +416,7 @@
     z-index: 1;
     font-size: 11px;
     font-weight: 600;
-    color: color-mix(in srgb, var(--background-color) 72%, transparent);
+    color: color-mix(in srgb, var(--tip-fg) 72%, transparent);
   }
 
   /* Callers may still pass rem utilities; keep hover tip from scaling up. */

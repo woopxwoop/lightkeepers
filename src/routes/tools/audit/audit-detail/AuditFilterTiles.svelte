@@ -148,11 +148,11 @@
 
     .tile.selected {
       background: var(--display-color);
-      color: var(--background-color);
+      color: var(--display-ink);
     }
 
     .tile.selected .tile-label {
-      color: var(--background-color);
+      color: var(--display-ink);
     }
 
     .tile-label {

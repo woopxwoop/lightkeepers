@@ -117,7 +117,7 @@
   /* ADR-0012: selected = cream fill, dark text. */
   .category[aria-pressed="true"] {
     background: var(--display-color);
-    color: var(--background-color);
+    color: var(--display-ink);
   }
 
   .category[aria-pressed="true"] .count {
