@@ -752,6 +752,28 @@ test("selected filters stay readable", async ({ page }) => {
   await expectReadableChips(page, 16);
 });
 
+test("a player's own background color leaves element filters readable", async ({
+  page,
+}) => {
+  // The same blue as Hydro.
+  await page.addInitScript(() =>
+    localStorage.setItem(
+      "displayPreferences",
+      JSON.stringify({ themeColors: { "background-color": "#5eb8f5" } }),
+    ),
+  );
+  await gotoCharacters(page);
+  await expect(page.locator("body")).toHaveCSS(
+    "background-color",
+    "rgb(94, 184, 245)",
+  );
+  await page.getByRole("button", { name: /^Filters/ }).click();
+  const hydro = page.locator(".filters-panel .chip", { hasText: "Hydro" });
+  await hydro.click();
+  await expect(hydro).toHaveClass(/chip-active/);
+  await expect.poll(() => chipContrast(hydro)).toBeGreaterThan(4.5);
+});
+
 test("selected filters stay readable in the goal picker", async ({ page }) => {
   await installApiMocks(page);
   await page.goto("/tools/planner", { waitUntil: "domcontentloaded" });
