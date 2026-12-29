@@ -13,6 +13,19 @@ const rawModules = import.meta.glob("../../../patch-notes/*.md", {
   import: "default",
 }) as Record<string, string>;
 
+const clipFiles = import.meta.glob("../../../patch-notes/clips/*.{mp4,webp}", {
+  eager: true,
+  query: "?url&no-inline",
+  import: "default",
+}) as Record<string, string>;
+
+/** A missing file gets an address that fails to load, never a broken page. */
+export function clipUrl(file: string): string {
+  return (
+    clipFiles[`../../../patch-notes/clips/${file}`] ?? `/missing-clip/${file}`
+  );
+}
+
 function loadAllNotes(): PatchNote[] {
   const notes: PatchNote[] = [];
   for (const [path, raw] of Object.entries(rawModules)) {

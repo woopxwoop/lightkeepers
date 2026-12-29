@@ -34,14 +34,15 @@
    * trap, and focus restore.
    * Size comes from `size` ("dialog" | "sheet" | "bottom": a phone sheet
    * docked to the bottom edge, ADR-0014 | "side": the nav drawer docked to
-   * the right edge); chrome is fixed and
+   * the right edge | "media": a wide dialog filled to its edges, whose close
+   * button floats over the picture on top, ADR-0047); chrome is fixed and
    * per-modal chrome overrides are not supported. `nested` stacks above.
    */
   import type { Snippet } from "svelte";
   import { tick } from "svelte";
   import { afterNavigate } from "$app/navigation";
   import { fade, scale } from "svelte/transition";
-  import { cubicOut } from "svelte/easing";
+  import { cubicOut, quartOut } from "svelte/easing";
   import { prefersReducedMotion } from "svelte/motion";
   import { trapTabKey } from "#lib/ui/focus-trap.js";
   import { acquireBodyScrollLock } from "#lib/ui/body-scroll-lock.js";
@@ -68,7 +69,7 @@
     label?: string;
     labelledby?: string;
     closeOnNavigate?: boolean;
-    size?: "dialog" | "sheet" | "bottom" | "side";
+    size?: "dialog" | "sheet" | "bottom" | "side" | "media";
     /** Selector inside the panel to focus on open; default: the close button. */
     initialFocus?: string;
     /** Stacked above another overlay: take keys in the capture phase and stop them there. */
@@ -94,6 +95,14 @@
   const slideMs = $derived(size === "side" ? 400 : 240);
 
   function panelTransition(node: Element) {
+    if (size === "media") {
+      return {
+        duration: motion ?? 420,
+        easing: quartOut,
+        css: (t: number, u: number) =>
+          `opacity: ${Math.min(1, t * 1.2)}; transform: translateY(${u * 10}px) scale(${1 - u * 0.04})`,
+      };
+    }
     if (!docked) {
       return scale(node, { duration: motion ?? 200, start: 0.98 });
     }
@@ -264,6 +273,40 @@
     width: min(32rem, 100%);
     height: auto;
     max-height: min(40rem, calc(100vh - 2rem));
+  }
+
+  .modal-root.media > .modal-panel {
+    width: min(40rem, 100%);
+    max-height: calc(100dvh - 2rem);
+    gap: 0;
+    padding: 0;
+    overflow: hidden;
+  }
+
+  .modal-root.media > .modal-panel > .modal-head {
+    position: absolute;
+    top: 0.75rem;
+    right: 0.75rem;
+    z-index: 1;
+  }
+
+  .modal-root.media > .modal-panel > .modal-head > .modal-close {
+    width: 2.125rem;
+    height: 2.125rem;
+    border-radius: var(--radius-pill);
+    /* Over a moving picture, so it brings its own ground. */
+    background: color-mix(in srgb, var(--background-color) 72%, transparent);
+    color: var(--foreground-color);
+  }
+
+  .modal-root.media > .modal-panel > .modal-head > .modal-close:hover {
+    background: var(--background-mid);
+  }
+
+  .modal-root.media > .modal-panel > .modal-body {
+    gap: 0;
+    margin: 0;
+    padding: 0;
   }
 
   .modal-root.sheet > .modal-panel {

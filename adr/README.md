@@ -58,3 +58,4 @@ page, and add it to the table.
 | [0044](0044-owned-materials.md)                         | Owned materials are saved with their roster            | Accepted |
 | [0045](0045-companion-sends-materials.md)               | The companion sends owned materials                    | Accepted |
 | [0046](0046-redemption-codes.md)                        | A code shows only while two sources agree it works     | Accepted |
+| [0047](0047-clips-in-patch-notes.md)                    | Patch notes can show clips                             | Proposed |
