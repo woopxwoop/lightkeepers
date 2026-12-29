@@ -201,9 +201,13 @@ async function run(seed: number): Promise<void> {
   /** Gear ids the server took, by the import's own id. */
   const taken = new Set<number>();
   let replacedTwice: number | null = null;
+  /** Tabs whose next accepted import is one the player chose. */
+  const chosen = new Set<number>();
   const fullDisk = seed % 2 === 0;
 
   const error = { status: "error", message: "network" } as const;
+  /** The tab whose request is starting. */
+  let sender = 0;
   const transport: SyncTransport = {
     async read() {
       if (net.failReads) return error;
@@ -211,6 +215,7 @@ async function run(seed: number): Promise<void> {
       return { status: "ok", wire: data, rev, account: "a" };
     },
     async write(wire, baseRev, _account, attach) {
+      const by = sender;
       if (net.mode === "refused") return error;
       const gear = attach ? gearId(attach) : null;
       const { attachId, ...columns } = attach ?? {};
@@ -233,6 +238,7 @@ async function run(seed: number): Promise<void> {
             );
       if (gear !== null && result.status === "written") {
         reached.imports++;
+        if (chosen.delete(by)) taken.delete(gear);
         if (taken.has(gear)) reached.repeats++;
         // Something newer was there, and the player didn't ask for this.
         if (taken.has(gear) && before !== gear && gearId(state.row!) === gear)
@@ -258,7 +264,10 @@ async function run(seed: number): Promise<void> {
       storage: storage.tab(index),
       transport: {
         read: async () => reply(await transport.read()),
-        write: async (...args) => reply(await transport.write(...args)),
+        write: async (...args) => {
+          sender = index;
+          return reply(await transport.write(...args));
+        },
       },
       trace: process.env.FUZZ_TRACE
         ? (e) => log.push(`  . tab${index} ${e.step}: ${e.detail}`)
@@ -276,10 +285,10 @@ async function run(seed: number): Promise<void> {
   const tabs = [open(0), open(1)];
   const view = (tab: Tab) => get(tab.doc.view);
   /** The player chose this browser's copy, so its import counts as new. */
-  const choose = () => {
+  const choose = (index: number) => {
     const gear = storage.waitingGear();
     // With storage full, a tab may hold an import that isn't stored.
-    if (fullDisk) taken.clear();
+    if (fullDisk) chosen.add(index);
     else if (gear !== null) taken.delete(gear);
   };
 
@@ -391,7 +400,7 @@ async function run(seed: number): Promise<void> {
       replaced(base, next);
       // Save during a question answers it: this copy wins.
       if (v.remote) retire(valuesIn(v.remote), valuesIn(next));
-      if (v.remoteSource === "server") choose();
+      if (v.remoteSource === "server") choose(index);
       void tab.doc.commit(next, {
         ...(useDraft ? { basedOn: base } : {}),
         ...(file && v.account !== null
@@ -420,7 +429,7 @@ async function run(seed: number): Promise<void> {
       const gear = storage.waitingGear();
       if (choice === "remote" && v.remoteSource === "server" && gear !== null)
         declined.add(gear);
-      if (choice === "local" && v.remoteSource === "server") choose();
+      if (choice === "local" && v.remoteSource === "server") choose(index);
       void tab.doc.resolve(choice, v.remote);
     } else if (roll < 80) {
       net.mode = pick(["ok", "ok", "lost", "refused"] as const);
@@ -489,7 +498,7 @@ async function run(seed: number): Promise<void> {
       if (v.status === "ask" && v.remote) {
         log.push(`tab${index} answers local`);
         retire(valuesIn(v.remote), valuesIn(v.data));
-        if (v.remoteSource === "server") choose();
+        if (v.remoteSource === "server") choose(index);
         await tab.doc.resolve("local", v.remote);
       } else await tab.doc.commit(v.data);
       await tab.doc.idle();

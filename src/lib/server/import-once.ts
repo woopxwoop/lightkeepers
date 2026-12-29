@@ -9,13 +9,15 @@
  *
  * No `$env` imports: the route passes `rosterDoc`, tests pass a fake table.
  */
-import type {
-  accountDocTable,
-  AccountDocWrite,
-  BaseRev,
+import { isDeepStrictEqual } from "node:util";
+import {
+  nextRev,
+  type accountDocTable,
+  type AccountDocWrite,
+  type BaseRev,
 } from "#lib/server/account-doc.js";
 
-/** `at`: just before it was saved, so never later than that save's `rev`. */
+/** `at`: after the revision it replaced, never after the one it made. */
 type SavedImport = { id: string; at: string };
 
 const COLUMN = "saved_imports";
@@ -44,8 +46,10 @@ export async function writeImportOnce<W extends AccountDocWrite>(
   write: (columns: Record<string, unknown>) => Promise<W>,
 ): Promise<
   | (W & {
-      /** Set for a repeat: when the import was first saved. */
-      firstSavedAt?: string;
+      /** The import's date, the same however often it is sent. */
+      savedAt: string;
+      /** A repeat, and the saved weapons are no longer this import's. */
+      weaponsReplaced?: boolean;
     })
   | AccountDocWrite
 > {
@@ -57,14 +61,21 @@ export async function writeImportOnce<W extends AccountDocWrite>(
 
   const known = savedImports(current.data);
   const first = known.find((entry) => entry.id === id);
-  if (first) return { ...(await write(columns)), firstSavedAt: first.at };
+  if (first) {
+    const saved = await table.read(userId, "weapons");
+    const sent: unknown = JSON.parse(JSON.stringify(gear.weapons ?? null));
+    return {
+      ...(await write(columns)),
+      savedAt: first.at,
+      weaponsReplaced: !!saved.error || !isDeepStrictEqual(saved.data, sent),
+    };
+  }
 
-  const at = new Date(
-    Math.max(now(), baseRev === null ? 0 : Date.parse(baseRev)),
-  ).toISOString();
-  return write({
+  const at = nextRev(baseRev, now());
+  const result = await write({
     ...columns,
     ...gear,
     [COLUMN]: [...known, { id, at }].slice(-KEPT),
   });
+  return { ...result, savedAt: at };
 }

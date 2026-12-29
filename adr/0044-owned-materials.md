@@ -21,8 +21,9 @@ Enhancement Ores and writes 0 when it can't read a number.
   new roster and could ask other tabs which copy to keep.
 - An import sends them with its roster. The server saves the roster first. If it
   refuses the roster, it doesn't touch the amounts.
-- The row's date is the revision of that roster save. A save only replaces an
-  older row, so requests that finish out of order leave the newest amounts.
+- The row's date is the import's: set when the server first takes it, and the
+  same if it arrives again. A save only replaces an older row, so requests that
+  finish out of order leave the newest amounts.
 - The companion app sends amounts on its own route, dated when they arrive
   ([ADR-0045](0045-companion-sends-materials.md)).
 - An import replaces every amount. One without materials changes nothing.

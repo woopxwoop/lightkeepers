@@ -13,8 +13,9 @@
  * imports it was made from. Also checked: an account's amounts never reach
  * another account, Undo only brings back the account's newest import, a guest
  * sees only amounts that belong to the roster on screen, an accepted import's
- * amounts are saved, an import sent again doesn't bring back amounts removed
- * since, and a guest's file without materials erases none.
+ * amounts are saved, an import doesn't bring back amounts removed since, whether
+ * it was sent again or its first request stalled, and a guest's file without
+ * materials erases none.
  *
  * Not covered: amounts already saved with a roster stay when the player later
  * uploads another device's roster over it, as its weapons and artifacts do. And
@@ -131,6 +132,7 @@ const reached = {
   guest: 0,
   conflicts: 0,
   repeats: 0,
+  stalled: 0,
   tight: 0,
 };
 
@@ -201,8 +203,10 @@ async function run(seed: number): Promise<void> {
   /** The import whose amounts each account removed, and its imports so far. */
   const removed = new Map<string, number>();
   const savedImports = new Map<string, unknown>();
-  /** Import ids that reached the server. */
-  const arrived = new Set<unknown>();
+  /** Import ids whose amounts reached the table. */
+  const delivered = new Set<unknown>();
+  /** Requests that saved their roster but not yet their amounts. */
+  const stalled: (() => void)[] = [];
   const everSaved = new Map([
     ["a", new Set<number>()],
     ["b", new Set<number>()],
@@ -212,31 +216,33 @@ async function run(seed: number): Promise<void> {
   };
   const down = { status: "error", message: "network" } as const;
 
-  const store = (
-    account: string,
-    roster: RosterDoc,
-    materials?: Record<string, number>,
-    at?: string,
-    sentBefore = false,
-  ) => {
+  const store = (account: string, roster: RosterDoc) => {
     const rev = new Date((clock += 1000)).toISOString();
     rosters.set(account, { roster, rev });
-    if (materials) {
-      const id = materials[MORA]!;
-      if (!madeFrom(roster).has(id))
-        fail(`amounts of import ${id} saved with [${nameOf(roster)}]`);
-      const now = amounts.get(account);
-      if (at) reached.repeats++;
-      if (!now || now.updatedAt < (at ?? rev)) {
-        if (sentBefore && removed.get(account) === id)
-          fail(`import ${id} came back after Remove when sent again`);
-        amounts.set(account, { materials, updatedAt: at ?? rev });
-        newest.set(account, id);
-      }
-      everSaved.get(account)!.add(id);
-      reached.saved++;
-    }
     return rev;
+  };
+  /** The second half of the request, in its own transaction. */
+  const storeAmounts = (
+    account: string,
+    roster: RosterDoc,
+    materials: Record<string, number>,
+    at: string,
+    attachId?: unknown,
+  ) => {
+    const id = materials[MORA]!;
+    if (!madeFrom(roster).has(id))
+      fail(`amounts of import ${id} saved with [${nameOf(roster)}]`);
+    const now = amounts.get(account);
+    if (delivered.has(attachId)) reached.repeats++;
+    if (!now || now.updatedAt < at) {
+      if (delivered.has(attachId) && removed.get(account) === id)
+        fail(`import ${id} came back after Remove`);
+      amounts.set(account, { materials, updatedAt: at });
+      newest.set(account, id);
+    }
+    if (attachId !== undefined) delivered.add(attachId);
+    everSaved.get(account)!.add(id);
+    reached.saved++;
   };
   const transport: SyncTransport = {
     async read() {
@@ -298,14 +304,25 @@ async function run(seed: number): Promise<void> {
         }
         if (columns.columns.saved_imports)
           savedImports.set(account, columns.columns.saved_imports);
-        rev = store(
-          account,
-          roster,
-          attach.materials as Record<string, number> | undefined,
-          columns.firstSavedAt,
-          arrived.has(attach.attachId),
-        );
-        arrived.add(attach.attachId);
+        rev = store(account, roster);
+        const materials = attach.materials as Record<string, number>;
+        if (materials) {
+          const finish = () =>
+            storeAmounts(
+              account,
+              roster,
+              materials,
+              columns.savedAt,
+              attach.attachId,
+            );
+          // The browser stops waiting before the server is done.
+          if (net.mode === "lost" && chance(0.4)) {
+            stalled.push(finish);
+            reached.stalled++;
+            return down;
+          }
+          finish();
+        }
       }
       const lost = net.mode === "lost";
       await ticks();
@@ -478,14 +495,20 @@ async function run(seed: number): Promise<void> {
       save(tab, change(v.data, true, file), v.data, file);
       await tab.doc.idle();
       net.mode = "ok";
-      if (chance(0.7)) {
+      const remove = async () => {
         await tab.owned.open(v.account);
         log.push(`${where} removes ${importOf(get(tab.owned.view).saved)}`);
         await tab.owned.remove();
-      }
+      };
+      const late = stalled.length > 0;
+      if (!late && chance(0.7)) await remove();
       if (!view(tab).remote) {
         log.push(`${where} sends it again`);
         void tab.doc.commit(view(tab).data);
+      }
+      if (late && chance(0.7)) {
+        await tab.doc.idle();
+        await remove();
       }
     } else if (roll < 32) {
       const base = tab.draft && chance(0.7) ? tab.draft : v.data;
@@ -538,7 +561,11 @@ async function run(seed: number): Promise<void> {
       const file = ++files;
       const roster = change(rosters.get("a")?.roster ?? [], true, file);
       log.push(`other device imports ${file} [${nameOf(roster)}]`);
-      store("a", roster, { [MORA]: file });
+      storeAmounts("a", roster, { [MORA]: file }, store("a", roster));
+    }
+    if (stalled.length && chance(0.3)) {
+      log.push("a stalled request saves its amounts");
+      stalled.shift()!();
     }
     checkGuest();
     if (chance(0.5)) for (const t of tabs) await t.doc.idle();
@@ -549,6 +576,7 @@ async function run(seed: number): Promise<void> {
   // ── Everything works again: import, remove and undo, on every account ───
   net.mode = "ok";
   disk.full = disk.tight = false;
+  for (const finish of stalled) finish();
   const settled = async () => {
     for (let i = 0; i < 100; i++) await Promise.resolve();
     for (const t of tabs) await t.doc.idle();

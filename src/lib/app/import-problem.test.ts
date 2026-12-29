@@ -30,5 +30,10 @@ it("reports what any accepted write left out, not only an import's first", async
   await transport.write([], "1", "player");
   omitted = undefined;
   await transport.write([], "2", "player");
+  const gear = { weapons: [], artifacts: [] };
+  await transport.write([], "2", "player", gear);
   assert.deepEqual(reported, [[["materials"], "player"]]);
+  // Only newer materials settle it.
+  await transport.write([], "2", "player", { ...gear, materials: { 202: 1 } });
+  assert.deepEqual(reported.slice(1), [[[], "player"]]);
 });

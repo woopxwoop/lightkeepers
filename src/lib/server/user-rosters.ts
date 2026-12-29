@@ -57,8 +57,10 @@ function rosterTable(): RosterQuery {
 export type WriteUserRosterResult = AccountDocWrite & {
   inventoryOmitted?: boolean;
   storedRoster?: RosterEntry[];
-  /** This import was saved before, at this time. Its gear was left out. */
-  firstSavedAt?: string;
+  /** The date of the import that was sent. */
+  savedAt?: string;
+  /** This import was saved before, and other weapons replaced its own since. */
+  weaponsReplaced?: boolean;
 };
 
 /**

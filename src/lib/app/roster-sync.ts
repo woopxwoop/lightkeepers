@@ -153,6 +153,7 @@ function rosterWriteReport(body: Record<string, unknown>): WriteReport {
       ...(body.inventoryOmitted === true ? ["weapons", "artifacts"] : []),
       ...(body.materialsOmitted === true ? ["materials"] : []),
     ],
+    weaponsReplaced: body.weaponsReplaced === true,
   };
 }
 
@@ -164,7 +165,8 @@ export function rosterTransport(
     account: string,
     weapons: InventoryWeapon[],
   ) => void,
-  notSaved: (omitted: string[], account: string) => void = () => {},
+  /** Empty once an import's materials are saved: an older failure is over. */
+  reportOmitted: (omitted: string[], account: string) => void = () => {},
 ): SyncTransport {
   return {
     ...transport,
@@ -173,14 +175,14 @@ export function rosterTransport(
         ...attach,
         travelerElements: true,
       });
-      if (result.status === "written" && result.omitted)
-        notSaved(result.omitted, account);
+      if (result.status === "written" && (result.omitted || attach?.materials))
+        reportOmitted(result.omitted ?? [], account);
       if (result.status === "written" && attach?.weapons && attach.artifacts) {
         importWritten(
           "wire" in result ? result.wire : wire,
           account,
-          // Goals must not count a weapon the server says it didn't store.
-          result.omitted?.includes("weapons")
+          // Goals must not count weapons the server doesn't have.
+          result.omitted?.includes("weapons") || result.weaponsReplaced
             ? []
             : (attach.weapons as InventoryWeapon[]),
         );

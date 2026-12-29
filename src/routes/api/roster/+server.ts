@@ -97,8 +97,8 @@ export const POST: RequestHandler = async ({
       getPool(),
       user.id,
       materials,
-      // A repeat keeps its first date, so amounts saved or removed since stay.
-      result.firstSavedAt ?? result.rev,
+      // One date however often it is sent, so amounts saved or removed since stay.
+      result.savedAt ?? result.rev,
     ).then(
       () => true,
       () => false,
@@ -121,6 +121,7 @@ export const POST: RequestHandler = async ({
     extra: {
       ...(result.inventoryOmitted ? { inventoryOmitted: true } : {}),
       ...(materialsOmitted ? { materialsOmitted: true } : {}),
+      ...(result.weaponsReplaced ? { weaponsReplaced: true } : {}),
       ...(currentClient && result.storedRoster
         ? { roster: result.storedRoster }
         : {}),
