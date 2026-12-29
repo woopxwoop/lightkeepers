@@ -27,7 +27,8 @@
     gap: var(--space-4);
     min-width: 0;
     padding: 1.35rem 1.5rem;
-    border: var(--border-width) solid rgba(255, 255, 255, 0.14);
+    /* Only seen while a jump lands on the section. */
+    border: var(--border-width) solid transparent;
     border-radius: var(--radius-lg);
     background: var(--background-mid);
     /* Jump links land below the fixed nav. */
@@ -41,7 +42,7 @@
 
   @keyframes landed {
     25% {
-      border-color: var(--foreground-color);
+      border-color: var(--display-color);
     }
   }
 

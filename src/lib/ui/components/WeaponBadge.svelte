@@ -76,7 +76,7 @@
     font-weight: 700;
     letter-spacing: 0.02em;
     line-height: 1;
-    color: var(--accent-1);
+    color: var(--foreground-color);
     text-shadow: 0 1px 2px rgba(0, 0, 0, 0.85);
   }
 </style>

@@ -27,7 +27,8 @@ zero and clamps to that range. Key strings are trimmed before length checks
 | `artifacts`    | Required array of artifact objects                                   | Replaces the artifact inventory. Up to 8,192 readable rows. Empty clears it.                                                                           |
 | `achievements` | Optional object                                                      | Replaces the stored achievements. Missing means unknown and leaves them as they are.                                                                   |
 
-Unrecognized keys at any level are ignored, including UID, profile, materials,
+Unrecognized keys at any level are ignored, including UID, profile, materials
+([their own route](sync-materials.md)),
 other account data, and producer item identifiers or experience. The companion
 omits those fields. The route has no separate GOOD file-size check. The
 production image configures a 10 MiB request-body limit at the adapter.

@@ -95,7 +95,9 @@
     border: 0;
     cursor: pointer;
     box-shadow: inset 0 0 0 1px transparent;
-    transition: background-color 120ms ease, box-shadow 120ms ease;
+    transition:
+      background-color 120ms ease,
+      box-shadow 120ms ease;
   }
 
   .stat-button:hover,
@@ -119,7 +121,7 @@
     align-items: baseline;
     gap: 0.4rem;
     margin: 0;
-    color: var(--foreground-color);
+    color: var(--display-color);
     font-family: var(--font-display);
     font-size: 1.25rem;
     font-weight: 600;

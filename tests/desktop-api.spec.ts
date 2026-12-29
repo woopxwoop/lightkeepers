@@ -1,6 +1,6 @@
 import { test, expect } from "@playwright/test";
 
-// These 45 requests represent a desktop client. Keep its per-minute budget
+// These 53 requests represent a desktop client. Keep its per-minute budget
 // separate from browser traffic on the same local server.
 test.use({ extraHTTPHeaders: { "CF-Connecting-IP": "192.0.2.1" } });
 
@@ -16,6 +16,7 @@ test("signed-out companion requests reject missing and invalid credentials", asy
     for (const path of [
       "goals",
       "goals/choices",
+      "materials",
       "endgame",
       "characters",
       "achievements",
@@ -34,6 +35,11 @@ test("signed-out companion requests reject missing and invalid credentials", asy
       data: {},
     });
     expect(battles.status()).toBe(401);
+    const materials = await request.post("/api/sync/materials", {
+      headers,
+      data: { materials: { "202": 1 } },
+    });
+    expect(materials.status()).toBe(401);
     const change = await request.post("/api/sync/goals", {
       headers,
       data: { edit: "remove", id: "a" },
@@ -65,11 +71,13 @@ test("desktop routes reject a bad format before reading credentials or data", as
   for (const [method, path] of [
     ["GET", "sync/goals"],
     ["GET", "sync/goals/choices"],
+    ["GET", "sync/materials"],
     ["GET", "sync/characters"],
     ["GET", "sync/achievements"],
     ["GET", "sync/endgame"],
     ["GET", "character-builds/Nahida"],
     ["POST", "sync/goals"],
+    ["POST", "sync/materials"],
     ["POST", "sync/upload"],
     ["POST", "sync/battle-records"],
     ["POST", "sync/app"],

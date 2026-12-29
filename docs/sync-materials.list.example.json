@@ -1,0 +1,11 @@
+{
+  "materials": [
+    { "id": "202", "name": "Mora" },
+    { "id": "100058", "name": "Sweet Flower" },
+    { "id": "104003", "name": "Hero's Wit" },
+    { "id": "104013", "name": "Mystic Enhancement Ore" },
+    { "id": "104341", "name": "Teachings of Justice" },
+    { "id": "104342", "name": "Guide to Justice" },
+    { "id": "104343", "name": "Philosophies of Justice" }
+  ]
+}

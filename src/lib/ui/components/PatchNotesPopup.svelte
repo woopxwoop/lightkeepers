@@ -114,7 +114,7 @@
         Got it
       </Button>
       <a
-        class="popup-read"
+        class="control control-primary"
         href={resolve(`patch-notes/${note.slug}`)}
         onclick={acknowledge}
       >
@@ -136,9 +136,6 @@
 
   .popup-title {
     margin: 0;
-    text-transform: none;
-    letter-spacing: 0.02em;
-    font-size: var(--text-base);
   }
 
   .popup-date {
@@ -155,34 +152,5 @@
     justify-content: flex-end;
     gap: 0.55rem;
     margin-top: 0.35rem;
-  }
-
-  /* Ghost on black page base — silver/cream control border, not washed gold. */
-  .popup-actions :global(.btn-ghost) {
-    border-color: var(--border-control-quiet);
-  }
-
-  .popup-actions :global(.btn-ghost:hover) {
-    border-color: color-mix(in srgb, var(--foreground-color) 42%, transparent);
-    background: color-mix(in srgb, var(--foreground-color) 8%, transparent);
-  }
-
-  .popup-read {
-    display: inline-flex;
-    align-items: center;
-    padding: 0.35rem 0.75rem;
-    border-radius: var(--radius-md);
-    /* No gold outline on black — fill alone; gold-on-black borders read murky. */
-    border: var(--border-width) solid transparent;
-    background: var(--accent-1);
-    color: var(--control-knob-on);
-    font-size: var(--text-sm);
-    font-weight: 600;
-    text-decoration: none;
-    transition: var(--control-transition);
-  }
-
-  .popup-read:hover {
-    background: color-mix(in srgb, var(--accent-1) 88%, white);
   }
 </style>

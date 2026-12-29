@@ -118,6 +118,7 @@
     font-weight: 600;
     font-variant-numeric: tabular-nums;
     line-height: 1.1;
+    color: var(--display-color);
   }
 
   .name {

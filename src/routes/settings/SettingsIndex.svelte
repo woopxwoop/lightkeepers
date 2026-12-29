@@ -105,7 +105,7 @@
   }
 
   a[aria-current] {
-    background: var(--foreground-color);
+    background: var(--display-color);
     color: var(--background-color);
   }
 
@@ -126,10 +126,13 @@
       font-size: 0.9rem;
     }
 
-    a[aria-current] {
+    a:hover {
       background: var(--control-fill);
+    }
+
+    a[aria-current] {
+      background: var(--control-fill-hover);
       color: var(--foreground-color);
-      box-shadow: inset 2px 0 0 var(--accent-1);
     }
   }
 </style>

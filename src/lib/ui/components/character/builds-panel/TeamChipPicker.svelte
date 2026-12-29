@@ -99,7 +99,7 @@
 
   .chip[aria-checked="true"] {
     background: rgb(255 255 255 / 0.08);
-    box-shadow: inset 0 0 0 1.5px var(--foreground-color);
+    box-shadow: inset 0 0 0 1.5px var(--display-color);
   }
 
   .chip:focus-visible {

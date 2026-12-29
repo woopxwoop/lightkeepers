@@ -26,7 +26,7 @@
 
 <div class="board-head">
   <div class="board-head-left">
-    <span class="eyebrow board-eyebrow"
+    <span class="section-title board-title"
       >{changed ? "Your board" : "Best board"}</span
     >
     <p class="mode-hint">{modeHint}</p>
@@ -75,8 +75,7 @@
     flex: 1 1 auto;
   }
 
-  .board-eyebrow {
-    color: var(--foreground-color);
+  .board-title {
     white-space: nowrap;
   }
 

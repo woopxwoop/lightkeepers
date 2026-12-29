@@ -55,7 +55,7 @@
   .dot {
     width: 5px;
     height: 5px;
-    background: var(--foreground-mid);
+    background: var(--display-mid);
     opacity: 0.45;
     transition:
       width 150ms ease,

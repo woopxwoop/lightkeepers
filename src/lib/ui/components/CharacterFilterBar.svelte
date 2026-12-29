@@ -74,7 +74,7 @@
     {/if}
     <button
       type="button"
-      class="tool-btn"
+      class="control tool-btn"
       class:active={filtersOpen || isFiltered}
       onclick={() => (filtersOpen = !filtersOpen)}
       aria-expanded={filtersOpen}
@@ -92,7 +92,7 @@
         />
         <button
           type="button"
-          class="tool-btn"
+          class="control tool-btn"
           onclick={() => (sortAsc = !sortAsc)}
           aria-label={sortAsc ? "Ascending" : "Descending"}
           title={sortAsc ? "Ascending" : "Descending"}
@@ -187,13 +187,6 @@
   .search-input {
     flex: 1;
     min-width: 10rem;
-    padding: 0.4rem 0.75rem;
-    border-radius: var(--radius-md);
-    font-size: var(--text-sm);
-    color: var(--foreground-color);
-    background: transparent;
-    border: var(--border-width) solid rgba(255, 255, 255, 0.14);
-    outline: none;
   }
 
   /* Phone: search on its own row, the buttons together below it. */
@@ -203,33 +196,8 @@
     }
   }
 
-  .search-input::placeholder {
-    color: var(--foreground-mid);
-  }
-
-  .search-input:focus {
-    border-color: rgba(255, 255, 255, 0.32);
-  }
-
-  .tool-btn {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.35rem;
-    padding: 0.4rem 0.7rem;
-    border-radius: var(--radius-md);
-    font-size: var(--text-xs);
-    color: var(--foreground-mid);
-    background: transparent;
-    border: var(--border-width) solid rgba(255, 255, 255, 0.14);
-    cursor: pointer;
-    transition: var(--control-transition);
-  }
-
-  .tool-btn:hover,
   .tool-btn.active {
-    color: var(--foreground-color);
-    border-color: rgba(255, 255, 255, 0.32);
-    background: var(--surface-quiet);
+    background: var(--control-fill-hover);
   }
 
   /* Turns (not snaps) between descending and ascending; same motion as
@@ -248,9 +216,8 @@
     flex-direction: column;
     gap: 0.75rem;
     padding: 0.75rem;
-    border-radius: var(--radius-md);
-    background: transparent;
-    border: var(--border-width) solid rgba(255, 255, 255, 0.14);
+    border-radius: var(--radius-lg);
+    background: var(--surface-raised);
   }
 
   .chip-row {

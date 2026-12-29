@@ -256,7 +256,7 @@
     border: 1px solid rgba(255, 255, 255, 0.45);
     border-radius: 0.25em;
     background: rgba(0, 0, 0, 0.4);
-    color: #f4f1e8;
+    color: #f5f5f6;
     cursor: pointer;
     line-height: 1;
     padding: 0;

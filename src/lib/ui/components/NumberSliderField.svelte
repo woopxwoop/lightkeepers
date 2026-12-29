@@ -545,7 +545,7 @@
     top: 0;
     width: 2px;
     height: 1.25rem;
-    background: var(--foreground-color);
+    background: var(--display-color);
     transform: translateX(-50%);
     pointer-events: none;
     z-index: 6;
@@ -615,7 +615,7 @@
     margin-top: -0.31rem;
     border-radius: 50%;
     border: var(--border-width) solid var(--accent-1);
-    background: var(--foreground-color);
+    background: var(--display-color);
     opacity: 0.35;
     transition: opacity 160ms ease;
   }
@@ -661,7 +661,7 @@
     height: 0.9rem;
     border-radius: 50%;
     border: var(--border-width) solid var(--accent-1);
-    background: var(--foreground-color);
+    background: var(--display-color);
     opacity: 0.35;
     transition: opacity 160ms ease;
   }

@@ -230,7 +230,7 @@
   }
 
   .goal-item.is-drop {
-    border-color: var(--foreground-color);
+    border-color: var(--display-color);
   }
 
   .goal-item.is-removed {
