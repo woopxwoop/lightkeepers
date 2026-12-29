@@ -1,6 +1,6 @@
 # ADR-0046: A redemption code shows only while two sources agree it works
 
-- **Status:** Proposed
+- **Status:** Accepted (2026-12-28)
 - **Decider:** repo owner
 - **Enforced by:** `src/lib/codes/redemption-codes.test.ts`; in the scripts
   repo, `test/codes.fuzz.test.ts` and `test/code-items.test.ts`
