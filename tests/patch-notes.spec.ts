@@ -25,15 +25,13 @@ async function open(
       ? route.fulfill({ status: 404 })
       : route.fulfill({ path: "tests/fixtures/clip.webm" });
   });
-  await page
-    .context()
-    .addCookies([
-      {
-        name: "e2e_patch_note",
-        value: slug,
-        url: test.info().project.use.baseURL!,
-      },
-    ]);
+  await page.context().addCookies([
+    {
+      name: "e2e_patch_note",
+      value: slug,
+      url: test.info().project.use.baseURL!,
+    },
+  ]);
   await page.goto(path);
   return videos;
 }
