@@ -44,6 +44,15 @@ The site no longer imports HoYoLAB files. The tool that saves one stays, to chec
 what the companion reads. Records imported earlier stay in the `record` column,
 unread, until the owner agrees to drop it.
 
+## Proposed amendment (2026-12-28)
+
+Reuse `record` for the newest solo Stygian menu read per user, server and
+season. A marked `stygian-v1` record replaces any earlier import for that
+season. Ignore unmarked values. Keep the difficulty, teams and fight times
+together, even after the season closes. A repeated season in one upload
+keeps only the marker and read time, so an older upload cannot supply a
+misleading total. The owned list still follows rule 6.
+
 ## Consequences
 
 - We know that a player used a team, not how often. Rates and the Theater list
