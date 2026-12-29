@@ -13,11 +13,13 @@
  * imports it was made from. Also checked: an account's amounts never reach
  * another account, Undo only brings back the account's newest import, a guest
  * sees only amounts that belong to the roster on screen, an accepted import's
- * amounts are saved, and a guest's file without materials erases none.
+ * amounts are saved, an import sent again doesn't bring back amounts removed
+ * since, and a guest's file without materials erases none.
  *
  * Not covered: amounts already saved with a roster stay when the player later
- * uploads another device's roster over it, as its weapons and artifacts do. And the engine may send an import twice when a
- * second tab still holds it or storage is full, also after Remove.
+ * uploads another device's roster over it, as its weapons and artifacts do. And
+ * a file without materials passes on those of an import still waiting before it,
+ * even if that one had arrived and its amounts were removed since.
  *
  * Replay: `FUZZ_SEED=<seed> pnpm exec tsx --test <this file>`.
  * `FUZZ_COUNT=1` runs every seed and prints how many fail.
@@ -41,6 +43,7 @@ import {
 import type { SlotStorage } from "../sync/storage.ts";
 import { createSyncedDoc, type SyncedDoc } from "../sync/synced-doc.ts";
 import type { SyncTransport } from "../sync/transport.ts";
+import { writeImportOnce } from "../server/import-once.ts";
 import { prng } from "../testing/prng.ts";
 import {
   createOwnedMaterials,
@@ -127,6 +130,7 @@ const reached = {
   refusedUndo: 0,
   guest: 0,
   conflicts: 0,
+  repeats: 0,
   tight: 0,
 };
 
@@ -194,6 +198,11 @@ async function run(seed: number): Promise<void> {
   >();
   /** Each account's newest import with amounts. */
   const newest = new Map<string, number>();
+  /** The import whose amounts each account removed, and its imports so far. */
+  const removed = new Map<string, number>();
+  const savedImports = new Map<string, unknown>();
+  /** Import ids that reached the server. */
+  const arrived = new Set<unknown>();
   const everSaved = new Map([
     ["a", new Set<number>()],
     ["b", new Set<number>()],
@@ -207,6 +216,8 @@ async function run(seed: number): Promise<void> {
     account: string,
     roster: RosterDoc,
     materials?: Record<string, number>,
+    at?: string,
+    sentBefore = false,
   ) => {
     const rev = new Date((clock += 1000)).toISOString();
     rosters.set(account, { roster, rev });
@@ -215,9 +226,13 @@ async function run(seed: number): Promise<void> {
       if (!madeFrom(roster).has(id))
         fail(`amounts of import ${id} saved with [${nameOf(roster)}]`);
       const now = amounts.get(account);
-      if (!now || now.updatedAt < rev)
-        amounts.set(account, { materials, updatedAt: rev });
-      newest.set(account, id);
+      if (at) reached.repeats++;
+      if (!now || now.updatedAt < (at ?? rev)) {
+        if (sentBefore && removed.get(account) === id)
+          fail(`import ${id} came back after Remove when sent again`);
+        amounts.set(account, { materials, updatedAt: at ?? rev });
+        newest.set(account, id);
+      }
       everSaved.get(account)!.add(id);
       reached.saved++;
     }
@@ -248,11 +263,50 @@ async function run(seed: number): Promise<void> {
           rev: row?.rev ?? null,
         };
       }
-      const rev = store(
-        account,
-        parseRosterDoc(wire),
-        attach?.materials as Record<string, number> | undefined,
-      );
+      const roster = parseRosterDoc(wire);
+      let rev: string;
+      if (!attach) rev = store(account, roster);
+      else {
+        // The real rule for a repeat. The table has no awaits, so the save
+        // below follows its check at once, as one request does under `rev`.
+        const columns = await writeImportOnce(
+          {
+            read: async () => ({
+              data: savedImports.get(account) ?? null,
+              rev: row?.rev ?? null,
+              error: null,
+            }),
+          },
+          {
+            userId: account,
+            id: attach.attachId as string,
+            baseRev,
+            columns: {},
+            gear: {},
+            now: () => clock,
+          },
+          async (written) => ({
+            status: "written" as const,
+            rev: "",
+            columns: written,
+          }),
+        );
+        assert.ok("columns" in columns);
+        if ((rosters.get(account)?.rev ?? null) !== baseRev) {
+          const now = rosters.get(account)!;
+          return { status: "conflict", wire: now.roster, rev: now.rev };
+        }
+        if (columns.columns.saved_imports)
+          savedImports.set(account, columns.columns.saved_imports);
+        rev = store(
+          account,
+          roster,
+          attach.materials as Record<string, number> | undefined,
+          columns.firstSavedAt,
+          arrived.has(attach.attachId),
+        );
+        arrived.add(attach.attachId);
+      }
       const lost = net.mode === "lost";
       await ticks();
       return lost ? down : { status: "written", rev };
@@ -284,19 +338,21 @@ async function run(seed: number): Promise<void> {
           const { saved } = now();
           if (saved?.updatedAt === updatedAt) {
             amounts.set(account, { materials: null, updatedAt });
+            removed.set(account, importOf(saved)!);
           }
           return now();
         }),
-      restore: (removed) =>
+      restore: (amountsBack) =>
         request(() => {
-          const id = importOf(removed)!;
+          const id = importOf(amountsBack)!;
           if (!everSaved.get(account)!.has(id))
             fail(`undo gave ${account} import ${id}, which was never its own`);
-          if (now().removedAt !== removed.updatedAt) reached.refusedUndo++;
+          if (now().removedAt !== amountsBack.updatedAt) reached.refusedUndo++;
           else {
             if (newest.get(account) !== id)
               fail(`undo brought back ${id} after ${newest.get(account)}`);
-            amounts.set(account, removed);
+            amounts.set(account, amountsBack);
+            removed.delete(account);
             reached.undone++;
           }
           return now();
@@ -384,6 +440,8 @@ async function run(seed: number): Promise<void> {
   const answer = (tab: Tab, choice: "local" | "remote") => {
     const { account, remote } = view(tab);
     if (!remote) return;
+    // The player chose the import again.
+    if (choice === "local" && account !== null) removed.delete(account);
     const resolve = () => tab.doc.resolve(choice, remote);
     void (choice === "remote" && account === null
       ? tab.inventory.useSavedGuestInventory(resolve)
@@ -412,7 +470,24 @@ async function run(seed: number): Promise<void> {
       fail(`tab${index} shows import ${importOf(seen)} beside another roster`);
     const where = `tab${index}(${v.account ?? "guest"})`;
     const roll = rng.int(100);
-    if (roll < 32) {
+    if (roll < 4 && v.account !== null && !v.dirty && !v.remote) {
+      // The start of a repeat, which chance alone rarely reaches.
+      net.mode = "lost";
+      const file = (files += files % 3 === 2 ? 2 : 1);
+      log.push(`${where} imports ${file}, and the reply is lost`);
+      save(tab, change(v.data, true, file), v.data, file);
+      await tab.doc.idle();
+      net.mode = "ok";
+      if (chance(0.7)) {
+        await tab.owned.open(v.account);
+        log.push(`${where} removes ${importOf(get(tab.owned.view).saved)}`);
+        await tab.owned.remove();
+      }
+      if (!view(tab).remote) {
+        log.push(`${where} sends it again`);
+        void tab.doc.commit(view(tab).data);
+      }
+    } else if (roll < 32) {
       const base = tab.draft && chance(0.7) ? tab.draft : v.data;
       const file = chance(0.55) ? ++files : undefined;
       const next = change(base, !!file, file);
