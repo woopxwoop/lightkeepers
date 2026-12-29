@@ -92,7 +92,7 @@
           <div class="you-add">
             <button
               type="button"
-              class="you-add-button"
+              class="control control-primary"
               onclick={() => roster.setOwned(character.name_id, true)}
             >
               <span aria-hidden="true">+</span> Add {name} to your roster
@@ -215,26 +215,6 @@
     text-align: center;
   }
 
-  /* The view's one primary action (ADR-0012): gold fill, dark text. */
-  .you-add-button {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.45rem;
-    padding: 0.7rem 1.4rem;
-    border-radius: var(--radius-pill);
-    background: var(--accent-1);
-    color: var(--background-color);
-    font-size: var(--text-base);
-    font-weight: 700;
-    box-shadow: 0 10px 30px rgb(0 0 0 / 0.45);
-    cursor: pointer;
-    transition: var(--control-transition);
-  }
-
-  .you-add-button:hover {
-    background: var(--accent-2);
-  }
-
   .you-add-note {
     padding: 0.2rem 0.6rem;
     border-radius: var(--radius-pill);
@@ -243,8 +223,7 @@
     font-size: var(--text-sm);
   }
 
-  .you-own:focus-visible,
-  .you-add-button:focus-visible {
+  .you-own:focus-visible {
     outline: none;
     box-shadow: var(--focus-ring);
   }

@@ -354,15 +354,15 @@
     min-width: 0;
   }
 
-  .goal-text .meta-name,
-  .goal-text .meta-sub {
+  .goal-text .meta-name {
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
   }
 
-  /* The full list in a dialog has room below, not beside. */
-  .goal-list:not(.is-quiet) .goal-text > * {
+  /* Levels wrap instead of getting cut off. */
+  .goal-text .meta-sub,
+  .goal-list:not(.is-quiet) .meta-name {
     white-space: normal;
   }
 

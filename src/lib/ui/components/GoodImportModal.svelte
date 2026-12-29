@@ -165,8 +165,6 @@
 
   .paste-label {
     font-size: var(--text-xs);
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
     color: var(--foreground-mid);
   }
 

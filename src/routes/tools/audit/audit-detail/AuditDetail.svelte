@@ -197,8 +197,6 @@
     margin: 0;
     font-size: var(--text-xs);
     font-weight: 700;
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
     color: var(--foreground-mid);
   }
 

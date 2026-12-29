@@ -175,7 +175,7 @@
 <style>
   .panel {
     padding: var(--space-4);
-    border: 1px solid var(--board-border-subtle);
+    border: 1px solid transparent;
     border-radius: var(--radius-lg);
     background: var(--surface-raised);
   }

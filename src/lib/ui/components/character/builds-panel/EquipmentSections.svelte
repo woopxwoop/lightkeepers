@@ -228,12 +228,12 @@
     display: block;
     width: 4.5rem;
     padding: 0;
-    background: none;
+    background: var(--control-fill);
     color: inherit;
     cursor: inherit;
     overflow: hidden;
     border-radius: var(--radius-md);
-    border: var(--border-width) solid rgba(255, 255, 255, 0.14);
+    border: var(--border-width) solid transparent;
   }
 
   .equip-tile.game-pick {

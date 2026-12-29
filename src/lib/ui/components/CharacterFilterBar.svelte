@@ -111,11 +111,9 @@
         {#each CHARACTER_ELEMENTS as el}
           <button
             type="button"
-            class="chip"
+            class="chip chip-element"
             class:chip-active={elementFilter.has(el)}
-            style={elementFilter.has(el)
-              ? `border-color: ${ELEMENT_COLORS[el]}; color: ${ELEMENT_COLORS[el]};`
-              : ""}
+            style:--chip-on={ELEMENT_COLORS[el]}
             onclick={() => (elementFilter = toggleFilterSet(elementFilter, el))}
             >{el}</button
           >
@@ -231,20 +229,25 @@
     border-radius: var(--radius-sm);
     font-size: var(--text-xs);
     color: var(--foreground-mid);
-    background: transparent;
-    border: var(--border-width) solid rgba(255, 255, 255, 0.14);
+    background: var(--control-fill);
+    border: var(--border-width) solid transparent;
     cursor: pointer;
     transition: var(--control-transition);
   }
 
   .chip:hover {
     color: var(--foreground-color);
-    border-color: rgba(255, 255, 255, 0.32);
+    background: var(--control-fill-hover);
   }
 
-  .chip-active {
-    color: var(--foreground-color);
-    border-color: rgba(255, 255, 255, 0.4);
-    background: var(--surface-quiet);
+  /* ADR-0012: selected = cream fill (an element: its color), dark text. */
+  .chip.chip-active {
+    background: var(--chip-on, var(--display-color));
+    color: var(--display-ink);
+  }
+
+  /* Element colors don't change with the player's colors, so their text doesn't. */
+  .chip-element.chip-active {
+    color: #08080a;
   }
 </style>

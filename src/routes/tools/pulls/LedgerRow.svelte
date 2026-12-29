@@ -362,8 +362,6 @@
   .team-cycle-label {
     font-size: var(--text-xs);
     font-variant-numeric: tabular-nums;
-    letter-spacing: var(--tracking-eyebrow);
-    text-transform: uppercase;
     color: var(--foreground-mid);
   }
 

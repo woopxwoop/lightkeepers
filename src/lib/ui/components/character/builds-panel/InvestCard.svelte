@@ -89,8 +89,7 @@
     min-width: 0;
     padding: var(--space-3, 0.75rem) var(--space-4);
     border-radius: var(--radius-md);
-    background: rgb(255 255 255 / 0.03);
-    box-shadow: inset 0 0 0 var(--border-width) rgb(255 255 255 / 0.1);
+    background: var(--control-fill);
   }
 
   .invest-title {
@@ -101,8 +100,6 @@
     font-family: var(--font-display);
     font-size: var(--text-xs);
     font-weight: 700;
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
     color: var(--foreground-mid);
   }
 

@@ -135,8 +135,6 @@
   .slot-label {
     font-size: var(--text-xs);
     font-weight: 700;
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
     color: var(--foreground-mid);
     display: flex;
     align-items: center;
@@ -162,8 +160,7 @@
     min-width: 0;
     padding: 0.6rem 0.75rem;
     border-radius: var(--radius-md);
-    background: rgb(255 255 255 / 0.04);
-    box-shadow: inset 0 0 0 var(--border-width) rgb(255 255 255 / 0.1);
+    background: var(--control-fill);
   }
 
   .main-stat-value {
@@ -202,8 +199,8 @@
     height: 2.75rem;
     padding: 0.55rem;
     border-radius: var(--radius-md);
-    background: transparent;
-    border: var(--border-width) solid rgba(255, 255, 255, 0.24);
+    background: var(--control-fill);
+    border: var(--border-width) solid transparent;
     cursor: pointer;
   }
 

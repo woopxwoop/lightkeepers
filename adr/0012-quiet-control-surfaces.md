@@ -32,7 +32,7 @@ colours on the home page, buttons and larger text.
   (`--control-height`). The shared `.control` class holds this.
 - **Panels** are filled and have no outline. The fill already separates them
   from the page.
-- **Headings** are normal case, not spaced capitals.
+- **Headings and labels** are normal case, not spaced capitals.
 - **Selected / on** reads by contrast, not colour: a cream fill with dark text,
   a brighter neutral fill on the current nav section, or an underline in the
   page's accent (the element colour in the character
