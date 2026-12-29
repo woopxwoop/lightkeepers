@@ -203,6 +203,7 @@ async function run(seed: number): Promise<void> {
   let replacedTwice: number | null = null;
   /** Tabs whose next accepted import is one the player chose. */
   const chosen = new Set<number>();
+  const seenIds = new Set<unknown>();
   const fullDisk = seed % 2 === 0;
 
   const error = { status: "error", message: "network" } as const;
@@ -238,7 +239,9 @@ async function run(seed: number): Promise<void> {
             );
       if (gear !== null && result.status === "written") {
         reached.imports++;
-        if (chosen.delete(by)) taken.delete(gear);
+        // Choosing an import gives it a new id. A replay has one seen before.
+        if (!seenIds.has(attachId) && chosen.delete(by)) taken.delete(gear);
+        seenIds.add(attachId);
         if (taken.has(gear)) reached.repeats++;
         // Something newer was there, and the player didn't ask for this.
         if (taken.has(gear) && before !== gear && gearId(state.row!) === gear)
