@@ -127,6 +127,8 @@ export type ArtifactRollAudit = {
 };
 
 export type ArtifactAudit = {
+  /** No sims: the guide alone decides, and rolls are never flagged. */
+  guideOnly?: true;
   buildName?: string;
   recommendations?: {
     approved: ReturnType<typeof guidedSets>["approved"];
@@ -380,6 +382,15 @@ export function auditArtifacts(input: AuditInput): ArtifactAudit | null {
     )[0]!;
 }
 
+/** Whether our sims say anything about this character's gear. */
+function hasSimGear(builds: CharacterIndex): boolean {
+  return (
+    builds.weapons.length > 0 ||
+    builds.sets.length > 0 ||
+    MAIN_SLOTS.some((slot) => builds.main_stats?.[slot]?.length > 0)
+  );
+}
+
 function gradeRank(rolls: ArtifactRollAudit | null) {
   return rolls ? ["poor", "fair", "good", "great"].indexOf(rolls.grade) : -1;
 }
@@ -393,10 +404,13 @@ function gradeBuild(
   const setName = (key: string) => input.getSetName?.(key)?.trim() || key;
   const stat = (key: string) => input.translateStat?.(key) || key;
 
+  // Without sims the checks below pass anything, so the guide has to decide.
+  const guideOnly = !!build && !hasSimGear(builds);
   const sets = build && guidedSets(builds, build, view);
-  const setOk = sets
-    ? !sets.banned && (!!sets.match || setAxisOk(view, builds))
+  const simSetOk = guideOnly
+    ? build.sets.length === 0
     : setAxisOk(view, builds);
+  const setOk = sets ? !sets.banned && (!!sets.match || simSetOk) : simSetOk;
   const top = sets ? sets.top : recommendedSets(builds)[0];
   const topKeys =
     top?.kind === "pair"
@@ -429,12 +443,13 @@ function gradeBuild(
       }
     : undefined;
   const mains = MAIN_SLOTS.filter((slot) => {
-    if (mainStatSlotOk(view, builds, slot)) {
+    if (!guideOnly && mainStatSlotOk(view, builds, slot)) {
       const key = view.piecesBySlot[slot]?.mainStatKey;
       return (
         !!build && !!key && avoidedStats(build, slot, gear.onFavonius).has(key)
       );
     }
+    if (guideOnly && !wanted?.[slot].length) return false;
     return (
       !wanted ||
       !wanted[slot].includes(view.piecesBySlot[slot]?.mainStatKey ?? "")
@@ -488,6 +503,7 @@ function gradeBuild(
     (rolls !== null && rolls.worthFixing !== "low");
 
   return {
+    ...(guideOnly ? { guideOnly } : {}),
     buildName: build?.name,
     recommendations:
       sets && wanted
@@ -669,7 +685,7 @@ export function artifactChips(audit: ArtifactAudit | null): ArtifactChip[] {
       tone: "ok",
       detail: r.flaggable
         ? `${r.rolls.toFixed(1)} rolls · target ${r.cutoffs.great} for Great`
-        : `${r.rolls.toFixed(1)} rolls · target ${r.cutoffs.great} for Great · artifacts change this character's damage only a little, so this is never flagged`,
+        : `${r.rolls.toFixed(1)} rolls · target ${r.cutoffs.great} for Great · ${audit.guideOnly ? "no sims for this character yet" : "artifacts change this character's damage only a little"}, so this is never flagged`,
     });
   } else if (r) {
     const n = audit.weakPieces;

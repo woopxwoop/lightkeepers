@@ -20,7 +20,7 @@ import {
 import { LRUCache } from "#lib/server/cache.js";
 import { fetchCdn, isMissing, unzipText } from "#lib/server/cdn-file.js";
 import { withGameBuild } from "#lib/server/game-builds.js";
-import { withTalentGuide } from "#lib/server/talent-guides.js";
+import { TALENT_GUIDES, withTalentGuide } from "#lib/server/talent-guides.js";
 
 const summaryCache = new LRUCache<CharacterIndex | null>(200, 15 * 60 * 1000);
 const summaryInflight = new Map<string, Promise<CharacterIndex | null>>();
@@ -261,6 +261,19 @@ function withOurData(
   return withTalentGuide(goodKey, withGameBuild(goodKey, summary));
 }
 
+/** Every character the audit can grade: simmed, or with a talent guide. */
+export function gradedSummaries(
+  simmed: Readonly<Record<string, CharacterIndex>>,
+): Record<string, CharacterIndex> {
+  const keys = new Set([...Object.keys(simmed), ...TALENT_GUIDES.keys()]);
+  return Object.fromEntries(
+    [...keys].flatMap((key) => {
+      const summary = withOurData(key, simmed[key] ?? null);
+      return summary ? [[key, summary]] : [];
+    }),
+  );
+}
+
 const loadIndexFile = () =>
   indexCache.getOrSet("character-index", fetchCharacterIndexFile);
 
@@ -274,17 +287,10 @@ export async function getCharacterSummaries(): Promise<
 
 /**
  * One CDN pull for all Builds summaries (Audit / account grading). Characters
- * without sims stay out: the game's picks can pass gear, not fail it.
+ * without sims need a talent guide to be in it: the game's picks can pass
+ * gear, not fail it, so alone they have nothing to grade against.
  */
 export async function getCharacterIndexFile(): Promise<CharacterIndexFile> {
   const file = await loadIndexFile();
-  return {
-    ...file,
-    characters: Object.fromEntries(
-      Object.entries(file.characters).map(([key, summary]) => [
-        key,
-        withTalentGuide(key, withGameBuild(key, summary)),
-      ]),
-    ),
-  };
+  return { ...file, characters: gradedSummaries(file.characters) };
 }
