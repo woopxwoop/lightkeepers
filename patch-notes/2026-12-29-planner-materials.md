@@ -15,6 +15,10 @@ The [Planner](https://lightkeepers.moe/tools/planner) can now count the material
 
 Weapon goals now move up to your weapon's current level when you import, like character goals already did. If you have more than one copy of the weapon, its goal stays where it is.
 
+## Codes
+
+The new **Codes** button at the top shows the redemption codes that work now and what they give. On a phone, it's in the menu.
+
 ## Builds
 
 Some artifact sets are only worth using with a certain teammate, so they now have their own group. For example, Marechaussee Hunter on Yelan and Mavuika is under **Furina teams**.
