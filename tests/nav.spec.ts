@@ -117,6 +117,26 @@ test("the current section opens no second row while its tabs are in the bar", as
   await expect(nav.getByRole("link", { name: "Inventory" })).toBeVisible();
 });
 
+test("an open row closes once its section's tabs are in the bar", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await gotoHydrated(page, "/characters");
+  const nav = primary(page);
+  const row = nav.locator(".nav-sub-row");
+  await nav.getByRole("link", { name: "Endgame" }).hover();
+  await row.getByRole("link", { name: "Stygian" }).click();
+  await expect(page).toHaveURL(/\/tools\/stygian/);
+  await expect(row).toHaveCount(0);
+
+  // Widening the window moves the tabs into the bar too.
+  await page.setViewportSize({ width: 1100, height: 800 });
+  await nav.getByRole("link", { name: "Endgame" }).hover();
+  await expect(row).toBeVisible();
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await expect(row).toHaveCount(0);
+});
+
 test("the Planner's first page is called Goals", async ({ page }) => {
   await gotoHydrated(page, "/tools/planner");
   await expect(page).toHaveTitle("Goals — Lightkeepers");

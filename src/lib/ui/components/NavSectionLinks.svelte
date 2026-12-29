@@ -37,6 +37,13 @@
     expanded = openId !== null;
   }
 
+  // Following a link in the row, or widening the window, can move this
+  // section's tabs into the bar while its row is open.
+  $effect(() => {
+    const open = navSections.find((section) => section.id === openId);
+    if (open && !opensRow(open)) show(null);
+  });
+
   function closeSoon() {
     clearTimeout(closeTimer);
     closeTimer = setTimeout(() => show(null), CLOSE_DELAY_MS);
