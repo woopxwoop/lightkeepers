@@ -59,7 +59,7 @@ const ALSO_SETS: Partial<Record<ThemeColorKey, string>> = {
 };
 
 /**
- * Put the player's colors on the document root, over the defaults in app.css.
+ * Put the player's colors on the document root, over the defaults in tokens.css.
  * They must be on the root: tokens built from other tokens (`--surface-raised`,
  * `--tip-bg`) are worked out there, so colors set lower down never reach them.
  */

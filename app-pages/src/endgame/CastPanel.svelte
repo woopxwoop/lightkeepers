@@ -148,21 +148,22 @@
   }
   .numbers strong {
     font: 600 3rem/1.2 Plex, sans-serif;
+    color: var(--display-color);
   }
   .numbers span {
     margin-left: auto;
   }
   .enough {
-    color: #7ee0a1;
+    color: var(--gain-strong);
   }
   .less {
-    color: #f0a58f;
+    color: var(--fix-strong);
   }
   .meter {
-    --meter: #7ee0a1;
+    --meter: var(--gain-strong);
   }
   .meter.short {
-    --meter: #f0a58f;
+    --meter: var(--fix-strong);
   }
   .bar {
     display: flex;
@@ -172,13 +173,13 @@
     flex: 1;
     height: 0.7143rem;
     border-radius: 3px;
-    background: var(--fill-hover);
+    background: var(--control-fill-hover);
   }
   .bar .filled {
     background: var(--meter);
   }
   .bar .trial {
-    background: color-mix(in srgb, var(--meter) 45%, var(--raised));
+    background: color-mix(in srgb, var(--meter) 45%, var(--surface-inset));
   }
   .bar .friend {
     border: 1.5px solid var(--meter);
@@ -211,25 +212,26 @@
     right: 0;
     width: 2px;
     height: 0.5714rem;
-    background: var(--fg);
+    background: var(--display-color);
   }
   small {
     font-size: 0.7857rem;
     font-weight: 500;
-    color: var(--mid);
+    color: var(--foreground-mid);
   }
   .step {
     padding-left: 1.1429rem;
-    border-left: 1px solid var(--line);
+    border-left: 1px solid var(--board-border-subtle);
   }
   .step strong {
     font: 600 1.5714rem/1.4 Plex, sans-serif;
+    color: var(--display-color);
   }
   h3 {
     margin: 0 0 0.5714rem;
     font-size: 0.9286rem;
     font-weight: 600;
-    color: var(--mid);
+    color: var(--foreground-mid);
   }
   .options {
     display: flex;
@@ -256,7 +258,7 @@
   .foot {
     margin-top: 1.1429rem;
     padding-top: 1.1429rem;
-    border-top: 1px solid var(--line);
+    border-top: 1px solid var(--board-border-subtle);
   }
   h3 + .tiles {
     margin-top: 0;
@@ -288,16 +290,16 @@
     height: 2.8571rem;
     object-fit: contain;
     border-radius: 0.5rem;
-    background: var(--fill);
+    background: var(--control-fill);
   }
   .see {
-    height: 2.2857rem;
+    height: 2.5714rem;
     padding: 0 0.8571rem;
-    border-radius: 0.5rem;
+    border-radius: 0.6429rem;
     font-size: 0.9286rem;
-    background: var(--fill-hover);
+    background: var(--control-fill);
   }
   .see:hover {
-    background: rgb(255 255 255 / 0.16);
+    background: var(--control-fill-hover);
   }
 </style>

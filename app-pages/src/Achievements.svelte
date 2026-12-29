@@ -184,12 +184,16 @@
     justify-items: center;
     gap: 1rem;
     text-align: center;
+    color: var(--foreground-color);
+  }
+  h1 {
+    color: var(--display-color);
   }
   .alone h1 {
     font-size: 1.8571rem;
   }
   .alone p {
-    color: #bbb7b0;
+    color: var(--foreground-quiet);
   }
   .alone button {
     height: 3.1429rem;
@@ -203,19 +207,19 @@
     align-items: center;
     gap: 1.2857rem;
     min-height: 2.5714rem;
-    color: #f5f5f6;
+    color: var(--foreground-color);
   }
   input {
     width: 13.5714rem;
     height: 2.5714rem;
     padding: 0 0.8571rem;
     border-radius: 0.6429rem;
-    background: rgb(255 255 255 / 0.08);
+    background: var(--control-fill);
     font-size: 1rem;
     user-select: text;
   }
   input::placeholder {
-    color: #a3a3a9;
+    color: var(--foreground-quiet);
   }
   .shows {
     display: flex;
@@ -233,20 +237,20 @@
   .shows span {
     margin-left: 0.2143rem;
     font-weight: 500;
-    color: #b6b6bb;
+    color: var(--foreground-quiet);
   }
   .shows button:hover {
-    background: rgb(255 255 255 / 0.09);
+    background: var(--control-fill);
   }
   .shows button[aria-pressed="true"] {
-    background: rgb(255 255 255 / 0.16);
+    background: var(--control-fill-hover);
   }
   .note {
     display: flex;
     align-items: center;
     gap: 0.4286rem;
     margin-left: auto;
-    color: #b6b6bb;
+    color: var(--foreground-quiet);
   }
   .note img {
     width: 1.7143rem;
@@ -259,14 +263,14 @@
     grid-template-columns: 21.4286rem minmax(0, 1fr);
     grid-template-rows: minmax(0, 1fr);
     gap: 1.7143rem;
-    color: #f5f5f6;
+    color: var(--foreground-color);
   }
   .categories,
   .rows {
     min-height: 0;
     overflow-y: auto;
     scrollbar-width: thin;
-    scrollbar-color: #55555e transparent;
+    scrollbar-color: var(--scrollbar-thumb) transparent;
   }
   .categories {
     display: flex;
@@ -274,7 +278,7 @@
     gap: 0.2857rem;
     padding: 0.7143rem;
     border-radius: 1.1429rem;
-    background: #18181b;
+    background: var(--surface-inset);
   }
   .category {
     flex: none;
@@ -292,10 +296,10 @@
     text-align: left;
   }
   .category:hover {
-    background: rgb(255 255 255 / 0.06);
+    background: var(--control-fill);
   }
   .category[aria-pressed="true"] {
-    background: rgb(255 255 255 / 0.13);
+    background: var(--control-fill-hover);
   }
   .category img {
     grid-row: 1 / 3;
@@ -312,7 +316,7 @@
   .count {
     font-size: 0.8571rem;
     font-weight: 500;
-    color: #b6b6bb;
+    color: var(--foreground-quiet);
   }
   /* All has no icon, so it starts at the edge. */
   .category:first-child {
@@ -333,13 +337,13 @@
     height: 0.2143rem;
     border-radius: 1rem;
     overflow: hidden;
-    background: rgb(255 255 255 / 0.14);
+    background: var(--control-fill-hover);
   }
   .bar span {
     display: block;
     height: 100%;
     border-radius: inherit;
-    background: #f5f5f6;
+    background: var(--display-color);
   }
   .rows {
     padding-right: 0.8571rem;
@@ -351,7 +355,7 @@
     padding: 0.8571rem 0;
   }
   .row + .row {
-    border-top: 1px solid rgb(255 255 255 / 0.09);
+    border-top: 1px solid var(--board-border-subtle);
   }
   .row > img {
     flex: none;
@@ -374,7 +378,7 @@
     line-height: 1.35;
   }
   .text p {
-    color: #b6b6bb;
+    color: var(--foreground-quiet);
   }
   .tiers {
     display: inline-flex;
@@ -382,10 +386,10 @@
   }
   .tiers svg {
     width: 1rem;
-    color: #8c8c93;
+    color: var(--foreground-quiet);
   }
   .tiers .lit {
-    color: #f5f5f6;
+    color: var(--foreground-color);
     fill: currentColor;
   }
   .state {
@@ -394,7 +398,7 @@
     gap: 0.4286rem;
     font-size: 0.9286rem;
     text-align: right;
-    color: #d6d6da;
+    color: var(--foreground-mid);
   }
   .reward {
     flex: 0 0 3.2143rem;
@@ -411,7 +415,7 @@
   .none {
     margin-top: 2.8571rem;
     text-align: center;
-    color: #b6b6bb;
+    color: var(--foreground-quiet);
   }
   @media (max-width: 860px) {
     .head {

@@ -85,6 +85,6 @@
     font-size: 0.7857rem;
     font-weight: 500;
     line-height: 1.15;
-    color: var(--mid);
+    color: var(--foreground-mid);
   }
 </style>

@@ -73,22 +73,22 @@
     height: 2.7143rem;
     padding: 0 0.8571rem;
     border-radius: 0.6429rem;
-    background: rgb(255 255 255 / 0.08);
+    background: var(--control-fill);
     font-size: 1rem;
     user-select: text;
     outline-offset: -2px;
   }
   input::placeholder {
-    color: #a3a3a9;
+    color: var(--foreground-quiet);
   }
   button {
     border-radius: 0.8571rem;
-    background: rgb(255 255 255 / 0.09);
+    background: var(--control-fill);
     font-size: 1rem;
     font-weight: 600;
   }
   button:hover {
-    background: rgb(255 255 255 / 0.16);
+    background: var(--control-fill-hover);
   }
   .bar button {
     height: auto;
@@ -99,7 +99,7 @@
     min-height: 0;
     overflow-y: auto;
     scrollbar-width: thin;
-    scrollbar-color: #55555e transparent;
+    scrollbar-color: var(--scrollbar-thumb) transparent;
     align-content: start;
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(6.4286rem, 1fr));
@@ -126,7 +126,7 @@
   .state {
     font-size: 0.8571rem;
     font-weight: 500;
-    color: #b6b6bb;
+    color: var(--foreground-quiet);
   }
   .unowned :global(.face) {
     opacity: 0.55;
@@ -134,6 +134,6 @@
   p {
     padding: 2rem 0;
     text-align: center;
-    color: #b6b6bb;
+    color: var(--foreground-quiet);
   }
 </style>

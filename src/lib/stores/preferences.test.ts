@@ -7,7 +7,7 @@ import {
   THEME_COLOR_KEYS,
 } from "./preferences.ts";
 
-const css = readFileSync(new URL("../../app.css", import.meta.url), "utf8");
+const css = readFileSync(new URL("../ui/tokens.css", import.meta.url), "utf8");
 
 /** A stand-in for the document root that records its inline properties. */
 function fakeRoot() {
@@ -27,7 +27,7 @@ function fakeRoot() {
 }
 
 describe("theme colors", () => {
-  it("the color editor's defaults are the ones in app.css", () => {
+  it("the color editor's defaults are the ones in tokens.css", () => {
     for (const key of THEME_COLOR_KEYS) {
       const value = css.match(new RegExp(`^ {2}--${key}: (.+);$`, "m"))?.[1];
       assert.equal(value, DEFAULT_DARK_COLORS[key], key);

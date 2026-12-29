@@ -100,16 +100,7 @@
 {/if}
 
 <style>
-  /* The site's own colors, so the page looks like it. */
   .endgame {
-    --fg: #f4f1e8;
-    --mid: #f3e6c9;
-    --ink: #08080a;
-    --raised: #131316;
-    --fill: rgb(255 255 255 / 0.06);
-    --fill-hover: rgb(255 255 255 / 0.1);
-    --quiet: rgb(244 241 232 / 0.06);
-    --line: rgb(244 241 232 / 0.14);
     flex: 1;
     min-height: 0;
     display: flex;
@@ -120,32 +111,28 @@
     padding: 0 0.8571rem 2px 2px;
     overflow-y: auto;
     scrollbar-width: thin;
-    scrollbar-color: #55555e transparent;
-    color: var(--fg);
+    scrollbar-color: var(--scrollbar-thumb) transparent;
+    color: var(--foreground-color);
   }
   .endgame > :global(*) {
     flex: none;
   }
   .endgame :global(section) {
     padding: 1.1429rem;
-    border-radius: 0.8571rem;
-    background: var(--raised);
-    box-shadow: inset 0 0 0 1px var(--line);
+    border-radius: 1rem;
+    background: var(--surface-inset);
   }
   .endgame :global(section h2) {
     margin: 0;
-    font: 600 0.9286rem/1.4 Plex, sans-serif;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
+    font: 600 1.1429rem/1.4 Plex, sans-serif;
   }
   .endgame :global(.empty) {
     padding: 3.4286rem 1.1429rem;
-    border-radius: 0.8571rem;
+    border-radius: 1rem;
     text-align: center;
     font-size: 1rem;
-    color: var(--mid);
-    background: var(--raised);
-    box-shadow: inset 0 0 0 1px var(--line);
+    color: var(--foreground-mid);
+    background: var(--surface-inset);
   }
   .top {
     display: flex;
@@ -156,33 +143,31 @@
     display: inline-flex;
     gap: 0.2857rem;
     padding: 3px;
-    border-radius: 0.5rem;
-    background: var(--fill);
+    border-radius: 0.6429rem;
+    background: var(--control-fill);
   }
   .tabs button {
     height: 2.1429rem;
     padding: 0 1rem;
     border-radius: 0.3571rem;
     font: 600 0.9286rem/1 Plex, sans-serif;
-    color: var(--mid);
+    color: var(--foreground-mid);
     background: none;
   }
   .tabs button:hover {
-    color: var(--fg);
-    background: var(--fill-hover);
+    color: var(--foreground-color);
+    background: var(--control-fill-hover);
   }
   .tabs button[aria-pressed="true"] {
-    color: var(--ink);
-    background: var(--fg);
+    color: var(--background-color);
+    background: var(--display-color);
   }
   .state {
     font-size: 0.9286rem;
-    color: #b6b6bb;
+    color: var(--foreground-quiet);
   }
-  .endgame h1 {
-    font-size: 1.4286rem;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
+  h1 {
+    color: var(--display-color);
   }
   .meta {
     display: flex;
@@ -192,7 +177,7 @@
     margin-top: 3px;
     font-size: 0.8571rem;
     font-weight: 500;
-    color: var(--mid);
+    color: var(--foreground-mid);
   }
   .login {
     display: flex;
@@ -200,19 +185,22 @@
     gap: 0 0.8571rem;
     padding: 0.7857rem 1rem;
     border-radius: 0.7143rem;
-    background: #24242b;
+    background: var(--surface-selected);
   }
   .login span {
-    color: #bbb7b0;
+    color: var(--foreground-quiet);
   }
   .again {
-    height: 2.2857rem;
+    height: 2.5714rem;
     margin-top: 1.1429rem;
     padding: 0 0.8571rem;
-    border-radius: 0.5rem;
+    border-radius: 0.6429rem;
     font-size: 0.9286rem;
-    color: var(--fg);
-    background: var(--fill-hover);
+    color: var(--foreground-color);
+    background: var(--control-fill);
+  }
+  .again:not(:disabled):hover {
+    background: var(--control-fill-hover);
   }
   .alone {
     margin: auto;
@@ -220,12 +208,13 @@
     justify-items: center;
     gap: 1rem;
     text-align: center;
+    color: var(--foreground-color);
   }
   .alone h1 {
     font-size: 1.8571rem;
   }
   .alone p {
-    color: #bbb7b0;
+    color: var(--foreground-quiet);
   }
   .alone button {
     height: 3.1429rem;

@@ -40,7 +40,8 @@ colours on the home page, buttons and larger text.
 - **Disabled** is dimmed to half opacity.
 - **Gold is an accent, not an outline.** A view may use `--accent-1` for its one
   primary action, and gold stays on intentional accents. The primary button stays gold
-  with dark text. Never gold text on the black page base.
+  with dark text. Never gold text on the black page base. In the desktop app it is
+  white with dark text instead (`app-pages/src/primary.css`), the owner's choice.
 - **Outlines that remain** (focus ring, a highlighted slot) are white/silver,
   never gold. `--focus-ring` is silver.
 - Still never low-opacity `--accent-3` or washed-gold borders.

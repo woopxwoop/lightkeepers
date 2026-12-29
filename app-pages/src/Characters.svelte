@@ -154,12 +154,16 @@
     justify-items: center;
     gap: 1rem;
     text-align: center;
+    color: var(--foreground-color);
+  }
+  h1 {
+    color: var(--display-color);
   }
   .alone h1 {
     font-size: 1.8571rem;
   }
   .alone p {
-    color: #bbb7b0;
+    color: var(--foreground-quiet);
   }
   .alone button {
     height: 3.1429rem;
@@ -175,29 +179,30 @@
     gap: 0 0.8571rem;
     padding: 0.8rem 1rem;
     border-radius: 0.7143rem;
-    background: #24242b;
+    color: var(--foreground-color);
+    background: var(--surface-selected);
   }
   .login span {
-    color: #bbb7b0;
+    color: var(--foreground-quiet);
   }
   .head {
     display: flex;
     align-items: center;
     gap: 1.2857rem;
     min-height: 2.5714rem;
-    color: #f5f5f6;
+    color: var(--foreground-color);
   }
   input {
     width: 13.5714rem;
     height: 2.5714rem;
     padding: 0 0.8571rem;
     border-radius: 0.6429rem;
-    background: rgb(255 255 255 / 0.08);
+    background: var(--control-fill);
     font-size: 1rem;
     user-select: text;
   }
   input::placeholder {
-    color: #a3a3a9;
+    color: var(--foreground-quiet);
   }
   .elements {
     display: flex;
@@ -214,10 +219,10 @@
     font-size: 0.8571rem;
   }
   .elements button:hover {
-    background: rgb(255 255 255 / 0.09);
+    background: var(--control-fill);
   }
   .elements button[aria-pressed="true"] {
-    background: rgb(255 255 255 / 0.16);
+    background: var(--control-fill-hover);
   }
   .elements img {
     width: 1.5714rem;
@@ -229,7 +234,7 @@
   }
   .owned {
     margin-left: auto;
-    color: #b6b6bb;
+    color: var(--foreground-quiet);
   }
   .body {
     flex: 1;
@@ -238,7 +243,7 @@
     grid-template-columns: minmax(0, 1fr) 34.2857rem;
     grid-template-rows: minmax(0, 1fr);
     gap: 1.7143rem;
-    color: #f5f5f6;
+    color: var(--foreground-color);
   }
   .scroll {
     min-height: 0;
@@ -247,7 +252,7 @@
     padding: 0.2857rem 0.8571rem 0.2857rem 0.2857rem;
     overflow-y: auto;
     scrollbar-width: thin;
-    scrollbar-color: #55555e transparent;
+    scrollbar-color: var(--scrollbar-thumb) transparent;
   }
   .grid {
     display: grid;
@@ -275,7 +280,7 @@
   }
   .tile[aria-pressed="true"] :global(.face) {
     opacity: 1;
-    box-shadow: 0 0 0 0.1429rem #fff;
+    box-shadow: 0 0 0 0.1429rem var(--display-color);
   }
   .who {
     display: block;
@@ -315,7 +320,7 @@
   .none {
     margin-top: 2.8571rem;
     text-align: center;
-    color: #b6b6bb;
+    color: var(--foreground-quiet);
   }
   /* A small screen: the panel goes above the characters, and it all scrolls. */
   @media (max-width: 860px) {
