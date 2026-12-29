@@ -1,6 +1,6 @@
 # ADR-0045: The companion sends owned materials
 
-- **Status:** Proposed
+- **Status:** Accepted (2026-12-28)
 - **Decider:** repo owner
 - **Enforced by:** `src/lib/server/sync-materials.test.ts`,
   `src/lib/server/user-materials.db.test.ts`

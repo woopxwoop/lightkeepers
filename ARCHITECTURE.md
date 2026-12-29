@@ -30,6 +30,7 @@ src/
     boards/          team solver, board helpers, tier list, pull suggestions
     characters/      kits, builds, Traveler kits, rotations, TCG cards, emotes
     investment/      investment sims and build cards
+    codes/           redemption codes: file format and which to show
     pulls/           wish history: UIGF and paimon.moe files, merging, pity and guarantee
     patch-notes/     patch-note catalog + "seen" state
     stores/          client stores, one module per concern
@@ -100,7 +101,7 @@ Postgres (Supabase)
   └─ /api/auth/*           → Better Auth
 
 CDN (api.lightkeepers.moe) → kits, builds, investment sims, images
-  └─ proxied by /api/investment, /api/character-*, /api/tcg-cards, /api/emotes, /api/upgrade-costs
+  └─ proxied by /api/investment, /api/character-*, /api/tcg-cards, /api/emotes, /api/upgrade-costs, /api/codes
 ```
 
 On the client, `bootstrapClient` only seeds the version numbers and starts
@@ -242,6 +243,7 @@ Supabase
   ├─ GET  /api/character-analytics?nameId&mode → per-character usage series + top teams
   │                             (public meta, L1/Valkey)
   ├─ GET  /api/theater      → newest Imaginarium Theater seasons (public CDN JSON)
+  ├─ GET  /api/codes        → redemption codes that work (public CDN JSON; L1 5m)
   ├─ GET  /api/stygian-enemy-teams?enemyId → historical top teams per boss
   ├─ POST /api/stygian-cheap-clears  → owned Stygian teams × clears, cost/time frontier
   ├─ POST /api/stygian-clear-videos  → clear videos for team×boss pairs
@@ -346,8 +348,9 @@ Before writing a route or page, name the lane and use its single entry point:
 - **Live Stygian** (ADR-0040) → `liveStygianBoard` from `/api/static` only on `/tools/stygian`. The game schedule can lead usage. All measured stores and the desktop endgame route keep the latest YSHelper version.
 - **Predicted Abyss teams** (ADR-0024, Proposed) → `abyssForecastBoard`, filled from `/api/static` while a new Abyss has no usage data. Only the Abyss page and `syncEndgame()` read it.
 - **Weapon / artifact data in UI** → `useWeapon()` / `useEquipmentData()`. Pages don't touch `weaponByKey` or `equipmentVersion`; "is an icon displayable" is `weaponIconSrc`.
+- **Redemption codes** (ADR-0046) → `/api/codes` for the file, `shownCodes()` (`codes/redemption-codes.ts`) for what to show now. The file is cached, so never show its list unfiltered. `CodesSheet.svelte` is the only place that shows them. The scripts repo finds the codes; the site never calls their sources.
 - **Roster-keyed DB read** → `require*` validation, then `cachedRosterRpc`.
-- **Public CDN JSON** (investment, character index/kit/summary, TCG cards, emotes, upgrade costs, Theater seasons) → fetch (through `server/cdn-file.ts`) + L1/Valkey in a `#lib/server/*` loader, then `loadFromCdn` in the route. No route-file fetching or hand-rolled error mapping; a 404 for a missing entry stays in the handler.
+- **Public CDN JSON** (investment, character index/kit/summary, TCG cards, emotes, upgrade costs, Theater seasons, redemption codes) → fetch (through `server/cdn-file.ts`) + L1/Valkey in a `#lib/server/*` loader, then `loadFromCdn` in the route. No route-file fetching or hand-rolled error mapping; a 404 for a missing entry stays in the handler.
 - **Auth-scoped DB access** → `requireUser` + `assertNoDbError`; rows stay scoped to that id.
 - **Client roster save** → `rosterSync().commit(...)`; pages read `charactersOwned`. Calculator goals → `goalsSync()`. An import updates character goals, and weapon goals when it is certain which copy they are for, through `goalsAfterRoster()` (`planner/goals-from-roster.ts`).
 - **GOOD inventory slices** → `loadRosterWeapons()` / `loadRosterArtifacts()` (`roster-inventory.ts` client module), on demand from the pages that need them (never bootstrap). Bootstrap still only loads the characters roster. `/inventory` browses the bag read-only (equip UI later). Import POST may include `weapons` / `artifacts`; roster-only Save must omit those keys so other columns stay.
@@ -359,7 +362,7 @@ Before writing a route or page, name the lane and use its single entry point:
 - **Desktop app page** → `/app`, dev-only until the app is released. Its button is `GET /app/download`, which redirects to the newest installer through `latestInstaller()` (`server/app-release.ts`).
 - **Companion planner read** (ADR-0031, Proposed) → `GET /api/sync/goals`: `requireAppKeyUser`, `goalsDoc.read`, then `syncGoals()` with the planner catalog.
 - **Traveler elements** → `roster/traveler-elements.ts`. The one roster entry shares level and gear; constellation and talents are per element (`progress.element`, `progress.otherElements`). Read them for a goal through `rosterProgressForNameId()`.
-- **Companion materials** (ADR-0045, Proposed) → `GET /api/sync/materials` sends `syncMaterials()`, the only materials the app answers for. `POST`: `requireAppKeyUser`, `requireSyncedMaterials`, then `saveSyncedMaterials()` (`server/user-materials.ts`) with the time the request arrived.
+- **Companion materials** (ADR-0045) → `GET /api/sync/materials` sends `syncMaterials()`, the only materials the app answers for. `POST`: `requireAppKeyUser`, `requireSyncedMaterials`, then `saveSyncedMaterials()` (`server/user-materials.ts`) with the time the request arrived.
 - **Companion characters** → `GET /api/sync/characters`: `requireAppKeyUser`, then `syncCharacters()`, whose suggested goals come from the same `applyGoalEdit()` as an add. `GET /api/character-builds/[id]` is public and sends `appBuilds()`, the Builds tab's own picks as text and icons.
 - **Companion endgame** → `GET /api/sync/endgame`: `requireAppKeyUser`, then `syncEndgame()` (`server/sync-endgame.ts`) runs the pages' own `buildEndgameBoard()` and `theaterReadiness()` on the server. Boards for everyone come from `loadStaticBoards()` (`server/static-boards.ts`), which `/api/static` also sends.
 - **Companion planner edit** (ADR-0037) → `POST /api/sync/goals`: `requireAppKeyUser`, `requireGoalEdit`, then `saveGoalEdit()` applies `applyGoalEdit()` to the stored list and retries when another save got there first.
