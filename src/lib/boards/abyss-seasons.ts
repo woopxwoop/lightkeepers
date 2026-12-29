@@ -15,6 +15,7 @@ type Season = {
   opens: string;
   closes: string;
   /** Floors 11 and 12, whose ids belong to one season. */
+  floor12: number;
   own: Floors;
   /** Floors 9 and 10, whose ids are used for many seasons. */
   shared: Floors;
@@ -27,6 +28,7 @@ const SEASONS: Season[] = [
     scheduleId: "126",
     opens: "2026-12-16",
     closes: "2027-01-16",
+    floor12: 1145,
     own: { "1144": 430, "1145": 433 },
     shared: SINCE_122,
   },
@@ -34,6 +36,7 @@ const SEASONS: Season[] = [
     scheduleId: "127",
     opens: "2027-01-16",
     closes: "2027-02-16",
+    floor12: 1147,
     own: { "1146": 436, "1147": 439 },
     shared: SINCE_122,
   },
@@ -62,4 +65,11 @@ export function abyssChamber(win: {
     const stage = first + chamber - 1;
     return { scheduleId, closes: at(closes, server), stage };
   }
+}
+
+export function floor12Stages(scheduleId: string) {
+  const season = SEASONS.find((s) => s.scheduleId === scheduleId);
+  if (!season) return [];
+  const first = season.own[season.floor12]!;
+  return [first, first + 1, first + 2];
 }
