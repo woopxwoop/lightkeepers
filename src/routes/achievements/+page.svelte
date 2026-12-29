@@ -151,7 +151,7 @@
   <header class="page-head">
     <div class="page-head-text">
       <SectionTabs section="account" />
-      <h1 class="page-title">Achievements</h1>
+      <h1 class="sr-only">Achievements</h1>
     </div>
     {#if view}
       {@const { done, total } = view.groups[0]}

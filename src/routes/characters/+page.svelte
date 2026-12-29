@@ -181,11 +181,8 @@
 <svelte:window onkeydown={onKeydown} />
 
 <PageShell class="browse gap-4 {$animationsEnabled ? '' : 'no-page-anim'}">
-  <header class="page-head">
-    <SectionTabs section="account" />
-    <h1 class="page-title">Characters</h1>
-    <p class="page-meta">Kits, builds, teams and usage</p>
-  </header>
+  <SectionTabs section="account" />
+  <h1 class="sr-only">Characters</h1>
 
   {#if !roster.hydrated}
     <LoadingState message="Loading characters…" />
@@ -363,12 +360,6 @@
 {/if}
 
 <style>
-  .page-head {
-    display: flex;
-    flex-direction: column;
-    gap: 0.2rem;
-  }
-
   .gallery {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));

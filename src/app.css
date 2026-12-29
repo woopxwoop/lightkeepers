@@ -127,6 +127,14 @@
   --scrollbar-size: 0.55rem;
 }
 
+/* Laptops and up: content nearly fills the window. */
+@media (min-width: 1024px) {
+  :root {
+    --page-width: 94%;
+    --page-gutter: 3%;
+  }
+}
+
 body {
   background-color: var(--background-color);
   color: var(--foreground-color);

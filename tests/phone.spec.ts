@@ -79,9 +79,7 @@ test("a drawer link navigates and one Back returns", async ({ page }) => {
   for (let i = 0; i < 2; i++) {
     await page.goForward();
     await expect(page).toHaveURL(/\/tools\/planner$/);
-    await expect(page.getByRole("heading", { level: 1 })).toHaveText(
-      /planner/i,
-    );
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Goals");
     await page.goBack();
     await expect(page).toHaveURL(/\/tools\/abyss$/);
     await steppedOffModalEntry(page);

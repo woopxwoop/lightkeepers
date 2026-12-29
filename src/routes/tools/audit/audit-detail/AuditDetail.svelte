@@ -96,13 +96,13 @@
         <Button
           variant="secondary"
           disabled={busy}
-          aria-label="Add {name} to Planner"
-          onclick={onAdd}>Add to Planner</Button
+          aria-label="Add {name} to Goals"
+          onclick={onAdd}>Add to Goals</Button
         >
       {:else if plannerState === "in_planner"}
-        <span class="plan-state">In Planner</span>
+        <span class="plan-state">In Goals</span>
       {:else if plannerState === "full"}
-        <span class="plan-state">Planner full</span>
+        <span class="plan-state">Goals full</span>
       {/if}
     {/snippet}
   </AuditHero>

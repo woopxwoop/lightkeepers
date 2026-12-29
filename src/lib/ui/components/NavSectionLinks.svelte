@@ -2,10 +2,12 @@
   /**
    * Desktop section links. Hovering or tabbing to one opens a second row with
    * its pages; `expanded` lets the bar grow to fit. Touch skips the row: a tap
-   * goes to the section, whose page has the same links as tabs.
+   * goes to the section, whose page has the same links as tabs. The current
+   * section opens no row while those tabs are in the bar.
    */
   import { page } from "$app/state";
   import { onDestroy } from "svelte";
+  import { MediaQuery } from "svelte/reactivity";
   import { fade } from "svelte/transition";
   import {
     isPathActive,
@@ -20,14 +22,19 @@
   const CLOSE_DELAY_MS = 120;
 
   let openId = $state<NavSection["id"] | null>(null);
+  /** Matches where `SectionTabs` moves into the bar. */
+  const tabsInBar = new MediaQuery("min-width: 1280px", false);
   let closeTimer: ReturnType<typeof setTimeout> | undefined;
 
   onDestroy(() => clearTimeout(closeTimer));
 
-  function show(id: NavSection["id"] | null) {
+  const opensRow = (section: NavSection) =>
+    !(tabsInBar.current && isSectionActive(page.url.pathname, section));
+
+  function show(section: NavSection | null) {
     clearTimeout(closeTimer);
-    openId = id;
-    expanded = id !== null;
+    openId = section && opensRow(section) ? section.id : null;
+    expanded = openId !== null;
   }
 
   function closeSoon() {
@@ -35,12 +42,12 @@
     closeTimer = setTimeout(() => show(null), CLOSE_DELAY_MS);
   }
 
-  function showOnHover(event: PointerEvent, id: NavSection["id"]) {
-    if (event.pointerType !== "touch") show(id);
+  function showOnHover(event: PointerEvent, section: NavSection) {
+    if (event.pointerType !== "touch") show(section);
   }
 
-  function showOnKeyboardFocus(event: FocusEvent, id: NavSection["id"]) {
-    if ((event.target as Element).matches(":focus-visible")) show(id);
+  function showOnKeyboardFocus(event: FocusEvent, section: NavSection) {
+    if ((event.target as Element).matches(":focus-visible")) show(section);
   }
 
   function closeOnEscape(event: KeyboardEvent) {
@@ -56,9 +63,9 @@
     <div
       class="nav-section"
       role="presentation"
-      onpointerenter={(event) => showOnHover(event, section.id)}
+      onpointerenter={(event) => showOnHover(event, section)}
       onpointerleave={closeSoon}
-      onfocusin={(event) => showOnKeyboardFocus(event, section.id)}
+      onfocusin={(event) => showOnKeyboardFocus(event, section)}
       onfocusout={closeSoon}
     >
       <a
@@ -66,7 +73,7 @@
         class="nav-link"
         class:open
         data-sveltekit-preload-data={section.links[0].preload}
-        aria-expanded={open}
+        aria-expanded={opensRow(section) ? open : undefined}
         aria-current={isSectionActive(page.url.pathname, section)
           ? "true"
           : undefined}>{section.label}</a

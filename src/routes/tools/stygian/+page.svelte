@@ -35,7 +35,7 @@
   <header class="page-head">
     <SectionTabs section="endgame" />
     <div class="page-head-text">
-      <h1 class="page-title">Stygian Onslaught</h1>
+      <h1 class="sr-only">Stygian Onslaught</h1>
       <p class="page-meta">
         {#each metaParts as part, index (part)}
           {#if index > 0}
