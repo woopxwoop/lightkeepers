@@ -249,8 +249,6 @@
   .info-side {
     font-size: 0.72rem;
     font-weight: 600;
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
     color: var(--foreground-mid);
   }
 

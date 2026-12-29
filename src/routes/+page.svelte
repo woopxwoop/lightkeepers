@@ -220,8 +220,7 @@
     overflow: hidden;
     border-radius: var(--radius-lg);
     background: var(--surface-raised);
-    /* Raised mid — white hairlines, not muddy gold */
-    border: var(--border-width) solid rgba(255, 255, 255, 0.14);
+    border: var(--border-width) solid transparent;
     text-decoration: none;
     transition:
       border-color var(--motion-duration) var(--motion-ease),
@@ -230,7 +229,6 @@
   }
 
   .feature-card:hover {
-    border-color: rgba(255, 255, 255, 0.4);
     transform: translateY(-2px);
   }
 

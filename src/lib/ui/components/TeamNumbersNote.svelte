@@ -26,8 +26,6 @@
     cursor: pointer;
     font-family: var(--font-display);
     font-weight: 500;
-    letter-spacing: var(--tracking-eyebrow);
-    text-transform: uppercase;
     color: var(--foreground-mid);
   }
 

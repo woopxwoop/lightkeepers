@@ -10,7 +10,8 @@ in `src/app.css`. The decisions behind these rules are in [`adr/`](../adr/README
 - **Never yellow/gold text on black** (`--accent-1` on `--background-color`) — reads murky; use the foreground color. Patch-notes popup uses black page base (`--background-color`), not `--background-mid`.
 - **Controls** (ADR-0012, Proposed): filled, no outline, one height. Use `Button`, or the shared `.control` class on links and special triggers (`.control-primary` for the one main action, gold). `.search-input` matches them. Selected = cream fill with dark text, or `--control-fill-hover` for the current nav page. Disabled = dimmed. Never low-opacity `--accent-3` or washed gold borders.
 - **Panels** are filled (`--background-mid`) with no outline and `--radius-lg` corners. Use `Surface` for a new one.
-- **Headings** are normal case: `.page-title` (28px) and `.section-title` (18px). No spaced capitals on headings.
+- **Headings** are normal case: `.page-title` (28px) and `.section-title` (18px). No spaced capitals on headings or labels, including `.eyebrow`.
+- **Not owned** on Characters: gray, faded art with a readable name, plus "not owned" for screen readers. Owned characters get no label.
 - Shared text utilities in `app.css`: `.section-title`, `.section-lede`, `.meta-name`, `.meta-build`, `.meta-sub` — do not redeclare these in component `<style>` blocks.
 - Page chrome also global: `.page-title`, `.page-meta`, `.page-meta-sep`, `.page-head-text`, `.back-link`. Only `.page-head` layout is per-page (column vs. space-between row, `pulls` adds a rule). Pages needing a meta _row_ add just `display: flex` + gap on top of `.page-meta`. The mixed-case character hero uses `.hero-title`, not `.page-title`.
 - Text links on dark surfaces use the shared `.text-link` class (resting underline) instead of gold. `.board-section` (padded panel section, with `.board-section .section-title` spacing) is shared chrome in `app.css` — don't redeclare it.

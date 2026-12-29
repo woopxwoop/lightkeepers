@@ -120,20 +120,20 @@
     border-radius: var(--radius-pill);
     font-size: var(--text-xs);
     color: var(--foreground-mid);
-    background: transparent;
-    border: var(--border-width) solid rgba(255, 255, 255, 0.18);
+    background: var(--control-fill);
+    border: var(--border-width) solid transparent;
     cursor: pointer;
     transition: var(--control-transition);
   }
 
   .chip:hover {
     color: var(--foreground-color);
-    border-color: rgba(255, 255, 255, 0.32);
+    background: var(--control-fill-hover);
   }
 
-  .chip-active {
-    color: var(--foreground-color);
-    border-color: rgba(255, 255, 255, 0.45);
-    background: color-mix(in srgb, var(--foreground-color) 10%, transparent);
+  /* ADR-0012: selected = cream fill, dark text. */
+  .chip.chip-active {
+    background: var(--display-color);
+    color: var(--background-color);
   }
 </style>

@@ -329,8 +329,6 @@
     font-family: var(--font-display);
     font-size: 0.58rem;
     font-weight: 600;
-    letter-spacing: var(--tracking-eyebrow);
-    text-transform: uppercase;
     color: var(--foreground-color);
     background: color-mix(in srgb, var(--background-color) 72%, transparent);
     opacity: 0;

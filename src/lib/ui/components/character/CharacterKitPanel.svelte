@@ -403,8 +403,9 @@
   .kit-index-link {
     flex-shrink: 0;
     padding: 0.3rem 0.55rem;
-    border: var(--border-width) solid rgba(255, 255, 255, 0.14);
+    border: var(--border-width) solid transparent;
     border-radius: var(--radius-sm);
+    background: var(--control-fill);
     color: var(--foreground-mid);
     font-family: var(--font-display);
     font-size: 0.65rem;
@@ -416,7 +417,7 @@
 
   .kit-index-link:hover {
     color: var(--foreground-color);
-    border-color: rgba(255, 255, 255, 0.28);
+    background: var(--control-fill-hover);
   }
 
   .kit-index-link.active {
@@ -439,8 +440,6 @@
   .card-kicker,
   .const-index {
     font-size: 0.65rem;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
     color: var(--foreground-mid);
   }
 
@@ -464,8 +463,6 @@
     font-family: var(--font-display);
     font-size: var(--text-sm);
     font-weight: 500;
-    letter-spacing: var(--tracking-eyebrow);
-    text-transform: uppercase;
     color: var(--foreground-mid);
   }
 
@@ -572,12 +569,10 @@
       grid-column: 1 / -1;
       margin-bottom: 0.2rem;
       padding-inline: 0.55rem;
-      color: color-mix(in srgb, var(--foreground-color) 42%, transparent);
+      color: var(--foreground-mid);
       font-family: var(--font-display);
-      font-size: 0.55rem;
+      font-size: 0.65rem;
       font-weight: 600;
-      letter-spacing: 0.1em;
-      text-transform: uppercase;
     }
 
     .kit-index-link {
@@ -586,6 +581,7 @@
       padding: 0.4rem 0.55rem;
       border: 0;
       border-radius: 0;
+      background: none;
       color: var(--foreground-mid);
       text-align: center;
       letter-spacing: 0.03em;

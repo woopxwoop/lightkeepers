@@ -542,7 +542,7 @@
     overflow-y: auto;
     min-width: 0;
     padding: var(--space-5);
-    border: var(--border-width) solid rgba(255, 255, 255, 0.08);
+    border: var(--border-width) solid transparent;
     border-radius: var(--radius-lg);
     background: var(--background-mid);
   }

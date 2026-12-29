@@ -695,3 +695,20 @@ test("a failed roster read leaves public character cards and deep links availabl
     page.locator(".drawer").getByText("Couldn't load your roster."),
   ).toBeVisible();
 });
+
+test("cards say who isn't owned, and nothing for who is", async ({ page }) => {
+  await page.addInitScript(() =>
+    localStorage.setItem(
+      "charactersOwned",
+      JSON.stringify([
+        { name_id: "Bennett", isOwned: true },
+        { name_id: "Furina", isOwned: false },
+      ]),
+    ),
+  );
+  await gotoCharacters(page);
+  await expect(page.locator("#card-Furina")).toHaveAccessibleName(/not owned/);
+  await expect(page.locator("#card-Bennett")).not.toHaveAccessibleName(
+    /owned/i,
+  );
+});

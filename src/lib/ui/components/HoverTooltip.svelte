@@ -416,8 +416,6 @@
     z-index: 1;
     font-size: 11px;
     font-weight: 600;
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
     color: color-mix(in srgb, var(--background-color) 72%, transparent);
   }
 

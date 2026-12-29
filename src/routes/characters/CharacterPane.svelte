@@ -419,8 +419,6 @@
     color: var(--pane-accent);
     font-size: var(--text-xs);
     font-weight: 700;
-    letter-spacing: var(--tracking-eyebrow);
-    text-transform: uppercase;
   }
 
   .hero-element {

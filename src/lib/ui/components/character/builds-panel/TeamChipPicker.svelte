@@ -88,7 +88,6 @@
     padding: 0.3rem;
     border-radius: var(--radius-md);
     background: var(--control-fill);
-    box-shadow: inset 0 0 0 var(--border-width) rgb(255 255 255 / 0.14);
     cursor: pointer;
     transition: var(--control-transition);
   }

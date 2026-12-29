@@ -224,8 +224,6 @@
     font-family: var(--font-display);
     font-size: var(--text-xs);
     font-weight: 700;
-    letter-spacing: 0.14em;
-    text-transform: uppercase;
     color: var(--foreground-color);
   }
 

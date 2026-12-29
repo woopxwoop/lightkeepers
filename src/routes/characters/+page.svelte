@@ -305,12 +305,8 @@
               >
               <span class="card-shade" aria-hidden="true"></span>
               <!-- Your data: a corner badge, apart from the character facts below. -->
-              {#if char.isOwned}
-                <span class="card-badge"
-                  >{char.progress
-                    ? `C${char.progress.constellation}`
-                    : "Owned"}</span
-                >
+              {#if char.isOwned && char.progress}
+                <span class="card-badge">C{char.progress.constellation}</span>
               {/if}
               <span class="card-copy">
                 {#if char.element}
@@ -325,6 +321,9 @@
                   ></span>
                 {/if}
                 <span class="card-name">{char.name ?? char.name_id}</span>
+                {#if $charactersHydrated && !char.isOwned}
+                  <span class="sr-only">not owned</span>
+                {/if}
               </span>
             </a>
           {/if}
@@ -419,8 +418,11 @@
     box-shadow: 0 0 0 2px var(--card-accent);
   }
 
-  .card.dimmed {
-    opacity: 0.5;
+  /* Not owned: gray, faded art. The name stays readable. */
+  a.card.dimmed .card-art {
+    opacity: 0.4;
+    filter: grayscale(0.85);
+    transition: opacity 160ms var(--control-ease);
   }
 
   /* ── Edit roster mode ── */
@@ -478,8 +480,11 @@
     color: var(--background-color);
   }
 
-  .card.dimmed:hover,
-  .card.dimmed.active {
+  a.card.dimmed:is(:hover, .active) .card-art {
+    opacity: 0.85;
+  }
+
+  button.card.dimmed:hover {
     opacity: 0.85;
   }
 

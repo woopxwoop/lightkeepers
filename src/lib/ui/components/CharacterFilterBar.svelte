@@ -231,20 +231,20 @@
     border-radius: var(--radius-sm);
     font-size: var(--text-xs);
     color: var(--foreground-mid);
-    background: transparent;
-    border: var(--border-width) solid rgba(255, 255, 255, 0.14);
+    background: var(--control-fill);
+    border: var(--border-width) solid transparent;
     cursor: pointer;
     transition: var(--control-transition);
   }
 
   .chip:hover {
     color: var(--foreground-color);
-    border-color: rgba(255, 255, 255, 0.32);
+    background: var(--control-fill-hover);
   }
 
-  .chip-active {
-    color: var(--foreground-color);
-    border-color: rgba(255, 255, 255, 0.4);
-    background: var(--surface-quiet);
+  /* ADR-0012: selected = cream fill, dark text. */
+  .chip.chip-active {
+    background: var(--display-color);
+    color: var(--background-color);
   }
 </style>

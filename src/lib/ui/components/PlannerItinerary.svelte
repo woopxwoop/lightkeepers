@@ -444,7 +444,7 @@
     padding: 1rem 1.1rem 1.15rem;
     border-radius: var(--radius-lg);
     background: var(--background-mid);
-    border: var(--border-width) solid rgba(255, 255, 255, 0.14);
+    border: var(--border-width) solid transparent;
   }
 
   .sync-note {

@@ -56,7 +56,7 @@
   });
 </script>
 
-<section class="goals-panel">
+<section class="goals-panel" class:filled={!strip}>
   <div class="goals-head">
     <h2 class="section-title">
       Goals{#if !strip}&nbsp;· {kept.length}{/if}
@@ -121,6 +121,12 @@
     flex-direction: column;
     gap: 0.75rem;
     min-width: 0;
+  }
+
+  .goals-panel.filled {
+    padding: var(--space-3);
+    border-radius: var(--radius-lg);
+    background: var(--background-mid);
   }
 
   .goals-head {
