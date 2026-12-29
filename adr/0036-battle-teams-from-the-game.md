@@ -1,6 +1,6 @@
 # ADR-0036: Battle teams read from the game
 
-- **Status:** Accepted (2026-12-22)
+- **Status:** Accepted (2026-12-22), amended 2026-12-28
 - **Decider:** repo owner
 - **Enforced by:** review only
 
@@ -44,7 +44,7 @@ The site no longer imports HoYoLAB files. The tool that saves one stays, to chec
 what the companion reads. Records imported earlier stay in the `record` column,
 unread, until the owner agrees to drop it.
 
-## Proposed amendment (2026-12-28)
+## Accepted amendment (2026-12-28)
 
 Reuse `record` for the newest solo Stygian menu read per user, server and
 season. A marked `stygian-v1` record replaces any earlier import for that
