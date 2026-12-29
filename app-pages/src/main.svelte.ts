@@ -11,6 +11,7 @@ import { people } from "./people.svelte.ts";
 import Planner from "./Planner.svelte";
 import { tauri } from "./tauri.ts";
 import "#lib/ui/tokens.css";
+import "./panels.css";
 import "./primary.css";
 import "./tint.css";
 
