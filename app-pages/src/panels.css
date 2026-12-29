@@ -1,0 +1,5 @@
+/* Over the game the window lets some of the scene through, so a bright scene
+   lifts the background to about the panels' own shade. Panels go one lighter. */
+body.game {
+  --surface-inset: var(--surface-selected);
+}

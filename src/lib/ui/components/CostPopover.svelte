@@ -96,9 +96,8 @@
   .cost-table td {
     padding: 0.2rem 0.28rem;
     border-bottom: 0.5px solid
-      color-mix(in srgb, var(--background-color) 18%, transparent);
-    border-left: 0.5px solid
-      color-mix(in srgb, var(--background-color) 18%, transparent);
+      color-mix(in srgb, var(--tip-fg) 18%, transparent);
+    border-left: 0.5px solid color-mix(in srgb, var(--tip-fg) 18%, transparent);
     vertical-align: middle;
   }
 

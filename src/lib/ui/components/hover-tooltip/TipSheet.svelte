@@ -206,14 +206,14 @@
     border: 0;
     border-radius: var(--radius-md);
     background: transparent;
-    color: color-mix(in srgb, var(--background-color) 65%, transparent);
+    color: color-mix(in srgb, var(--tip-fg) 65%, transparent);
     cursor: pointer;
     transition: var(--control-transition);
   }
 
   .tip-sheet-close:hover {
-    color: var(--background-color);
-    background: color-mix(in srgb, var(--background-color) 12%, transparent);
+    color: var(--tip-fg);
+    background: color-mix(in srgb, var(--tip-fg) 12%, transparent);
   }
 
   @media (min-width: 640px) {

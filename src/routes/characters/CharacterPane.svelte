@@ -409,7 +409,7 @@
     padding: 0.2rem 0.45rem;
     border-radius: var(--radius-pill);
     background: var(--display-color);
-    color: var(--background-color);
+    color: var(--display-ink);
     font-size: var(--text-xs);
     font-weight: 700;
     vertical-align: middle;

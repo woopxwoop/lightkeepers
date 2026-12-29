@@ -106,7 +106,7 @@
 
   a[aria-current] {
     background: var(--display-color);
-    color: var(--background-color);
+    color: var(--display-ink);
   }
 
   @media (min-width: 1024px) {

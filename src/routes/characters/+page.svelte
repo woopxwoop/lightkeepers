@@ -471,13 +471,13 @@
 
   .card.owned .card-check {
     background: var(--display-color);
-    color: var(--background-color);
+    color: var(--display-ink);
     box-shadow: none;
   }
 
   .card-change {
     background: var(--display-color);
-    color: var(--background-color);
+    color: var(--display-ink);
   }
 
   a.card.dimmed:is(:hover, .active) .card-art {

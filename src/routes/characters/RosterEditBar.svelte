@@ -351,7 +351,7 @@
   .bar-done,
   .bar-done:hover:not(:disabled) {
     background: var(--display-color);
-    color: var(--background-color);
+    color: var(--display-ink);
     font-weight: 700;
   }
 

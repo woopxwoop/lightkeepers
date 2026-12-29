@@ -59,7 +59,7 @@
 
   p.filled {
     inset: max(10%, 100% - var(--part) + 3%) 0 auto;
-    color: var(--background-color);
+    color: var(--display-ink);
   }
 
   strong {
