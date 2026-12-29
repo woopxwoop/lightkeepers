@@ -3,8 +3,14 @@
 <body class="desktop">
   <header>
     <img src="lightkeepers-mark.png" alt="" draggable="false"><span>Lightkeepers</span>
-    <nav id="pages" aria-label="Pages">
-      <button value="planner">Planner</button><button value="endgame">Endgame</button><button value="characters">Characters</button><button value="achievements">Achievements</button>
+    <nav id="pages" aria-label="Sections">
+      <button value="endgame">Endgame</button><button value="account">Account</button><button value="planner">Planner</button>
+    </nav>
+    <nav class="tabs" data-section="endgame" aria-label="Endgame pages" hidden>
+      <button value="abyss">Abyss</button><button value="stygian">Stygian</button><button value="theater">Theater</button>
+    </nav>
+    <nav class="tabs" data-section="account" aria-label="Account pages" hidden>
+      <button value="characters">Characters</button><button value="achievements">Achievements</button>
     </nav>
   </header>
   <main id="planner" hidden></main>

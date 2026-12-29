@@ -95,7 +95,7 @@
   </div>
 {:else}
   <div class="head">
-    <h1>Achievements</h1>
+    <h1 class="sr-only">Achievements</h1>
     <input type="search" placeholder="Search" aria-label="Search achievements" bind:value={search} />
     <div class="shows" role="group" aria-label="Show">
       {#each SHOWS as { id, label } (id)}

@@ -82,7 +82,7 @@
 {/snippet}
 
 <div class="head">
-  <h1>Planner</h1>
+  <h1 class="sr-only">Planner</h1>
   {#if problem}<p role="alert" class="problem">{problem}</p>{:else}
     <p role="status">
       {status}{#if left !== undefined}{status && " / "}<Count
@@ -192,13 +192,10 @@
   .head {
     display: flex;
     align-items: center;
+    justify-content: flex-end;
     gap: 1.4286rem;
     min-height: 2.5714rem;
     color: var(--foreground-color);
-  }
-  h1 {
-    color: var(--display-color);
-    margin-right: auto;
   }
   .head p {
     color: var(--foreground-quiet);
