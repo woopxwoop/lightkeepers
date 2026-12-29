@@ -71,6 +71,10 @@ They can't reach stores, `app`, `api`, `server`, routes, sign-in or SvelteKit,
 not even through another file; a test follows the imports. Most of `ui/` still
 uses stores, so a component has to take its data as props before it is shared.
 
+Colors come from `src/lib/ui/tokens.css`, which the site loads too, so a new
+color goes there and not in a page. Sizes stay with each: 1rem is 14px in the
+app's window and about 20px over the game.
+
 ## Data flow
 
 ```
@@ -207,7 +211,8 @@ changes").
   components, not their callers.
 - **Algorithms stay imperative inside** (`solver.ts`'s greedy pass, `LRUCache`),
   with a small declarative public surface.
-- **Styling:** tokens and shared classes are in `src/app.css` (`.section-title`,
+- **Styling:** color tokens are in `src/lib/ui/tokens.css`; other tokens and
+  shared classes are in `src/app.css` (`.section-title`,
   `.page-title`, `.text-link`, `.board-section`, …) — reuse them, don't redeclare
   them in a component. Panels are filled, without an outline; controls sit on a
   neutral `--control-fill`, not a gold outline (ADR-0012); never gold text on

@@ -53,7 +53,7 @@
     justify-items: center;
     gap: 0.2857rem;
     font-size: 0.9286rem;
-    color: #b6b6bb;
+    color: var(--foreground-quiet);
   }
   img {
     width: 2.8571rem;
@@ -81,20 +81,20 @@
   }
   b {
     font-weight: 700;
-    color: color-mix(in srgb, #b6b6bb calc(100% * var(--met)), #f5f5f6);
+    color: color-mix(in srgb, var(--foreground-quiet) calc(100% * var(--met)), var(--foreground-color));
   }
   .bar {
     width: 100%;
     height: 0.2143rem;
     border-radius: 0.1429rem;
     overflow: hidden;
-    background: rgb(255 255 255 / 0.12);
+    background: var(--control-fill-hover);
   }
   .bar span {
     display: block;
     height: 100%;
     transform-origin: left;
-    background: color-mix(in srgb, var(--done) calc(100% * var(--met)), #e4e4e7);
+    background: color-mix(in srgb, var(--done) calc(100% * var(--met)), var(--display-color));
   }
   .single {
     grid-template-columns: 2.8571rem minmax(0, 1fr);

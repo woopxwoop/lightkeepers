@@ -29,10 +29,10 @@
     margin: 0;
     max-width: 24rem;
     padding: 0.5714rem 0.8571rem;
-    border: 1px solid rgb(255 255 255 / 0.14);
+    border: 1px solid var(--board-border-subtle);
     border-radius: 0.6429rem;
-    background: #2c2c31;
-    color: #b6b6bb;
+    background: var(--surface-selected);
+    color: var(--foreground-quiet);
     font-size: 0.9286rem;
     line-height: 1.45;
     pointer-events: none;
@@ -42,6 +42,6 @@
     display: grid;
   }
   strong {
-    color: #fff;
+    color: var(--foreground-color);
   }
 </style>

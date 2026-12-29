@@ -22,7 +22,7 @@
       <div class={["face", { dim: missing.includes(id) }]}>
         {#if people[id]}<Portrait person={people[id]} />{/if}
       </div>
-      {#if missing.includes(id)}<span>missing</span>{/if}
+      {#if missing.includes(id)}<span>Missing</span>{/if}
     </div>
   {/each}
 </div>
@@ -38,7 +38,7 @@
     position: relative;
     overflow: hidden;
     border-radius: 0.5rem;
-    background: var(--raised);
+    background: var(--surface-inset);
     aspect-ratio: 3 / 4;
     animation: flip-in 0.35s ease-out both;
   }
@@ -47,7 +47,7 @@
     position: absolute;
     inset: 0;
     border-radius: inherit;
-    box-shadow: inset 0 0 0 2px var(--fg);
+    box-shadow: inset 0 0 0 2px var(--display-color);
   }
   .face {
     position: absolute;
@@ -61,11 +61,8 @@
     inset: auto 0 0;
     padding: 2px 0;
     text-align: center;
-    font-size: 0.6429rem;
+    font-size: 0.7857rem;
     font-weight: 600;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
-    color: #d79a3e;
     background: rgb(8 8 10 / 0.75);
   }
   @keyframes flip-in {

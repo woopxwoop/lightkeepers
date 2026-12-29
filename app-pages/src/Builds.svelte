@@ -168,7 +168,7 @@
     align-items: center;
     gap: 0.4286rem;
     font-size: 0.9286rem;
-    color: #b6b6bb;
+    color: var(--foreground-quiet);
   }
   h4 img {
     width: 1.0714rem;
@@ -176,7 +176,7 @@
     object-fit: contain;
   }
   p {
-    color: #b6b6bb;
+    color: var(--foreground-quiet);
   }
   .tiles {
     display: grid;
@@ -187,7 +187,7 @@
     position: relative;
     aspect-ratio: 1;
     border-radius: 0.6429rem;
-    background: rgb(255 255 255 / 0.06);
+    background: var(--control-fill);
     overflow: hidden;
   }
   .tile img {
@@ -217,7 +217,7 @@
     text-align: right;
   }
   .yours {
-    box-shadow: inset 0 0 0 0.1429rem #7ee0a1;
+    box-shadow: inset 0 0 0 0.1429rem var(--gain-strong);
   }
   .yours svg {
     position: absolute;
@@ -226,8 +226,8 @@
     width: 1.0714rem;
     padding: 0.1429rem;
     border-radius: 50%;
-    background: #7ee0a1;
-    color: #131316;
+    background: var(--gain-strong);
+    color: var(--background-color);
     stroke-width: 4;
   }
   .mains {
@@ -238,7 +238,7 @@
   .box {
     padding: 0.7143rem 0.8571rem;
     border-radius: 0.7857rem;
-    background: rgb(255 255 255 / 0.05);
+    background: var(--control-fill);
   }
   .guide {
     margin-left: auto;
@@ -262,7 +262,7 @@
     height: 2.2857rem;
     padding: 0 0.7857rem 0 0.5714rem;
     border-radius: 0.6429rem;
-    background: rgb(255 255 255 / 0.05);
+    background: var(--control-fill);
     font-size: 0.9286rem;
     font-weight: 600;
   }
@@ -278,7 +278,7 @@
     gap: 0.5714rem;
   }
   .gainrow {
-    --gain: #a3a3a9;
+    --gain: var(--foreground-quiet);
     --fill: rgb(255 255 255 / 0.3);
     display: grid;
     grid-template-columns: 2.1429rem minmax(0, 1fr) 5rem;
@@ -287,16 +287,16 @@
     margin-top: 0.6429rem;
   }
   .gainrow:focus-visible {
-    outline: 0.1429rem solid #fff;
+    outline: 0.1429rem solid var(--display-color);
     outline-offset: 0.2143rem;
     border-radius: 0.2857rem;
   }
   .gainrow[data-tone="strong"] {
-    --gain: #7ee0a1;
+    --gain: var(--gain-strong);
     --fill: rgb(var(--tint, 255 255 255));
   }
   .gainrow[data-tone="mild"] {
-    --gain: #a8d9b9;
+    --gain: var(--gain-mild);
     --fill: rgb(var(--tint, 255 255 255) / 0.6);
   }
   .gainrow img {
@@ -318,7 +318,7 @@
   }
   .rank,
   .crown {
-    color: #b6b6bb;
+    color: var(--foreground-quiet);
   }
   .rank {
     margin-right: 0.2143rem;
@@ -332,7 +332,7 @@
     height: 0.2857rem;
     border-radius: 0.1429rem;
     overflow: hidden;
-    background: rgb(255 255 255 / 0.08);
+    background: var(--control-fill);
   }
   .bar span {
     display: block;
@@ -345,7 +345,7 @@
     justify-items: end;
     font-size: 0.9286rem;
     line-height: 1.35;
-    color: #b6b6bb;
+    color: var(--foreground-quiet);
   }
   .value b {
     font-size: 1rem;

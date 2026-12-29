@@ -22,7 +22,7 @@
         <button disabled={busy} onclick={() => teams.use({ mode, pins: {} })}>Reset</button>
       {/if}
       {#if mode === "abyss"}
-        <button class="enemies" aria-expanded={enemies} onclick={() => (enemies = !enemies)}>
+        <button aria-expanded={enemies} onclick={() => (enemies = !enemies)}>
           Enemies
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
         </button>
@@ -54,13 +54,11 @@
     display: flex;
     align-items: center;
     gap: 0.8571rem;
-    min-height: 2rem;
+    min-height: 2.5714rem;
   }
   h2 {
     margin: 0;
-    font: 600 0.8571rem/1.4 Plex, sans-serif;
-    letter-spacing: 0.14em;
-    text-transform: uppercase;
+    font: 600 1.1429rem/1.4 Plex, sans-serif;
   }
   .actions {
     display: flex;
@@ -71,20 +69,15 @@
     display: inline-flex;
     align-items: center;
     gap: 0.4286rem;
-    height: 2rem;
-    padding: 0 0.7143rem;
-    border-radius: 0.5rem;
+    height: 2.5714rem;
+    padding: 0 0.8571rem;
+    border-radius: 0.6429rem;
     font: 500 0.8571rem/1 Plex, sans-serif;
-    color: var(--fg);
-    background: var(--fill-hover);
-  }
-  .enemies {
-    color: var(--mid);
-    background: var(--fill);
+    color: var(--foreground-color);
+    background: var(--control-fill);
   }
   button:not(:disabled):hover {
-    color: var(--fg);
-    background: rgb(255 255 255 / 0.16);
+    background: var(--control-fill-hover);
   }
   svg {
     width: 1rem;
@@ -97,7 +90,7 @@
   .note {
     padding: 0.5714rem 0.8571rem;
     border-radius: 0.5rem;
-    background: var(--fill);
+    background: var(--control-fill);
     font-size: 0.9286rem;
   }
   .slots {
@@ -120,6 +113,6 @@
   .closest {
     text-align: center;
     font-size: 0.8571rem;
-    color: var(--mid);
+    color: var(--foreground-mid);
   }
 </style>

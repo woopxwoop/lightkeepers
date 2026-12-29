@@ -126,7 +126,7 @@
     gap: 3px;
     padding: 3px;
     border-radius: 0.5rem;
-    background: var(--fill);
+    background: var(--control-fill);
   }
   .seasons {
     flex-basis: 17.1429rem;
@@ -140,7 +140,7 @@
     padding: 0.4286rem;
     border-radius: 0.3571rem;
     font: 600 0.9286rem/1.5 Plex, sans-serif;
-    color: var(--mid);
+    color: var(--foreground-mid);
     background: none;
   }
   .picks small {
@@ -149,17 +149,17 @@
     opacity: 0.8;
   }
   .picks button:hover {
-    color: var(--fg);
-    background: var(--fill-hover);
+    color: var(--foreground-color);
+    background: var(--control-fill-hover);
   }
   .picks button[aria-pressed="true"] {
-    color: var(--ink);
-    background: var(--fg);
+    color: var(--background-color);
+    background: var(--display-color);
   }
   small {
     font-size: 0.7857rem;
     font-weight: 500;
-    color: var(--mid);
+    color: var(--foreground-mid);
   }
   .bosses {
     display: grid;
@@ -173,7 +173,7 @@
     gap: 0.8571rem;
     padding: 0.8571rem;
     border-radius: 0.5rem;
-    background: var(--quiet);
+    background: var(--surface-quiet);
   }
   .boss > :global(.enemies) {
     flex: 0 0 4rem;
@@ -211,6 +211,7 @@
   }
   .number strong {
     font: 600 1.5714rem/1.2 Plex, sans-serif;
+    color: var(--display-color);
   }
   .stages {
     display: grid;
@@ -227,7 +228,7 @@
     min-width: 0;
     padding: 0.7143rem 0.8571rem;
     border-radius: 0.5rem;
-    background: var(--quiet);
+    background: var(--surface-quiet);
   }
   .stage > :global(.hints) {
     margin-top: auto;

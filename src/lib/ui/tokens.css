@@ -1,0 +1,115 @@
+/*
+  UI token contract (Lamp & Ledger)
+  ─────────────────────────────────
+  Paint colors (Display-editable): --background-*, --foreground-*, --accent-*
+  Everything else derives from those so theme templates stay compatible.
+
+  Size rule (ADR-0012): text under 18px is neutral white (--foreground-*).
+  Text of 18px and up, solid fills and lines are warm (--display-*).
+  Accent rule: --accent-1 is for solid fills, borders and icons, never for text
+  under 18px (the home page keeps its accents). Never use translucent gold washes over mid surfaces —
+  that mixes to mud. Selected backgrounds use --surface-selected (neutral).
+  Never put yellow/gold (--accent-1) text on black (--background-color) — murky;
+  use the foreground color on black. Patch-notes popup uses black page base for this.
+  Control borders: enabled = solid --accent-1; disabled = quiet cream from
+  --display-color (never fixed cool gray, never low-opacity accent-3 /
+  washed gold — those read murky on dark surfaces).
+
+  Colors only: the site and the desktop app's pages (app-pages/) both load this
+  file. Sizes stay with each, because a rem isn't the same size in the app.
+*/
+:root {
+  /* ── Paint (Display theme templates override these) ─────────────────── */
+  --background-color: #08080a;
+  /* Text under 18px. */
+  --foreground-color: #f5f5f6;
+  --background-mid: #131316;
+  --foreground-mid: #e7e7ea;
+  /* Secondary small text in the desktop app. */
+  --foreground-quiet: #b6b6bb;
+  /* Text of 18px and up, solid fills and lines. A player's own Text and
+     Secondary text colors set these too (applyThemeColors). */
+  --display-color: #f4f1e8;
+  --display-mid: #f3e6c9;
+
+  --accent-1: #d79a3e;
+  --accent-2: #f6d68a;
+  --accent-3: #ead7b0;
+
+  /* Data marks (charts, usage cells): one cool hue so values never read as
+     gold "actions"; silver for the secondary series. */
+  --data-1: #5eb8f5;
+  --data-2: #c7ccd4;
+  /* DPS gains: green only for real gains; small ones fade toward neutral. */
+  --gain-strong: #7ee0a1;
+  --gain-mild: #c4e8b0;
+  --gain-flat: #8a8a91;
+  /* Audit problems: strong = fix this, mild = worth a look. */
+  --fix-strong: #f0a58f;
+  --fix-mild: #e4dcc0;
+
+  /* Resting control surface (ADR-0012): quiet neutral, not a gold outline. */
+  --control-fill: rgb(255 255 255 / 0.07);
+  --control-fill-hover: rgb(255 255 255 / 0.12);
+
+  /* ── Surfaces ───────────────────────────────────────────────────────── */
+  --surface-base: var(--background-color);
+  --surface-raised: var(--background-mid);
+  /* Neutral wash — not accent — so selected/inset never go muddy on mid */
+  --surface-inset: color-mix(
+    in srgb,
+    var(--display-color) 6%,
+    var(--background-mid)
+  );
+  --surface-selected: color-mix(
+    in srgb,
+    var(--display-color) 10%,
+    var(--background-mid)
+  );
+  --surface-quiet: color-mix(in srgb, var(--display-color) 6%, transparent);
+
+  /* ── Borders (accent as hairline only) ──────────────────────────────── */
+  --border-subtle: color-mix(in srgb, var(--accent-1) 14%, transparent);
+  --border-default: color-mix(in srgb, var(--accent-1) 22%, transparent);
+  --border-strong: color-mix(in srgb, var(--accent-1) 45%, transparent);
+  /* Quiet cream for muted control chrome — tracks --display-color. */
+  --border-control-quiet: color-mix(
+    in srgb,
+    var(--display-color) 35%,
+    transparent
+  );
+  /* Board hairlines on mid surfaces — cream/neutral, not gold (mud) or icy white. */
+  --board-border-subtle: color-mix(
+    in srgb,
+    var(--display-color) 14%,
+    transparent
+  );
+  --board-border-default: color-mix(
+    in srgb,
+    var(--display-color) 24%,
+    transparent
+  );
+  --board-border-strong: color-mix(
+    in srgb,
+    var(--display-color) 45%,
+    transparent
+  );
+
+  /* ── Tips, focus, knobs, scrollbars ─────────────────────────────────── */
+  --tip-bg: var(--display-color);
+  --tip-fg: var(--background-color);
+  /* Silver, not gold (ADR-0012): a focus outline is a border too. */
+  --focus-ring: 0 0 0 2px rgb(220 224 230 / 0.85);
+  /* Toggle knob / on-accent text — near-bg with enough accent to read on page base */
+  --control-knob-on: color-mix(
+    in srgb,
+    var(--accent-1) 22%,
+    var(--background-color)
+  );
+  --scrollbar-thumb: color-mix(in srgb, var(--display-color) 40%, transparent);
+  --scrollbar-thumb-hover: color-mix(
+    in srgb,
+    var(--display-color) 58%,
+    transparent
+  );
+}

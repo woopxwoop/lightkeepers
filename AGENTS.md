@@ -139,5 +139,5 @@ Full rules: `docs/ui.md`.
 
 - **Show, don't tell** (ADR-0021): default to no explanatory text. One short sentence at most; a test caps static UI text at 20 words.
 - **Never yellow/gold text on black**; use the foreground color. Text under 18px is white (`--foreground-*`); larger text and fills are warm (`--display-*`). On controls, gold is only for a view's one primary action or an intentional accent (ADR-0012, Proposed).
-- Use the tokens and shared classes in `src/app.css`. Don't redeclare or locally restyle them.
+- Use the tokens and shared classes in `src/app.css` and `src/lib/ui/tokens.css`. Don't redeclare or locally restyle them.
 - Nav comes from `navSections` (ADR-0017). Link to a character with `characterHref()` (ADR-0026, Proposed).

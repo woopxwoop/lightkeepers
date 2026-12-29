@@ -130,12 +130,11 @@
     min-width: 0;
     overflow: hidden;
     border-radius: 1rem;
-    background: var(--raised);
-    box-shadow: 0 0 0 1px rgb(255 255 255 / 0.14);
+    background: var(--surface-inset);
     transition: box-shadow 0.16s ease;
   }
   article.active {
-    box-shadow: 0 0 0 2px var(--fg);
+    box-shadow: 0 0 0 2px var(--display-color);
   }
   h2 {
     margin: 0;
@@ -149,10 +148,8 @@
     padding: 1rem 1.1429rem 0;
   }
   .head h2 {
-    font-size: 0.9286rem;
-    font-weight: 700;
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
+    font-size: 1.1429rem;
+    font-weight: 600;
   }
   .mark {
     padding: 2px 0.5714rem;
@@ -163,8 +160,8 @@
     box-shadow: inset 0 0 0 1px rgb(244 241 232 / 0.4);
   }
   .mark.pick {
-    color: var(--ink);
-    background: var(--fg);
+    color: var(--background-color);
+    background: var(--display-color);
   }
   .chambers {
     display: grid;
@@ -180,7 +177,7 @@
     min-width: 0;
     padding: 0.5714rem 0.2857rem 0.4286rem;
     border-radius: 0.7143rem;
-    background: rgb(255 255 255 / 0.04);
+    background: var(--surface-quiet);
   }
   .chamber div {
     display: flex;
@@ -195,9 +192,8 @@
     object-fit: contain;
   }
   .chamber span {
-    font: 700 0.7857rem/1.4 Plex, sans-serif;
-    letter-spacing: 0.1em;
-    color: var(--mid);
+    font: 600 0.8571rem/1.4 Plex, sans-serif;
+    color: var(--foreground-mid);
   }
   .boss {
     position: relative;
@@ -217,7 +213,7 @@
   .fade {
     position: absolute;
     inset: 0;
-    background: linear-gradient(to bottom, transparent 60%, var(--raised) 100%);
+    background: linear-gradient(to bottom, transparent 60%, var(--surface-inset) 100%);
   }
   .field {
     position: absolute;
@@ -225,9 +221,7 @@
     left: 1rem;
     padding: 3px 0.5714rem;
     border-radius: 0.3571rem;
-    font: 700 0.7857rem/1.4 Plex, sans-serif;
-    letter-spacing: 0.14em;
-    text-transform: uppercase;
+    font: 600 0.8571rem/1.4 Plex, sans-serif;
     background: rgb(8 8 10 / 0.7);
   }
   .boss .mark {
@@ -257,24 +251,24 @@
     padding: 0.7143rem 0.7143rem 0.8571rem 1rem;
     font-size: 0.8571rem;
     white-space: nowrap;
-    color: var(--mid);
+    color: var(--foreground-mid);
   }
   .toggle {
     display: inline-flex;
     align-items: center;
     gap: 0.4286rem;
-    height: 2.4286rem;
+    height: 2.5714rem;
     margin-left: auto;
     padding: 0 0.7143rem;
-    border-radius: 0.5714rem;
+    border-radius: 0.6429rem;
     font-size: 0.8571rem;
     font-weight: 600;
-    color: var(--fg);
-    background: none;
+    color: var(--foreground-color);
+    background: var(--control-fill);
   }
   .toggle:hover,
   .toggle[aria-expanded="true"] {
-    background: rgb(255 255 255 / 0.08);
+    background: var(--control-fill-hover);
   }
   .toggle svg {
     width: 0.8571rem;
@@ -289,7 +283,7 @@
     flex-direction: column;
     gap: 0.2857rem;
     padding: 0.5714rem;
-    border-top: 1px solid rgb(255 255 255 / 0.1);
+    border-top: 1px solid var(--board-border-subtle);
     background: rgb(255 255 255 / 0.02);
   }
   .option {
@@ -297,13 +291,13 @@
     border-radius: 0.7143rem;
   }
   .used {
-    background: rgb(255 255 255 / 0.06);
+    background: var(--control-fill);
   }
   .option p {
     margin-top: 0.4286rem;
     font-size: 0.8571rem;
     line-height: 1;
-    color: var(--mid);
+    color: var(--foreground-mid);
   }
   .row {
     display: flex;
@@ -325,9 +319,9 @@
     width: 1.5714rem;
     height: 1.5714rem;
     border-radius: 50%;
-    color: var(--ink);
-    background: var(--fg);
-    box-shadow: 0 0 0 2px var(--raised);
+    color: var(--background-color);
+    background: var(--display-color);
+    box-shadow: 0 0 0 2px var(--surface-inset);
   }
   .best svg {
     width: 0.9286rem;
@@ -343,14 +337,14 @@
     border-radius: 0.5714rem;
     font-size: 0.8571rem;
     font-weight: 600;
-    color: var(--fg);
-    background: var(--fill-hover);
+    color: var(--foreground-color);
+    background: var(--control-fill);
   }
   button.use:not(:disabled):hover {
-    background: rgb(255 255 255 / 0.18);
+    background: var(--control-fill-hover);
   }
   .use.on {
-    color: var(--ink);
-    background: var(--fg);
+    color: var(--background-color);
+    background: var(--display-color);
   }
 </style>

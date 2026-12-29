@@ -194,16 +194,17 @@
     align-items: center;
     gap: 1.4286rem;
     min-height: 2.5714rem;
-    color: #f5f5f6;
+    color: var(--foreground-color);
   }
   h1 {
+    color: var(--display-color);
     margin-right: auto;
   }
   .head p {
-    color: #b6b6bb;
+    color: var(--foreground-quiet);
   }
   .head .problem {
-    color: #ffb4ab;
+    color: var(--fix-strong);
   }
   .craft {
     display: flex;
@@ -212,38 +213,38 @@
     height: 2.5714rem;
     padding: 0 0.7143rem 0 1rem;
     border-radius: 0.7143rem;
-    background: rgb(255 255 255 / 0.09);
+    background: var(--control-fill);
     font-weight: 600;
     white-space: nowrap;
     cursor: pointer;
   }
   .craft:hover {
-    background: rgb(255 255 255 / 0.16);
+    background: var(--control-fill-hover);
   }
   .craft input:checked {
     background: #7db8ff;
   }
   .body {
     /* Blue all over while crafting, so it's clear these aren't the counts in the bag. */
-    --done: color-mix(in srgb, #7db8ff var(--blue), #7ee0a1);
+    --done: color-mix(in srgb, #7db8ff var(--blue), var(--gain-strong));
     flex: 1;
     min-height: 0;
     display: grid;
     grid-template-columns: 21.4286rem minmax(0, 1fr);
     grid-template-rows: minmax(0, 1fr);
     gap: 1.7143rem;
-    color: #f5f5f6;
+    color: var(--foreground-color);
   }
   button,
   .line-up :global(button) {
     border-radius: 0.7143rem;
-    background: rgb(255 255 255 / 0.09);
+    background: var(--control-fill);
     font-size: 1rem;
     font-weight: 600;
   }
   button:hover,
   .line-up :global(button:hover) {
-    background: rgb(255 255 255 / 0.16);
+    background: var(--control-fill-hover);
   }
   .goals,
   .needs-list {
@@ -252,13 +253,13 @@
     flex-direction: column;
     overflow-y: auto;
     scrollbar-width: thin;
-    scrollbar-color: #55555e transparent;
+    scrollbar-color: var(--scrollbar-thumb) transparent;
   }
   .goals {
     gap: 0.2857rem;
     padding: 0.7143rem;
     border-radius: 1.1429rem;
-    background: #18181b;
+    background: var(--surface-inset);
   }
   .goals > * {
     flex: none;
@@ -275,21 +276,21 @@
   .what {
     font-size: 0.9286rem;
     font-weight: 500;
-    color: #b6b6bb;
+    color: var(--foreground-quiet);
   }
   .all:hover,
   .goal:hover {
-    background: rgb(255 255 255 / 0.06);
+    background: var(--control-fill);
   }
   .all[aria-pressed="true"],
   .goal.on {
-    background: rgb(255 255 255 / 0.13);
+    background: var(--control-fill-hover);
   }
   hr {
     width: calc(100% - 1.7143rem);
     margin: 0.4286rem 0.8571rem;
     border: 0;
-    border-top: 1px solid rgb(255 255 255 / 0.1);
+    border-top: 1px solid var(--board-border-subtle);
   }
   .goal {
     display: flex;
@@ -332,24 +333,24 @@
     display: grid;
     place-items: center;
     background: none;
-    color: #8a8a91;
+    color: var(--foreground-quiet);
   }
   button.star:hover {
-    color: #fff;
+    color: var(--foreground-color);
   }
   .star svg {
     width: 1.2857rem;
   }
   .star[aria-pressed="true"],
   .lit {
-    color: #f5f5f6;
+    color: var(--foreground-color);
   }
   .star[aria-pressed="true"] svg,
   .lit svg {
     fill: currentColor;
   }
   .add[aria-pressed="true"] {
-    background: rgb(255 255 255 / 0.2);
+    background: var(--control-fill-hover);
   }
   .add {
     height: 2.8571rem;
@@ -376,7 +377,7 @@
     gap: 1rem;
     padding: 1rem 1.1429rem;
     border-radius: 1rem;
-    background: #18181b;
+    background: var(--surface-inset);
   }
   .line-up {
     display: flex;
@@ -388,6 +389,7 @@
   }
   .line-up h2 {
     font-size: 1.4286rem;
+    color: var(--display-color);
   }
   .line-up :global(button) {
     height: 2.7143rem;
@@ -406,7 +408,7 @@
   .card {
     padding: 0.8571rem 1rem 1rem;
     border-radius: 1rem;
-    background: #18181b;
+    background: var(--surface-inset);
   }
   .top {
     display: flex;
@@ -425,7 +427,7 @@
   .top span {
     flex: none;
     font-size: 0.9286rem;
-    color: #b6b6bb;
+    color: var(--foreground-quiet);
   }
   .top .today {
     color: var(--done);
@@ -445,7 +447,7 @@
   .none {
     margin-top: 2.8571rem;
     text-align: center;
-    color: #b6b6bb;
+    color: var(--foreground-quiet);
   }
   @media (max-width: 860px) {
     .body {

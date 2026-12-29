@@ -228,7 +228,7 @@
     display: flex;
     flex-direction: column;
     border-radius: 1.1429rem;
-    background: #18181b;
+    background: var(--surface-inset);
     overflow: hidden;
   }
   .wide {
@@ -264,7 +264,7 @@
     flex-direction: column;
     justify-content: flex-end;
     overflow: hidden;
-    border-bottom: 1px solid rgb(255 255 255 / 0.1);
+    border-bottom: 1px solid var(--board-border-subtle);
   }
   /* The wish art is 2:1 with the figure in the middle: keep the upper body,
      right of the name. */
@@ -289,8 +289,8 @@
     position: absolute;
     inset: 0;
     background:
-      linear-gradient(90deg, rgb(24 24 27 / 0.8), transparent 60%),
-      linear-gradient(transparent 35%, rgb(24 24 27 / 0.8) 78%, #18181b);
+      linear-gradient(90deg, color-mix(in srgb, var(--surface-inset) 80%, transparent), transparent 60%),
+      linear-gradient(transparent 35%, color-mix(in srgb, var(--surface-inset) 80%, transparent) 78%, var(--surface-inset));
   }
   .intro {
     position: relative;
@@ -312,7 +312,7 @@
     display: flex;
     align-items: center;
     font-size: 0.9286rem;
-    color: #d0d0d5;
+    color: var(--foreground-mid);
   }
   .facts img {
     width: 1.1429rem;
@@ -340,7 +340,7 @@
     background: none;
   }
   .elements button:hover {
-    background: rgb(255 255 255 / 0.09);
+    background: var(--control-fill);
   }
   .elements [aria-pressed="true"] {
     background: rgb(var(--tint) / 0.45);
@@ -363,14 +363,14 @@
     box-shadow: none;
     font-size: 1rem;
     font-weight: 600;
-    color: #b6b6bb;
+    color: var(--foreground-quiet);
   }
   .tabs button:hover {
-    color: #fff;
+    color: var(--foreground-color);
   }
   .tabs [aria-selected="true"] {
     box-shadow: inset 0 -0.1429rem rgb(var(--tint, 255 255 255));
-    color: #f5f5f6;
+    color: var(--foreground-color);
   }
   .body {
     flex: 1;
@@ -381,10 +381,13 @@
     gap: 1.4286rem;
     overflow-y: auto;
     scrollbar-width: thin;
-    scrollbar-color: #55555e transparent;
+    scrollbar-color: var(--scrollbar-thumb) transparent;
   }
   .body > :global(:not(.stage)) {
     flex: none;
+  }
+  h2 {
+    color: var(--display-color);
   }
   h3 {
     margin-bottom: -0.5714rem;
@@ -393,7 +396,7 @@
   .none {
     margin-top: 1.7143rem;
     text-align: center;
-    color: #b6b6bb;
+    color: var(--foreground-quiet);
   }
   .goal {
     flex: none;
@@ -402,7 +405,7 @@
     gap: 0.5714rem;
     min-height: 4.8571rem;
     padding: 0.7143rem 1.4286rem;
-    border-top: 1px solid rgb(255 255 255 / 0.1);
+    border-top: 1px solid var(--board-border-subtle);
   }
   .what {
     flex: 1;
@@ -412,19 +415,19 @@
     line-height: 1.4;
   }
   .what span {
-    color: #b6b6bb;
+    color: var(--foreground-quiet);
   }
   .what .added {
-    color: #7ee0a1;
+    color: var(--gain-strong);
   }
   .problem {
-    color: #ffb4ab;
+    color: var(--fix-strong);
   }
   .offline {
     max-width: 18.5714rem;
     font-size: 0.9286rem;
     text-align: right;
-    color: #b6b6bb;
+    color: var(--foreground-quiet);
   }
   .what strong {
     font-weight: 600;
@@ -434,7 +437,7 @@
     height: 2.7143rem;
     padding: 0 1rem;
     border-radius: 0.7143rem;
-    background: rgb(255 255 255 / 0.09);
+    background: var(--control-fill);
     font-size: 1rem;
     font-weight: 600;
   }
@@ -442,15 +445,15 @@
     margin-top: 0.8571rem;
   }
   .goal button:hover:enabled {
-    background: rgb(255 255 255 / 0.16);
+    background: var(--control-fill-hover);
   }
   .goal .add {
-    background: #e4e4e7;
-    color: #131316;
+    background: var(--accent-1);
+    color: var(--control-knob-on);
     font-weight: 700;
   }
   .goal .add:hover:enabled {
-    background: #fff;
+    background: color-mix(in srgb, var(--accent-1) 85%, white);
   }
   /* Beside the tabs, to leave the card its height. */
   .wide .goal {

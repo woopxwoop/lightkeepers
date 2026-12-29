@@ -112,18 +112,18 @@
     height: 3.4286rem;
     padding: 0 0.4286rem 0 1rem;
     border-radius: 0.7143rem;
-    background: rgb(255 255 255 / 0.06);
+    background: var(--control-fill);
   }
   .label {
     font-weight: 600;
   }
   .from {
     text-align: right;
-    color: #b6b6bb;
+    color: var(--foreground-quiet);
   }
   .arrow {
     text-align: center;
-    color: #a3a3a9;
+    color: var(--foreground-quiet);
   }
   output {
     text-align: center;
@@ -131,12 +131,12 @@
     font-weight: 700;
   }
   .raised {
-    color: #7ee0a1;
+    color: var(--gain-strong);
   }
   button {
     height: 2.5714rem;
     border-radius: 0.6429rem;
-    background: rgb(255 255 255 / 0.09);
+    background: var(--control-fill);
     font-size: 1rem;
     font-weight: 600;
   }
@@ -145,7 +145,7 @@
     font-size: 1.2857rem;
   }
   button:hover:enabled {
-    background: rgb(255 255 255 / 0.18);
+    background: var(--control-fill-hover);
   }
   button:disabled {
     opacity: 0.35;
@@ -161,11 +161,11 @@
   }
   .actions .save {
     flex: 2;
-    background: #e4e4e7;
-    color: #131316;
+    background: var(--accent-1);
+    color: var(--control-knob-on);
     font-weight: 700;
   }
   .actions .save:hover:enabled {
-    background: #fff;
+    background: color-mix(in srgb, var(--accent-1) 85%, white);
   }
 </style>
