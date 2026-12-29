@@ -17,9 +17,11 @@
   let failed = $state(false);
   let now = $state(Date.now());
 
-  /** Without a file to trust: failed, or the checks stopped two days ago. */
-  const broken = $derived(file ? isStale(file, now) : failed);
   const codes = $derived(file ? sortedCodes(file, now) : []);
+  /** Nothing to trust: the checks stopped, or this load failed with no codes left to show. */
+  const broken = $derived(
+    file ? isStale(file, now) || (failed && codes.length === 0) : failed,
+  );
 
   async function load() {
     failed = false;

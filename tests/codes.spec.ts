@@ -160,6 +160,14 @@ test("no codes, a failure with a retry, and a file two days old", async ({
   await expect(sheet(page)).toContainText("No codes right now");
   await expect(sheet(page)).not.toContainText("Updated");
 
+  // An earlier empty answer must not hide that this load failed.
+  answer = 502;
+  await page.keyboard.press("Escape");
+  await open(page);
+  await expect(
+    sheet(page).getByRole("button", { name: "Try again" }),
+  ).toBeVisible();
+
   answer = { ...example, updatedAt: "2026-12-26T22:40:00.000Z" };
   await page.keyboard.press("Escape");
   await open(page);
