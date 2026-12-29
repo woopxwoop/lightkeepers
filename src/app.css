@@ -444,6 +444,10 @@ a:focus-visible {
     border: 1px solid;
   }
 
+  a[aria-current] {
+    outline: 1px solid;
+  }
+
   button:focus-visible,
   a:focus-visible,
   .search-input:focus {

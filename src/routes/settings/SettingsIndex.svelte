@@ -126,6 +126,10 @@
       font-size: 0.9rem;
     }
 
+    a:hover {
+      background: var(--control-fill);
+    }
+
     a[aria-current] {
       background: var(--control-fill-hover);
       color: var(--foreground-color);
