@@ -3,7 +3,7 @@ import Achievements from "./Achievements.svelte";
 import Characters from "./Characters.svelte";
 import { teams } from "./endgame/endgame.svelte.ts";
 import Endgame from "./endgame/Endgame.svelte";
-import type { EndgameTab } from "./endgame/tabs.ts";
+import { TAB_NAMES, type EndgameTab } from "./endgame/tabs.ts";
 import { feats } from "./feats.svelte.ts";
 import { goals, type Tracking } from "./goals.svelte.ts";
 import type { Chain } from "#lib/planner/crafting.js";
@@ -77,8 +77,8 @@ export async function start(
       }
     },
     /** A page came into view. For `endgame`, `tab` says which of its three. */
-    look(page: string, tab: string) {
-      if (page === "endgame") teamsShown.tab = tab as EndgameTab;
+    look(page: string, tab?: string) {
+      if (tab && tab in TAB_NAMES) teamsShown.tab = tab as EndgameTab;
       const source = { characters: people, achievements: feats, endgame: teams }[page];
       if (!source) return;
       opened.add(source);

@@ -49,6 +49,7 @@ header img { width: 2rem; height: 2rem; object-fit: contain; filter: brightness(
   color: #b6b6bb;
   font: 400 1rem/1.35 Manrope, sans-serif;
 }
+#resin[hidden] + #settings { margin-left: auto; }
 #resin img { width: 2.1rem; height: 2.1rem; filter: none; }
 #resin strong { font-size: 1.1rem; font-weight: 700; color: #f5f5f6; }
 #resin time { color: #b6b6bb; }
@@ -137,12 +138,15 @@ html:has(.desktop) { font-size: 14px; background: #0f0f12; }
 .desktop footer { font-size: 12px; }
 /* The tabs go under the bar, as on the site. */
 @media (max-width: 1030px) {
-  .desktop header { flex-wrap: wrap; flex: none; row-gap: 6px; }
-  .desktop .tabs { order: 1; }
+  .desktop header { flex-wrap: wrap; flex: none; row-gap: 3px; }
+  .desktop header::after { content: ""; order: 1; flex-basis: 100%; }
+  .desktop header:not(:has(.tabs:not([hidden])))::after { display: none; }
+  .desktop .tabs { order: 2; }
 }
 @media (max-width: 760px) {
   .desktop #settings { margin-left: auto; }
-  .desktop #resin { order: 2; margin-right: 14px; }
+  .desktop #resin { order: 3; margin-right: 14px; }
+  .desktop header:has(#resin:not([hidden]))::after { display: block; }
   .desktop #attention { flex-wrap: wrap; }
 }
 @media (max-width: 480px) { header > img + span { display: none; } }
