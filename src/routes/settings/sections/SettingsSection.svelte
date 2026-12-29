@@ -41,7 +41,7 @@
 
   @keyframes landed {
     25% {
-      border-color: var(--foreground-color);
+      border-color: var(--display-color);
     }
   }
 

@@ -238,7 +238,7 @@
 
   .equip-tile.game-pick {
     border-style: dotted;
-    border-color: var(--foreground-mid);
+    border-color: var(--display-mid);
   }
 
   .equip-icon-wrap {

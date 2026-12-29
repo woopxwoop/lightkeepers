@@ -37,7 +37,7 @@
   .title {
     font-size: var(--h1-size);
     font-weight: 600;
-    color: var(--foreground-color);
+    color: var(--display-color);
   }
 
   .lede {

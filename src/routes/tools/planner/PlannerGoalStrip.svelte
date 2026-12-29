@@ -96,6 +96,7 @@
   .add {
     background: var(--control-fill-hover);
     font-size: 1.5rem;
+    color: var(--display-color);
     font-weight: 600;
   }
 
@@ -105,7 +106,7 @@
   }
 
   .is-shown .face {
-    outline: 2px solid var(--foreground-color);
+    outline: 2px solid var(--display-color);
     outline-offset: -2px;
   }
 

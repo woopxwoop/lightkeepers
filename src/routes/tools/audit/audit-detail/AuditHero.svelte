@@ -111,6 +111,7 @@
     font-size: 1.5rem;
     font-weight: 600;
     line-height: 1.15;
+    color: var(--display-color);
   }
 
   .hero-why {

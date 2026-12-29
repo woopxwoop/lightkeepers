@@ -97,7 +97,7 @@
   }
 
   .tile:focus-visible {
-    outline: 2px solid var(--foreground-color);
+    outline: 2px solid var(--display-color);
     outline-offset: 2px;
   }
 
@@ -113,6 +113,10 @@
     font-weight: 600;
     line-height: 1;
     font-variant-numeric: tabular-nums;
+  }
+
+  .tile:not(.selected) .tile-count {
+    color: var(--display-color);
   }
 
   .tile-hint {
@@ -143,7 +147,7 @@
     }
 
     .tile.selected {
-      background: var(--foreground-color);
+      background: var(--display-color);
       color: var(--background-color);
     }
 

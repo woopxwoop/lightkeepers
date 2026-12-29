@@ -397,7 +397,7 @@
   }
 
   .hero-name {
-    color: var(--foreground-color);
+    color: var(--display-color);
     font-family: var(--font-display);
     font-size: clamp(1.75rem, 3vw, 2.25rem);
     font-weight: 600;
@@ -408,7 +408,7 @@
     margin-left: var(--space-2);
     padding: 0.2rem 0.45rem;
     border-radius: var(--radius-pill);
-    background: var(--foreground-color);
+    background: var(--display-color);
     color: var(--background-color);
     font-size: var(--text-xs);
     font-weight: 700;

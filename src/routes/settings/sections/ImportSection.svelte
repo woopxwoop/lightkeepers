@@ -319,7 +319,7 @@
   }
 
   .drop.dragging {
-    border-color: var(--foreground-color);
+    border-color: var(--display-color);
     background: var(--control-fill);
   }
 

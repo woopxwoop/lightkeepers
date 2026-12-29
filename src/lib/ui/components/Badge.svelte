@@ -44,7 +44,7 @@
   }
 
   .badge-warn {
-    color: var(--accent-1);
+    color: var(--foreground-color);
     text-transform: uppercase;
     letter-spacing: 0.06em;
   }

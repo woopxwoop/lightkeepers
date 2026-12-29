@@ -216,7 +216,7 @@
   }
 
   .drop.over {
-    border-color: var(--foreground-color);
+    border-color: var(--display-color);
     background: var(--control-fill);
   }
 

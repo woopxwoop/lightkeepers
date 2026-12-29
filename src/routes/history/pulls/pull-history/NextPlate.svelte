@@ -69,6 +69,10 @@
     line-height: 1;
   }
 
+  p:not(.filled) strong {
+    color: var(--display-color);
+  }
+
   p span {
     display: block;
     margin-top: 0.3rem;

@@ -181,7 +181,7 @@
   }
 
   .in-game.marked {
-    text-decoration: underline dotted var(--foreground-mid);
+    text-decoration: underline dotted var(--display-mid);
     text-underline-offset: 0.2em;
   }
 
@@ -214,7 +214,7 @@
 
   .stat-chip.game-pick {
     border-style: dotted;
-    border-color: var(--foreground-mid);
+    border-color: var(--display-mid);
   }
 
   .stat-chip-fallback {
