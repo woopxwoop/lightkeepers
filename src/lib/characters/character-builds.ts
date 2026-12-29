@@ -634,6 +634,28 @@ export function talentImportanceRows(
   );
 }
 
+/**
+ * Talents, most important first: the guide's order where there is one, then
+ * what the sims measured.
+ */
+export function talentOrder(
+  builds: CharacterIndex | null | undefined,
+): TalentSlot[] {
+  return [
+    ...new Set<TalentSlot>([
+      ...(builds?.guide_priority?.talent_priority ?? []),
+      ...talentImportanceRows(
+        builds?.talent_importance,
+        () => null,
+        impactScale(builds, "talents"),
+      ).map((row) => row.slot),
+      "auto",
+      "skill",
+      "burst",
+    ]),
+  ];
+}
+
 export type LevelImportanceRow = {
   priority: UpgradeTier;
   priorityLabel: string;
