@@ -24,6 +24,48 @@ test("stygian page shows board", async ({ page }) => {
   ).not.toBeVisible();
 });
 
+for (const path of ["/tools/abyss", "/tools/stygian"]) {
+  test(`${path} has its cycle line beside the title, or above it when narrow`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto(path);
+    const title = page.getByText("Best board");
+    const summary = page.getByRole("link", { name: "Summary", exact: true });
+    await expect(title).toBeVisible({ timeout: 15_000 });
+    await expect(summary).toHaveCount(1);
+    const boxes = async () => {
+      const [t, s] = [await title.boundingBox(), await summary.boundingBox()];
+      return { t: t!, s: s! };
+    };
+    const wide = await boxes();
+    expect(wide.s.x).toBeGreaterThan(wide.t.x + wide.t.width);
+    expect(wide.s.y).toBeLessThan(wide.t.y + wide.t.height);
+
+    for (const width of [390, 320]) {
+      await page.setViewportSize({ width, height: 800 });
+      const { t, s } = await boxes();
+      expect(s.y + s.height).toBeLessThanOrEqual(t.y);
+      expect(
+        await page.evaluate(
+          () => document.documentElement.scrollWidth - innerWidth,
+        ),
+      ).toBe(0);
+    }
+  });
+}
+
+test("the Stygian links stay when the teams can't load", async ({ page }) => {
+  await page.route("**/api/static", (route) => route.fulfill({ status: 500 }));
+  await page.goto("/tools/stygian");
+  await expect(page.getByText(/Could not load Stygian teams/)).toBeVisible({
+    timeout: 15_000,
+  });
+  await expect(
+    page.getByRole("link", { name: "Summary", exact: true }),
+  ).toBeVisible();
+});
+
 test("live bosses keep returning clears, offers and video links before usage arrives", async ({
   page,
 }) => {
@@ -105,9 +147,9 @@ test("live bosses keep returning clears, offers and video links before usage arr
     route.fulfill({ json: { rows: [] } }),
   );
   await page.reload();
-  await expect(
-    page.getByText("Popular teams with low-investment Fearless clears."),
-  ).toBeVisible();
+  await expect(page.getByLabel("Stygian solution source")).toHaveText(
+    "Balanced",
+  );
 });
 
 test("video clears keep other fields when a measured boss has no clears", async ({

@@ -3,7 +3,7 @@
     liveFieldMessage,
     type LiveStygian,
   } from "#lib/boards/live-stygian.js";
-  import { untrack } from "svelte";
+  import { untrack, type Snippet } from "svelte";
   import {
     teamsOwnedStygian,
     teamsOwnedStatus,
@@ -64,7 +64,8 @@
   import LoadingState from "#lib/ui/components/LoadingState.svelte";
   import EmptyState from "#lib/ui/components/EmptyState.svelte";
   import Button from "#lib/ui/components/Button.svelte";
-  import BoardHead from "#lib/ui/components/stygian-solution-board/BoardHead.svelte";
+  import Select from "#lib/ui/components/Select.svelte";
+  import BoardHead from "#lib/ui/components/endgame-board/BoardHead.svelte";
   import BoardStatus from "#lib/ui/components/stygian-solution-board/BoardStatus.svelte";
   import FieldColumn from "#lib/ui/components/stygian-solution-board/FieldColumn.svelte";
   import PullsCta from "#lib/ui/components/stygian-solution-board/PullsCta.svelte";
@@ -75,6 +76,7 @@
     STYGIAN_CHEAP_CLEARS_DEFAULT_MAX_COST,
     STYGIAN_CHEAP_CLEARS_DIFFICULTY,
     STYGIAN_SOLVER_MODE_HELP,
+    STYGIAN_SOLVER_MODE_OPTIONS_RELEASE,
     toStygianSolverModeRelease,
     type Character,
     type StygianClearVideo,
@@ -109,7 +111,13 @@
   let {
     mapping,
     live = null,
-  }: { mapping: Map<string, Character>; live?: LiveStygian | null } = $props();
+    meta,
+  }: {
+    mapping: Map<string, Character>;
+    live?: LiveStygian | null;
+    /** The page's cycle line: beside the title, or above whatever stands in for the board. */
+    meta?: Snippet;
+  } = $props();
 
   let enemies = $derived(live?.enemies ?? $stygianEnemiesBoard);
   let storedSolverMode = $derived($displayPreferences.stygianSolverMode);
@@ -127,11 +135,6 @@
     if (!videoClearsMode || id == null || !cleared) return undefined;
     return liveFieldMessage(cleared.includes(id), cheapStatus);
   }
-  let modeHint = $derived(
-    live
-      ? "Usage rate and Balanced will return when usage data arrives."
-      : STYGIAN_SOLVER_MODE_HELP[solverMode],
-  );
   let boards = $derived(staticBoardsView($staticBoardsPhase));
 
   $effect(() => {
@@ -339,6 +342,12 @@
   });
 
   let loading = $derived(!$charactersHydrated || boards.kind === "loading");
+  let showsBoard = $derived(
+    !$rosterLoadFailed &&
+      !loading &&
+      boards.kind !== "empty-error" &&
+      (!$showRosterSetup || !!live),
+  );
   let ownedRosterPending = $derived(
     hasOwnedCharacters &&
       ($teamsOwnedStatus === "idle" || $teamsOwnedStatus === "loading"),
@@ -398,12 +407,18 @@
   }
 </script>
 
+{#snippet liveNote()}
+  Usage rate and Balanced will return when usage data arrives.
+{/snippet}
+
 {#if boards.kind === "board" && boards.notice && !loading}
   {#if boards.notice === "stale"}
     <p class="page-meta">Showing the previous cycle.</p>
   {/if}
   <Button variant="secondary" onclick={retryStaticBoards}>Try again</Button>
 {/if}
+
+{#if !showsBoard}{@render meta?.()}{/if}
 
 {#if $rosterLoadFailed}
   <RosterLoadError />
@@ -426,14 +441,30 @@
 {:else}
   <div class="solution-board">
     <BoardHead
-      videoOnly={!!live}
+      title="Best board"
       {changed}
-      {modeHint}
-      {solverMode}
-      onsolvermode={(value) =>
-        setDisplayPreferences({ stygianSolverMode: value })}
       onreset={() => (pins = {})}
-    />
+      {meta}
+      note={live ? liveNote : undefined}
+    >
+      {#snippet actions()}
+        {#if live}
+          <span class="page-meta">Video clears</span>
+        {:else}
+          <span title={STYGIAN_SOLVER_MODE_HELP[solverMode]}>
+            <Select
+              aria-label="Stygian solution source"
+              fit="value"
+              options={[...STYGIAN_SOLVER_MODE_OPTIONS_RELEASE]}
+              bind:value={
+                () => solverMode,
+                (value) => setDisplayPreferences({ stygianSolverMode: value })
+              }
+            />
+          </span>
+        {/if}
+      {/snippet}
+    </BoardHead>
 
     {#if live && $showRosterSetup}
       <PullsCta href={rosterPath}>Configure roster</PullsCta>

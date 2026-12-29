@@ -51,7 +51,7 @@
     showSort?: boolean;
     /** From 1024px, elements are buttons in the toolbar, not chips in the panel. */
     elementButtons?: boolean;
-    /** The page's own controls: beside the toolbar from 1024px, else below. */
+    /** The page's own controls: at the end of the toolbar's row. */
     end?: Snippet;
     /** Keep `end` on its own row at every width. */
     endBelow?: boolean;
@@ -229,6 +229,31 @@
   /* Phone: search on its own row, the buttons together below it. */
   @media (max-width: 30rem) {
     .search-input {
+      flex-basis: 100%;
+    }
+  }
+
+  @media (max-width: 44rem) {
+    .element-buttons .search-input {
+      flex-basis: 100%;
+    }
+  }
+
+  /* `end` joins the toolbar's last row, ahead of the open panel. */
+  @media (max-width: 1023px) {
+    .end-beside {
+      flex-flow: row wrap;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .end-beside .toolbar,
+    .end-beside .bar-end {
+      display: contents;
+    }
+
+    .end-beside .filters-panel {
+      order: 2;
       flex-basis: 100%;
     }
   }

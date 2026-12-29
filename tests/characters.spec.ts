@@ -99,6 +99,12 @@ test("a first visit gets the roster tip, a saved roster doesn't", async ({
   await expect(
     page.getByRole("button", { name: /Edit roster 0 \/ [1-9]/ }),
   ).toBeVisible();
+  for (const width of [390, 320]) {
+    await page.setViewportSize({ width, height: 800 });
+    const tip = (await page.locator("#roster-tip").boundingBox())!;
+    expect(tip.x).toBeGreaterThanOrEqual(0);
+    expect(tip.x + tip.width).toBeLessThanOrEqual(width);
+  }
   await page.getByRole("button", { name: "Start editing" }).click();
   await expect(page.locator('[id^="card-"][aria-pressed=true]')).toHaveCount(0);
   await page.locator("#card-Bennett").click();
@@ -828,6 +834,7 @@ test("element buttons filter from the toolbar on wide screens", async ({
 });
 
 for (const [width, columns] of [
+  [320, 3],
   [390, 3],
   [1024, 6],
   [1280, 8],
@@ -843,8 +850,13 @@ for (const [width, columns] of [
       const cards = [...document.querySelectorAll(".gallery .card")];
       return {
         columns: cards.filter((card) => top(card) === top(cards[0])).length,
+        // Search, Filters, Sort, its direction and Edit roster.
         rows: new Set(
-          [...document.querySelectorAll(".toolbar, .edit-open")].map(top),
+          [
+            ...document.querySelectorAll(
+              ".search-input, .tool-btn, .sort-group, .edit-open",
+            ),
+          ].map(top),
         ).size,
         cutOff: [...document.querySelectorAll<HTMLElement>(".card-name")]
           .filter((name) => name.scrollWidth > name.clientWidth + 1)
@@ -860,6 +872,30 @@ for (const [width, columns] of [
     });
   });
 }
+
+test("on a phone Edit roster keeps its name, and the count shown goes below", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 700 });
+  await gotoCharacters(page);
+  const edit = page.getByRole("button", { name: /^Edit roster \d+ \/ \d+$/ });
+  await expect(edit).toBeVisible();
+  const filters = page.getByRole("button", { name: /^Filters/ });
+  const top = async (of: Locator) => Math.round((await of.boundingBox())!.y);
+
+  await filters.click();
+  await page.locator(".chip", { hasText: "Hydro" }).click();
+  const shown = page.getByText(/^\d+ shown$/);
+  await expect(shown).toBeVisible();
+  const panel = page.locator(".filters-panel");
+  await expect
+    .poll(async () => {
+      const box = (await panel.boundingBox())!;
+      return (await shown.boundingBox())!.y >= box.y + box.height;
+    })
+    .toBe(true);
+  expect(await top(edit)).toBe(await top(filters));
+});
 
 test("selected filters stay readable in the goal picker", async ({ page }) => {
   await installApiMocks(page);
