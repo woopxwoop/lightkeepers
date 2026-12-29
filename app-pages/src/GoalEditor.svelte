@@ -91,7 +91,7 @@
   </div>
   <div class="actions">
     <button type="button" onclick={oncancel}>Cancel</button>
-    <button class="save" disabled={busy || !summary(start, draft)}>{action}</button>
+    <button class="primary" disabled={busy || !summary(start, draft)}>{action}</button>
   </div>
 </form>
 
@@ -159,13 +159,7 @@
     flex: 1;
     height: 3rem;
   }
-  .actions .save {
+  .actions .primary {
     flex: 2;
-    background: var(--accent-1);
-    color: var(--control-knob-on);
-    font-weight: 700;
-  }
-  .actions .save:hover:enabled {
-    background: color-mix(in srgb, var(--accent-1) 85%, white);
   }
 </style>

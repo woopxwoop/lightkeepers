@@ -214,7 +214,7 @@
           onclick={() => (editing = choice.item)}>Edit goal</button
         >
       {:else}
-        <button class={{ add: change.length }} disabled={!goals.editable || goals.busy} onclick={add}>
+        <button class={{ primary: change.length }} disabled={!goals.editable || goals.busy} onclick={add}>
           Add to planner
         </button>
       {/if}
@@ -437,23 +437,17 @@
     height: 2.7143rem;
     padding: 0 1rem;
     border-radius: 0.7143rem;
-    background: var(--control-fill);
     font-size: 1rem;
+  }
+  .goal button:not(.primary) {
+    background: var(--control-fill);
     font-weight: 600;
   }
   .none button {
     margin-top: 0.8571rem;
   }
-  .goal button:hover:enabled {
+  .goal button:not(.primary):hover:enabled {
     background: var(--control-fill-hover);
-  }
-  .goal .add {
-    background: var(--accent-1);
-    color: var(--control-knob-on);
-    font-weight: 700;
-  }
-  .goal .add:hover:enabled {
-    background: color-mix(in srgb, var(--accent-1) 85%, white);
   }
   /* Beside the tabs, to leave the card its height. */
   .wide .goal {

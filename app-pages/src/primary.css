@@ -1,0 +1,15 @@
+/* The app's main button: white, not the site's gold (ADR-0012). Give a button
+   the class `primary` and leave its colors to this. */
+:root {
+  --primary-fill: #e4e4e7;
+  --primary-fill-hover: #fff;
+  --primary-ink: #131316;
+}
+:root button.primary {
+  background: var(--primary-fill);
+  color: var(--primary-ink);
+  font-weight: 700;
+}
+:root button.primary:hover:enabled {
+  background: var(--primary-fill-hover);
+}
