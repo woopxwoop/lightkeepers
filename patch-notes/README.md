@@ -22,7 +22,7 @@ summary: One-line blurb for the index, Discord embed, and GitHub Release.
 ```
 
 3. Body is GitHub-flavored markdown (headings, lists, links, bold/italic).
-4. Optional clips (ADR-0047), each on its own line under the text it shows:
+4. Optional clips (ADR-0047), each as its own paragraph under the text it shows:
 
 ```markdown
 ![Craft spare materials](planner-craft.mp4 "One switch counts the lower tiers you could craft up.")
