@@ -11,7 +11,7 @@ const FOCUSABLE_SELECTOR = [
 function getFocusableElements(container: HTMLElement): HTMLElement[] {
   return Array.from(
     container.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR),
-  ).filter((el) => el.getClientRects().length > 0);
+  ).filter((el) => el.getClientRects().length > 0 && !el.closest("[inert]"));
 }
 
 /**

@@ -73,6 +73,35 @@ test("the popup steps through a note's clips by keyboard", async ({ page }) => {
   await expect(dialog).toBeHidden();
 });
 
+test("Tab goes round every control on show, both ways", async ({ page }) => {
+  await open(page, CLIPS);
+  const dialog = popup(page);
+  await expect(dialog.getByRole("button", { name: "Got it" })).toBeFocused();
+  const round = [
+    "Close",
+    "Read note",
+    "Previous",
+    "First clip",
+    "Second clip",
+    "Third clip",
+    "Next",
+    "Got it",
+  ];
+  const focused = () =>
+    page.evaluate(() => {
+      const el = document.activeElement;
+      return el?.getAttribute("aria-label") ?? el?.textContent?.trim();
+    });
+  for (const name of round) {
+    await page.keyboard.press("Tab");
+    expect(await focused()).toBe(name);
+  }
+  for (const name of round.toReversed().slice(1)) {
+    await page.keyboard.press("Shift+Tab");
+    expect(await focused()).toBe(name);
+  }
+});
+
 test("a phone gets the phone cut and words", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   const videos = await open(page, CLIPS);
