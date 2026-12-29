@@ -40,6 +40,9 @@ test("allowing the app sends its code back to it", async ({ page }) => {
   });
   await open(page, address);
   await expect(page.getByText("test@example.com")).toBeVisible();
+  await expect(page.getByText("The app can update your")).toContainText(
+    "roster, materials, battle records and planner goals",
+  );
   await page.getByLabel("Name this computer").fill("Laptop");
   await page.getByRole("button", { name: "Allow" }).click();
 

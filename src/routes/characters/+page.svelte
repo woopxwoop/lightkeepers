@@ -468,13 +468,13 @@
   }
 
   .card.owned .card-check {
-    background: var(--foreground-color);
+    background: var(--display-color);
     color: var(--background-color);
     box-shadow: none;
   }
 
   .card-change {
-    background: var(--foreground-color);
+    background: var(--display-color);
     color: var(--background-color);
   }
 

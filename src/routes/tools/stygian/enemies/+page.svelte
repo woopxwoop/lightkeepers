@@ -125,24 +125,6 @@
     flex: 1;
     min-width: 12rem;
     max-width: 20rem;
-    padding: 0.45rem 0.75rem;
-    border-radius: var(--radius-md);
-    border: var(--border-width) solid rgba(255, 255, 255, 0.22);
-    background: transparent;
-    color: var(--foreground-color);
-    font-size: var(--text-xs);
-    transition: var(--control-transition);
-  }
-
-  .search-input::placeholder {
-    color: var(--foreground-mid);
-  }
-
-  .search-input:focus {
-    outline: none;
-    border-color: rgba(255, 255, 255, 0.32);
-    background: var(--surface-quiet);
-    box-shadow: var(--focus-ring);
   }
 
   .cycle-select {

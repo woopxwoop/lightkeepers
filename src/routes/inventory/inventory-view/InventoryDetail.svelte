@@ -240,6 +240,7 @@
   .name {
     font-size: 1.2rem;
     line-height: 1.25;
+    color: var(--display-color);
     overflow-wrap: anywhere;
   }
 
@@ -259,6 +260,7 @@
     font-size: 2rem;
     font-weight: 600;
     line-height: 1.2;
+    color: var(--display-color);
     font-variant-numeric: tabular-nums;
   }
 

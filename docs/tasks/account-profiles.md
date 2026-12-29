@@ -82,6 +82,7 @@ Server caches are safe. They're keyed by roster contents (`cachedRosterRpc`) or 
 | `GET /api/achievements`                                      | site                            | `+server.ts:23`                                                                             |
 | `POST /api/sync/upload`                                      | app                             | `+server.ts:26-53`: roster, goals and achievements in one call                              |
 | `POST /api/sync/battle-records`                              | app                             | `+server.ts:29`                                                                             |
+| `GET`, `POST /api/sync/materials`                            | app                             | `POST` replaces `user_materials` by `user_id`                                               |
 | `GET`, `POST /api/sync/goals`; `GET /api/sync/goals/choices` | app                             | `goals/+server.ts:27-65`, `goals/choices/+server.ts:15-28`                                  |
 | `GET /api/sync/characters`, `/endgame`, `/achievements`      | app                             | `+server.ts:27`, `:28`, `:24`                                                               |
 | `/api/sync/app`, `/api/sync/apps`, `/api/account-deleted`    | both                            | per account, no change                                                                      |

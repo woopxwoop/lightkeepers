@@ -132,7 +132,7 @@
     gap: 0.4rem;
     font-size: var(--text-sm);
     font-weight: 500;
-    color: var(--accent-1);
+    color: var(--foreground-color);
     text-decoration: underline;
     text-underline-offset: 2px;
   }
@@ -143,7 +143,7 @@
   }
 
   .useful-link-cta:hover {
-    color: color-mix(in srgb, var(--accent-1) 85%, white);
+    text-decoration-thickness: 2px;
   }
 
   .build-notes {

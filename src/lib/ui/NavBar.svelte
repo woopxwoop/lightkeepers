@@ -58,7 +58,7 @@
   <div class="nav-end">
     <button
       type="button"
-      class="nav-farm"
+      class="control nav-farm"
       aria-haspopup="dialog"
       aria-expanded={$plannerItineraryOpen}
       onclick={() => plannerItineraryOpen.set(true)}
@@ -148,7 +148,7 @@
     font-size: 1.2rem;
     font-weight: 600;
     letter-spacing: var(--tracking-brand);
-    color: var(--foreground-color);
+    color: var(--display-color);
     text-decoration: none;
   }
 
@@ -169,25 +169,8 @@
   }
 
   .nav-farm {
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
-    height: 2.25rem;
-    padding: 0 0.75rem;
-    border: none;
-    border-radius: var(--radius-md);
-    background: var(--control-fill);
-    color: var(--foreground-mid);
     font-family: var(--font-display);
     font-size: var(--text-sm);
-    font-weight: 500;
-    cursor: pointer;
-    transition: var(--control-transition);
-  }
-
-  .nav-farm:hover {
-    color: var(--foreground-color);
-    background: var(--control-fill-hover);
   }
 
   .hamburger {
@@ -215,7 +198,7 @@
     width: 24px;
     height: 2px;
     border-radius: 2px;
-    background: var(--foreground-color);
+    background: var(--display-color);
   }
 
   @media (min-width: 1024px) {

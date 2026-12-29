@@ -425,6 +425,26 @@ isOneToOne: true
       referencedColumns: ["id"]
     }
                   ]
+                },"user_audit_ignored": {
+                  Row: {
+                    "ignored": NonNullable<Json>,"updated_at": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "ignored": NonNullable<Json>,"updated_at"?: string,"user_id": string
+                  }
+                  Update: {
+                    "ignored"?: NonNullable<Json>,"updated_at"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "user_audit_ignored_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: true
+      referencedRelation: "user"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"user_battle_records": {
                   Row: {
                     "created_at": string,"mode": string,"owned_character_ids": (number)[] | null,"owned_read_at": string | null,"record": NonNullable<Json>,"schedule_id": number,"server": string,"updated_at": string,"user_id": string
@@ -487,6 +507,46 @@ isOneToOne: false
       foreignKeyName: "user_calculator_goals_user_id_fkey"
       columns: ["user_id"]
 isOneToOne: true
+      referencedRelation: "user"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"user_pull_reads": {
+                  Row: {
+                    "banner": number,"first_id": number,"last_id": number,"pulls": number,"uid": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "banner": number,"first_id": number,"last_id": number,"pulls": number,"uid": string,"user_id": string
+                  }
+                  Update: {
+                    "banner"?: number,"first_id"?: number,"last_id"?: number,"pulls"?: number,"uid"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "user_pull_reads_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "user"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"user_pulls": {
+                  Row: {
+                    "banner": number,"id": number,"item_id": number | null,"latest_pulled_at": string | null,"pulled_at": string,"rank": number,"uid": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "banner": number,"id": number,"item_id"?: number | null,"latest_pulled_at"?: string | null,"pulled_at": string,"rank": number,"uid": string,"user_id": string
+                  }
+                  Update: {
+                    "banner"?: number,"id"?: number,"item_id"?: number | null,"latest_pulled_at"?: string | null,"pulled_at"?: string,"rank"?: number,"uid"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "user_pulls_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
       referencedRelation: "user"
       referencedColumns: ["id"]
     }

@@ -277,7 +277,7 @@
     font-weight: 600;
     letter-spacing: 0.02em;
     line-height: 1.1;
-    color: var(--foreground-color);
+    color: var(--display-color);
     text-shadow:
       0 0 18px var(--background-color),
       0 1px 12px var(--background-color);

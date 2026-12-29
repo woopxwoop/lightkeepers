@@ -294,7 +294,7 @@
 
   .chip.current,
   .chip.current:hover {
-    background: var(--foreground-color);
+    background: var(--display-color);
     color: var(--background-color);
   }
 
@@ -394,7 +394,8 @@
     align-items: center;
     gap: var(--space-2);
     padding: 0.5rem 0.65rem;
-    border: 0.5px solid color-mix(in srgb, var(--foreground-color) 14%, transparent);
+    border: 0.5px solid
+      color-mix(in srgb, var(--foreground-color) 14%, transparent);
     border-radius: 9px;
   }
 

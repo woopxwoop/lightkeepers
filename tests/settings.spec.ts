@@ -501,3 +501,35 @@ test("a connected computer can be disconnected", async ({ page }) => {
   );
   await expect(page.getByText("Tablet", { exact: true })).toBeVisible();
 });
+
+test("your own colors reach the page and its panels, and reset", async ({
+  page,
+}) => {
+  await gotoSettings(page);
+  const colors = () =>
+    page.evaluate(() => {
+      const probe = document.createElement("i");
+      probe.style.background = "var(--surface-raised)";
+      document.querySelector("nav")!.append(probe);
+      const panel = getComputedStyle(probe).backgroundColor;
+      probe.remove();
+      return { panel, page: getComputedStyle(document.body).backgroundColor };
+    });
+  const before = await colors();
+
+  await page.getByRole("button", { name: "Custom…" }).click();
+  for (const [name, hex] of [
+    ["Panels hex code", "#16203a"],
+    ["Background hex code", "#0b1020"],
+  ]) {
+    await page.getByLabel(name).fill(hex);
+    await page.getByLabel(name).press("Enter");
+  }
+  // --surface-raised is built from the panel color, so it has to follow it.
+  await expect
+    .poll(colors)
+    .toEqual({ panel: "rgb(22, 32, 58)", page: "rgb(11, 16, 32)" });
+
+  await page.getByRole("button", { name: "Reset to defaults" }).click();
+  await expect.poll(colors).toEqual(before);
+});

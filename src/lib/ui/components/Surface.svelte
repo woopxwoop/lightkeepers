@@ -28,7 +28,7 @@
 <style>
   .surface {
     background: var(--surface-raised);
-    border: var(--border-width) solid var(--border-default);
+    border: var(--border-width) solid transparent;
     border-radius: var(--radius-lg);
     padding: var(--space-4);
   }
@@ -38,11 +38,11 @@
   }
 
   .surface-interactive {
-    transition: border-color var(--control-duration) var(--control-ease);
+    transition: background-color var(--control-duration) var(--control-ease);
   }
 
   .surface-interactive:hover {
-    border-color: var(--border-strong);
+    background: var(--surface-inset);
   }
 
   .surface-inset {
@@ -51,6 +51,7 @@
 
   .surface-empty {
     border-style: dashed;
+    border-color: var(--border-control-quiet);
     opacity: 0.85;
   }
 </style>

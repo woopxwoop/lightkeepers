@@ -48,13 +48,13 @@
   }
 
   .chip-active {
-    color: var(--accent-1);
+    color: var(--foreground-color);
     border-color: var(--accent-1);
     background: color-mix(in srgb, var(--foreground-color) 8%, transparent);
   }
 
   .chip-active:hover:not(:disabled) {
-    color: var(--accent-1);
+    color: var(--foreground-color);
     border-color: var(--accent-1);
     background: color-mix(in srgb, var(--foreground-color) 12%, transparent);
   }

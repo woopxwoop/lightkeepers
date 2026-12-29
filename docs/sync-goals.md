@@ -16,7 +16,8 @@ No body, game UID or login session is needed.
 
 The [example response](sync-goals.example.json) uses illustrative values.
 The planner combines the goals in the requested scope. The
-companion compares them with local inventory. No inventory is uploaded.
+companion compares them with the amounts it reads on the PC. It sends those to the
+site [separately](sync-materials.md).
 
 | Field                             | Type and meaning                                                                                     |
 | --------------------------------- | ---------------------------------------------------------------------------------------------------- |

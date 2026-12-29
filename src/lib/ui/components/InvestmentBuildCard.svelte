@@ -613,7 +613,7 @@
     letter-spacing: 0.04em;
     padding: 0.05rem 0.35rem;
     border-radius: var(--radius-sm);
-    color: var(--accent-3);
+    color: var(--foreground-mid);
     border: var(--border-width) solid rgba(255, 255, 255, 0.28);
     background: transparent;
   }

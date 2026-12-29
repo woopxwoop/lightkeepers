@@ -153,7 +153,7 @@
     font-weight: 700;
     line-height: 1.08;
     letter-spacing: -0.02em;
-    color: var(--foreground-color);
+    color: var(--display-color);
   }
 
   /* app.css sets a global span font-size clamp — keep hero spans at h1 size */

@@ -37,6 +37,7 @@
   import { clearOrphanBodyScrollLock } from "#lib/ui/body-scroll-lock.js";
   import {
     displayPreferences,
+    applyThemeColors,
     initDisplayPreferences,
     backgroundVisible,
     syncBackgroundToPath,
@@ -155,6 +156,10 @@
 
     return detachDebug;
   });
+
+  $effect(() => {
+    applyThemeColors(document.documentElement, $displayPreferences.themeColors);
+  });
 </script>
 
 <svelte:head>
@@ -166,14 +171,7 @@
   />
 </svelte:head>
 
-<div
-  class="relative min-h-screen w-full flex flex-col items-center"
-  style={$displayPreferences.themeColors
-    ? Object.entries($displayPreferences.themeColors)
-        .map(([key, val]) => `--${key}:${val}`)
-        .join(";")
-    : ""}
->
+<div class="relative min-h-screen w-full flex flex-col items-center">
   <LighthouseBackground
     visible={$backgroundVisible}
     home={page.url.pathname === `/`}

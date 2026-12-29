@@ -40,7 +40,7 @@
     height: 1.5rem;
     border-radius: var(--radius-pill);
     border: var(--border-width) solid var(--border-control-quiet);
-    background: color-mix(in srgb, var(--foreground-mid) 12%, transparent);
+    background: color-mix(in srgb, var(--display-mid) 12%, transparent);
     padding: 0.15rem;
     display: flex;
     align-items: center;
@@ -52,7 +52,7 @@
 
   .toggle:hover:not(:disabled):not(.is-on) {
     border-color: color-mix(in srgb, var(--foreground-color) 40%, transparent);
-    background: color-mix(in srgb, var(--foreground-mid) 18%, transparent);
+    background: color-mix(in srgb, var(--display-mid) 18%, transparent);
   }
 
   .toggle:hover:not(:disabled).is-on {
@@ -61,7 +61,7 @@
   }
 
   .toggle:active:not(:disabled):not(.is-on) {
-    background: color-mix(in srgb, var(--foreground-mid) 22%, transparent);
+    background: color-mix(in srgb, var(--display-mid) 22%, transparent);
   }
 
   .toggle:active:not(:disabled).is-on {
@@ -78,7 +78,7 @@
     width: 1.05rem;
     height: 1.05rem;
     border-radius: var(--radius-pill);
-    background: var(--foreground-mid);
+    background: var(--display-mid);
     transition:
       transform 180ms cubic-bezier(0.2, 0.8, 0.2, 1),
       background-color 180ms var(--control-ease);

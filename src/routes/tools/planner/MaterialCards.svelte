@@ -150,7 +150,7 @@
 
   .card[aria-expanded="true"] {
     background: var(--surface-selected);
-    outline: 2px solid var(--foreground-color);
+    outline: 2px solid var(--display-color);
     outline-offset: -2px;
   }
 

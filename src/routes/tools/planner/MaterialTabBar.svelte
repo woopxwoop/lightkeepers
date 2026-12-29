@@ -116,7 +116,7 @@
   }
 
   button[aria-selected="true"] {
-    border-bottom-color: var(--foreground-color);
+    border-bottom-color: var(--display-color);
   }
 
   button:focus-visible {

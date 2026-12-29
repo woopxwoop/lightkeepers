@@ -123,7 +123,7 @@ A second path for boards, equipment, inventory slices or auth-scoped data is a r
 - **Ignored characters** (ADR-0042, Proposed) → `useIgnored()`; sign-out buttons call `signOut()` (`app/sign-out.ts`).
 - **Owned materials** (ADR-0044) → `useOwnedMaterials()`; imports attach them to the roster save.
 - **GOOD inventory** → `loadRosterWeapons()` / `loadRosterArtifacts()`, never in bootstrap. A roster-only Save must omit `weapons` / `artifacts`.
-- **Companion app** (ADR-0028/0031, Proposed) → The app gets an app key through [`/connect`](docs/sync-connect.md) (ADR-0037). Use `requireAppKeyUser` for [uploads](docs/sync-upload.md), [battle records](docs/sync-battle-records.md), [planner reads and edits](docs/sync-goals.md), [achievements](docs/sync-achievements.md), [endgame](docs/sync-endgame.md) and [characters](docs/sync-characters.md). The Achievements and app pages are dev-only until release.
+- **Companion app** (ADR-0028/0031, Proposed) → The app gets an app key through [`/connect`](docs/sync-connect.md) (ADR-0037). Use `requireAppKeyUser` for [uploads](docs/sync-upload.md), [battle records](docs/sync-battle-records.md), [materials](docs/sync-materials.md), [planner reads and edits](docs/sync-goals.md), [achievements](docs/sync-achievements.md), [endgame](docs/sync-endgame.md) and [characters](docs/sync-characters.md). The Achievements and app pages are dev-only until release.
 - **Recommended artifacts** (ADR-0025 and ADR-0027, Proposed) → `recommendedSets()`, `mainStatOptions()`, `substatOptions()`. Don't read `builds.sets` or `builds.main_stats`.
 - **Owned-character sets** → `ownedGoodKeys` / `ownedNameIds`.
 - **Characters table on the server** → `loadCharacters()`.
@@ -138,6 +138,6 @@ If something genuinely needs a new boundary, extract the named helper _in the sa
 Full rules: `docs/ui.md`.
 
 - **Show, don't tell** (ADR-0021): default to no explanatory text. One short sentence at most; a test caps static UI text at 20 words.
-- **Never yellow/gold text on black**; use cream foreground. On controls, gold is only for a view's one primary action or an intentional accent (ADR-0012, Proposed).
+- **Never yellow/gold text on black**; use the foreground color. Text under 18px is white (`--foreground-*`); larger text and fills are warm (`--display-*`). On controls, gold is only for a view's one primary action or an intentional accent (ADR-0012, Proposed).
 - Use the tokens and shared classes in `src/app.css`. Don't redeclare or locally restyle them.
 - Nav comes from `navSections` (ADR-0017). Link to a character with `characterHref()` (ADR-0026, Proposed).

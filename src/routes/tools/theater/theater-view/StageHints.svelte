@@ -46,7 +46,7 @@
   }
 
   .elite {
-    box-shadow: inset 0 0 0 1px var(--foreground-mid);
+    box-shadow: inset 0 0 0 1px var(--display-mid);
     background: none;
     color: var(--foreground-color);
   }

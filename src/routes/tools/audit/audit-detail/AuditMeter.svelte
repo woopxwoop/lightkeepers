@@ -146,7 +146,7 @@
     position: absolute;
     inset: 0 auto 0 0;
     border-radius: var(--radius-pill);
-    background: var(--foreground-color);
+    background: var(--display-color);
   }
 
   .reached .meter-fill {

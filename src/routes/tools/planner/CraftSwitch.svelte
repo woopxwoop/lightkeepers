@@ -47,7 +47,7 @@
     width: 0.875rem;
     height: 0.875rem;
     border-radius: var(--radius-pill);
-    background: var(--foreground-color);
+    background: var(--display-color);
     transition:
       transform 180ms var(--control-ease),
       background-color 180ms var(--control-ease);
