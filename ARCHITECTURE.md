@@ -343,7 +343,7 @@ Before writing a route or page, name the lane and use its single entry point:
 - **Live Stygian** (ADR-0040) → `liveStygianBoard` from `/api/static` only on `/tools/stygian`. The game schedule can lead usage. All measured stores and the desktop endgame route keep the latest YSHelper version.
 - **Predicted Abyss teams** (ADR-0024, Proposed) → `abyssForecastBoard`, filled from `/api/static` while a new Abyss has no usage data. Only the Abyss page and `syncEndgame()` read it.
 - **Weapon / artifact data in UI** → `useWeapon()` / `useEquipmentData()`. Pages don't touch `weaponByKey` or `equipmentVersion`; "is an icon displayable" is `weaponIconSrc`.
-- **Redemption codes** (ADR-0046, Proposed) → `/api/codes` for the file, `shownCodes()` (`codes/redemption-codes.ts`) for what to show now. The file is cached, so never show its list unfiltered. The scripts repo finds the codes; the site never calls their sources.
+- **Redemption codes** (ADR-0046, Proposed) → `/api/codes` for the file, `shownCodes()` (`codes/redemption-codes.ts`) for what to show now. The file is cached, so never show its list unfiltered. `CodesSheet.svelte` is the only place that shows them. The scripts repo finds the codes; the site never calls their sources.
 - **Roster-keyed DB read** → `require*` validation, then `cachedRosterRpc`.
 - **Public CDN JSON** (investment, character index/kit/summary, TCG cards, emotes, upgrade costs, Theater seasons, redemption codes) → fetch (through `server/cdn-file.ts`) + L1/Valkey in a `#lib/server/*` loader, then `loadFromCdn` in the route. No route-file fetching or hand-rolled error mapping; a 404 for a missing entry stays in the handler.
 - **Auth-scoped DB access** → `requireUser` + `assertNoDbError`; rows stay scoped to that id.

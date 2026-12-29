@@ -1,6 +1,7 @@
 <script lang="ts">
   /** Fixed top bar: section links and profile menu; a drawer under 1024px. */
   import { page } from "$app/state";
+  import { codesOpen } from "#lib/codes/codes-open.js";
   import { plannerItineraryOpen } from "#lib/planner/planner-itinerary-open.js";
   import {
     backgroundVisible,
@@ -10,6 +11,7 @@
   import NavProfileMenu from "#lib/ui/components/NavProfileMenu.svelte";
   import NavSectionLinks from "#lib/ui/components/NavSectionLinks.svelte";
   import IconCalendarWeek from "#lib/ui/icons/IconCalendarWeek.svelte";
+  import IconGift from "#lib/ui/icons/IconGift.svelte";
   import { homePath } from "#lib/ui/nav-links.js";
 
   let scrolled = $state(false);
@@ -56,6 +58,16 @@
   <NavSectionLinks bind:expanded />
 
   <div class="nav-end">
+    <button
+      type="button"
+      class="control nav-farm"
+      aria-haspopup="dialog"
+      aria-expanded={$codesOpen}
+      onclick={() => codesOpen.set(true)}
+    >
+      <IconGift size={16} />
+      Codes
+    </button>
     <button
       type="button"
       class="control nav-farm"

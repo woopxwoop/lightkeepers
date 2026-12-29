@@ -82,10 +82,17 @@ export function parseCodesFile(raw: unknown): CodesFile {
   return raw as CodesFile;
 }
 
+/** The job that checks codes has stopped, so nothing in the file counts. */
+export function isStale(file: CodesFile, now: number): boolean {
+  return (
+    file.updatedAt !== null &&
+    now - Date.parse(file.updatedAt) >= CODES_MAX_AGE_MS
+  );
+}
+
 /** The codes to show at `now`: not ended, and from a recent enough file. */
 export function shownCodes(file: CodesFile, now: number): RedemptionCode[] {
-  if (file.updatedAt === null) return [];
-  if (now - Date.parse(file.updatedAt) >= CODES_MAX_AGE_MS) return [];
+  if (file.updatedAt === null || isStale(file, now)) return [];
   return file.codes.filter(
     ({ endsAt }) => endsAt === null || Date.parse(endsAt) > now,
   );
