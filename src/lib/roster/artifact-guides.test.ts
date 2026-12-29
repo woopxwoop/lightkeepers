@@ -495,7 +495,7 @@ it("only a problem that puts someone on the list looks like one, and notes chang
     pick(mainKeys.goblet),
     pick(mainKeys.circlet),
   ];
-  const seen = { er: 0, mild: 0, label: 0, failed: 0, crit: 0 };
+  const seen = { er: 0, mild: 0, label: 0, failed: 0, crit: 0, modest: 0 };
 
   for (let i = 0; i < 80; i++) {
     const summaries = new Map(
@@ -556,6 +556,17 @@ it("only a problem that puts someone on the list looks like one, and notes chang
 
     const guided = grade(guides);
     for (const row of [...guided, ...grade()]) {
+      // Too little CRIT Rate for a Favonius weapon always lists its holder.
+      const lowCrit = row.artifacts?.crit?.ok === false;
+      if (lowCrit) {
+        assert.equal(row.artifacts!.needsAttention, true, row.nameId);
+        seen.crit++;
+        if (row.artifacts!.mainsMild) seen.modest++;
+      }
+      assert.equal(
+        artifactChips(row.artifacts).some((chip) => chip.text === "✗ CRIT"),
+        lowCrit,
+      );
       for (const goal of gearGoals(row.builds!, row.artifacts)) {
         if (goal.mild) assert.equal(goal.reached, false);
         if (goal.label === "ER" && goal.reached === false) {
@@ -567,7 +578,7 @@ it("only a problem that puts someone on the list looks like one, and notes chang
           seen.label++;
         }
         if (goal.kind === "main" && goal.mild) seen.mild++;
-        if (goal.label === "CRIT" && goal.mild) seen.crit++;
+        if (goal.label === "CRIT") assert.equal(goal.mild, undefined);
         if (goal.reached === false && !goal.mild) {
           assert.equal(row.artifacts!.needsAttention, true, goal.label);
           seen.failed++;
