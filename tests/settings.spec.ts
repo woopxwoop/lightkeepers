@@ -338,6 +338,9 @@ test("deleting the account signs out and keeps this browser's roster", async ({
     status: 200,
     body: { success: true, message: "User deleted" },
   });
+  await expect(page.locator("#delete")).toContainText(
+    "but not your weapons, artifacts or materials",
+  );
   await confirmDelete(page);
 
   await expect(page.getByText("Your account was deleted.")).toBeVisible();

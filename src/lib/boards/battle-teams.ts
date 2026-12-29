@@ -37,7 +37,21 @@ export type BattleTeam = {
   seconds: number | null;
 };
 
+export type StygianRecord = {
+  kind: "stygian-v1";
+  readAt: string;
+  // A repeated season has no unambiguous run.
+  run: {
+    difficulty: number;
+    fights: Pick<
+      BattleTeam,
+      "stage" | "team" | "travelerElement" | "seconds"
+    >[];
+  } | null;
+};
+
 type Season = {
+  record?: StygianRecord;
   mode: BattleMode;
   scheduleId: string;
   /** Null for Theater, which keeps no owned characters. */
@@ -92,8 +106,8 @@ function fightTeam(fight: Record<string, unknown>) {
   };
 }
 
-function stygianTeams(value: unknown): BattleTeam[] {
-  return rows(value, "stygian").flatMap((run) => {
+function stygianTeams(value: unknown): BattleTeam[][] {
+  return rows(value, "stygian").map((run) => {
     const season = scheduleId(run.scheduleId);
     const difficulty = atMost(
       run.difficulty,
@@ -256,11 +270,35 @@ export function battleTeamsUpload(
     });
   };
 
-  for (const team of stygianTeams(stygian ?? [])) {
-    const { mode, scheduleId } = team;
+  const readAt = savedTime(root.readAt, "readAt");
+  for (const fights of stygianTeams(stygian ?? [])) {
+    const { mode, scheduleId, difficulty } = fights[0]!;
     const closes = stygianSeasonCloses(scheduleId, server);
-    if (closes) add({ mode, scheduleId, closes }, team);
-    else unknown.add(scheduleId);
+    if (closes) {
+      const run = seasons.has("stygian:" + scheduleId)
+        ? null
+        : {
+            difficulty,
+            fights: fights
+              .map(({ stage, team, travelerElement, seconds }) => ({
+                stage,
+                team,
+                travelerElement,
+                seconds,
+              }))
+              .sort((a, b) => a.stage - b.stage),
+          };
+      for (const team of fights)
+        add(
+          {
+            mode,
+            scheduleId,
+            closes,
+            record: { kind: "stygian-v1", readAt, run },
+          },
+          team,
+        );
+    } else unknown.add(scheduleId);
   }
   const wins = {
     theater: theaterWins(theater ?? [], theaterSeasons),
@@ -271,7 +309,7 @@ export function battleTeamsUpload(
 
   return {
     server,
-    readAt: savedTime(root.readAt, "readAt"),
+    readAt,
     owned:
       root.ownedCharacterIds === undefined
         ? null

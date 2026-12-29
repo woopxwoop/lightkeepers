@@ -1,10 +1,10 @@
 import { error } from "@sveltejs/kit";
 import type { PageServerLoad } from "./$types";
-import { getPatchNote } from "#lib/patch-notes/patch-notes-catalog.js";
 import { renderPatchNoteBody } from "#lib/patch-notes/patch-notes.js";
+import { findPatchNote, playableParts } from "#lib/server/patch-notes.js";
 
 export const load: PageServerLoad = async ({ params }) => {
-  const note = getPatchNote(params.slug);
+  const note = findPatchNote(params.slug);
   if (!note) {
     error(404, "Patch note not found");
   }
@@ -14,7 +14,9 @@ export const load: PageServerLoad = async ({ params }) => {
       title: note.title,
       date: note.date,
       summary: note.summary,
-      html: renderPatchNoteBody(note.body),
+      parts: playableParts(note).map((part) =>
+        typeof part === "string" ? renderPatchNoteBody(part) : part,
+      ),
     },
     seo: {
       title: `${note.title} · Patch notes · Lightkeepers`,

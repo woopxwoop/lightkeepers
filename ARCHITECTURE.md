@@ -32,7 +32,7 @@ src/
     investment/      investment sims and build cards
     codes/           redemption codes: file format and which to show
     pulls/           wish history: UIGF and paimon.moe files, merging, pity and guarantee
-    patch-notes/     patch-note catalog + "seen" state
+    patch-notes/     patch-note catalog, clips + "seen" state (recorder: repo-root `patch-notes/recorder/`)
     stores/          client stores, one module per concern
     app/             client bootstrap, roster/goals sync, chunk recovery
     sync/            synced-document engine behind roster/goals sync

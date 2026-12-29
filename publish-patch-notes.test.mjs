@@ -1,7 +1,12 @@
 import assert from "node:assert/strict";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { test } from "node:test";
 import {
+  clipReader,
   discordClient,
+  noteHash,
   publishNotes,
   readMarker,
   releaseText,
@@ -16,8 +21,21 @@ const note = {
   body: "Body",
 };
 
+const clipNote = {
+  ...note,
+  body: 'Body\n\n![Clip one](one.mp4 "Text.")\n\n![Clip two](two.mp4 "Text.")\n\nEnd',
+};
+const readClips = (n) =>
+  n.body.includes("mp4")
+    ? ["one", "two"].map((name) => ({
+        name: `${name}-wide.mp4`,
+        title: `Clip ${name}`,
+        data: Buffer.from(`${name} bytes`),
+      }))
+    : [];
+
 /** In-memory releases plus a Discord that answers each request from `replies`. */
-function setup({ releases = [], replies = [] } = {}) {
+function setup({ releases = [], replies = [], clipFiles = readClips } = {}) {
   const calls = [];
   const github = {
     list: async () => structuredClone(releases),
@@ -39,6 +57,8 @@ function setup({ releases = [], replies = [] } = {}) {
       calls.push({
         method: init.method,
         path: url.pathname,
+        headers: init.headers,
+        body: init.body,
         stateDuring: readMarker(releases[0]?.body)?.state,
       });
       const reply = replies.shift();
@@ -47,7 +67,7 @@ function setup({ releases = [], replies = [] } = {}) {
     },
   );
   const run = (notes = [note]) =>
-    publishNotes(notes, { github, discord, log: () => {} });
+    publishNotes(notes, { github, discord, clipFiles, log: () => {} });
   return { run, calls, releases, github };
 }
 
@@ -171,4 +191,131 @@ test("one note's problem does not block the next", async () => {
   const problems = await run([note, { ...note, slug: "2026-12-21-next" }]);
   assert.equal(problems.length, 1);
   assert.equal(calls.length, 2);
+});
+
+/** The parts of a multipart body, sent through a real request to encode it. */
+async function multipart(call) {
+  assert.equal(call.headers["Content-Type"], undefined, "fetch sets it");
+  const request = new Request("https://discord.test", {
+    method: "POST",
+    body: call.body,
+  });
+  assert.match(
+    request.headers.get("content-type"),
+    /^multipart\/form-data; boundary=/,
+  );
+  return request.formData();
+}
+
+test("a new note's clips go in the same message as its embed", async () => {
+  const { run, calls, releases } = setup({ replies: [sent()] });
+  assert.deepEqual(await run([clipNote]), []);
+  assert.deepEqual(await run([clipNote]), []);
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0].stateDuring, "sending");
+
+  const form = await multipart(calls[0]);
+  const payload = JSON.parse(form.get("payload_json"));
+  assert.equal(payload.embeds[0].title, "Test");
+  assert.deepEqual(payload.attachments, [
+    { id: 0, filename: "one-wide.mp4", description: "Clip one" },
+    { id: 1, filename: "two-wide.mp4", description: "Clip two" },
+  ]);
+  const files = [form.get("files[0]"), form.get("files[1]")];
+  assert.deepEqual(
+    files.map((f) => [f.name, f.type]),
+    [
+      ["one-wide.mp4", "video/mp4"],
+      ["two-wide.mp4", "video/mp4"],
+    ],
+  );
+  assert.equal(await files[1].text(), "two bytes");
+  assert.match(releases[0].body, /Body\n\nEnd/, "GitHub gets the words only");
+  assert.doesNotMatch(releases[0].body, /mp4/);
+});
+
+test("a note without clips posts plain JSON", async () => {
+  const { run, calls } = setup({ replies: [sent()] });
+  await run();
+  assert.equal(calls[0].headers["Content-Type"], "application/json");
+  assert.deepEqual(Object.keys(JSON.parse(calls[0].body)), ["embeds"]);
+});
+
+test("an unreadable clip stops the note before anything is written", async () => {
+  let broken = true;
+  const { run, calls, releases } = setup({
+    replies: [sent()],
+    clipFiles: (n) => {
+      if (broken) throw new Error("no such file");
+      return readClips(n);
+    },
+  });
+  assert.match((await run([clipNote]))[0], /no such file/);
+  assert.equal(calls.length, 0);
+  assert.equal(releases.length, 0);
+  broken = false;
+  assert.deepEqual(await run([clipNote]), []);
+  assert.equal(calls.length, 1);
+});
+
+test("editing a note keeps the clips on its message", async () => {
+  const message = Response.json({
+    id: "42",
+    attachments: [{ id: "7", url: "x" }, { id: "8" }],
+  });
+  const { run, calls } = setup({ replies: [sent(), message, sent()] });
+  await run([clipNote]);
+  const changed = [{ ...clipNote, summary: "Fixed typo" }];
+  assert.deepEqual(await run(changed), []);
+  assert.deepEqual(await run(changed), []);
+  assert.deepEqual(
+    calls.map((c) => c.method),
+    ["POST", "GET", "PATCH"],
+  );
+  const edit = JSON.parse(calls[2].body);
+  assert.deepEqual(edit.attachments, [{ id: "7" }, { id: "8" }]);
+  assert.equal(edit.embeds[0].description, "Fixed typo");
+});
+
+test("an edit waits when the message's clips can't be read", async () => {
+  const { run, calls } = setup({ replies: [sent(), status(500)] });
+  await run([clipNote]);
+  const problems = await run([{ ...clipNote, summary: "New" }]);
+  assert.equal(problems.length, 1);
+  assert.deepEqual(
+    calls.map((c) => c.method),
+    ["POST", "GET"],
+  );
+});
+
+test("changing only a note's clips leaves Discord and GitHub alone", async () => {
+  const { run, calls } = setup({ replies: [sent()] });
+  await run([clipNote]);
+  const other = clipNote.body.replace("one.mp4", "other.mp4");
+  assert.deepEqual(await run([{ ...clipNote, body: other }]), []);
+  assert.equal(calls.length, 1);
+});
+
+test("published notes keep their hash", () => {
+  // From before clips existed. A new value would edit every old message.
+  assert.equal(noteHash(note), "b54e361d6692fa71");
+});
+
+test("clips are read from disk, and one over Discord's limit is refused", (t) => {
+  const dir = mkdtempSync(join(tmpdir(), "clips-"));
+  t.after(() => rmSync(dir, { recursive: true }));
+  const read = clipReader(dir);
+  assert.deepEqual(read(note), []);
+  assert.throws(() => read(clipNote), /ENOENT/);
+  writeFileSync(join(dir, "one-wide.mp4"), "one");
+  writeFileSync(join(dir, "two-wide.mp4"), Buffer.alloc(20 * 1024 * 1024));
+  assert.deepEqual(
+    read(clipNote).map((f) => [f.name, f.title, f.data.length]),
+    [
+      ["one-wide.mp4", "Clip one", 3],
+      ["two-wide.mp4", "Clip two", 20 * 1024 * 1024],
+    ],
+  );
+  writeFileSync(join(dir, "two-wide.mp4"), Buffer.alloc(20 * 1024 * 1024 + 1));
+  assert.throws(() => read(clipNote), /limit/);
 });

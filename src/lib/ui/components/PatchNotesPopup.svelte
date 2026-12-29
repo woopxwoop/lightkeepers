@@ -10,22 +10,15 @@
   import { prefersReducedMotion } from "svelte/motion";
   import Button from "#lib/ui/components/Button.svelte";
   import ModalSheet from "#lib/ui/components/ModalSheet.svelte";
+  import PatchClipSteps from "#lib/ui/components/PatchClipSteps.svelte";
+  import type { PopupNote } from "#lib/patch-notes/patch-notes.js";
   import {
     readSeenPatchNoteSlug,
     shouldShowPatchNotesPopup,
     writeSeenPatchNoteSlug,
   } from "#lib/patch-notes/patch-notes-seen.js";
 
-  let {
-    note,
-  }: {
-    note: {
-      slug: string;
-      title: string;
-      date: string;
-      summary: string;
-    } | null;
-  } = $props();
+  let { note }: { note: PopupNote | null } = $props();
 
   let open = $state(false);
 
@@ -87,42 +80,58 @@
   });
 </script>
 
-<ModalSheet
-  open={open && !!note}
-  onclose={acknowledge}
-  labelledby="patch-notes-popup-title"
-  size="dialog"
-  initialFocus=".popup-ack"
->
-  {#snippet head()}
+{#if note?.clips.length}
+  <ModalSheet
+    {open}
+    onclose={acknowledge}
+    label={note.title}
+    size="media"
+    initialFocus=".popup-ack"
+  >
+    <PatchClipSteps
+      clips={note.clips}
+      href={resolve(`patch-notes/${note.slug}`)}
+      ondone={acknowledge}
+    />
+  </ModalSheet>
+{:else}
+  <ModalSheet
+    open={open && !!note}
+    onclose={acknowledge}
+    labelledby="patch-notes-popup-title"
+    size="dialog"
+    initialFocus=".popup-ack"
+  >
+    {#snippet head()}
+      {#if note}
+        <div>
+          <p class="popup-eyebrow">Patch notes</p>
+          <h2 id="patch-notes-popup-title" class="section-title popup-title">
+            {note.title}
+          </h2>
+        </div>
+      {/if}
+    {/snippet}
     {#if note}
-      <div>
-        <p class="popup-eyebrow">Patch notes</p>
-        <h2 id="patch-notes-popup-title" class="section-title popup-title">
-          {note.title}
-        </h2>
+      <p class="page-meta popup-date">
+        <time datetime={note.date}>{formatDate(note.date)}</time>
+      </p>
+      <p class="section-lede popup-summary">{note.summary}</p>
+      <div class="popup-actions">
+        <Button variant="ghost" class="popup-ack" onclick={acknowledge}>
+          Got it
+        </Button>
+        <a
+          class="control control-primary"
+          href={resolve(`patch-notes/${note.slug}`)}
+          onclick={acknowledge}
+        >
+          Read note
+        </a>
       </div>
     {/if}
-  {/snippet}
-  {#if note}
-    <p class="page-meta popup-date">
-      <time datetime={note.date}>{formatDate(note.date)}</time>
-    </p>
-    <p class="section-lede popup-summary">{note.summary}</p>
-    <div class="popup-actions">
-      <Button variant="ghost" class="popup-ack" onclick={acknowledge}>
-        Got it
-      </Button>
-      <a
-        class="control control-primary"
-        href={resolve(`patch-notes/${note.slug}`)}
-        onclick={acknowledge}
-      >
-        Read note
-      </a>
-    </div>
-  {/if}
-</ModalSheet>
+  </ModalSheet>
+{/if}
 
 <style>
   .popup-eyebrow {
