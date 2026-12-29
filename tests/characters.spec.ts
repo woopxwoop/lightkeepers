@@ -749,6 +749,8 @@ async function expectReadableChips(page: Page, count: number) {
 }
 
 test("selected filters stay readable", async ({ page }) => {
+  // From 1024px the elements leave the panel for the toolbar.
+  await page.setViewportSize({ width: 1000, height: 800 });
   await gotoCharacters(page);
   await page.getByRole("button", { name: /^Filters/ }).click();
   await expectReadableChips(page, 16);
@@ -774,6 +776,7 @@ for (const [what, themeColors] of Object.entries({
       themeColors,
     );
     // Characters' filters, then the weapon ones.
+    await page.setViewportSize({ width: 1000, height: 800 });
     await gotoCharacters(page);
     await expect
       .poll(() =>
@@ -791,6 +794,70 @@ for (const [what, themeColors] of Object.entries({
     await picker.getByText("Weapon", { exact: true }).click();
     await picker.getByRole("button", { name: /^Filters/ }).click();
     await expectReadableChips(page, 8);
+  });
+}
+
+test("element buttons filter from the toolbar on wide screens", async ({
+  page,
+}) => {
+  await gotoCharacters(page);
+  const elements = page.getByRole("group", { name: "Element" });
+  const filters = page.getByRole("button", { name: /^Filters/ });
+  const hydro = elements.getByRole("button", { name: "Hydro" });
+  await expect(elements.getByRole("button")).toHaveCount(7);
+  await expect(page.getByText(/^\d+ shown$/)).toHaveCount(0);
+
+  await hydro.click();
+  await expect(hydro).toHaveAttribute("aria-pressed", "true");
+  await expect(page).toHaveURL(/element=Hydro/);
+  await expect(page.getByText(/^\d+ shown$/)).toBeVisible();
+  for (const icon of await page.locator(".card .card-element").all())
+    await expect(icon).toHaveAttribute("title", "Hydro");
+
+  // A reload keeps it, without opening a panel that doesn't hold it.
+  await page.reload({ waitUntil: "domcontentloaded" });
+  await expect(hydro).toHaveAttribute("aria-pressed", "true");
+  await expect(filters).toHaveAttribute("aria-expanded", "false");
+
+  // Under 1024px the panel has it instead.
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(elements).toBeHidden();
+  await page.reload({ waitUntil: "domcontentloaded" });
+  await expect(filters).toHaveAttribute("aria-expanded", "true");
+  await expect(page.locator(".chip-active")).toHaveText("Hydro");
+});
+
+for (const [width, columns] of [
+  [390, 3],
+  [1024, 6],
+  [1280, 8],
+  [1440, 8],
+]) {
+  test(`the characters page fits ${columns} a row at ${width} px`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await gotoCharacters(page);
+    const look = await page.evaluate(() => {
+      const top = (el: Element) => Math.round(el.getBoundingClientRect().top);
+      const cards = [...document.querySelectorAll(".gallery .card")];
+      return {
+        columns: cards.filter((card) => top(card) === top(cards[0])).length,
+        rows: new Set(
+          [...document.querySelectorAll(".toolbar, .edit-open")].map(top),
+        ).size,
+        cutOff: [...document.querySelectorAll<HTMLElement>(".card-name")]
+          .filter((name) => name.scrollWidth > name.clientWidth + 1)
+          .map((name) => name.textContent),
+        sideways: document.documentElement.scrollWidth - innerWidth,
+      };
+    });
+    expect(look).toEqual({
+      columns,
+      rows: width < 1024 ? 2 : 1,
+      cutOff: [],
+      sideways: 0,
+    });
   });
 }
 

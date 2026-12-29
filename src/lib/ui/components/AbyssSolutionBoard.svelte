@@ -4,7 +4,7 @@
    * offers other teams that keep the other half complete. Until a new Abyss
    * has usage data, the same board runs on predicted teams (ADR-0024).
    */
-  import { untrack } from "svelte";
+  import { untrack, type Snippet } from "svelte";
   import {
     teamsOwned,
     teamsOwnedStatus,
@@ -67,7 +67,14 @@
   type Slot = (typeof SLOTS)[number];
   const memoBoard = createMemo<EndgameBoardView<AbyssBoardSolution>>();
 
-  let { mapping }: { mapping: Map<string, Character> } = $props();
+  let {
+    mapping,
+    meta,
+  }: {
+    mapping: Map<string, Character>;
+    /** The season line: beside the board's title from 1024px, else above it. */
+    meta?: Snippet;
+  } = $props();
 
   let forecast = $derived($abyssForecastBoard);
   let abyssEnemies = $derived(forecast?.enemies ?? $abyssEnemiesBoard);
@@ -162,6 +169,16 @@
     needsOwnedTeams && $teamsOwnedStatus === "error",
   );
 
+  let showsBoard = $derived(
+    !$rosterLoadFailed &&
+      !loading &&
+      boards.kind !== "empty-error" &&
+      !waitingForOwned &&
+      !ownedTeamsFailed &&
+      !$showRosterSetup &&
+      Boolean(solution),
+  );
+
   function useTeam(slot: Slot, teamKey: string) {
     pins = pinTeam(view?.pins ?? {}, slot, teamKey, view?.best);
   }
@@ -177,6 +194,8 @@
   {/if}
   <Button variant="secondary" onclick={retryStaticBoards}>Try again</Button>
 {/if}
+
+{#if !showsBoard}{@render meta?.()}{/if}
 
 {#if $rosterLoadFailed}
   <RosterLoadError />
@@ -220,6 +239,7 @@
             ? "Predicted board"
             : "Best board"}</span
       >
+      {#if meta}<div class="board-meta">{@render meta()}</div>{/if}
 
       <div class="board-actions">
         {#if changed}
@@ -299,9 +319,27 @@
 
   .board-head {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
     gap: var(--space-3);
+  }
+
+  /* On its own row above the title, until there is room beside it. */
+  .board-meta {
+    order: -1;
+    flex-basis: 100%;
+  }
+
+  @media (min-width: 1024px) {
+    .board-head {
+      align-items: baseline;
+    }
+
+    .board-meta {
+      order: 0;
+      flex: 1;
+    }
   }
 
   .forecast-note {
