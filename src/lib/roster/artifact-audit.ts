@@ -166,14 +166,15 @@ export function rollCutoffs(max: number): {
   };
 }
 
-/** Recommended main stat per slot (flower and plume are fixed). */
+/** Recommended main stat per slot; the guide's where sims have none. */
 function slotMain(
   builds: CharacterIndex,
   slot: InventoryArtifactSlot,
+  build?: GuideBuild,
 ): string | null {
   if (slot === "flower") return "hp";
   if (slot === "plume") return "atk";
-  return builds.main_stats?.[slot]?.[0]?.key ?? null;
+  return builds.main_stats?.[slot]?.[0]?.key ?? build?.[slot][0] ?? null;
 }
 
 /**
@@ -545,7 +546,7 @@ function bestRolls(
     const flat = FLAT_OF[key];
     if (flat) delete weights[flat];
   }
-  const sim = scoreRolls(view, builds, weights);
+  const sim = scoreRolls(view, builds, weights, build);
   const merged = { ...weights };
   for (const key of [
     ...build.must,
@@ -561,7 +562,7 @@ function bestRolls(
     build.er && totalEr != null
       ? Math.max(0, totalEr - build.er.count_until)
       : 0;
-  const guided = scoreRolls(view, builds, merged, excess);
+  const guided = scoreRolls(view, builds, merged, build, excess);
   // More options can raise the maximum. Keep the sim floor after exclusions.
   if (!sim.rolls) {
     if (guided.rolls) {
@@ -583,6 +584,7 @@ function scoreRolls(
   view: RosterBuildView,
   builds: CharacterIndex,
   weights: Record<string, number>,
+  build?: GuideBuild,
   excess = 0,
 ) {
   const erSubs = Object.values(view.piecesBySlot).reduce(
@@ -594,7 +596,7 @@ function scoreRolls(
   const maxBySlot = Object.fromEntries(
     INVENTORY_ARTIFACT_SLOTS.map((slot) => [
       slot,
-      pieceMax(weights, slotMain(builds, slot)),
+      pieceMax(weights, slotMain(builds, slot, build)),
     ]),
   ) as Record<InventoryArtifactSlot, number>;
   const max = round1(Object.values(maxBySlot).reduce((a, b) => a + b, 0));

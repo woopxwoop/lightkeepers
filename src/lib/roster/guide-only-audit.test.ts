@@ -153,6 +153,24 @@ describe("characters without sims", () => {
       assert.ok(n > 200, `${name} ${n}`);
   });
 
+  it("don't expect a piece's main stat among its substats", () => {
+    const { rolls } = audit("Valeriy", {
+      setBySlot: Array<string>(5).fill("NoblesseOblige"),
+      mains: ["enerRech_", "atk_", "atk_"],
+    }).artifacts!;
+    // The best set possible: four useful lines and five upgrades a piece,
+    // less where the main stat takes a line.
+    const useful = Object.keys(rolls!.weights);
+    const most = ["hp", "atk", "atk_", "atk_", "atk_"].map(
+      (main) => Math.min(4, useful.filter((k) => k !== main).length) + 5,
+    );
+    assert.equal(
+      rolls!.max,
+      most.reduce((a, b) => a + b, 0),
+      useful.join(),
+    );
+  });
+
   it("need work while a main talent is below 8", () => {
     const good: Gear = {
       setBySlot: Array<string>(5).fill("HeartOfTheFurnace"),
