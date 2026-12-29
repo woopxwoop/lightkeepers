@@ -330,6 +330,14 @@
     gap: 0.375rem;
   }
 
+  /* Without the elements, what's left fits on one row. */
+  @media (min-width: 1024px) {
+    .element-buttons .filters-panel {
+      flex-flow: row wrap;
+      column-gap: 1.5rem;
+    }
+  }
+
   .chip {
     padding: 0.25rem 0.55rem;
     border-radius: var(--radius-sm);
