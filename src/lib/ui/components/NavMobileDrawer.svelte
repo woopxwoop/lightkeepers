@@ -169,8 +169,7 @@
   }
 
   .drawer-section[aria-current] {
-    background: var(--control-fill);
-    box-shadow: inset 2px 0 0 var(--accent-1);
+    background: var(--control-fill-hover);
   }
 
   .drawer-title {

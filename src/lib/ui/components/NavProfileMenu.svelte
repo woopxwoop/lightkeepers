@@ -62,7 +62,7 @@
 <div class="profile" bind:this={rootEl} onfocusout={closeWhenFocusLeaves}>
   <button
     type="button"
-    class="profile-trigger"
+    class="control profile-trigger"
     aria-label="Profile and settings"
     aria-expanded={open}
     aria-controls={open ? panelId : undefined}
@@ -124,24 +124,15 @@
   }
 
   .profile-trigger {
-    display: flex;
-    align-items: center;
-    gap: 0.35rem;
-    height: 2.25rem;
-    padding: 0 0.55rem 0 0.2rem;
-    border: var(--border-width) solid rgba(255, 255, 255, 0.22);
+    padding: 0 0.7rem 0 0.35rem;
     border-radius: var(--radius-pill);
-    background: none;
     color: var(--foreground-mid);
-    cursor: pointer;
-    transition: var(--control-transition);
   }
 
   .profile-trigger:hover,
   .profile-trigger[aria-expanded="true"] {
     color: var(--foreground-color);
-    border-color: rgba(255, 255, 255, 0.4);
-    background: var(--control-fill);
+    background: var(--control-fill-hover);
   }
 
   .profile-panel {

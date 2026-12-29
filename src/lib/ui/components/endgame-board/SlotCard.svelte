@@ -33,9 +33,8 @@
     flex-direction: column;
     min-width: 0;
     overflow: hidden;
-    border-radius: 0.875rem;
+    border-radius: var(--radius-lg);
     background: var(--background-mid);
-    box-shadow: 0 0 0 1px rgb(255 255 255 / 0.14);
     transition: box-shadow var(--control-duration) var(--control-ease);
   }
 

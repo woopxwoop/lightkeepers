@@ -30,9 +30,6 @@
 <style>
   .empty-state {
     background: var(--surface-raised);
-    /* Cream hairline on mid — never washed gold (--border-default). */
-    border: var(--border-width) solid
-      color-mix(in srgb, var(--foreground-color) 18%, transparent);
     border-radius: var(--radius-lg);
     padding: var(--space-8) var(--space-4);
   }

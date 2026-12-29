@@ -26,7 +26,7 @@
   <header class="page-head">
     <PageTrail items={trail} />
     <div class="page-head-text">
-      <h1 class="page-title note-title">{data.note.title}</h1>
+      <h1 class="page-title">{data.note.title}</h1>
       <p class="page-meta">
         <time datetime={data.note.date}>{formatDate(data.note.date)}</time>
       </p>
@@ -45,12 +45,6 @@
     gap: 0.75rem;
   }
 
-  /* Mixed case — not the uppercase .page-title look for article titles. */
-  .note-title {
-    text-transform: none;
-    letter-spacing: 0.02em;
-  }
-
   .note-body {
     display: flex;
     flex-direction: column;
@@ -63,12 +57,10 @@
 
   .note-body :global(h2) {
     font-family: var(--font-display);
-    font-size: var(--text-sm);
+    font-size: 1.125rem;
     font-weight: 600;
-    letter-spacing: var(--tracking-title);
-    text-transform: uppercase;
     margin-top: 0.75rem;
-    color: var(--foreground);
+    color: var(--display-color);
   }
 
   .note-body :global(h3) {

@@ -36,14 +36,17 @@
     gap: 0.25rem;
     padding: 0.2rem;
     margin-bottom: var(--space-2);
-    border-radius: var(--radius-md);
+    border-radius: calc(var(--radius-md) + 0.2rem);
     background: var(--control-fill);
     align-self: flex-start;
   }
 
   .section-tab {
-    padding: 0.3rem 0.85rem;
-    border-radius: calc(var(--radius-md) - 2px);
+    display: grid;
+    place-items: center;
+    min-height: calc(var(--control-height) - 0.4rem);
+    padding: 0 0.9rem;
+    border-radius: var(--radius-md);
     font-family: var(--font-display);
     font-size: var(--text-sm);
     font-weight: 600;

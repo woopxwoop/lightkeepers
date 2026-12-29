@@ -55,6 +55,7 @@
   import LedgerRow from "./LedgerRow.svelte";
   import type { Tables } from "#lib/types/database.types.js";
   import PullsPanel from "./PullsPanel.svelte";
+  import PullsCta from "#lib/ui/components/stygian-solution-board/PullsCta.svelte";
   import StandoutsBoard from "./StandoutsBoard.svelte";
 
   let { mapping }: { mapping: Map<string, Tables<"characters">> } = $props();
@@ -301,7 +302,7 @@
     {#if ownedCount === 0}
       <EmptyState message="Set up your roster to get pull suggestions.">
         {#snippet action()}
-          <a class="pulls-cta" href={rosterPath}>Configure roster</a>
+          <PullsCta href={rosterPath}>Configure roster</PullsCta>
         {/snippet}
       </EmptyState>
     {:else}
@@ -437,24 +438,5 @@
     font-size: var(--text-xs);
     line-height: 1.55;
     color: var(--foreground-mid);
-  }
-
-  .pulls-cta {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    padding: 0.35rem 0.7rem;
-    border-radius: var(--radius-md);
-    border: var(--border-width) solid var(--accent-1);
-    background: var(--accent-1);
-    color: var(--control-knob-on);
-    font-size: var(--text-sm);
-    font-weight: 600;
-    text-decoration: none;
-  }
-
-  .pulls-cta:hover {
-    background: color-mix(in srgb, var(--accent-1) 88%, white);
-    border-color: color-mix(in srgb, var(--accent-1) 88%, white);
   }
 </style>

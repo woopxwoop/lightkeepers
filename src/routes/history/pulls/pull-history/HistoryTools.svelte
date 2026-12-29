@@ -19,7 +19,7 @@
       bind:value={() => history.current?.uid ?? "", history.pick}
     />
   {/if}
-  <Button class="import" onclick={() => (history.importing = true)}>
+  <Button onclick={() => (history.importing = true)}>
     <IconUpload size={16} />
     Import
   </Button>
@@ -29,22 +29,5 @@
   .tools {
     display: flex;
     gap: 0.6rem;
-  }
-
-  .tools :global(.import),
-  .tools :global(.account-select .select-trigger) {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.4rem;
-    min-height: 2.3rem;
-    padding-inline: 0.85rem;
-    color: var(--foreground-color);
-    font-family: var(--font-display);
-    font-size: var(--text-sm);
-    font-weight: 600;
-  }
-
-  .tools :global(.account-select .select-trigger) {
-    background: var(--surface-quiet);
   }
 </style>

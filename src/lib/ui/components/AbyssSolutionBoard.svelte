@@ -213,7 +213,7 @@
 {:else}
   <div class="solution-board">
     <div class="board-head">
-      <span class="eyebrow board-eyebrow"
+      <span class="section-title board-title"
         >{changed
           ? "Your board"
           : forecast
@@ -227,7 +227,7 @@
         {/if}
         <button
           type="button"
-          class="enemy-toggle"
+          class="control enemy-toggle"
           aria-expanded={enemiesExpanded}
           aria-controls="abyss-enemies-top abyss-enemies-bottom"
           aria-label={enemiesExpanded ? "Hide enemies" : "Show enemies"}
@@ -313,8 +313,7 @@
     line-height: 1.45;
   }
 
-  .board-eyebrow {
-    color: var(--foreground-color);
+  .board-title {
     white-space: nowrap;
   }
 
@@ -323,29 +322,6 @@
     align-items: center;
     gap: var(--space-2);
     flex-shrink: 0;
-  }
-
-  /* ADR-0012: neutral control fill, no outline. */
-  .enemy-toggle {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 0.35rem;
-    height: 1.75rem;
-    padding: 0 var(--space-2);
-    border: 0;
-    border-radius: var(--radius-md);
-    background: var(--control-fill);
-    color: var(--foreground-mid);
-    font-family: var(--font-display);
-    font-size: var(--text-xs);
-    font-weight: 500;
-    transition: var(--control-transition);
-  }
-
-  .enemy-toggle:hover {
-    color: var(--foreground-color);
-    background: var(--control-fill-hover);
   }
 
   .enemy-toggle :global(svg) {

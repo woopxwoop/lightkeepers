@@ -28,12 +28,16 @@ colours on the home page, buttons and larger text.
     as stars are not covered.
   - A player's own Text and Secondary text colours replace both sizes.
 - **Enabled controls** sit on a neutral surface: `--control-fill`
-  (`--control-fill-hover` on hover), or a cream hairline where a fill would be
-  lost. No border, or a transparent one so sizes stay stable.
+  (`--control-fill-hover` on hover), with no outline and one height
+  (`--control-height`). The shared `.control` class holds this.
+- **Panels** are filled and have no outline. The fill already separates them
+  from the page.
+- **Headings** are normal case, not spaced capitals.
 - **Selected / on** reads by contrast, not colour: a cream fill with dark text,
-  or an underline in the page's accent (the element colour in the character
+  a brighter neutral fill on the current nav section, or an underline in the
+  page's accent (the element colour in the character
   drawer).
-- **Disabled** is dimmed: a faded foreground, no fill.
+- **Disabled** is dimmed to half opacity.
 - **Gold is an accent, not an outline.** A view may use `--accent-1` for its one
   primary action, and gold stays on intentional accents. The primary button stays gold
   with dark text. Never gold text on the black page base.
