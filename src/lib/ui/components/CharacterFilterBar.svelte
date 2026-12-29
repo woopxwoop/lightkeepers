@@ -111,7 +111,7 @@
         {#each CHARACTER_ELEMENTS as el}
           <button
             type="button"
-            class="chip"
+            class="chip chip-element"
             class:chip-active={elementFilter.has(el)}
             style:--chip-on={ELEMENT_COLORS[el]}
             onclick={() => (elementFilter = toggleFilterSet(elementFilter, el))}
@@ -244,5 +244,10 @@
   .chip.chip-active {
     background: var(--chip-on, var(--display-color));
     color: var(--background-color);
+  }
+
+  /* Element colors don't change with the player's colors, so their text doesn't. */
+  .chip-element.chip-active {
+    color: #08080a;
   }
 </style>
