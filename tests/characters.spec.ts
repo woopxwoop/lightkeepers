@@ -1,4 +1,4 @@
-import { test, expect, type Page } from "@playwright/test";
+import { test, expect, type Locator, type Page } from "@playwright/test";
 import { installApiMocks, THEATER_NOW } from "./helpers";
 
 const openCharacter = (page: Page) => new URL(page.url()).searchParams.get("c");
@@ -711,4 +711,56 @@ test("cards say who isn't owned, and nothing for who is", async ({ page }) => {
   await expect(page.locator("#card-Bennett")).not.toHaveAccessibleName(
     /owned/i,
   );
+});
+
+/** Contrast between a chip's text and its own solid fill. */
+const chipContrast = (chip: Locator) =>
+  chip.evaluate((el) => {
+    const light = (color: string) => {
+      const [r, g, b] = color
+        .match(/[\d.]+/g)!
+        .slice(0, 3)
+        .map((v) => Number(v) / 255)
+        .map((v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
+      return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    };
+    const { color, backgroundColor } = getComputedStyle(el);
+    const [a, b] = [light(color), light(backgroundColor)];
+    return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+  });
+
+/** Pick every filter chip; each must turn into a readable solid fill. */
+async function expectReadableChips(page: Page, count: number) {
+  const chips = page.locator(".filters-panel .chip");
+  await expect(chips).toHaveCount(count);
+  for (const chip of await chips.all()) {
+    const name = await chip.innerText();
+    // Some start selected.
+    if (!/chip-active/.test((await chip.getAttribute("class")) ?? ""))
+      await chip.click();
+    await expect(chip, name).toHaveClass(/chip-active/);
+    await expect(chip, name).toHaveCSS("background-color", /^rgb\(/);
+    await expect
+      .poll(() => chipContrast(chip), { message: name })
+      .toBeGreaterThan(4.5);
+  }
+}
+
+test("selected filters stay readable", async ({ page }) => {
+  await gotoCharacters(page);
+  await page.getByRole("button", { name: /^Filters/ }).click();
+  await expectReadableChips(page, 16);
+});
+
+test("selected filters stay readable in the goal picker", async ({ page }) => {
+  await installApiMocks(page);
+  await page.goto("/tools/planner", { waitUntil: "domcontentloaded" });
+  await page.waitForLoadState("networkidle");
+  await page.getByRole("button", { name: /add/i }).first().click();
+  const picker = page.getByRole("dialog");
+  await picker.getByRole("button", { name: /^Filters/ }).click();
+  await expectReadableChips(page, 16);
+  await picker.getByText("Weapon", { exact: true }).click();
+  await picker.getByRole("button", { name: /^Filters/ }).click();
+  await expectReadableChips(page, 8);
 });

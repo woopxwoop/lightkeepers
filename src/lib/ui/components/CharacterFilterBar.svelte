@@ -113,9 +113,7 @@
             type="button"
             class="chip"
             class:chip-active={elementFilter.has(el)}
-            style={elementFilter.has(el)
-              ? `border-color: ${ELEMENT_COLORS[el]}; color: ${ELEMENT_COLORS[el]};`
-              : ""}
+            style:--chip-on={ELEMENT_COLORS[el]}
             onclick={() => (elementFilter = toggleFilterSet(elementFilter, el))}
             >{el}</button
           >
@@ -242,9 +240,9 @@
     background: var(--control-fill-hover);
   }
 
-  /* ADR-0012: selected = cream fill, dark text. */
+  /* ADR-0012: selected = cream fill (an element: its color), dark text. */
   .chip.chip-active {
-    background: var(--display-color);
+    background: var(--chip-on, var(--display-color));
     color: var(--background-color);
   }
 </style>
