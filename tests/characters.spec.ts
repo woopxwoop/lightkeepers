@@ -999,6 +999,14 @@ test.describe("Builds talent targets", () => {
     const level = card.getByRole("button", { name: "Burst Lv 8" });
     await level.focus();
     await expect(level).toHaveAccessibleDescription(/\+0\.5% DPS/);
+    await page.keyboard.press("Escape");
+    await expect(level).toHaveAccessibleDescription("");
+    await expect(level).toBeFocused();
+    await expect(page).toHaveURL(/c=Furina/);
+    await page.keyboard.press("Escape");
+    await expect.poll(() => openCharacter(page)).toBeNull();
+
+    await page.goto("/characters?c=Furina");
     await level.tap();
     await expect(page.getByRole("dialog", { name: "Burst" })).toContainText(
       "+0.5% DPS",
