@@ -504,6 +504,28 @@ describe("auditArtifacts", () => {
       builds: fav,
     })!;
     assert.equal(audit.crit!.ok, false);
+
+    // Artifacts barely affect the damage, but the weapon still needs CRIT.
+    const modest = {
+      ...fav,
+      stat_recommendations: { ...fav.stat_recommendations!, mode: "checklist" },
+    } as CharacterIndex;
+    const flagged = (critRolls: number) => {
+      const subs = [{ key: "critRate_", value: critRolls * 3.3 }];
+      const result = auditArtifacts({
+        view: view(artifacts(subs, "hp_"), onFav),
+        builds: modest,
+      })!;
+      return [
+        result.needsAttention,
+        artifactChips(result)
+          .filter((chip) => chip.tone !== "ok")
+          .map((chip) => chip.text),
+      ];
+    };
+    assert.deepEqual(flagged(0), [true, ["✗ CRIT"]]);
+    // The wrong sands stays a note.
+    assert.deepEqual(flagged(5), [false, []]);
   });
 });
 

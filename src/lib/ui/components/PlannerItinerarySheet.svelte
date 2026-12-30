@@ -19,7 +19,7 @@
   size="sheet"
 >
   {#snippet head()}
-    <a class="back-link sheet-planner" href={plannerPath}>View full planner</a>
+    <a class="back-link sheet-planner" href={plannerPath}>View all goals</a>
   {/snippet}
   <div class="sheet-fill">
     <PlannerItinerary chrome="plain" showEmpty showHeading={false} />

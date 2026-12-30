@@ -3,6 +3,7 @@ import Achievements from "./Achievements.svelte";
 import Characters from "./Characters.svelte";
 import { teams } from "./endgame/endgame.svelte.ts";
 import Endgame from "./endgame/Endgame.svelte";
+import { TAB_NAMES, type EndgameTab } from "./endgame/tabs.ts";
 import { feats } from "./feats.svelte.ts";
 import { goals, type Tracking } from "./goals.svelte.ts";
 import type { Chain } from "#lib/planner/crafting.js";
@@ -59,7 +60,8 @@ export async function start(
   mount(Planner, { target: planner, props });
   mount(Characters, { target: characters });
   mount(Achievements, { target: achievements });
-  mount(Endgame, { target: endgame });
+  const teamsShown = $state<{ tab: EndgameTab }>({ tab: "abyss" });
+  mount(Endgame, { target: endgame, props: teamsShown });
 
   return {
     see({ has_key, outdated = false, uid, roster }: View) {
@@ -74,8 +76,9 @@ export async function start(
         else source.clear();
       }
     },
-    /** A page came into view. */
-    look(page: string) {
+    /** A page came into view. For `endgame`, `tab` says which of its three. */
+    look(page: string, tab?: string) {
+      if (tab && tab in TAB_NAMES) teamsShown.tab = tab as EndgameTab;
       const source = { characters: people, achievements: feats, endgame: teams }[page];
       if (!source) return;
       opened.add(source);

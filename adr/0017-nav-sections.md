@@ -22,6 +22,19 @@ preferences with the player's roster and inventory.
 4. **Settings holds preferences, not player data.** Roster and inventory belong
    to Account.
 
+## Amendment (2026-12-29)
+
+**Status:** Proposed, as part of the site redesign.
+
+1. **From 1280px a section's pages are tabs in the nav bar.** Below that they
+   stay under it, on the page. 1280 is where the widest section, Account with
+   four pages, clears the Codes and Farm today buttons. A page added to a
+   section has to fit there too: `tests/nav.spec.ts` measures it.
+2. **The tab is the page's title on screen.** Section pages keep an `h1` for
+   screen readers and a browser title, but show no heading of their own.
+3. **A page is not named after its section.** The Planner section opens on
+   Goals (`/tools/planner`, address unchanged).
+
 ## Consequences
 
 - Sections are one list, `navSections` in `src/lib/ui/nav-links.ts`; everything

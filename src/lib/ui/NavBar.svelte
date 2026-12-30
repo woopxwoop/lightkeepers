@@ -1,5 +1,8 @@
 <script lang="ts">
-  /** Fixed top bar: section links and profile menu; a drawer under 1024px. */
+  /**
+   * Fixed top bar: section links, the current section's tabs (from 1280px) and
+   * the profile menu; a drawer under 1024px.
+   */
   import { page } from "$app/state";
   import { codesOpen } from "#lib/codes/codes-open.js";
   import { plannerItineraryOpen } from "#lib/planner/planner-itinerary-open.js";
@@ -10,14 +13,18 @@
   import NavMobileDrawer from "#lib/ui/components/NavMobileDrawer.svelte";
   import NavProfileMenu from "#lib/ui/components/NavProfileMenu.svelte";
   import NavSectionLinks from "#lib/ui/components/NavSectionLinks.svelte";
+  import SectionTabs from "#lib/ui/components/SectionTabs.svelte";
   import IconCalendarWeek from "#lib/ui/icons/IconCalendarWeek.svelte";
   import IconGift from "#lib/ui/icons/IconGift.svelte";
-  import { homePath } from "#lib/ui/nav-links.js";
+  import { homePath, isSectionActive, navSections } from "#lib/ui/nav-links.js";
 
   let scrolled = $state(false);
   let drawerOpen = $state(false);
   /** A section's second row is showing. */
   let expanded = $state(false);
+  const section = $derived(
+    navSections.find((entry) => isSectionActive(page.url.pathname, entry)),
+  );
 
   $effect(() => {
     const onScroll = () => {
@@ -56,6 +63,8 @@
   </div>
 
   <NavSectionLinks bind:expanded />
+
+  {#if section}<SectionTabs section={section.id} inBar />{/if}
 
   <div class="nav-end">
     <button
@@ -107,7 +116,7 @@
     display: grid;
     grid-template: var(--nav-height) / auto auto 1fr;
     align-items: center;
-    column-gap: 1.75rem;
+    column-gap: 1.25rem;
     width: 100%;
     height: var(--nav-height);
     padding: 0 var(--page-gutter);
@@ -175,6 +184,7 @@
 
   .nav-end {
     display: none;
+    grid-column: -2;
     align-items: center;
     gap: 0.5rem;
     margin-left: auto;
@@ -220,6 +230,12 @@
 
     .hamburger {
       display: none;
+    }
+  }
+
+  @media (min-width: 1280px) {
+    .nav-bar {
+      grid-template-columns: auto auto auto 1fr;
     }
   }
 </style>

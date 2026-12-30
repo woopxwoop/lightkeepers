@@ -137,6 +137,13 @@
     object-fit: contain;
   }
 
+  @media (min-width: 1280px) {
+    .enemy-portrait {
+      width: 4.75rem;
+      height: 4.75rem;
+    }
+  }
+
   .chamber-id {
     font-family: var(--font-display);
     font-size: 0.6875rem;

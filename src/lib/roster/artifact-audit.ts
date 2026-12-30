@@ -484,7 +484,8 @@ function gradeBuild(
   const needsAttention =
     !set.ok ||
     (!checklist && mains.length > 0) ||
-    (!checklist && crit?.ok === false) ||
+    // Counts even when artifacts barely affect damage: Favonius needs crits.
+    crit?.ok === false ||
     (rolls !== null && rolls.worthFixing !== "low");
 
   return {
@@ -642,7 +643,7 @@ export function artifactChips(audit: ArtifactAudit | null): ArtifactChip[] {
       tone: "strong",
       detail: audit.set.detail,
     });
-  if (!audit.mainsMild && audit.crit?.ok === false)
+  if (audit.crit?.ok === false)
     chips.push({
       text: "✗ CRIT",
       title: "CRIT Rate on Favonius",
