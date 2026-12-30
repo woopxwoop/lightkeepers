@@ -188,7 +188,8 @@
           <p class="none" role="status">Loading kit...</p>
         {/if}
       {:else if tab === "Teams & usage"}
-        <TeamsUsage {id} name={character.name} bind:mode />
+        <!-- Both Travelers share goal items by element. Usage belongs to the roster character. -->
+        <TeamsUsage id={character.id} name={character.name} bind:mode />
       {:else if known?.builds}
         <Builds builds={known.builds} progress={character.progress} />
       {:else if known?.outdated}

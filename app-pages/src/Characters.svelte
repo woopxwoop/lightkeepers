@@ -326,7 +326,7 @@
   }
   /* Keep active filters in reach even in a short window. */
   @media (max-height: 460px) {
-    .head:has(~ .row):not(:has(input:not(:placeholder-shown), [aria-pressed="true"])) {
+    .head:has(~ .row):not(:focus-within, :has(input:not(:placeholder-shown), [aria-pressed="true"])) {
       display: none;
     }
   }
