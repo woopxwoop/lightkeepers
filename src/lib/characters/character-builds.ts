@@ -50,11 +50,11 @@ export const TALENT_SLOT_LABELS: Record<TalentSlot, string> = {
 };
 
 /** Map investment talent slots → kit skill types for icons. */
-const TALENT_SLOT_TO_KIT: Record<TalentSlot, string> = {
+export const TALENT_SLOT_TO_KIT = {
   auto: "normal",
   skill: "skill",
   burst: "burst",
-};
+} as const satisfies Record<TalentSlot, string>;
 
 export type RecommendedSubstatSource =
   "guide" | "checklist" | "high" | "delta" | "mid" | "main" | "game";

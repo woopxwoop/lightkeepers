@@ -951,3 +951,57 @@ test("selected filters stay readable in the goal picker", async ({ page }) => {
   await picker.getByRole("button", { name: /^Filters/ }).click();
   await expectReadableChips(page, 8);
 });
+test.describe("Builds talent targets", () => {
+  test.use({ hasTouch: true });
+  test("shows guide order and keeps damage on the level for focus and tap", async ({
+    page,
+  }) => {
+    await mockFurina(page);
+    const drop = (pct: number) => ({
+      mean_pct_drop: pct,
+      median_pct_drop: pct,
+      min_pct_drop: pct,
+      max_pct_drop: pct,
+      tier: "negligible",
+    });
+    await page.route("**/api/character-summary/**", (route) =>
+      route.fulfill({
+        json: {
+          key: "Furina",
+          upToDate: true,
+          weapons: [],
+          sets: [],
+          main_stats: { sands: [], goblet: [], circlet: [] },
+          guide_priority: {
+            talent_priority: ["burst", "skill"],
+            talent_min: { burst: 8, skill: 6 },
+          },
+          talent_importance: {
+            teams: 2,
+            auto: drop(0),
+            skill: drop(1),
+            burst: drop(0.5),
+          },
+        },
+      }),
+    );
+    await page.goto("/characters?c=Furina");
+    const card = page
+      .getByRole("tabpanel", { name: "Builds" })
+      .getByRole("list")
+      .filter({ has: page.getByRole("button", { name: "Burst Lv 8" }) });
+    await expect(card.getByRole("listitem")).toHaveText([
+      /Burst\s*Lv 8/,
+      /Skill\s*Lv 6/,
+      /Normal\s*Lv 1/,
+    ]);
+    await expect(card).not.toContainText("Negligible");
+    const level = card.getByRole("button", { name: "Burst Lv 8" });
+    await level.focus();
+    await expect(level).toHaveAccessibleDescription(/\+0\.5% DPS/);
+    await level.tap();
+    await expect(page.getByRole("dialog", { name: "Burst" })).toContainText(
+      "+0.5% DPS",
+    );
+  });
+});

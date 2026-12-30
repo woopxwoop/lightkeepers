@@ -10,6 +10,12 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { talentOrder } from "../characters/character-builds.ts";
+import { talentTargets } from "../characters/invest-sections.ts";
+import type { CharacterOwned } from "../definitions.ts";
+import { gradeOwnedBuild } from "../roster/account-build-grade.ts";
+import { auditStepOrder, isTalentStep } from "../roster/audit-view.ts";
+import { rosterBuildViewFromOwned } from "../roster/roster-build-card.ts";
+import { TRAVELER_GUIDE_ELEMENTS } from "../utils.ts";
 import characterBases from "../data/character-bases.json" with { type: "json" };
 import {
   appendAuditSuggestions,
@@ -147,6 +153,47 @@ function catalogOf(keys: readonly string[]): UpgradeCostsCatalog {
 }
 
 describe("talent guides", () => {
+  it("match the audit's ordered base targets on Builds for every character", () => {
+    const random = prng(481);
+    const kit = { skills: [], constellations: [] };
+    const keys = [
+      ...Object.keys(characterBases),
+      ...TRAVELER_GUIDE_ELEMENTS.map((element) => "Traveler" + element),
+    ];
+    for (const key of keys) {
+      for (let run = 0; run < 12; run++) {
+        const summary = sims(random, key);
+        if (run === 0) summary.talent_importance = undefined;
+        const builds = withTalentGuide(key, summary);
+        const rows = talentTargets(kit, builds);
+        const at = key + " run " + run;
+        if (!builds.talent_importance && !TALENT_GUIDES.has(key)) {
+          assert.deepEqual(rows, [], at);
+          continue;
+        }
+        const view = rosterBuildViewFromOwned({
+          name_id: key,
+          name: key,
+          isOwned: true,
+        } as CharacterOwned);
+        view.progress.constellation = random.int(7);
+        const grade = gradeOwnedBuild({ view, builds });
+        const goals = auditStepOrder(grade.goals.filter(isTalentStep), builds);
+        assert.equal(rows.length, 3, at);
+        assert.deepEqual(
+          rows.map((row) => [CONFIG_KEY[row.key], row.level]),
+          goals.map((goal) => [goal.kind, goal.target]),
+          at,
+        );
+        if (!builds.talent_importance)
+          assert.ok(
+            rows.every((row) => row.gain === null),
+            at,
+          );
+      }
+    }
+  });
+
   it("use real character keys", () => {
     for (const key of KEYS) assert.ok(Object.hasOwn(characterBases, key), key);
   });

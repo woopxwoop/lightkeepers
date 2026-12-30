@@ -5,7 +5,10 @@
    * and scaled on its own (see invest-cards.ts).
    */
   import InvestCard from "#lib/ui/components/character/builds-panel/InvestCard.svelte";
-  import { investSections } from "#lib/characters/invest-sections.js";
+  import {
+    otherInvestSections,
+    talentTargets,
+  } from "#lib/characters/invest-sections.js";
   import type { CharacterKit } from "#lib/types/character-kit.js";
   import type { CharacterIndex } from "#lib/types/investment.js";
 
@@ -17,13 +20,19 @@
     builds: CharacterIndex;
   } = $props();
 
-  let sections = $derived(investSections(kit, builds));
+  let talents = $derived(talentTargets(kit, builds));
+  let sections = $derived(otherInvestSections(kit, builds));
 </script>
 
-{#if sections.length}
+{#if talents.length || sections.length}
   <section class="board-section">
     <h2 class="section-title">What to invest in</h2>
     <div class="invest-grid">
+      {#if talents.length}<InvestCard
+          kind="talent"
+          title="Talents"
+          rows={talents}
+        />{/if}
       {#each sections as section (section.kind)}
         <InvestCard {...section} />
       {/each}
