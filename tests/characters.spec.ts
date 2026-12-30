@@ -297,6 +297,30 @@ test("a character's own page is server-rendered and saves edits", async ({
   await expect(level).toHaveValue("77");
 });
 
+test("level labels fit their buttons on small phones", async ({ page }) => {
+  await mockFurina(page);
+  await page.goto("/characters/Furina");
+  await page.waitForLoadState("networkidle");
+  await page.getByRole("tab", { name: "You", exact: true }).click();
+  await expect(
+    page.getByRole("textbox", { name: "Exact level" }),
+  ).toBeVisible();
+  for (const width of [320, 360, 390]) {
+    await page.setViewportSize({ width, height: 700 });
+    const tight = await page.locator(".level-chips button").evaluateAll((all) =>
+      all.flatMap((button) => {
+        const text = document.createRange();
+        text.selectNodeContents(button);
+        const spare =
+          button.getBoundingClientRect().width -
+          text.getBoundingClientRect().width;
+        return spare < 2 ? [button.textContent] : [];
+      }),
+    );
+    expect(tight, `at ${width}px`).toEqual([]);
+  }
+});
+
 test("a narrow card keeps arrows clear of healing and damage stats", async ({
   page,
 }) => {
