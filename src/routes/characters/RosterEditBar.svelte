@@ -1,6 +1,6 @@
 <script lang="ts">
   /**
-   * The gallery's roster controls. Resting: the "N shown" line plus an
+   * The gallery's roster controls. Resting: how many a filter leaves, and an
    * "Edit roster" button (and, for a newcomer who never saved one, a
    * one-time tip pointing at it). Editing: a tinted bar that says what a tap
    * does, with bulk add / remove for what's shown. Its end is the mode's
@@ -149,7 +149,9 @@
   </div>
 {:else}
   <div class="rest-row">
-    <p class="page-meta">{shownCount} shown</p>
+    {#if shownCount !== totalCount}
+      <p class="page-meta shown">{shownCount} shown</p>
+    {/if}
     <div class="edit-anchor">
       <button
         type="button"
@@ -191,8 +193,13 @@
   .rest-row {
     display: flex;
     align-items: center;
-    justify-content: space-between;
+    justify-content: flex-end;
     gap: var(--space-3);
+  }
+
+  .shown {
+    margin-right: auto;
+    white-space: nowrap;
   }
 
   .edit-anchor {
