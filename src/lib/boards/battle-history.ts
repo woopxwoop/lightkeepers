@@ -27,7 +27,7 @@ export const MODE_NAMES: Record<HistoryMode, string> = {
   theater: "Theater",
 };
 
-const STYGIAN_DIFFICULTIES = [
+export const STYGIAN_DIFFICULTIES = [
   "Normal",
   "Advancing",
   "Hard",

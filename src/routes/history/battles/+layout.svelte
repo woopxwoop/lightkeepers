@@ -8,13 +8,14 @@
     setBattlesState,
   } from "./battles-view/battles-state.svelte.js";
 
-  let { children } = $props();
+  let { data, children } = $props();
 
   const session = authClient.useSession();
   setBattlesState(
     createBattlesState({
       account: () => $session.data?.user?.id ?? null,
       signingIn: () => $session.isPending,
+      characters: () => data.characters,
     }),
   );
 </script>

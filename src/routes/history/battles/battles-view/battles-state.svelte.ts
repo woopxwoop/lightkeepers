@@ -7,9 +7,13 @@ import { page } from "$app/state";
 import { loadBattles } from "#lib/app/battles.js";
 import { loadTheaterSeasons } from "#lib/app/theater.js";
 import type { GameServer } from "#lib/boards/battle-chronicle.js";
-import { savedServers } from "#lib/boards/battle-history.js";
+import {
+  savedServers,
+  type SeasonSummary,
+} from "#lib/boards/battle-history.js";
 import type { Battles } from "#lib/boards/battle-summary.js";
 import { addressUrl, readEnum } from "#lib/query-state.js";
+import type { Character, CharacterPortraitRef } from "#lib/definitions.js";
 import type { TheaterSeason } from "#lib/types/theater.js";
 import { replaceQuery } from "#lib/ui/url-pick.js";
 
@@ -21,6 +25,16 @@ type Loaded = {
 };
 
 export type BattlesState = ReturnType<typeof createBattlesState>;
+
+/** What each mode's season row takes. */
+export type SeasonProps = {
+  season: SeasonSummary;
+  saved: NonNullable<BattlesState["saved"]>;
+};
+
+/** Saved teams use Aether's id for both twins. */
+const TRAVELER_ID = 10000005;
+const LUMINE_ID = 10000007;
 
 export const [battlesState, setBattlesState] = createContext<BattlesState>();
 
@@ -38,8 +52,14 @@ async function theaterSeasonsOrNone(): Promise<TheaterSeason[]> {
 export function createBattlesState(opts: {
   account: () => string | null;
   signingIn: () => boolean;
+  characters: () => Character[];
 }) {
   const account = $derived(opts.account());
+  const characters = $derived(
+    new Map<number, CharacterPortraitRef>(
+      opts.characters().map((c) => [c.game_id, c]),
+    ),
+  );
   let loaded = $state.raw<Loaded | null>(null);
   let failed = $state(false);
 
@@ -103,6 +123,17 @@ export function createBattlesState(opts: {
           server,
           battles: own.battles,
           theaterSeasons: own.theaterSeasons,
+        }
+      );
+    },
+    /** By game id. One the site doesn't know gets the default picture. */
+    character(id: number): CharacterPortraitRef {
+      return (
+        characters.get(id) ??
+        (id === TRAVELER_ID ? characters.get(LUMINE_ID) : undefined) ?? {
+          name_id: "",
+          name: "Unknown character",
+          element: "",
         }
       );
     },

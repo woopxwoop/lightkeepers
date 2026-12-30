@@ -1,6 +1,9 @@
 <script lang="ts">
   /** How a mode's newest season went. */
   import { MODE_NAMES, type ModeCard } from "#lib/boards/battle-history.js";
+  import IconChevronDown from "#lib/ui/icons/IconChevronDown.svelte";
+  import { battlesState } from "./battles-state.svelte.js";
+  import { modePath } from "./mode-links.js";
   import ModeArt from "./ModeArt.svelte";
   import ResultText from "./ResultText.svelte";
 
@@ -13,6 +16,7 @@
     blank?: boolean;
   } = $props();
 
+  const battles = battlesState();
   let season = $derived(card.season);
   /** "v7.3 · Dire", "December 2026 · Floor 12" */
   let when = $derived(
@@ -44,7 +48,13 @@
         {/if}
       </p>
       <p class="when">{when}</p>
-      {#if card.note}<p class="note">{card.note}</p>{/if}
+      <div class="foot">
+        {#if card.note}<p class="note">{card.note}</p>{/if}
+        <a class="control" href="{modePath(card.mode)}{battles.query}">
+          All seasons<span class="sr-only"> of {MODE_NAMES[card.mode]}</span>
+          <IconChevronDown size={14} class="-rotate-90" />
+        </a>
+      </div>
     {:else if !blank}
       <p class="results">
         <ResultText result={{ kind: "none", text: "Nothing yet" }} />
@@ -132,6 +142,13 @@
     color: color-mix(in srgb, var(--display-color) 78%, transparent);
   }
 
+  a {
+    position: absolute;
+    top: -0.3rem;
+    right: 1.4rem;
+    backdrop-filter: blur(8px);
+  }
+
   .when,
   .note {
     font-size: var(--text-base);
@@ -180,6 +197,18 @@
       justify-content: flex-start;
       gap: 1rem;
       margin-top: 0.25rem;
+    }
+
+    .foot {
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+    }
+
+    a {
+      position: static;
+      flex: none;
+      margin-left: auto;
     }
 
     .blank .art {
