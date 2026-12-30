@@ -229,3 +229,15 @@ it("opens on the server with the most saved", () => {
   assert.deepEqual(savedServers({ wins, reads: [] }), ["os_usa", "os_asia"]);
   assert.deepEqual(savedServers({ wins: [], reads: [] }), []);
 });
+
+it("counts a floor 12 clear without stars as a win", () => {
+  const stars = (wins: Win[]) => cards({ wins }).abyss!.season!.result;
+  assert.deepEqual(stars([win({ result: 0 })]), {
+    kind: "stars",
+    value: 0,
+    total: 9,
+    plus: true,
+  });
+  // Only floor 11 was won.
+  assert.equal(stars([win({ stage: 430 })]).kind, "none");
+});
