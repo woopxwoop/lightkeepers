@@ -265,6 +265,15 @@ export function defineSyncedDocSpec<T>(
   return spec;
 }
 
+/**
+ * An attachment with a new id. The server knows a repeat by it: a write can be
+ * sent again after its reply was lost, or by another tab.
+ */
+const withNewId = (attach: Record<string, unknown>) => ({
+  ...attach,
+  attachId: crypto.randomUUID(),
+});
+
 /** Per-account request state. Never persisted. */
 type Transient<T> = {
   busy: "read" | "write" | null;
@@ -770,7 +779,9 @@ export function createSyncedDoc<T>(
         }
         // A commit during this write may have replaced the attachment.
         // Drop it only when it is still the one this request carried.
-        if (attachments.get(account) === attach) attachments.delete(account);
+        // Compared by content: another tab storing the slot makes a new object.
+        const waiting = JSON.stringify(attachments.get(account));
+        if (waiting === JSON.stringify(attach)) attachments.delete(account);
         // An open question may hold it for the saved copy: it has been sent.
         const { ask } = now;
         if (
@@ -894,6 +905,16 @@ export function createSyncedDoc<T>(
     return { ...guest, data, ask };
   }
 
+  /**
+   * The player chose this device's copy over the server's, so what waits with
+   * it replaces the server's too, even if an earlier send already arrived.
+   */
+  function chosenOver(account: string, ask: Ask<T>): void {
+    const attach = attachments.get(account);
+    if (attach && ask.source === "server")
+      attachments.set(account, withNewId(attach));
+  }
+
   function forget(account: string): void {
     const key = slotKey(account);
     displace(account, true);
@@ -969,10 +990,10 @@ export function createSyncedDoc<T>(
       const queued =
         account === null ? undefined : (attachments.get(account) ?? null);
       if (account !== null && opts?.attach) {
-        attachments.set(account, {
-          ...attachments.get(account),
-          ...opts.attach,
-        });
+        attachments.set(
+          account,
+          withNewId({ ...attachments.get(account), ...opts.attach }),
+        );
         slot = { ...slot, attach: attachments.get(account) };
       }
       let data = next;
@@ -1026,6 +1047,7 @@ export function createSyncedDoc<T>(
         // Saving is the user's answer to the open question: their copy wins.
         setState(account, { ask: null });
         slot = answerAsk(slot, pendingAsk, "local");
+        if (account !== null) chosenOver(account, pendingAsk);
       }
       if (
         basedOn !== undefined &&
@@ -1048,15 +1070,16 @@ export function createSyncedDoc<T>(
             ...(queued === undefined ? {} : { attach: queued }),
           };
           const { attach: _queued, ...rest } = slot;
+          const attach = opts?.attach && withNewId(opts.attach);
           const asked = {
             ...rest,
             data: next,
             dirty: account !== null,
             ask,
-            ...(opts?.attach ? { attach: opts.attach } : {}),
+            ...(attach ? { attach } : {}),
           };
           if (account !== null) {
-            if (opts?.attach) attachments.set(account, opts.attach);
+            if (attach) attachments.set(account, attach);
             else attachments.delete(account);
           }
           if (account === null) {
@@ -1119,6 +1142,8 @@ export function createSyncedDoc<T>(
       if (account !== null) {
         if (answered.attach) attachments.set(account, answered.attach);
         else attachments.delete(account);
+        if (choice === "local") chosenOver(account, ask);
+        if (answered.attach) answered.attach = attachments.get(account);
       }
       if (account === null) {
         const stored = storeGuestSlot({ ...answered, dirty: false });

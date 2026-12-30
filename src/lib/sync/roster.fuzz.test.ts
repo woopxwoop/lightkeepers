@@ -20,7 +20,13 @@
  *
  * - a value stays until someone who saw it replaced it, or the player chose
  *   the other side of a question (Save during a question chooses too);
- * - gear from an import the player turned down never reaches the server.
+ * - gear from an import the player turned down never reaches the server;
+ * - an import replaces the server's gear once. Sent again, it leaves newer gear
+ *   alone, unless the player chose it over the server's copy since.
+ *
+ * In every other run browser storage sometimes refuses writes. Then a reload
+ * loses edits and an answer may not reach the other tab, so only the last rule
+ * is checked.
  *
  * Replay: `FUZZ_SEED=<seed> pnpm exec tsx --test src/lib/sync/roster.fuzz.test.ts`.
  * `FUZZ_COUNT=1 FUZZ_RUNS=1000 ...` runs every seed and prints how many fail.
@@ -33,6 +39,7 @@ import {
   applyGoodRoster,
   type GoodCharacterRecord,
 } from "../roster/good-import.ts";
+import { writeImportOnce } from "../server/import-once.ts";
 import { accountDocTable, type AccountDocDb } from "../server/account-doc.ts";
 import {
   saveCapture,
@@ -125,12 +132,14 @@ function sharedStorage() {
     () => new Set<(key: string, value: unknown) => void>(),
   );
   const pending: { tab: number; key: string; json: string | null }[] = [];
+  const disk = { full: false };
   const parse = (json: string | null | undefined): unknown =>
     json == null ? null : JSON.parse(json);
   const tab = (index: number): SlotStorage => ({
     read: (key) => parse(entries.get(key)),
     write(key, value) {
       const json = JSON.stringify(value);
+      if (disk.full) return false;
       if (entries.get(key) === json) return true;
       entries.set(key, json);
       pending.push({ tab: 1 - index, key, json });
@@ -161,7 +170,7 @@ function sharedStorage() {
     } | null;
     return slot?.attach ? gearId(slot.attach) : null;
   };
-  return { tab, deliver, waitingGear };
+  return { tab, deliver, waitingGear, disk };
 }
 
 type Tab = {
@@ -170,6 +179,9 @@ type Tab = {
   /** The page is gone. The server may still get its requests. */
   close(): void;
 };
+
+/** What the runs reached, so a rule can't pass by never being tested. */
+const reached = { imports: 0, repeats: 0 };
 
 async function run(seed: number): Promise<void> {
   const rng = prng(seed);
@@ -186,8 +198,17 @@ async function run(seed: number): Promise<void> {
   /** Gear ids of imports the player turned down. */
   const declined = new Set<number>();
   let declinedSent: number | null = null;
+  /** Gear ids the server took, by the import's own id. */
+  const taken = new Set<number>();
+  let replacedTwice: number | null = null;
+  /** Tabs whose next accepted import is one the player chose. */
+  const chosen = new Set<number>();
+  const seenIds = new Set<unknown>();
+  const fullDisk = seed % 2 === 0;
 
   const error = { status: "error", message: "network" } as const;
+  /** The tab whose request is starting. */
+  let sender = 0;
   const transport: SyncTransport = {
     async read() {
       if (net.failReads) return error;
@@ -195,13 +216,38 @@ async function run(seed: number): Promise<void> {
       return { status: "ok", wire: data, rev, account: "a" };
     },
     async write(wire, baseRev, _account, attach) {
+      const by = sender;
       if (net.mode === "refused") return error;
-      const result = await table.write(
-        "a",
-        { roster: requireRosterEntries(wire), ...attach },
-        baseRev,
-      );
       const gear = attach ? gearId(attach) : null;
+      const { attachId, ...columns } = attach ?? {};
+      const roster = requireRosterEntries(wire);
+      const before = state.row && gearId(state.row);
+      const result =
+        gear === null
+          ? await table.write("a", { roster }, baseRev)
+          : await writeImportOnce(
+              table,
+              {
+                userId: "a",
+                id: attachId as string,
+                baseRev,
+                columns: { roster },
+                gear: columns,
+                now: () => clock,
+              },
+              (row) => table.write("a", row, baseRev),
+            );
+      if (gear !== null && result.status === "written") {
+        reached.imports++;
+        // Choosing an import gives it a new id. A replay has one seen before.
+        if (!seenIds.has(attachId) && chosen.delete(by)) taken.delete(gear);
+        seenIds.add(attachId);
+        if (taken.has(gear)) reached.repeats++;
+        // Something newer was there, and the player didn't ask for this.
+        if (taken.has(gear) && before !== gear && gearId(state.row!) === gear)
+          replacedTwice = gear;
+        taken.add(gear);
+      }
       if (result.status === "written" && gear !== null && declined.has(gear))
         declinedSent = gear;
       if (net.mode === "lost" || result.status === "error") return error;
@@ -221,7 +267,10 @@ async function run(seed: number): Promise<void> {
       storage: storage.tab(index),
       transport: {
         read: async () => reply(await transport.read()),
-        write: async (...args) => reply(await transport.write(...args)),
+        write: async (...args) => {
+          sender = index;
+          return reply(await transport.write(...args));
+        },
       },
       trace: process.env.FUZZ_TRACE
         ? (e) => log.push(`  . tab${index} ${e.step}: ${e.detail}`)
@@ -238,6 +287,13 @@ async function run(seed: number): Promise<void> {
   };
   const tabs = [open(0), open(1)];
   const view = (tab: Tab) => get(tab.doc.view);
+  /** The player chose this browser's copy, so its import counts as new. */
+  const choose = (index: number) => {
+    const gear = storage.waitingGear();
+    // With storage full, a tab may hold an import that isn't stored.
+    if (fullDisk) chosen.add(index);
+    else if (gear !== null) taken.delete(gear);
+  };
 
   let n = 0;
   /** Values nobody has replaced or turned down. */
@@ -259,10 +315,11 @@ async function run(seed: number): Promise<void> {
     );
     return rosterDocOf(owned, base);
   };
-  const capture = (): Capture => {
+  const capture = (share = 0.7): Capture => {
     const characters = new Map<string, GoodCharacterRecord>();
     for (const name of NAMES)
-      if (chance(0.7)) characters.set(name, { key: name, ...progressOf(++n) });
+      if (chance(share))
+        characters.set(name, { key: name, ...progressOf(++n) });
     return {
       characters,
       weapons: [{ id: ++n }] as unknown as Capture["weapons"],
@@ -287,6 +344,17 @@ async function run(seed: number): Promise<void> {
     },
   };
 
+  const importFile = (tab: Tab, file: Capture) => {
+    const base = view(tab).data;
+    const next = rosterDocOf(
+      applyGoodRoster(rosterOwnedFrom(catalog, base), file.characters),
+      base,
+    );
+    replaced(base, next);
+    const { weapons, artifacts } = file;
+    return tab.doc.commit(next, { attach: { weapons, artifacts } });
+  };
+
   for (const tab of tabs) tab.doc.setAccount("a");
   for (const tab of tabs) await tab.doc.idle();
 
@@ -299,7 +367,26 @@ async function run(seed: number): Promise<void> {
     const where = `tab${index}(${v.account ?? "guest"})`;
     const roll = rng.int(100);
 
-    if (roll < 35) {
+    if (roll < 4 && v.account === "a" && !v.dirty && !v.remote) {
+      // The start of a repeat, which chance alone rarely reaches.
+      net.mode = "lost";
+      net.failReads = false;
+      const file = capture(chance(0.5) ? 0 : 0.7);
+      log.push(`${where} import #${gearId(file)}, and the reply is lost`);
+      await importFile(tab, file);
+      net.mode = "ok";
+      if (chance(0.7)) {
+        const upload = { userId: "a", catalog, capture: capture(0) };
+        log.push(`companion uploads gear #${gearId(upload.capture)}`);
+        await saveCapture(elsewhere, upload);
+      }
+      storage.deliver(1 - index);
+      const again = pick(tabs);
+      if (!view(again).remote) {
+        log.push(`tab${tabs.indexOf(again)} sends it again`);
+        void again.doc.commit(view(again).data);
+      }
+    } else if (roll < 35) {
       const useDraft = tab.draft !== null && chance(0.6);
       const base = useDraft ? tab.draft! : v.data;
       const importing = !useDraft && chance(0.3);
@@ -316,6 +403,7 @@ async function run(seed: number): Promise<void> {
       replaced(base, next);
       // Save during a question answers it: this copy wins.
       if (v.remote) retire(valuesIn(v.remote), valuesIn(next));
+      if (v.remoteSource === "server") choose(index);
       void tab.doc.commit(next, {
         ...(useDraft ? { basedOn: base } : {}),
         ...(file && v.account !== null
@@ -344,11 +432,15 @@ async function run(seed: number): Promise<void> {
       const gear = storage.waitingGear();
       if (choice === "remote" && v.remoteSource === "server" && gear !== null)
         declined.add(gear);
+      if (choice === "local" && v.remoteSource === "server") choose(index);
       void tab.doc.resolve(choice, v.remote);
     } else if (roll < 80) {
       net.mode = pick(["ok", "ok", "lost", "refused"] as const);
       net.failReads = chance(0.2);
-      log.push(`network ${net.mode}${net.failReads ? ", reads fail" : ""}`);
+      storage.disk.full = fullDisk && chance(0.4);
+      log.push(
+        `network ${net.mode}${net.failReads ? ", reads fail" : ""}${storage.disk.full ? ", storage full" : ""}`,
+      );
     } else if (roll < 84) {
       log.push(`${where} reloads`);
       tab.close();
@@ -368,13 +460,20 @@ async function run(seed: number): Promise<void> {
       log.push(`device saves [${[...valuesIn(next)]}]`);
       await elsewhere.write("a", { roster: next }, rev);
     } else {
-      log.push("companion uploads");
-      const upload = { userId: "a", catalog, capture: capture() };
+      // Often only the gear is new.
+      const upload = {
+        userId: "a",
+        catalog,
+        capture: capture(chance(0.6) ? 0 : 0.7),
+      };
+      log.push(`companion uploads #${gearId(upload.capture)}`);
       await saveCapture(elsewhere, upload);
     }
     if (chance(0.5)) for (const t of tabs) await t.doc.idle();
-    if (declinedSent !== null)
+    if (declinedSent !== null && !fullDisk)
       fail(`gear of declined import #${declinedSent} reached the server`);
+    if (replacedTwice !== null)
+      fail(`import #${replacedTwice} replaced newer gear when sent again`);
   }
 
   // ── Final round: healthy network, this browser keeps its own copy ─────
@@ -382,6 +481,7 @@ async function run(seed: number): Promise<void> {
   for (const tab of tabs) await tab.doc.idle();
   net.mode = "ok";
   net.failReads = false;
+  storage.disk.full = false;
   // A guest copy with an open question is offered only once it is answered.
   for (const index of [0, 1]) {
     storage.deliver(index);
@@ -401,13 +501,21 @@ async function run(seed: number): Promise<void> {
       if (v.status === "ask" && v.remote) {
         log.push(`tab${index} answers local`);
         retire(valuesIn(v.remote), valuesIn(v.data));
+        if (v.remoteSource === "server") choose(index);
         await tab.doc.resolve("local", v.remote);
       } else await tab.doc.commit(v.data);
       await tab.doc.idle();
     }
   }
+  if (replacedTwice !== null)
+    fail(`import #${replacedTwice} replaced newer gear when sent again`);
+  // A new import still replaces everything.
+  const file = capture();
+  await importFile(tabs[0], file);
+  if (gearId(state.row!) !== gearId(file))
+    fail("the last import lost its gear");
   const stored = valuesIn(parseRosterDoc(state.row?.roster));
-  for (const value of live)
+  for (const value of fullDisk ? [] : live)
     if (!stored.has(value))
       fail(`lost ${value}; the server has [${[...stored]}]`);
   for (const tab of tabs) tab.close();
@@ -428,5 +536,7 @@ describe("the roster across tabs, devices, imports and lost replies", () => {
       console.log(
         `failing seeds: ${failed.length}/${seeds.length} [${failed.slice(0, 10)}]`,
       );
+    if (process.env.FUZZ_REACHED) console.log(reached);
+    if (seeds.length >= 100) assert.ok(reached.repeats >= 50, "no repeats");
   });
 });

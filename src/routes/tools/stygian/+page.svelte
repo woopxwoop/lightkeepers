@@ -31,47 +31,53 @@
   );
 </script>
 
-<PageShell class="gap-6">
-  <header class="page-head">
-    <SectionTabs section="endgame" />
-    <div class="page-head-text">
-      <h1 class="page-title">Stygian Onslaught</h1>
-      <p class="page-meta">
-        {#each metaParts as part, index (part)}
-          {#if index > 0}
-            <span class="page-meta-sep" aria-hidden="true">·</span>
-          {/if}
-          <span>{part}</span>
-        {/each}
-        {#if metaParts.length > 0}
-          <span class="page-meta-sep" aria-hidden="true">·</span>
-        {/if}
-
-        <a class="back-link" href={resolve("tools/stygian/summary")}>Summary</a>
-
+{#snippet meta()}
+  <p class="page-meta">
+    {#each metaParts as part, index (part)}
+      {#if index > 0}
         <span class="page-meta-sep" aria-hidden="true">·</span>
+      {/if}
+      <span>{part}</span>
+    {/each}
+    {#if metaParts.length > 0}
+      <span class="page-meta-sep before-links" aria-hidden="true">·</span>
+    {/if}
+    <span class="links">
+      <a class="back-link text-link" href={resolve("tools/stygian/summary")}
+        >Summary</a
+      >
+      <span class="page-meta-sep" aria-hidden="true">·</span>
+      <a class="back-link text-link" href={resolve("tools/stygian/enemies")}
+        >Enemy Database</a
+      >
+    </span>
+  </p>
+{/snippet}
 
-        <a class="back-link" href={resolve("tools/stygian/enemies")}
-          >Enemy Database</a
-        >
-      </p>
-    </div>
-  </header>
+<PageShell class="gap-5">
+  <SectionTabs section="endgame" />
+  <h1 class="sr-only">Stygian Onslaught</h1>
 
-  <StygianSolutionBoard {mapping} live={$liveStygianBoard} />
+  <StygianSolutionBoard {mapping} live={$liveStygianBoard} {meta} />
 </PageShell>
 
 <style>
-  .page-head {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-2);
-  }
-
-  .page-meta {
+  .page-meta,
+  .links {
     display: flex;
     align-items: baseline;
     gap: 0.4rem;
     flex-wrap: wrap;
+  }
+
+  /* Phone: too long for one line, so the links get the second. */
+  @media (max-width: 30rem) {
+    .links {
+      flex-basis: 100%;
+    }
+
+    .before-links {
+      display: none;
+    }
   }
 </style>

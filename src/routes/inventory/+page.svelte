@@ -202,10 +202,10 @@
 </script>
 
 <PageShell class="gap-5">
-  <header class="page-head">
+  <header class="page-head" class:ruled={!empty}>
     <div class="page-head-text">
       <SectionTabs section="account" />
-      <h1 class="page-title">Inventory</h1>
+      <h1 class="sr-only">Inventory</h1>
       {#if !empty}<p class="page-meta">
           From your last GOOD file.
           <a class="text-link" href={importPath}>Import a new one</a>
@@ -327,6 +327,14 @@
     align-items: flex-end;
     justify-content: space-between;
     gap: var(--space-3);
+  }
+
+  /* The section tabs need the full width on a phone. */
+  .page-head-text {
+    flex: 1 1 auto;
+  }
+
+  .page-head.ruled {
     padding-bottom: var(--space-4);
     border-bottom: var(--border-width) solid var(--board-border-subtle);
   }

@@ -68,7 +68,7 @@ export const navSections: NavSection[] = [
     label: "Planner",
     hint: "What to build, pull and farm next",
     links: [
-      { label: "Planner", path: plannerPath },
+      { label: "Goals", path: plannerPath },
       { label: "Audit", path: auditPath },
       { label: "Pulls", path: pullsPath },
     ],

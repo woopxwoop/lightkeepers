@@ -115,7 +115,7 @@ test("ignores a character, finds them again and stops ignoring them", async ({
   await expect(queue.getByRole("button", { name: /Bennett/ })).toHaveCount(0);
   await expect(page.getByText("2 characters checked")).toBeVisible();
   await expect(
-    page.getByRole("button", { name: "Add 2 to Planner" }),
+    page.getByRole("button", { name: "Add 2 to Goals" }),
   ).toBeVisible();
   const undo = page.getByRole("button", { name: "Stop ignoring Bennett" });
   await expect(undo).toBeFocused();

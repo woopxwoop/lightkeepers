@@ -33,37 +33,32 @@
   );
 </script>
 
-<PageShell class="gap-6">
-  <header class="page-head">
-    <SectionTabs section="endgame" />
-    <div class="page-head-text">
-      <h1 class="page-title">Spiral Abyss</h1>
-      <p class="page-meta">
-        {#each metaParts as part, index (part.text)}
-          {#if index > 0}
-            <span class="page-meta-sep" aria-hidden="true">·</span>
-          {/if}
-          <span title={part.title}>{part.text}</span>
-        {/each}
-        {#if metaParts.length > 0}
-          <span class="page-meta-sep" aria-hidden="true">·</span>
-        {/if}
+{#snippet meta()}
+  <p class="page-meta">
+    {#each metaParts as part, index (part.text)}
+      {#if index > 0}
+        <span class="page-meta-sep" aria-hidden="true">·</span>
+      {/if}
+      <span title={part.title}>{part.text}</span>
+    {/each}
+    {#if metaParts.length > 0}
+      <span class="page-meta-sep" aria-hidden="true">·</span>
+    {/if}
 
-        <a class="back-link" href={resolve("tools/abyss/summary")}>Summary</a>
-      </p>
-    </div>
-  </header>
+    <a class="back-link text-link" href={resolve("tools/abyss/summary")}
+      >Summary</a
+    >
+  </p>
+{/snippet}
 
-  <AbyssSolutionBoard {mapping} />
+<PageShell class="gap-5">
+  <SectionTabs section="endgame" />
+  <h1 class="sr-only">Spiral Abyss</h1>
+
+  <AbyssSolutionBoard {mapping} {meta} />
 </PageShell>
 
 <style>
-  .page-head {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-2);
-  }
-
   .page-meta {
     display: flex;
     align-items: baseline;

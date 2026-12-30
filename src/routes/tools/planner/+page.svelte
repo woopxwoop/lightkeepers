@@ -103,7 +103,7 @@
     if (!nameId) return;
     if (loadError) {
       pendingPlannerAdd = null;
-      editor.addError = "Couldn't load planner data.";
+      editor.addError = "Couldn't load upgrade costs.";
       return;
     }
     if (!catalog || !goals.hydrated) return;
@@ -169,13 +169,9 @@
   }
 </script>
 
-<PageShell class="gap-8 planner-page">
-  <header class="page-head">
-    <SectionTabs section="planner" />
-    <div class="page-head-text">
-      <h1 class="page-title">Planner</h1>
-    </div>
-  </header>
+<PageShell class="gap-5 planner-page">
+  <SectionTabs section="planner" />
+  <h1 class="sr-only">Goals</h1>
 
   {#if loading || !goals.hydrated}
     <LoadingState message="Loading upgrade costs…" />
@@ -266,12 +262,6 @@
 </PageShell>
 
 <style>
-  .page-head {
-    display: flex;
-    flex-direction: column;
-    gap: 0.35rem;
-  }
-
   :global(.planner-page) {
     padding-bottom: 6rem;
   }

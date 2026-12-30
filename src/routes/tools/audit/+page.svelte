@@ -287,7 +287,7 @@
       const catalog = await readyCatalog();
       if (get(goalsSync().view).account !== goalsAccount) return;
       if (!catalog || !goals.hydrated) {
-        plannerError = "Couldn’t load the Planner right now";
+        plannerError = "Couldn’t load your goals right now";
         return;
       }
       const result = appendAuditSuggestions(goals.state, catalog, rows, {
@@ -299,11 +299,11 @@
       try {
         saved = await goals.apply(result.state);
       } catch {
-        plannerError = "Couldn't add those to the Planner — try again";
+        plannerError = "Couldn't add those to Goals — try again";
         return;
       }
       if (!saved || saved.kept) return;
-      plannerError = "Couldn't add those to the Planner — try again";
+      plannerError = "Couldn't add those to Goals — try again";
     } finally {
       plannerBusy = false;
     }
@@ -370,7 +370,7 @@
   <header class="page-head">
     <div class="page-head-text">
       <SectionTabs section="planner" />
-      <h1 class="page-title">Build Audit</h1>
+      <h1 class="sr-only">Build Audit</h1>
       <p class="page-meta">
         {#if view !== "no_roster" && view !== "no_data"}
           {checked}
@@ -404,8 +404,8 @@
           onclick={() => addToPlanner(addableRows)}
         >
           {addableRows.length > 0
-            ? `Add ${addableRows.length} to Planner`
-            : "All in Planner"}
+            ? `Add ${addableRows.length} to Goals`
+            : "All in Goals"}
         </Button>
       </div>
     {/if}
