@@ -101,9 +101,13 @@
   <section>
     <h3>What to invest in</h3>
     <div class="invest">
-      {#each builds.invest as { title, fromGuide, rows } (title)}
+      {#each builds.invest as { title, subtitle, fromGuide, rows } (title)}
         <div class="box">
-          <h4>{title}{#if fromGuide}<span class="guide">From guides</span>{/if}</h4>
+          <h4>
+            {title}
+            {#if subtitle}<span>{subtitle}</span>{/if}
+            {#if fromGuide}<span class="guide">From guides</span>{/if}
+          </h4>
           {#each rows as { name, rank, icon, gain, tier, bar, tone, crown, tip }, i (i)}
             <!-- Focusable, so the tooltip is there without a mouse. -->
             <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
@@ -240,9 +244,11 @@
     border-radius: 0.7857rem;
     background: var(--control-fill);
   }
+  h4 span {
+    font: 500 0.8571rem Manrope, sans-serif;
+  }
   .guide {
     margin-left: auto;
-    font: 500 0.8571rem Manrope, sans-serif;
   }
   .stats {
     display: block;

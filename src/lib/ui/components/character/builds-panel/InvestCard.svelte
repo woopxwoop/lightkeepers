@@ -21,12 +21,14 @@
 
   let {
     title,
+    subtitle,
     kind,
     rows,
     simMissing = false,
     lowPriority = null,
   }: {
     title: string;
+    subtitle?: string;
     kind: InvestKind;
     rows: InvestCardRow[];
     simMissing?: boolean;
@@ -37,6 +39,7 @@
 <section class="invest-card" data-kind={kind}>
   <h3 class="invest-title">
     {title}
+    {#if subtitle}<span class="meta-sub">{subtitle}</span>{/if}
     {#if simMissing}<span class="meta-sub">From the guide</span>{/if}
   </h3>
   {#if lowPriority}
@@ -173,6 +176,7 @@
 
   .invest-title {
     display: flex;
+    flex-wrap: wrap;
     align-items: baseline;
     gap: 0.5rem;
     margin: 0 0 0.5rem;

@@ -48,12 +48,13 @@ export type InvestCardRow = InvestRow & Extras;
 export type InvestSection = {
   kind: InvestKind;
   title: string;
+  subtitle?: string;
   /** From the build guide: there is no simulation to measure these. */
   simMissing: boolean;
   rows: InvestCardRow[];
 };
 
-type Kit = Pick<CharacterKit, "skills" | "constellations">;
+type Kit = Pick<CharacterKit, "skills" | "constellations" | "rarity">;
 
 /** Constellation and signature rows carry their gain fields under `_pct_gain`. */
 function measured(row: object): Partial<InvestInput> {
@@ -101,7 +102,10 @@ function talents(kit: Kit, builds: CharacterIndex): InvestSection {
 }
 
 /** The site shows audit targets. The companion still consumes ranked gain bars. */
-export function talentTargets(kit: Kit, builds: CharacterIndex) {
+export function talentTargets(
+  kit: Pick<Kit, "skills">,
+  builds: CharacterIndex,
+) {
   const measured = talentImportanceRows(
     builds.talent_importance,
     () => null,
@@ -195,13 +199,19 @@ function levels(builds: CharacterIndex): InvestSection {
 
 function constellations(kit: Kit, builds: CharacterIndex): InvestSection {
   const section = constellationPrioritySection(builds);
+  // Hiding every sim row must not bring back guide recommendations.
+  const rows = (section?.rows ?? []).filter(
+    (row) => kit.rarity !== 4 || row.priority !== "negligible",
+  );
   return {
     kind: "constellation",
     title: "Constellations",
+    subtitle: "Team damage",
     simMissing: section?.source === "guide" && section.simMissing,
     rows: investRows(
-      (section?.rows ?? []).map((row) => ({
+      rows.map((row) => ({
         key: `c${row.cons}`,
+        step: `C${row.cons - 1} → C${row.cons}`,
         ...kitConstellation(kit, row.cons),
         rank: `C${row.cons}`,
         priority: row.priority,
