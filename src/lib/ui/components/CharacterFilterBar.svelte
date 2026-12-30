@@ -142,6 +142,8 @@
     {/if}
   </div>
 
+  {#if end && !endBelow}<div class="bar-end">{@render end()}</div>{/if}
+
   {#if filtersOpen}
     <div class="filters-panel" transition:slide={{ duration: 180 }}>
       <div class="chip-row element-chips">
@@ -198,7 +200,7 @@
     </div>
   {/if}
 
-  {#if end}<div class="bar-end">{@render end()}</div>{/if}
+  {#if end && endBelow}<div class="bar-end">{@render end()}</div>{/if}
 </div>
 
 <style>

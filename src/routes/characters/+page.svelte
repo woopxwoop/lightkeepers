@@ -181,7 +181,7 @@
     bind:inView={editBarInView}
     shownCount={visible.length}
     {ownedCount}
-    newcomer={$showRosterSetup}
+    newcomer={$showRosterSetup && !query.filtersOpen}
     totalCount={roster.draft.length}
     onAddShown={() =>
       roster.setOwnedMany(

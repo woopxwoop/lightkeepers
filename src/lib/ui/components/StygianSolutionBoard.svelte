@@ -451,17 +451,18 @@
         {#if live}
           <span class="page-meta">Video clears</span>
         {:else}
-          <span title={STYGIAN_SOLVER_MODE_HELP[solverMode]}>
-            <Select
-              aria-label="Stygian solution source"
-              fit="value"
-              options={[...STYGIAN_SOLVER_MODE_OPTIONS_RELEASE]}
-              bind:value={
-                () => solverMode,
-                (value) => setDisplayPreferences({ stygianSolverMode: value })
-              }
-            />
-          </span>
+          <Select
+            aria-label="Stygian solution source"
+            fit="value"
+            options={STYGIAN_SOLVER_MODE_OPTIONS_RELEASE.map((option) => ({
+              ...option,
+              description: STYGIAN_SOLVER_MODE_HELP[option.value],
+            }))}
+            bind:value={
+              () => solverMode,
+              (value) => setDisplayPreferences({ stygianSolverMode: value })
+            }
+          />
         {/if}
       {/snippet}
     </BoardHead>

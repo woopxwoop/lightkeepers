@@ -55,6 +55,19 @@ for (const path of ["/tools/abyss", "/tools/stygian"]) {
   });
 }
 
+test("Stygian explains the choices inside the source menu", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 700 });
+  await page.goto("/tools/stygian");
+  await page.getByLabel("Stygian solution source").press("Enter");
+  const balanced = page.getByRole("option", { name: /Balanced/ });
+  await expect(balanced).toContainText(
+    "Popular teams with low-investment Fearless clears.",
+  );
+  await expect(balanced).toBeInViewport({ ratio: 1 });
+});
+
 test("the Stygian links stay when the teams can't load", async ({ page }) => {
   await page.route("**/api/static", (route) => route.fulfill({ status: 500 }));
   await page.goto("/tools/stygian");

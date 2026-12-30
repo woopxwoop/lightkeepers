@@ -104,6 +104,12 @@ test("a first visit gets the roster tip, a saved roster doesn't", async ({
     const tip = (await page.locator("#roster-tip").boundingBox())!;
     expect(tip.x).toBeGreaterThanOrEqual(0);
     expect(tip.x + tip.width).toBeLessThanOrEqual(width);
+    const filters = page.getByRole("button", { name: /^Filters/ });
+    await filters.click();
+    await expect(page.locator("#roster-tip")).toBeHidden();
+    await page.locator(".chip", { hasText: "Hydro" }).click();
+    await filters.click();
+    await expect(page.locator("#roster-tip")).toBeVisible();
   }
   await page.getByRole("button", { name: "Start editing" }).click();
   await expect(page.locator('[id^="card-"][aria-pressed=true]')).toHaveCount(0);
@@ -884,6 +890,9 @@ test("on a phone Edit roster keeps its name, and the count shown goes below", as
   const top = async (of: Locator) => Math.round((await of.boundingBox())!.y);
 
   await filters.click();
+  await page.locator(".sort-group .tool-btn").focus();
+  await page.keyboard.press("Tab");
+  await expect(edit).toBeFocused();
   await page.locator(".chip", { hasText: "Hydro" }).click();
   const shown = page.getByText(/^\d+ shown$/);
   await expect(shown).toBeVisible();
