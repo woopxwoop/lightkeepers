@@ -69,6 +69,14 @@ export function requireBaseRev(value: unknown): string | null | undefined {
   return value;
 }
 
+/** Optional `attachId` on a roster POST: the import its gear came with. */
+export function requireAttachId(value: unknown): string | undefined {
+  if (value === undefined) return undefined;
+  if (typeof value !== "string" || !/^[0-9a-f-]{36}$/.test(value))
+    throw error(400, "attachId must be a UUID.");
+  return value;
+}
+
 /**
  * Optional `account` on an account-document POST: the user id the client
  * stored this data for. A different signed-in user means the cookie changed

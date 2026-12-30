@@ -321,12 +321,13 @@ it("updates goals only when the imported copy is accepted", async () => {
   assert.deepEqual(accepted, [{ wire: canonical, account: "player", weapons }]);
 });
 
-it("leaves out weapons the server could not store, so no goal moves from them", async () => {
+it("leaves out weapons the server does not have, so no goal moves from them", async () => {
   const weapons = [{ key: "FavoniusSword", level: 70, ascension: 4 }];
-  for (const [omitted, passed] of [
+  for (const [omitted, passed, weaponsReplaced] of [
     [["weapons", "artifacts"], []],
     [["materials"], weapons],
     [undefined, weapons],
+    [undefined, [], true],
   ] as const) {
     const accepted: unknown[] = [];
     const transport = rosterTransport(
@@ -336,6 +337,7 @@ it("leaves out weapons the server could not store, so no goal moves from them", 
           status: "written",
           rev: "2",
           ...(omitted ? { omitted: [...omitted] } : {}),
+          ...(weaponsReplaced ? { weaponsReplaced } : {}),
         }),
       },
       (_wire, _account, bag) => accepted.push(bag),

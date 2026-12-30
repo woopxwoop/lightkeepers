@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { importProblem } from "#lib/app/import-problem.js";
   import { updateGoalsFromRoster } from "#lib/app/goals-sync.js";
   import {
     getRosterArtifactsCached,
@@ -47,6 +48,7 @@
 
   function openPaste() {
     importError = "";
+    importProblem.set("");
     pasting = true;
   }
 
@@ -58,6 +60,7 @@
   async function importFile(file: File | undefined) {
     if (!file || busy) return;
     importNote = "";
+    importProblem.set("");
     const read = await readGoodFile(file);
     if (read.ok) await importGoodSource(read.text);
     else importError = read.message;
@@ -108,6 +111,7 @@
     importing = true;
     importError = "";
     importNote = "";
+    importProblem.set("");
 
     try {
       const parsed = parseGoodText(text);
@@ -160,16 +164,15 @@
         importError = "Account changed during import — import again.";
         return;
       }
-      const omitted = (result.status === "sent" && result.omitted) || [];
-      const gearOmitted = omitted.includes("weapons");
+      // What the server left out is in `importProblem`.
+      const gearOmitted =
+        result.status === "sent" && !!result.omitted?.includes("weapons");
       // Even a refused save leaves the new roster in this tab, so its gear
       // goes with it.
       const { gearStored } = write;
       if (result.account !== null && !gearOmitted)
         setRosterInventory(inventory);
       if (problem) importError = problem;
-      if (omitted.includes("materials"))
-        importError = "Materials weren't saved. Import again.";
       if (!gearStored)
         importError = materials
           ? "Weapons, artifacts and materials couldn't be saved in this browser."
@@ -191,9 +194,8 @@
       if (result.status === "ask" && result.account === null)
         rememberGuestImport({ roster: draft, weapons });
       if (result.status === "local") await updateGoalsFromRoster(next, weapons);
-      importNote = gearOmitted
-        ? `Imported ${countLabel} — weapons and artifacts were not saved on the server`
-        : result.status === "unsent"
+      importNote =
+        result.status === "unsent"
           ? result.error
             ? `Imported ${countLabel} on this device — not synced: ${result.error}`
             : `Imported ${countLabel} on this device — not synced`
@@ -288,6 +290,9 @@
   <p class="import-result" role="status" hidden={!importNote}>{importNote}</p>
   {#if importError && !pasting}
     <p class="import-result" role="alert">{importError}</p>
+  {/if}
+  {#if $importProblem && !pasting}
+    <p class="import-result" role="alert">{$importProblem}. Import again.</p>
   {/if}
 
   <SettingsRow label="Export GOOD" hint="Roster, weapons and artifacts">
