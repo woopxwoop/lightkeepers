@@ -30,10 +30,19 @@ barely affect damage, main stats and rolls are notes too. Too little CRIT
 Rate on a Favonius holder always counts, because the weapon needs crits to
 restore Energy.
 
+A set is labelled with a reaction ("Stellar Swirl teams") when its bonus
+needs one that a teammate must supply in some of the character's teams,
+and never when the character's own kit causes it.
+
+A character without sims is graded from the guide alone (owner's choice).
+A set or main stat that neither the guide nor the game recommends fails.
+Rolls get a grade but never flag them, since nothing measured what
+artifacts are worth. Without a guide such a character stays ungraded.
+
 ## Consequences
 
 The audit loads the guides only when artifact checks are on. The Builds tab
 loads them to label sets that need a teammate, but its list of sets and
 their order inside each group stay the same. The character index and public
-Builds responses stay unchanged. The audit, roster card and
+Builds responses never carry these guides. The audit, roster card and
 companion use the same sheet total for ER, including two-piece bonuses.

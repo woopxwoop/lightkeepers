@@ -1,0 +1,398 @@
+{
+  "RaidenShogun": {
+    "sources": [
+      "https://genshin-impact-helper-team.github.io/genshin-builds/en/shogun-raiden",
+      "https://keqingmains.com/q/raiden-quickguide/"
+    ],
+    "order": ["burst", "skill"],
+    "main": ["burst"],
+    "useful": ["skill"]
+  },
+  "KukiShinobu": {
+    "sources": [
+      "https://genshin-impact-helper-team.github.io/genshin-builds/en/kuki-shinobu"
+    ],
+    "order": ["skill"],
+    "useful": ["skill"]
+  },
+  "Nahida": {
+    "sources": [
+      "https://genshin-impact-helper-team.github.io/genshin-builds/en/nahida",
+      "https://keqingmains.com/q/nahida-quickguide/"
+    ],
+    "order": ["skill", "burst", "auto"],
+    "main": ["skill", "burst"]
+  },
+  "Furina": {
+    "sources": [
+      "https://genshin-impact-helper-team.github.io/genshin-builds/en/furina",
+      "https://keqingmains.com/q/furina-quickguide/"
+    ],
+    "order": ["burst", "skill"],
+    "main": ["burst", "skill"]
+  },
+  "Lauma": {
+    "sources": [
+      "https://genshin-impact-helper-team.github.io/genshin-builds/en/lauma",
+      "https://keqingmains.com/q/lauma-quickguide/"
+    ],
+    "order": ["skill", "burst"],
+    "main": ["skill", "burst"]
+  },
+  "Bennett": {
+    "sources": [
+      "https://genshin-impact-helper-team.github.io/genshin-builds/en/bennett",
+      "https://keqingmains.com/q/bennett-quickguide/"
+    ],
+    "order": ["burst", "skill"],
+    "main": ["burst"]
+  },
+  "Zhongli": {
+    "sources": [
+      "https://genshin-impact-helper-team.github.io/genshin-builds/en/zhongli",
+      "https://keqingmains.com/q/zhongli-quickguide/"
+    ],
+    "order": ["skill", "burst"],
+    "main": ["skill"]
+  },
+  "Xilonen": {
+    "sources": [
+      "https://genshin-impact-helper-team.github.io/genshin-builds/en/xilonen",
+      "https://keqingmains.com/q/xilonen-quickguide/"
+    ],
+    "order": ["skill", "burst"],
+    "main": ["skill"]
+  },
+  "Yelan": {
+    "sources": [
+      "https://genshin-impact-helper-team.github.io/genshin-builds/en/yelan",
+      "https://keqingmains.com/q/yelan-quickguide/"
+    ],
+    "order": ["burst", "skill"],
+    "main": ["burst"],
+    "useful": ["skill"]
+  },
+  "Mavuika": {
+    "sources": [
+      "https://genshin-impact-helper-team.github.io/genshin-builds/en/mavuika",
+      "https://keqingmains.com/q/mavuika-quickguide/"
+    ],
+    "order": ["burst", "skill"],
+    "main": ["burst", "skill"]
+  },
+  "Citlali": {
+    "sources": [
+      "https://genshin-impact-helper-team.github.io/genshin-builds/en/citlali",
+      "https://keqingmains.com/q/citlali-quickguide/"
+    ],
+    "order": ["skill", "burst"],
+    "main": ["skill"],
+    "useful": ["burst"]
+  },
+  "Baizhu": {
+    "sources": [
+      "https://genshin-impact-helper-team.github.io/genshin-builds/en/baizhu",
+      "https://keqingmains.com/q/baizhu-quickguide/"
+    ],
+    "order": ["burst", "skill"],
+    "main": ["burst"],
+    "useful": ["skill"]
+  },
+  "Chevreuse": {
+    "sources": [
+      "https://genshin-impact-helper-team.github.io/genshin-builds/en/chevreuse",
+      "https://keqingmains.com/q/chevreuse-quickguide/"
+    ],
+    "order": ["skill", "burst"],
+    "useful": ["skill"]
+  },
+  "Shenhe": {
+    "sources": [
+      "https://genshin-impact-helper-team.github.io/genshin-builds/en/shenhe",
+      "https://keqingmains.com/q/shenhe-quickguide/"
+    ],
+    "order": ["skill", "burst"],
+    "main": ["skill", "burst"]
+  },
+  "Faruzan": {
+    "sources": [
+      "https://genshin-impact-helper-team.github.io/genshin-builds/en/faruzan",
+      "https://keqingmains.com/q/faruzan-quickguide/"
+    ],
+    "order": ["burst", "skill"],
+    "main": ["burst"],
+    "useful": ["skill"]
+  },
+  "KujouSara": {
+    "sources": [
+      "https://genshin-impact-helper-team.github.io/genshin-builds/en/kujou-sara",
+      "https://keqingmains.com/q/sara-quickguide/"
+    ],
+    "order": ["skill", "burst"],
+    "main": ["skill"],
+    "useful": ["burst"]
+  },
+  "Gorou": {
+    "sources": [
+      "https://genshin-impact-helper-team.github.io/genshin-builds/en/gorou",
+      "https://keqingmains.com/q/gorou-quickguide/"
+    ],
+    "order": ["skill", "burst"],
+    "main": ["skill"]
+  },
+  "Diona": {
+    "sources": [
+      "https://genshin-impact-helper-team.github.io/genshin-builds/en/diona",
+      "https://keqingmains.com/q/diona-quickguide/"
+    ],
+    "order": ["skill", "burst"],
+    "main": ["skill", "burst"]
+  },
+  "Layla": {
+    "sources": [
+      "https://genshin-impact-helper-team.github.io/genshin-builds/en/layla",
+      "https://keqingmains.com/q/layla-quickguide/"
+    ],
+    "order": ["skill", "burst"],
+    "main": ["skill"]
+  },
+  "Charlotte": {
+    "sources": [
+      "https://genshin-impact-helper-team.github.io/genshin-builds/en/charlotte",
+      "https://keqingmains.com/q/charlotte-quickguide/"
+    ],
+    "order": ["burst", "skill"],
+    "main": ["burst"]
+  },
+  "Mitya": {
+    "sources": [
+      "https://genshin-impact-helper-team.github.io/genshin-builds/en/mitya"
+    ],
+    "order": ["skill", "burst", "auto"],
+    "main": ["skill"]
+  },
+  "Valeriy": {
+    "sources": [
+      "https://genshin-impact-helper-team.github.io/genshin-builds/en/valeriy"
+    ],
+    "order": ["auto", "skill"],
+    "main": ["auto"],
+    "useful": ["skill"]
+  },
+  "Barbara": {
+    "sources": [
+      "https://genshin-impact-helper-team.github.io/genshin-builds/en/barbara",
+      "https://keqingmains.com/q/barbara-quickguide/"
+    ],
+    "order": ["skill", "burst"],
+    "main": ["skill"],
+    "useful": ["burst"]
+  },
+  "Dahlia": {
+    "sources": [
+      "https://genshin-impact-helper-team.github.io/genshin-builds/en/dahlia",
+      "https://keqingmains.com/q/dahlia-quickguide/"
+    ],
+    "order": ["burst"],
+    "main": ["burst"]
+  },
+  "Dehya": {
+    "sources": [
+      "https://genshin-impact-helper-team.github.io/genshin-builds/en/dehya",
+      "https://keqingmains.com/q/dehya-quickguide/"
+    ],
+    "order": ["skill", "burst"],
+    "useful": ["skill"]
+  },
+  "Dori": {
+    "sources": [
+      "https://genshin-impact-helper-team.github.io/genshin-builds/en/dori",
+      "https://keqingmains.com/q/dori-quickguide/"
+    ],
+    "order": ["burst", "skill"],
+    "main": ["burst"]
+  },
+  "Ineffa": {
+    "sources": [
+      "https://genshin-impact-helper-team.github.io/genshin-builds/en/ineffa",
+      "https://keqingmains.com/q/ineffa-quickguide/"
+    ],
+    "order": ["skill", "burst"],
+    "main": ["skill"]
+  },
+  "Jahoda": {
+    "sources": [
+      "https://genshin-impact-helper-team.github.io/genshin-builds/en/jahoda",
+      "https://keqingmains.com/q/jahoda-quickguide/"
+    ],
+    "order": ["burst", "skill"],
+    "main": ["burst"]
+  },
+  "Jean": {
+    "sources": [
+      "https://genshin-impact-helper-team.github.io/genshin-builds/en/jean",
+      "https://keqingmains.com/q/jean-quickguide/"
+    ],
+    "order": ["burst", "skill"],
+    "main": ["burst"]
+  },
+  "Kirara": {
+    "sources": [
+      "https://genshin-impact-helper-team.github.io/genshin-builds/en/kirara",
+      "https://keqingmains.com/q/kirara-quickguide/"
+    ],
+    "order": ["skill", "burst"],
+    "main": ["skill"]
+  },
+  "LanYan": {
+    "sources": [
+      "https://genshin-impact-helper-team.github.io/genshin-builds/en/lan-yan",
+      "https://keqingmains.com/q/lan-yan-quickguide/"
+    ],
+    "order": ["skill", "burst"],
+    "main": ["skill"]
+  },
+  "Mika": {
+    "sources": [
+      "https://genshin-impact-helper-team.github.io/genshin-builds/en/mika",
+      "https://keqingmains.com/q/mika-quickguide/"
+    ],
+    "order": ["burst", "skill"],
+    "main": ["burst"],
+    "useful": ["skill"]
+  },
+  "Sayu": {
+    "sources": [
+      "https://genshin-impact-helper-team.github.io/genshin-builds/en/sayu",
+      "https://keqingmains.com/q/sayu-quickguide/"
+    ],
+    "order": ["burst", "skill"],
+    "main": ["burst"]
+  },
+  "Sigewinne": {
+    "sources": [
+      "https://genshin-impact-helper-team.github.io/genshin-builds/en/sigewinne",
+      "https://keqingmains.com/q/sigewinne-quickguide/"
+    ],
+    "order": ["skill", "burst"],
+    "main": ["skill"]
+  },
+  "Xianyun": {
+    "sources": [
+      "https://genshin-impact-helper-team.github.io/genshin-builds/en/xianyun",
+      "https://keqingmains.com/q/xianyun-quickguide/"
+    ],
+    "order": ["burst", "skill"],
+    "main": ["burst"]
+  },
+  "Yaoyao": {
+    "sources": [
+      "https://genshin-impact-helper-team.github.io/genshin-builds/en/yaoyao",
+      "https://keqingmains.com/q/yaoyao-quickguide/"
+    ],
+    "order": ["skill", "burst"],
+    "main": ["skill", "burst"]
+  },
+  "Qiqi": {
+    "sources": [
+      "https://genshin-impact-helper-team.github.io/genshin-builds/en/qiqi",
+      "https://keqingmains.com/q/qiqi-quickguide/"
+    ],
+    "order": ["skill", "burst"],
+    "main": ["skill"],
+    "useful": ["burst"]
+  },
+  "Rosaria": {
+    "sources": [
+      "https://genshin-impact-helper-team.github.io/genshin-builds/en/rosaria",
+      "https://keqingmains.com/q/rosaria-quickguide/"
+    ],
+    "order": ["burst", "skill"]
+  },
+  "Chongyun": {
+    "sources": [
+      "https://genshin-impact-helper-team.github.io/genshin-builds/en/chongyun",
+      "https://keqingmains.com/q/chongyun-quickguide/"
+    ],
+    "order": ["burst", "skill"]
+  },
+  "Aloy": {
+    "sources": [
+      "https://genshin-impact-helper-team.github.io/genshin-builds/en/aloy",
+      "https://keqingmains.com/q/aloy-quickguide/"
+    ],
+    "order": ["burst", "skill"]
+  },
+  "Lynette": {
+    "sources": [
+      "https://genshin-impact-helper-team.github.io/genshin-builds/en/lynette",
+      "https://keqingmains.com/q/lynette-quickguide/"
+    ],
+    "order": ["burst", "skill"]
+  },
+  "Ororon": {
+    "sources": [
+      "https://genshin-impact-helper-team.github.io/genshin-builds/en/ororon",
+      "https://keqingmains.com/q/ororon-quickguide/"
+    ],
+    "order": ["burst", "skill"]
+  },
+  "Collei": {
+    "sources": [
+      "https://genshin-impact-helper-team.github.io/genshin-builds/en/collei",
+      "https://keqingmains.com/q/collei-quickguide/"
+    ],
+    "order": ["burst", "skill"]
+  },
+  "KaedeharaKazuha": {
+    "sources": [
+      "https://genshin-impact-helper-team.github.io/genshin-builds/en/kaedehara-kazuha",
+      "https://keqingmains.com/q/kazuha-quickguide/"
+    ],
+    "order": ["burst", "auto", "skill"],
+    "conditional": ["burst"],
+    "tied": ["auto", "skill"]
+  },
+  "Candace": {
+    "sources": [
+      "https://genshin-impact-helper-team.github.io/genshin-builds/en/candace",
+      "https://keqingmains.com/q/candace-quickguide/"
+    ],
+    "order": ["burst", "skill"]
+  },
+  "TravelerPyro": {
+    "sources": [
+      "https://genshin-impact-helper-team.github.io/genshin-builds/en/pyro-traveler",
+      "https://keqingmains.com/q/pyro-traveler-quickguide/"
+    ],
+    "order": []
+  },
+  "Nilou": {
+    "sources": [
+      "https://genshin-impact-helper-team.github.io/genshin-builds/en/nilou",
+      "https://keqingmains.com/q/nilou-quickguide/"
+    ],
+    "order": []
+  },
+  "Sucrose": {
+    "sources": [
+      "https://genshin-impact-helper-team.github.io/genshin-builds/en/sucrose",
+      "https://keqingmains.com/q/sucrose-quickguide/"
+    ],
+    "order": []
+  },
+  "Aino": {
+    "sources": [
+      "https://genshin-impact-helper-team.github.io/genshin-builds/en/aino",
+      "https://keqingmains.com/q/aino-quickguide/"
+    ],
+    "order": []
+  },
+  "Prune": {
+    "sources": [
+      "https://genshin-impact-helper-team.github.io/genshin-builds/en/prune",
+      "https://keqingmains.com/q/prune-quickguide/"
+    ],
+    "order": []
+  }
+}

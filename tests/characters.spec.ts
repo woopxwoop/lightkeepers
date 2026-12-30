@@ -227,7 +227,9 @@ async function mockFurina(page: Page, name = "Furina") {
   );
 }
 
-test("Builds says which teammate an artifact set needs", async ({ page }) => {
+test("Builds says which teammate or reaction an artifact set needs", async ({
+  page,
+}) => {
   await mockFurina(page, "Yelan");
   const set = (key: string) => ({ key, count: 4, teams: 1, pct_vs_best: [0] });
   await page.route("**/api/character-summary/**", (route) =>
@@ -237,7 +239,11 @@ test("Builds says which teammate an artifact set needs", async ({ page }) => {
         upToDate: true,
         weapons: [],
         sets: [{ key: "EmblemOfSeveredFate", count: 4, teams: 1 }],
-        set_ranking: [set("EmblemOfSeveredFate"), set("MarechausseeHunter")],
+        set_ranking: [
+          set("EmblemOfSeveredFate"),
+          set("MarechausseeHunter"),
+          set("SilkenMoonsSerenade"),
+        ],
         main_stats: { sands: [], goblet: [], circlet: [] },
       },
     }),
@@ -246,6 +252,9 @@ test("Builds says which teammate an artifact set needs", async ({ page }) => {
   const drawer = page.getByRole("tabpanel", { name: "Builds" });
   await expect(
     drawer.getByRole("heading", { name: "Furina teams" }),
+  ).toBeVisible();
+  await expect(
+    drawer.getByRole("heading", { name: "Lunar teams" }),
   ).toBeVisible();
   await expect(
     drawer.getByRole("heading", { name: "Artifact sets" }),
@@ -941,4 +950,107 @@ test("selected filters stay readable in the goal picker", async ({ page }) => {
   await picker.getByText("Weapon", { exact: true }).click();
   await picker.getByRole("button", { name: /^Filters/ }).click();
   await expectReadableChips(page, 8);
+});
+test.describe("Builds talent targets", () => {
+  test.use({ hasTouch: true });
+  const drop = (pct: number) => ({
+    mean_pct_drop: pct,
+    median_pct_drop: pct,
+    min_pct_drop: pct,
+    max_pct_drop: pct,
+    tier: "negligible",
+  });
+
+  test("low priority announces damage ties and conditions without level goals", async ({
+    page,
+  }) => {
+    await mockFurina(page, "Kazuha");
+    await page.route("**/api/character-summary/**", (route) =>
+      route.fulfill({
+        json: {
+          key: "KaedeharaKazuha",
+          upToDate: true,
+          weapons: [],
+          sets: [],
+          main_stats: { sands: [], goblet: [], circlet: [] },
+          talent_importance: {
+            teams: 2,
+            auto: drop(1),
+            skill: drop(0),
+            burst: drop(0.5),
+          },
+          talent_damage_order: {
+            order: ["burst", "auto", "skill"],
+            conditional: ["burst"],
+            tied: ["auto", "skill"],
+          },
+        },
+      }),
+    );
+    await page.goto("/characters?c=Kazuha");
+    const card = page.locator('[data-kind="talent"]');
+    await expect(card).toContainText("Low priority");
+    await expect(card).not.toContainText("Lv");
+    // Chromium alone infers this role even when Safari drops it.
+    await expect(card.getByRole("list")).toHaveAttribute("role", "list");
+    await expect(card.getByRole("list")).toMatchAriaSnapshot(`
+      - list:
+        - listitem: Rank 1 Burst if you use it
+        - listitem: Tied for rank 2 Normal
+        - listitem: Tied for rank 2 Skill
+    `);
+  });
+
+  test("shows guide order and keeps damage on the level for focus and tap", async ({
+    page,
+  }) => {
+    await mockFurina(page);
+    await page.route("**/api/character-summary/**", (route) =>
+      route.fulfill({
+        json: {
+          key: "Furina",
+          upToDate: true,
+          weapons: [],
+          sets: [],
+          main_stats: { sands: [], goblet: [], circlet: [] },
+          guide_priority: {
+            talent_priority: ["burst", "skill"],
+            talent_min: { burst: 8, skill: 6 },
+          },
+          talent_importance: {
+            teams: 2,
+            auto: drop(0),
+            skill: drop(1),
+            burst: drop(0.5),
+          },
+        },
+      }),
+    );
+    await page.goto("/characters?c=Furina");
+    const card = page
+      .getByRole("tabpanel", { name: "Builds" })
+      .getByRole("list")
+      .filter({ has: page.getByRole("button", { name: "Burst Lv 8" }) });
+    await expect(card.getByRole("listitem")).toHaveText([
+      /Burst\s*Lv 8/,
+      /Skill\s*Lv 6/,
+      /Normal\s*Lv 1/,
+    ]);
+    await expect(card).not.toContainText("Negligible");
+    const level = card.getByRole("button", { name: "Burst Lv 8" });
+    await level.focus();
+    await expect(level).toHaveAccessibleDescription(/\+0\.5% DPS/);
+    await page.keyboard.press("Escape");
+    await expect(level).toHaveAccessibleDescription("");
+    await expect(level).toBeFocused();
+    await expect(page).toHaveURL(/c=Furina/);
+    await page.keyboard.press("Escape");
+    await expect.poll(() => openCharacter(page)).toBeNull();
+
+    await page.goto("/characters?c=Furina");
+    await level.tap();
+    await expect(page.getByRole("dialog", { name: "Burst" })).toContainText(
+      "+0.5% DPS",
+    );
+  });
 });

@@ -1,6 +1,5 @@
 /**
- * The body of `POST /api/pulls`: one UID and its pulls, as `parseUigfText`
- * returns them.
+ * Pull history from a file or the companion app. Both send one UID at a time.
  *
  * Every field is matched against a strict pattern and unknown fields are
  * refused, so a wish URL or its key can't get through in any of them. Messages
@@ -20,11 +19,13 @@ import { isUid } from "#lib/pulls/uid.js";
 import { requireExactKeys } from "#lib/server/validation/core.js";
 
 const INVALID_PULL = "Invalid pull.";
+const PULL_FIELDS = ["id", "banner", "itemId", "rank", "time"];
+const APP_PULL_FIELDS = [...PULL_FIELDS, "uid"];
 
-function requirePull(value: unknown): Pull {
+function requirePull(value: unknown, appUid?: string): Pull {
   const pull = requireExactKeys(
     value,
-    ["id", "banner", "itemId", "rank", "time"],
+    appUid === undefined ? PULL_FIELDS : APP_PULL_FIELDS,
     INVALID_PULL,
   );
   const { id, banner, itemId, rank, time } = pull;
@@ -35,6 +36,10 @@ function requirePull(value: unknown): Pull {
     !(rank === 3 || rank === 4 || rank === 5) ||
     !isPullTime(time)
   ) {
+    throw error(400, INVALID_PULL);
+  }
+  // The app has the game's original ID and UID on every record.
+  if (appUid !== undefined && (pull.uid !== appUid || id.length !== 19)) {
     throw error(400, INVALID_PULL);
   }
   // Pulls from a file without IDs have ones made from their time.
@@ -69,9 +74,28 @@ export function requirePullUpload(
     ["account", "uid", "pulls"],
     "Invalid pulls.",
   );
+  return { account, ...requireBatch(uid, pulls, "file") };
+}
+
+/** The app key alone identifies the Lightkeepers account. */
+export function requireSyncedPulls(body: unknown): PullBatch {
+  const { uid, pulls } = requireExactKeys(
+    body,
+    ["uid", "pulls"],
+    "Invalid pulls.",
+  );
+  return requireBatch(uid, pulls, "app");
+}
+
+function requireBatch(
+  uid: unknown,
+  pulls: unknown,
+  source: "app" | "file",
+): PullBatch {
   if (!isUid(uid)) throw error(400, "Invalid UID.");
   if (!Array.isArray(pulls) || pulls.length === 0) {
     throw error(400, "Invalid pulls.");
   }
-  return { account, uid, pulls: pulls.map(requirePull) };
+  const appUid = source === "app" ? uid : undefined;
+  return { uid, pulls: pulls.map((pull) => requirePull(pull, appUid)) };
 }

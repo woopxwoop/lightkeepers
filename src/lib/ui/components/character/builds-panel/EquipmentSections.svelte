@@ -12,6 +12,7 @@
   import {
     labelTeammateSets,
     setTeammate,
+    teammateId,
     type ArtifactGuide,
     type Teammate,
   } from "#lib/roster/artifact-guides.js";
@@ -59,7 +60,7 @@
   );
   let marked = $derived(marksGamePicks(builds));
   let anyTeamSets = $derived(sets.filter((s) => !setTeammate(s)));
-  /** Sets that need an element or character in the team, apart from the rest. */
+  /** Sets that need a teammate or a reaction, apart from the rest. */
   let teammateGroups = $derived.by(() => {
     const groups = new Map<
       string,
@@ -68,7 +69,7 @@
     for (const set of sets) {
       const needs = setTeammate(set);
       if (!needs) continue;
-      const id = "element" in needs ? needs.element : needs.character;
+      const id = teammateId(needs);
       const group = groups.get(id) ?? { needs, sets: [] };
       group.sets.push(set);
       groups.set(id, group);
@@ -213,6 +214,10 @@
   }
 
   .teammate-title {
+    display: flex;
+    align-items: center;
+    /* As tall as the section title, so the tiles beside it line up. */
+    min-height: 1.5rem;
     margin-bottom: var(--space-3);
     font-size: var(--text-sm);
     font-weight: 600;
