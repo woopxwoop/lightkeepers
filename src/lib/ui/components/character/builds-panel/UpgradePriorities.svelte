@@ -7,6 +7,7 @@
   import InvestCard from "#lib/ui/components/character/builds-panel/InvestCard.svelte";
   import {
     otherInvestSections,
+    lowPriorityTalents,
     talentTargets,
   } from "#lib/characters/invest-sections.js";
   import type { CharacterKit } from "#lib/types/character-kit.js";
@@ -38,6 +39,7 @@
           kind="talent"
           title="Talents"
           rows={talents}
+          lowPriority={lowPriorityTalents(talents, builds)}
         />{/if}
       {#each sections as section (section.kind)}
         <InvestCard {...section} />

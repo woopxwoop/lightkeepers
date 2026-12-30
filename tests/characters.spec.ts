@@ -953,17 +953,56 @@ test("selected filters stay readable in the goal picker", async ({ page }) => {
 });
 test.describe("Builds talent targets", () => {
   test.use({ hasTouch: true });
+  const drop = (pct: number) => ({
+    mean_pct_drop: pct,
+    median_pct_drop: pct,
+    min_pct_drop: pct,
+    max_pct_drop: pct,
+    tier: "negligible",
+  });
+
+  test("low priority announces damage ties and conditions without level goals", async ({
+    page,
+  }) => {
+    await mockFurina(page, "Kazuha");
+    await page.route("**/api/character-summary/**", (route) =>
+      route.fulfill({
+        json: {
+          key: "KaedeharaKazuha",
+          upToDate: true,
+          weapons: [],
+          sets: [],
+          main_stats: { sands: [], goblet: [], circlet: [] },
+          talent_importance: {
+            teams: 2,
+            auto: drop(1),
+            skill: drop(0),
+            burst: drop(0.5),
+          },
+          talent_damage_order: {
+            order: ["burst", "auto", "skill"],
+            conditional: ["burst"],
+            tied: ["auto", "skill"],
+          },
+        },
+      }),
+    );
+    await page.goto("/characters?c=Kazuha");
+    const card = page.locator('[data-kind="talent"]');
+    await expect(card).toContainText("Low priority");
+    await expect(card).not.toContainText("Lv");
+    await expect(card.getByRole("list")).toMatchAriaSnapshot(`
+      - list:
+        - listitem: Rank 1 Burst if you use it
+        - listitem: Tied for rank 2 Normal
+        - listitem: Tied for rank 2 Skill
+    `);
+  });
+
   test("shows guide order and keeps damage on the level for focus and tap", async ({
     page,
   }) => {
     await mockFurina(page);
-    const drop = (pct: number) => ({
-      mean_pct_drop: pct,
-      median_pct_drop: pct,
-      min_pct_drop: pct,
-      max_pct_drop: pct,
-      tier: "negligible",
-    });
     await page.route("**/api/character-summary/**", (route) =>
       route.fulfill({
         json: {

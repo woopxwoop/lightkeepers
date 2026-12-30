@@ -14,18 +14,23 @@
     investTip,
     type InvestKind,
   } from "#lib/characters/invest-cards.js";
-  import type { InvestCardRow } from "#lib/characters/invest-sections.js";
+  import type {
+    InvestCardRow,
+    lowPriorityTalents,
+  } from "#lib/characters/invest-sections.js";
 
   let {
     title,
     kind,
     rows,
     simMissing = false,
+    lowPriority = null,
   }: {
     title: string;
     kind: InvestKind;
     rows: InvestCardRow[];
     simMissing?: boolean;
+    lowPriority?: ReturnType<typeof lowPriorityTalents>;
   } = $props();
 </script>
 
@@ -34,7 +39,31 @@
     {title}
     {#if simMissing}<span class="meta-sub">From the guide</span>{/if}
   </h3>
-  {#if kind === "talent"}
+  {#if lowPriority}
+    <strong class="low-title">Low priority</strong>
+    {#if lowPriority.ranked}<span class="damage-label">For damage:</span>{/if}
+    <ul class="talents low" class:ranked={lowPriority.ranked}>
+      {#each lowPriority.rows as row (row.key)}
+        <li>
+          {#if lowPriority.ranked}
+            <span class="damage-rank"
+              ><span class="sr-only"
+                >{row.tied ? "Tied for rank" : "Rank"}
+              </span>{row.rank}</span
+            >
+          {/if}
+          {#if row.icon}<img
+              class="talent-icon"
+              class:dim={!lowPriority.ranked}
+              src={row.icon}
+              alt=""
+            />{/if}
+          <span class="talent-name">{row.name}</span>
+          {#if row.conditional}<span class="condition">if you use it</span>{/if}
+        </li>
+      {/each}
+    </ul>
+  {:else if kind === "talent"}
     <ol class="talents">
       {#each rows as row (row.key)}
         <li>
@@ -185,6 +214,38 @@
   }
   .dim {
     opacity: 0.4;
+  }
+  .low-title {
+    font-size: 1.125rem;
+    color: var(--display-color);
+    line-height: 1.25;
+  }
+  .damage-label,
+  .damage-rank {
+    font-size: var(--text-sm);
+    color: var(--foreground-mid);
+  }
+  .talents.low {
+    margin-top: 0.4rem;
+  }
+  .low:not(.ranked) .talent-name,
+  .condition {
+    color: var(--foreground-mid);
+  }
+  .ranked li {
+    grid-template-columns: 0.75rem 2.75rem 1fr auto;
+    gap: 0.5rem;
+  }
+  .ranked .talent-icon {
+    grid-column: 2;
+  }
+  .ranked .talent-name {
+    grid-column: 3;
+  }
+  .condition {
+    font-size: var(--text-xs);
+    font-weight: 400;
+    text-align: right;
   }
   .talent-level {
     display: flex;
