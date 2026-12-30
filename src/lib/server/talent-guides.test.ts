@@ -10,6 +10,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { talentOrder } from "../characters/character-builds.ts";
+import characterBases from "../data/character-bases.json" with { type: "json" };
 import {
   appendAuditSuggestions,
   type AuditSuggestionRow,
@@ -146,6 +147,43 @@ function catalogOf(keys: readonly string[]): UpgradeCostsCatalog {
 }
 
 describe("talent guides", () => {
+  it("use real character keys", () => {
+    for (const key of KEYS) assert.ok(Object.hasOwn(characterBases, key), key);
+  });
+
+  it("keep the approved support priorities and minimums without sim gains", () => {
+    const random = prng(15);
+    const cases: [string, TalentSlot[], number[]][] = [
+      ["Barbara", ["skill", "burst"], [1, 8, 6]],
+      ["Dahlia", ["burst"], [1, 1, 8]],
+      ["Dehya", ["skill", "burst"], [1, 6, 1]],
+      ["Dori", ["burst", "skill"], [1, 1, 8]],
+      ["Ineffa", ["skill", "burst"], [1, 8, 1]],
+      ["Jahoda", ["burst", "skill"], [1, 1, 8]],
+      ["Jean", ["burst", "skill"], [1, 1, 8]],
+      ["Kirara", ["skill", "burst"], [1, 8, 1]],
+      ["LanYan", ["skill", "burst"], [1, 8, 1]],
+      ["Mika", ["burst", "skill"], [1, 6, 8]],
+      ["Sayu", ["burst", "skill"], [1, 1, 8]],
+      ["Sigewinne", ["skill", "burst"], [1, 8, 1]],
+      ["Xianyun", ["burst", "skill"], [1, 1, 8]],
+      ["Yaoyao", ["skill", "burst"], [1, 8, 8]],
+      ["Qiqi", ["skill", "burst"], [1, 8, 6]],
+    ];
+    for (const [key, order, levels] of cases) {
+      const summary = sims(random, key, {
+        auto: "negligible",
+        skill: "negligible",
+        burst: "negligible",
+      });
+      summary.talent_crown_importance = undefined;
+      const guided = withTalentGuide(key, summary);
+      assert.deepEqual(guided.guide_priority?.talent_priority, order, key);
+      const { normal, skill, burst } = target(guided).talents;
+      assert.deepEqual([normal, skill, burst], levels, key);
+    }
+  });
+
   it("name real talents, once each, and rank every one they raise", () => {
     assert.ok(KEYS.length > 0);
     for (const [
