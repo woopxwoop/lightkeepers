@@ -199,6 +199,7 @@ function levels(builds: CharacterIndex): InvestSection {
 
 function constellations(kit: Kit, builds: CharacterIndex): InvestSection {
   const section = constellationPrioritySection(builds);
+  const fromGuide = section?.source === "guide";
   // Hiding every sim row must not bring back guide recommendations.
   const rows = (section?.rows ?? []).filter(
     (row) => kit.rarity !== 4 || row.priority !== "negligible",
@@ -206,12 +207,12 @@ function constellations(kit: Kit, builds: CharacterIndex): InvestSection {
   return {
     kind: "constellation",
     title: "Constellations",
-    subtitle: "Team damage",
-    simMissing: section?.source === "guide" && section.simMissing,
+    subtitle: fromGuide ? undefined : "Team damage",
+    simMissing: fromGuide,
     rows: investRows(
       rows.map((row) => ({
         key: `c${row.cons}`,
-        step: `C${row.cons - 1} → C${row.cons}`,
+        step: fromGuide ? `C${row.cons}` : `C${row.cons - 1} → C${row.cons}`,
         ...kitConstellation(kit, row.cons),
         rank: `C${row.cons}`,
         priority: row.priority,

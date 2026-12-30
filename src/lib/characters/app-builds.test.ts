@@ -113,8 +113,50 @@ describe("appBuilds", () => {
       "C1 → C2",
       "+1.3% to +9.3% DPS across 3 teams",
     ]);
-    summary.guide_priority.override = true;
-    assert.equal(card(4)!.rows[0]!.rank, "C6");
+  });
+
+  it("labels guide stopping points without implying a measured step", () => {
+    for (const rarity of [4, 5]) {
+      for (const override of [false, true]) {
+        const character = { ...kit, rarity };
+        const rng = prng(rarity);
+        const summary = randomSummary(rng);
+        const target = override ? 6 : 1 + rng.int(6);
+        summary.guide_priority = { override, constellations: [target] };
+        if (override) {
+          summary.vertical_importance = {
+            sig_weapons: [],
+            constellations: [
+              {
+                cons: 2,
+                teams: 1,
+                tier: "solid",
+                mean_pct_gain: 15,
+                median_pct_gain: 15,
+                min_pct_gain: 15,
+                max_pct_gain: 15,
+              },
+            ],
+          };
+        }
+        const site = investSections(character, summary).find(
+          ({ kind }) => kind === "constellation",
+        )!;
+        const app = appBuilds(character, summary).builds!.invest.find(
+          ({ title }) => title === "Constellations",
+        )!;
+        assert.equal(site.subtitle, undefined);
+        assert.equal(site.simMissing, true);
+        assert.equal(app.subtitle, undefined);
+        assert.equal(app.fromGuide, true);
+        assert.equal(app.rows[0]!.rank, `C${target}`);
+        assert.equal(app.rows[0]!.gain, null);
+        assert.deepEqual(app.rows[0]!.tip, [
+          `C${target}`,
+          "From the build guide, not simulated.",
+        ]);
+      }
+    }
   });
 
   it("keeps all five-star steps and only Modest or better four-star steps, in order", () => {
