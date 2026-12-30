@@ -178,6 +178,50 @@ export const PARTIAL: Battles = {
   reads: [],
 };
 
+const range = (from: number, to: number) =>
+  Array.from({ length: to - from + 1 }, (_, i) => from + i);
+
+/** Every Stygian season there has been, two Abyss and 24 Theater ones. */
+const READS = range(5269001, 5269014).map((id) =>
+  stygianRead(
+    String(id),
+    Math.min(6, 3 + Math.floor((id - 5269001) / 4)),
+    // One season without a solo win in the last fight.
+    range(1, id === 5269008 ? 2 : 3).map((n) => secondsOf(id + n * 5)),
+  ),
+);
+export const LONG: Battles = {
+  wins: [
+    ...READS.flatMap(winsOf),
+    ...[
+      { stage: 1, difficulty: 6, seconds: 124 },
+      { stage: 1, difficulty: 5, seconds: 131 },
+      { stage: 3, difficulty: 6, seconds: 97 },
+    ].map((row, i) =>
+      battleWin({
+        ...row,
+        mode: "stygian",
+        scheduleId: "5269014",
+        part: 0,
+        team: teamOf(3 + i),
+        result: null,
+      }),
+    ),
+    ...abyssWins("126", [433, 434, 435, 430, 431, 432]),
+    ...abyssWins("127", [439, 440]),
+    ...range(10, 33).flatMap((id) =>
+      theaterWins(
+        String(id),
+        id < 18 ? 4 : 5,
+        range(1, 10),
+        id < 18 ? [] : [201, 202].slice(0, 1 + (id % 2)),
+      ),
+    ),
+    ...theaterWins("33", 4, [2, 3]),
+  ],
+  reads: READS,
+};
+
 /** Answers the session and `/api/battles` for one signed-in player. */
 export async function attachBattles(
   page: Page,

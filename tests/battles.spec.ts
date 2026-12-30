@@ -5,6 +5,7 @@ import {
   attachBattles,
   battleWin,
   COMPLETE,
+  LONG,
   PARTIAL,
 } from "./battle-data";
 import { installApiMocks, PRODUCTION_BUILD, wrongText } from "./helpers";
@@ -145,4 +146,157 @@ test("Pulls and Battles are tabs of History", async ({ page }) => {
       .getByRole("navigation", { name: "Account pages" })
       .locator("[aria-current]"),
   ).toHaveText("History");
+});
+
+const season = (page: Page, name: string) =>
+  page.getByRole("region", { name, exact: true });
+
+/** Anything in a season's row that runs past the row or over a neighbor. */
+const spills = (page: Page) =>
+  page.evaluate(() =>
+    [...document.querySelectorAll<HTMLElement>(".seasons > section")].flatMap(
+      (row) => {
+        const edge = row.getBoundingClientRect();
+        const out = [...row.querySelectorAll("p, h2, h3, button, .team")]
+          .map((el) => ({ el, box: el.getBoundingClientRect() }))
+          .filter(({ box }) => box.right > edge.right + 0.5);
+        const over = [
+          ...row.querySelectorAll(".top, .half, .act, .summary"),
+        ].flatMap((line) => {
+          const boxes = [...line.children]
+            .map((el) => el.getBoundingClientRect())
+            .filter((box) => box.width);
+          return boxes.filter((a, i) =>
+            boxes
+              .slice(i + 1)
+              .some(
+                (b) =>
+                  a.right > b.left + 0.5 &&
+                  b.right > a.left + 0.5 &&
+                  a.bottom > b.top + 0.5 &&
+                  b.bottom > a.top + 0.5,
+              ),
+          );
+        });
+        return [
+          ...out.map(({ el }) => el.className),
+          ...over.map(() => "over"),
+        ];
+      },
+    ),
+  );
+
+for (const width of [1920, 1280, 1024, 768, 390, 320]) {
+  test(`every season of each mode fits at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 800 });
+    await open(page, LONG, "/history/battles/stygian");
+    const rows = page.locator(".seasons > section");
+    const modes = page.getByRole("navigation", { name: "Mode" });
+
+    await expect(rows).toHaveCount(14);
+    await expect(rows.first()).toContainText("v7.3");
+    await expect(rows.last()).toContainText("v5.7");
+    await expect(season(page, "v7.3")).toContainText("Glacial Wolf");
+    await expect(page.getByText("No solo win")).toHaveCount(1);
+    await season(page, "v7.3")
+      .getByRole("button", { name: "+3 teams" })
+      .click();
+    await expect(season(page, "v7.3")).toContainText("131s");
+    await expect(season(page, "v7.3")).toContainText("Fearless");
+    expect(await spills(page)).toEqual([]);
+    await noSideScroll(page);
+
+    await modes.getByRole("link", { name: "Abyss" }).click();
+    await expect(rows).toHaveCount(2);
+    await expect(season(page, "Jan 2027")).toContainText("6+");
+    await expect(page.getByText("No 3★ win saved")).toHaveCount(1);
+    await season(page, "Dec 2026")
+      .getByRole("button", { name: "Floor 11" })
+      .click();
+    await expect(season(page, "Dec 2026")).toContainText("11-3");
+    expect(await spills(page)).toEqual([]);
+    await noSideScroll(page);
+
+    await modes.getByRole("link", { name: "Theater" }).click();
+    await expect(rows).toHaveCount(24);
+    const newest = season(page, "Jan 2027");
+    await expect(newest).toContainText("2 / 2 Arcana");
+    await newest.getByRole("button", { name: "All acts" }).click();
+    await expect(newest).toContainText("Act 9");
+    await expect(newest).toContainText("Visionary");
+    expect(await spills(page)).toEqual([]);
+    await noSideScroll(page);
+  });
+}
+
+for (const mode of ["stygian", "abyss", "theater"]) {
+  test(`${mode} history copes with little or nothing saved`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 800 });
+    await open(page, PARTIAL, `/history/battles/${mode}`);
+    const row = page.locator(".seasons > section");
+    await expect(row).toHaveCount(1);
+    await expect(row).toContainText(
+      { stygian: "No time yet", abyss: "6+", theater: "7+" }[mode]!,
+    );
+    const more = row.getByRole("button");
+    if (await more.count()) await more.click();
+    expect(await spills(page)).toEqual([]);
+    expect((await wrongText(page)).wrong).toEqual([]);
+
+    await page.route("**/api/battles", (route) =>
+      route.fulfill({ json: { account: "u1", ...NOTHING } }),
+    );
+    await page.reload();
+    await expect(page.getByText(/seasons saved yet/)).toBeVisible();
+    await expect(
+      page.getByRole("link", { name: "Get the desktop app" }),
+    ).toBeVisible();
+  });
+}
+
+test("a mode's page opens from its card and keeps the server", async ({
+  page,
+}) => {
+  await open(
+    page,
+    { ...COMPLETE, wins: [...COMPLETE.wins, battleWin({ server: "os_asia" })] },
+    "/history/battles?server=os_asia",
+  );
+  await card(page, "Abyss").getByRole("link", { name: "All seasons" }).click();
+  await expect(page).toHaveURL(/\/history\/battles\/abyss\?server=os_asia$/);
+  await expect(page.locator("h1")).toHaveText("Abyss history");
+  await expect(season(page, "Dec 2026")).toContainText("3+");
+  await page
+    .getByRole("link", { name: "Battles", exact: false })
+    .first()
+    .click();
+  await expect(page).toHaveURL(/\/history\/battles\?server=os_asia$/);
+});
+
+test("teams that differ only in the Traveler's element look different", async ({
+  page,
+}) => {
+  const teams = ["Pyro", "Dendro"].map((travelerElement) =>
+    battleWin({
+      mode: "stygian",
+      scheduleId: "5269014",
+      difficulty: 6,
+      stage: 1,
+      part: 0,
+      team: [2, 3, 7, 10000005],
+      travelerElement,
+      result: null,
+    }),
+  );
+  await open(page, { ...NOTHING, wins: teams }, "/history/battles/stygian");
+  await page.getByRole("button", { name: "+1 team" }).click();
+  await expect(page.getByRole("img", { name: "Pyro" })).toBeVisible();
+  await expect(page.getByRole("img", { name: "Dendro" })).toBeVisible();
+});
+
+test("an unknown mode is a 404", async ({ page }) => {
+  await installApiMocks(page);
+  expect((await page.goto("/history/battles/domains"))?.status()).toBe(404);
 });

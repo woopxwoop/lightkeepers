@@ -1,7 +1,7 @@
 <script lang="ts">
   import { stageHint } from "#lib/roster/theater-view.js";
   import type { TheaterStage } from "#lib/types/theater.js";
-  import ElementEmblem from "./ElementEmblem.svelte";
+  import ElementEmblem from "#lib/ui/components/ElementEmblem.svelte";
 
   let { stage }: { stage: TheaterStage } = $props();
 

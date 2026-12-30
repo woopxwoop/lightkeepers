@@ -91,3 +91,21 @@ export function abyssSeason(scheduleId: string, server: GameServer) {
     }
   );
 }
+
+/** Its floors, 12 first, with their three chambers' `TowerLevel` ids. */
+export function abyssFloors(
+  scheduleId: string,
+): { floor: number; stages: number[] }[] {
+  const season = SEASONS.find((s) => s.scheduleId === scheduleId);
+  if (!season) return [];
+  const firsts = (floors: Floors) =>
+    Object.entries(floors)
+      .sort(([a], [b]) => Number(a) - Number(b))
+      .map(([, first]) => first);
+  return [...firsts(season.shared), ...firsts(season.own)]
+    .map((first, i) => ({
+      floor: 9 + i,
+      stages: [first, first + 1, first + 2],
+    }))
+    .reverse();
+}

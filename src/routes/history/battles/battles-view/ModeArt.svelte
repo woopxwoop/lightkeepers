@@ -2,12 +2,19 @@
   /** A season's picture: Stygian's three bosses together, or one wide one. */
   import { assetUrl } from "#lib/asset-urls.js";
 
-  let { art }: { art: string[] } = $props();
+  let {
+    art,
+    clear = false,
+  }: {
+    art: string[];
+    /** On the page itself, with no panel behind it. */
+    clear?: boolean;
+  } = $props();
 
   let failed = $state<string[]>([]);
 </script>
 
-<span class="art" class:bosses={art.length > 1} aria-hidden="true">
+<span class="art" class:bosses={art.length > 1} class:clear aria-hidden="true">
   {#each art as icon (icon)}
     {#if !failed.includes(icon)}
       <img
@@ -29,6 +36,10 @@
     overflow: hidden;
     /* Also what shows when a picture is missing. */
     background: #1c1b2b;
+  }
+
+  .clear {
+    background: none;
   }
 
   img {
