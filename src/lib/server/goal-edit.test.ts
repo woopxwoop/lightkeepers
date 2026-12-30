@@ -130,6 +130,7 @@ function server(goals: CalculatorGoal[] | null = []) {
     catalog: async () => catalog,
     characters: async () => rows,
     builds: async () => null,
+    audit: async () => assert.fail("ordinary edits must not read Audit"),
   };
   const put = (next: CalculatorGoal[]) => {
     stored = structuredClone(next);

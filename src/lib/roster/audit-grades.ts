@@ -155,13 +155,23 @@ function hasNothingToCheck(row: AuditRow): boolean {
 }
 
 /** Graded characters with nothing to do, for the "on track" line. */
-export function onTrackRows(rows: readonly AuditRow[]): AuditRow[] {
-  return rows.filter(
+export function onTrackRows(
+  rows: readonly AuditRow[],
+  usage?: ReadonlyMap<string, number>,
+): AuditRow[] {
+  const done = rows.filter(
     (r) =>
       r.grade.bucket === "built_well" &&
       !needsBuildWork(r) &&
       !hasNothingToCheck(r),
   );
+  return usage
+    ? done.sort(
+        (a, b) =>
+          (usage.get(b.nameId) ?? 0) - (usage.get(a.nameId) ?? 0) ||
+          a.sortName.localeCompare(b.sortName),
+      )
+    : done;
 }
 
 /** Characters the audit leaves out because the roster only says they're owned. */
