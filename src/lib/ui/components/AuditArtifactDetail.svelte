@@ -58,7 +58,9 @@
   {:else if modest}
     <span class="label">
       <InfoPopover label="Rolls never flagged" align="start">
-        Artifacts matter little here.
+        {audit.guideOnly
+          ? "We have no sims for this character yet."
+          : "Artifacts matter little here."}
       </InfoPopover>
     </span>
   {/if}

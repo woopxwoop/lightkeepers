@@ -24,6 +24,8 @@ so the owner chose the two numbers.
 The audit lists talents in the guide's order, or by what the sims measured
 where there is no guide.
 
+A character without sims enters the audit once they have a talent guide.
+
 A target is only read when a goal is created. Goals players already have
 stay as they are.
 
