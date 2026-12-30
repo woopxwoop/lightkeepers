@@ -191,7 +191,7 @@
       <div class="itinerary-head">
         {#if showHeading}
           <a class="back-link itinerary-planner" href={plannerPath}
-            >View full planner</a
+            >View all goals</a
           >
         {:else}
           <span class="itinerary-head-spacer"></span>

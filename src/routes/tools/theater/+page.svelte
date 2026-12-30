@@ -109,7 +109,7 @@
   <header class="page-head">
     <SectionTabs section="endgame" />
     <div class="page-head-text">
-      <h1 class="page-title">Imaginarium Theater</h1>
+      <h1 class="sr-only">Imaginarium Theater</h1>
       {#if pick}
         <p class="page-meta">
           <span>{pick.countdown}</span>

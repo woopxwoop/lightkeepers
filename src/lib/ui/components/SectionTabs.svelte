@@ -2,6 +2,8 @@
   /**
    * A nav section's pages as tabs. Real links, so each page keeps
    * its own URL and SSR; client navigation makes the switch instant.
+   * Every section page renders them; from 1280px they hide there and the nav
+   * bar shows its own copy, so only one is ever visible.
    */
   import { page } from "$app/state";
   import {
@@ -10,13 +12,20 @@
     type NavSection,
   } from "#lib/ui/nav-links.js";
 
-  let { section: id }: { section: NavSection["id"] } = $props();
+  let {
+    section: id,
+    inBar = false,
+  }: { section: NavSection["id"]; inBar?: boolean } = $props();
 
   const section = $derived(navSections.find((entry) => entry.id === id));
 </script>
 
 {#if section}
-  <nav class="section-tabs" aria-label="{section.label} pages">
+  <nav
+    class="section-tabs"
+    class:in-bar={inBar}
+    aria-label="{section.label} pages"
+  >
     {#each section.links as link (link.path)}
       <a
         class="section-tab"
@@ -39,6 +48,24 @@
     border-radius: calc(var(--radius-md) + 0.2rem);
     background: var(--control-fill);
     align-self: flex-start;
+  }
+
+  .section-tabs.in-bar {
+    display: none;
+    margin-bottom: 0;
+    align-self: center;
+    white-space: nowrap;
+  }
+
+  /* The bar has room for the widest section from here (ADR-0017). */
+  @media (min-width: 1280px) {
+    .section-tabs {
+      display: none;
+    }
+
+    .section-tabs.in-bar {
+      display: inline-flex;
+    }
   }
 
   .section-tab {

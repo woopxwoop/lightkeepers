@@ -37,7 +37,7 @@
   <header class="page-head">
     <SectionTabs section="endgame" />
     <div class="page-head-text">
-      <h1 class="page-title">Spiral Abyss</h1>
+      <h1 class="sr-only">Spiral Abyss</h1>
       <p class="page-meta">
         {#each metaParts as part, index (part.text)}
           {#if index > 0}
