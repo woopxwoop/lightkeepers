@@ -30,6 +30,8 @@ export default defineConfig({
     }),
   ],
   server: {
+    // Added to SvelteKit's own list. Without it `vite dev` refuses the clips.
+    fs: { allow: ["patch-notes"] },
     watch: {
       // The data pipeline (own repo) holds ~40k generated files; watching them
       // stalls dev startup for minutes. The app never imports from it.
