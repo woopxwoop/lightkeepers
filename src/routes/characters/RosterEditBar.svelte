@@ -160,7 +160,8 @@
         aria-describedby={showTip ? "roster-tip" : undefined}
         onclick={startEditing}
       >
-        <span aria-hidden="true">✎</span> Edit roster
+        <span class="edit-icon" aria-hidden="true">✎</span>
+        <span>Edit<span class="edit-what">&nbsp;roster</span></span>
         <span class="edit-open-count">{ownedCount} / {totalCount}</span>
       </button>
       {#if showTip}
@@ -204,6 +205,24 @@
 
   .edit-anchor {
     position: relative;
+  }
+
+  /* CharacterFilterBar lays these out in its toolbar: the button at the end
+     of the row, the count below the filters. */
+  @media (max-width: 1023px) {
+    .rest-row {
+      display: contents;
+    }
+
+    .edit-anchor {
+      order: 1;
+      margin-left: auto;
+    }
+
+    .shown {
+      order: 3;
+      flex-basis: 100%;
+    }
   }
 
   .edit-open:focus-visible,
@@ -307,6 +326,50 @@
   .tip-start {
     background: var(--tip-fg);
     color: var(--tip-bg);
+  }
+
+  /* Phone: only the words fit beside Filters and Sort; the count is still
+     read out, and the editing bar shows it. */
+  @media (max-width: 32rem) {
+    .edit-icon {
+      display: none;
+    }
+
+    .edit-open {
+      padding-inline: 0.7rem;
+    }
+
+    .edit-open-count {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+
+    .tip-arrow {
+      right: 2.5rem;
+    }
+  }
+
+  @media (max-width: 23.4rem) {
+    .edit-open {
+      padding-inline: 0.55rem;
+    }
+
+    .edit-what {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+
+    .tip-arrow {
+      right: 1rem;
+    }
   }
 
   /* ── Editing bar ── */
