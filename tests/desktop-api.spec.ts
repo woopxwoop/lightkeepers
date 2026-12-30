@@ -1,6 +1,6 @@
 import { test, expect } from "@playwright/test";
 
-// These 53 requests represent a desktop client. Keep its per-minute budget
+// These requests represent a desktop client. Keep its per-minute budget
 // separate from browser traffic on the same local server.
 test.use({ extraHTTPHeaders: { "CF-Connecting-IP": "192.0.2.1" } });
 
@@ -45,7 +45,12 @@ test("signed-out companion requests reject missing and invalid credentials", asy
       data: { edit: "remove", id: "a" },
     });
     expect(change.status()).toBe(401);
-    // The wish history takes a session only, so an app key opens nothing.
+    const appPulls = await request.post("/api/sync/pulls?v=1", {
+      headers,
+      data: {},
+    });
+    expect(appPulls.status()).toBe(401);
+    // The browser's wish history still takes a session only.
     const pulls = await request.get("/api/pulls", { headers });
     expect(pulls.status()).toBe(401);
     const savePulls = await request.post("/api/pulls", { headers, data: {} });
@@ -78,6 +83,7 @@ test("desktop routes reject a bad format before reading credentials or data", as
     ["GET", "character-builds/Nahida"],
     ["POST", "sync/goals"],
     ["POST", "sync/materials"],
+    ["POST", "sync/pulls"],
     ["POST", "sync/upload"],
     ["POST", "sync/battle-records"],
     ["POST", "sync/app"],
