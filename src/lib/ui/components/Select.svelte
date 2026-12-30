@@ -2,6 +2,7 @@
   export type SelectOption<T extends string = string> = {
     value: T;
     label: string;
+    description?: string;
   };
 </script>
 
@@ -258,7 +259,12 @@
           class:selected={value === opt.value}
           onclick={() => choose(opt.value)}
         >
-          {opt.label}
+          {#if opt.description}
+            <span class="option-name">{opt.label}</span>
+            <span class="option-description">{opt.description}</span>
+          {:else}
+            {opt.label}
+          {/if}
         </button>
       {/each}
     </div>
@@ -360,6 +366,19 @@
     border-radius: var(--radius-sm);
     cursor: pointer;
     transition: var(--control-transition);
+  }
+
+  .option-name {
+    font-weight: 600;
+  }
+
+  .option-description {
+    font-size: var(--text-xs);
+    display: block;
+    max-width: 17rem;
+    white-space: normal;
+    color: var(--foreground-mid);
+    line-height: 1.4;
   }
 
   .select-option:hover {

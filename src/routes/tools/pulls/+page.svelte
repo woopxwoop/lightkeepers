@@ -14,7 +14,7 @@
 <PageShell class="pulls-page gap-8">
   <header class="page-head page-head-text">
     <SectionTabs section="planner" />
-    <h1 class="page-title">Pull Suggestions</h1>
+    <h1 class="sr-only">Pull Suggestions</h1>
     {#if ownedCount > 0}
       <p class="page-meta">
         Based on your {ownedCount} character{ownedCount === 1 ? "" : "s"} and Stygian

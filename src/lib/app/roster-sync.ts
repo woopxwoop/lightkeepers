@@ -43,6 +43,11 @@ import {
   type WriteReport,
 } from "#lib/sync/transport.js";
 import {
+  IMPORT_NOT_STORED,
+  importProblem,
+  problemOf,
+} from "#lib/app/import-problem.js";
+import {
   cancelRosterSyncConflict,
   promptRosterSyncConflict,
   rosterSyncConflict,
@@ -148,6 +153,7 @@ function rosterWriteReport(body: Record<string, unknown>): WriteReport {
       ...(body.inventoryOmitted === true ? ["weapons", "artifacts"] : []),
       ...(body.materialsOmitted === true ? ["materials"] : []),
     ],
+    weaponsReplaced: body.weaponsReplaced === true,
   };
 }
 
@@ -159,6 +165,8 @@ export function rosterTransport(
     account: string,
     weapons: InventoryWeapon[],
   ) => void,
+  /** Empty once an import's materials are saved: an older failure is over. */
+  reportOmitted: (omitted: string[], account: string) => void = () => {},
 ): SyncTransport {
   return {
     ...transport,
@@ -167,12 +175,14 @@ export function rosterTransport(
         ...attach,
         travelerElements: true,
       });
+      if (result.status === "written" && (result.omitted || attach?.materials))
+        reportOmitted(result.omitted ?? [], account);
       if (result.status === "written" && attach?.weapons && attach.artifacts) {
         importWritten(
           "wire" in result ? result.wire : wire,
           account,
-          // Goals must not count a weapon the server says it didn't store.
-          result.omitted?.includes("weapons")
+          // Goals must not count weapons the server doesn't have.
+          result.omitted?.includes("weapons") || result.weaponsReplaced
             ? []
             : (attach.weapons as InventoryWeapon[]),
         );
@@ -242,21 +252,31 @@ export function rosterSync(): SyncedDoc<RosterDoc> {
             clearLegacyRosterKeys(storage),
           )
         : storage,
-      transport: rosterTransport(transport, (wire, account, weapons) => {
-        const goals = goalsSync();
-        if (get(goals.view).account !== account) return;
-        void updateGoalsFromRoster(parseRosterDoc(wire), weapons, goals).catch(
-          (err: unknown) => {
+      transport: rosterTransport(
+        transport,
+        (wire, account, weapons) => {
+          const goals = goalsSync();
+          if (get(goals.view).account !== account) return;
+          void updateGoalsFromRoster(
+            parseRosterDoc(wire),
+            weapons,
+            goals,
+          ).catch((err: unknown) => {
             console.error("Updating goals after GOOD import:", err);
-          },
-        );
-      }),
+          });
+        },
+        (omitted, account) => {
+          if (instance && get(instance.view).account === account)
+            importProblem.set(problemOf(omitted));
+        },
+      ),
     });
     let owner: string | null | undefined;
     instance.view.subscribe(({ ready, account }) => {
       if (!ready) return;
       if (owner === account) return;
       owner = account;
+      importProblem.set("");
       setInventoryAccount(account, browser);
     });
     watchInventoryRevision(instance.view);
@@ -335,9 +355,13 @@ export function watchRosterConflicts(
     if (choice !== "upload-local") return;
     let result = await sync.resolve("local", remote);
 
-    if (result.status === "local" && result.stored && guestImport) {
+    if (result.status === "local" && guestImport) {
       const accepted = guestImport;
       guestImport = null;
+      if (!result.stored) {
+        importProblem.set(IMPORT_NOT_STORED);
+        return;
+      }
       if (
         get(sync.view).account === null &&
         rosterDocSpec.equal(view.data, accepted.roster)

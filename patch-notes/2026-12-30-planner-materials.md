@@ -1,6 +1,6 @@
 ---
 title: Planner Materials
-date: 2026-12-29
+date: 2026-12-30
 summary: Import your materials and the Planner shows what you still need to farm. Pages also have a cleaner look.
 ---
 

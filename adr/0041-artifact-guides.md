@@ -25,11 +25,14 @@ without an ER cap needs this comparison.
 
 Prefer a build that passes, then one that matches the set, has fewer
 wrong mains and grades better on rolls. Break ties in guide order.
-Teammate requirements and low ER are notes. A set is labelled with a
-reaction ("Stellar Swirl teams") when its bonus needs one that a teammate
-must supply in some of the character's teams, and never when the
-character's own kit causes it. For characters whose artifacts
-barely affect damage, main stats and rolls are notes too.
+Teammate requirements and low ER are notes. For characters whose artifacts
+barely affect damage, main stats and rolls are notes too. Too little CRIT
+Rate on a Favonius holder always counts, because the weapon needs crits to
+restore Energy.
+
+A set is labelled with a reaction ("Stellar Swirl teams") when its bonus
+needs one that a teammate must supply in some of the character's teams,
+and never when the character's own kit causes it.
 
 A character without sims is graded from the guide alone (owner's choice).
 A set or main stat that neither the guide nor the game recommends fails.

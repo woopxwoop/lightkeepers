@@ -1,6 +1,6 @@
 <script lang="ts">
   /**
-   * The gallery's roster controls. Resting: the "N shown" line plus an
+   * The gallery's roster controls. Resting: how many a filter leaves, and an
    * "Edit roster" button (and, for a newcomer who never saved one, a
    * one-time tip pointing at it). Editing: a tinted bar that says what a tap
    * does, with bulk add / remove for what's shown. Its end is the mode's
@@ -149,7 +149,9 @@
   </div>
 {:else}
   <div class="rest-row">
-    <p class="page-meta">{shownCount} shown</p>
+    {#if shownCount !== totalCount}
+      <p class="page-meta shown">{shownCount} shown</p>
+    {/if}
     <div class="edit-anchor">
       <button
         type="button"
@@ -158,7 +160,8 @@
         aria-describedby={showTip ? "roster-tip" : undefined}
         onclick={startEditing}
       >
-        <span aria-hidden="true">✎</span> Edit roster
+        <span class="edit-icon" aria-hidden="true">✎</span>
+        <span>Edit<span class="edit-what">&nbsp;roster</span></span>
         <span class="edit-open-count">{ownedCount} / {totalCount}</span>
       </button>
       {#if showTip}
@@ -191,12 +194,35 @@
   .rest-row {
     display: flex;
     align-items: center;
-    justify-content: space-between;
+    justify-content: flex-end;
     gap: var(--space-3);
+  }
+
+  .shown {
+    margin-right: auto;
+    white-space: nowrap;
   }
 
   .edit-anchor {
     position: relative;
+  }
+
+  /* CharacterFilterBar lays these out in its toolbar: the button at the end
+     of the row, the count below the filters. */
+  @media (max-width: 1023px) {
+    .rest-row {
+      display: contents;
+    }
+
+    .edit-anchor {
+      order: 1;
+      margin-left: auto;
+    }
+
+    .shown {
+      order: 3;
+      flex-basis: 100%;
+    }
   }
 
   .edit-open:focus-visible,
@@ -300,6 +326,50 @@
   .tip-start {
     background: var(--tip-fg);
     color: var(--tip-bg);
+  }
+
+  /* Phone: only the words fit beside Filters and Sort; the count is still
+     read out, and the editing bar shows it. */
+  @media (max-width: 32rem) {
+    .edit-icon {
+      display: none;
+    }
+
+    .edit-open {
+      padding-inline: 0.7rem;
+    }
+
+    .edit-open-count {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+
+    .tip-arrow {
+      right: 2.5rem;
+    }
+  }
+
+  @media (max-width: 23.4rem) {
+    .edit-open {
+      padding-inline: 0.55rem;
+    }
+
+    .edit-what {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+
+    .tip-arrow {
+      right: 1rem;
+    }
   }
 
   /* ── Editing bar ── */

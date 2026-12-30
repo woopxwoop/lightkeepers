@@ -16,33 +16,23 @@
   });
 </script>
 
-<PageShell class="gap-8">
-  <header class="page-head page-head-text">
-    <SectionTabs section="account" />
-    <div class="title-row">
-      <h1 class="page-title">Pull history</h1>
-      {#if history.current}
-        <HistoryTools {history} />
-      {/if}
+<PageShell class="gap-5">
+  <SectionTabs section="account" />
+  <h1 class="sr-only">Pull history</h1>
+  {#if history.current}
+    <div class="tools">
+      <HistoryTools {history} />
     </div>
-  </header>
+  {/if}
 
   <HistoryView {history} signingIn={$session.isPending} />
 </PageShell>
 
 <style>
-  .page-head {
-    padding-bottom: 0.875rem;
-    border-bottom: var(--border-width) solid rgba(255, 255, 255, 0.14);
-  }
-
-  /* As tall as the buttons, which come once the pulls are loaded. */
-  .title-row {
+  .tools {
     display: flex;
     flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
+    justify-content: flex-end;
     gap: 0.6rem;
-    min-height: 2.3rem;
   }
 </style>

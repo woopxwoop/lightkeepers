@@ -1,4 +1,5 @@
 <script lang="ts">
+  import type { Snippet } from "svelte";
   import { slide } from "svelte/transition";
   import { ELEMENT_COLORS } from "#lib/characters/element-colors.js";
   import {
@@ -12,6 +13,7 @@
   import IconFilter from "#lib/ui/icons/IconFilter.svelte";
   import IconChevronDown from "#lib/ui/icons/IconChevronDown.svelte";
   import Select from "#lib/ui/components/Select.svelte";
+  import { getElementIcon } from "#lib/utils.js";
 
   const SORT_OPTIONS = [
     { value: "name", label: "Alphabetical" },
@@ -30,6 +32,9 @@
     filtersOpen = $bindable(false),
     showSearch = true,
     showSort = true,
+    elementButtons = false,
+    end,
+    endBelow = false,
     class: className = "",
   }: {
     search?: string;
@@ -44,24 +49,36 @@
     showSearch?: boolean;
     /** When false, omit sort controls. */
     showSort?: boolean;
+    /** From 1024px, elements are buttons in the toolbar, not chips in the panel. */
+    elementButtons?: boolean;
+    /** The page's own controls: at the end of the toolbar's row. */
+    end?: Snippet;
+    /** Keep `end` on its own row at every width. */
+    endBelow?: boolean;
     class?: string;
   } = $props();
 
+  /** Elements aside: their own buttons light up. */
   let isFiltered = $derived(
     characterFiltersActive({
       rarity: rarityFilter,
-      elements: elementFilter,
       weapons: weaponFilter,
       ownership: ownershipFilter,
     }),
   );
+
+  let hasElement = $derived(elementFilter.size > 0);
 
   function toggleOwnership(value: "owned" | "unowned") {
     ownershipFilter = ownershipFilter === value ? "all" : value;
   }
 </script>
 
-<div class="filter-bar {className}">
+<div
+  class="filter-bar {className}"
+  class:element-buttons={elementButtons}
+  class:end-beside={end && !endBelow}
+>
   <div class="toolbar">
     {#if showSearch}
       <input
@@ -72,10 +89,30 @@
         aria-label="Search characters"
       />
     {/if}
+    {#if elementButtons}
+      <div class="elements" role="group" aria-label="Element">
+        {#each CHARACTER_ELEMENTS as el (el)}
+          <button
+            type="button"
+            class="control element-btn"
+            style:--element-on={ELEMENT_COLORS[el]}
+            style:--element-icon="url('{getElementIcon(el)}')"
+            aria-pressed={elementFilter.has(el)}
+            aria-label={el}
+            title={el}
+            onclick={() => (elementFilter = toggleFilterSet(elementFilter, el))}
+            ><span class="element-icon"></span></button
+          >
+        {/each}
+      </div>
+    {/if}
     <button
       type="button"
       class="control tool-btn"
-      class:active={filtersOpen || isFiltered}
+      class:active={filtersOpen ||
+        isFiltered ||
+        (hasElement && !elementButtons)}
+      class:active-narrow={hasElement}
       onclick={() => (filtersOpen = !filtersOpen)}
       aria-expanded={filtersOpen}
     >
@@ -105,9 +142,11 @@
     {/if}
   </div>
 
+  {#if end && !endBelow}<div class="bar-end">{@render end()}</div>{/if}
+
   {#if filtersOpen}
     <div class="filters-panel" transition:slide={{ duration: 180 }}>
-      <div class="chip-row">
+      <div class="chip-row element-chips">
         {#each CHARACTER_ELEMENTS as el}
           <button
             type="button"
@@ -160,6 +199,8 @@
       </div>
     </div>
   {/if}
+
+  {#if end && endBelow}<div class="bar-end">{@render end()}</div>{/if}
 </div>
 
 <style>
@@ -194,8 +235,100 @@
     }
   }
 
+  @media (max-width: 44rem) {
+    .element-buttons .search-input {
+      flex-basis: 100%;
+    }
+  }
+
+  /* `end` joins the toolbar's last row, ahead of the open panel. */
+  @media (max-width: 1023px) {
+    .end-beside {
+      flex-flow: row wrap;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .end-beside .toolbar,
+    .end-beside .bar-end {
+      display: contents;
+    }
+
+    .end-beside .filters-panel {
+      order: 2;
+      flex-basis: 100%;
+    }
+  }
+
   .tool-btn.active {
     background: var(--control-fill-hover);
+  }
+
+  /* The elements are in the panel here, so Filters lights up for them too. */
+  @media (max-width: 1023px) {
+    .tool-btn.active-narrow {
+      background: var(--control-fill-hover);
+    }
+  }
+
+  .elements {
+    display: none;
+    gap: 0.25rem;
+  }
+
+  .element-btn {
+    width: var(--control-height);
+    padding: 0;
+  }
+
+  .element-icon {
+    width: 1.3rem;
+    height: 1.3rem;
+    background: var(--foreground-color);
+    mask: var(--element-icon) center / contain no-repeat;
+  }
+
+  .element-btn[aria-pressed="true"],
+  .element-btn[aria-pressed="true"]:hover:not(:disabled) {
+    background: var(--element-on);
+  }
+
+  /* On its element's color, like the chips: that doesn't follow the theme. */
+  .element-btn[aria-pressed="true"] .element-icon {
+    background: #08080a;
+  }
+
+  /* `toolbarHasElements` in character-filter.ts is the same width. */
+  @media (min-width: 1024px) {
+    .element-buttons .elements {
+      display: flex;
+    }
+
+    .element-buttons .element-chips {
+      display: none;
+    }
+
+    .element-buttons .toolbar {
+      flex-wrap: nowrap;
+    }
+
+    .element-buttons .search-input {
+      flex: 0 1 15rem;
+      min-width: 7rem;
+    }
+
+    .end-beside {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+    }
+
+    .end-beside .bar-end {
+      grid-area: 1 / 2;
+    }
+
+    .end-beside .filters-panel {
+      grid-column: 1 / -1;
+    }
   }
 
   /* Turns (not snaps) between descending and ascending; same motion as
@@ -222,6 +355,14 @@
     display: flex;
     flex-wrap: wrap;
     gap: 0.375rem;
+  }
+
+  /* Without the elements, what's left fits on one row. */
+  @media (min-width: 1024px) {
+    .element-buttons .filters-panel {
+      flex-flow: row wrap;
+      column-gap: 1.5rem;
+    }
   }
 
   .chip {

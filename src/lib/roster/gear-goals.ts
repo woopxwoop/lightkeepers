@@ -127,7 +127,7 @@ function statGoal(
   label: string,
   statKey: string,
   check: ArtifactStatCheck | null | undefined,
-  { mild, total = false }: { mild: boolean; total?: boolean },
+  { mild = false, total = false }: { mild?: boolean; total?: boolean } = {},
 ): GearGoal[] {
   if (!check) return [];
   return [
@@ -159,9 +159,7 @@ export function gearGoals(
       mild: true,
       total: !!audit?.recommendations,
     }),
-    ...statGoal("CRIT", "critRate_", audit?.crit, {
-      mild: artifactsNegligible(builds),
-    }),
+    ...statGoal("CRIT", "critRate_", audit?.crit),
   ];
 }
 

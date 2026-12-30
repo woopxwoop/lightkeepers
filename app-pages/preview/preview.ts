@@ -1,7 +1,7 @@
 /**
  * The app window or its stand-in in a browser, with a pretend app behind it. Add these to
- * the address: `?state=` with one of STATES, `&page=` with `characters`,
- * `achievements` or `endgame`, and `&game` for the view over the game.
+ * the address: `?state=` with one of STATES, `&page=` with a header button's value,
+ * such as `characters` or `stygian`, and `&game` for the view over the game.
  */
 import page from "@window/index.html?raw";
 import type { Picks } from "../src/endgame/endgame.ts";
@@ -148,4 +148,4 @@ document.body.replaceWith(shell.body);
 await import("@window/main.js" as string);
 emit("resin", { value: 146, next_at: null, at: null });
 const tab = asked.get("page");
-if (tab) document.querySelector<HTMLButtonElement>(`#pages [value="${tab}"]`)?.click();
+if (tab) document.querySelector<HTMLButtonElement>(`header [value="${tab}"]`)?.click();
