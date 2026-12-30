@@ -273,6 +273,57 @@ test("says when materials couldn't be read or saved", async ({ page }) => {
   await expect(row(page)).toHaveCount(0);
 });
 
+/** An import that asks "which copy?": another device saved first. */
+async function importAsks(page: Page) {
+  await installApiMocks(page);
+  const state = await signIn(page, null);
+  state.omit = true;
+  state.roster = [{ name_id: "Furina", isOwned: true, progress: null }];
+  state.rev = "2026-01-01T00:00:00.000Z";
+  await page.addInitScript(() => localStorage.removeItem("charactersOwned"));
+  await open(page);
+  await expect(page.getByText("Imported")).toHaveCount(0);
+  state.roster = [{ name_id: "Yelan", isOwned: true, progress: null }];
+  state.rev = "2026-01-02T00:00:00.000Z";
+  await importFile(page, good({ Mora: 1000 }));
+  await expect(page.getByRole("button", { name: "Use cloud" })).toBeVisible();
+  return state;
+}
+const upload = (page: Page) =>
+  page.getByRole("button", { name: "Upload local" }).click();
+
+test("says when an import's materials couldn't be saved after the question", async ({
+  page,
+}) => {
+  const state = await importAsks(page);
+  await upload(page);
+  await expect(alert(page)).toHaveText(
+    "Materials weren't saved. Import again.",
+  );
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+
+  // Importing again works, and the message goes.
+  state.omit = false;
+  await importFile(page, good({ Mora: 1000 }));
+  await expect.poll(() => state.amounts?.materials["202"]).toBe(1000);
+  await expect(alert(page)).toHaveCount(0);
+});
+
+test("says so on another page too, and leads back to the import", async ({
+  page,
+}) => {
+  await importAsks(page);
+  // The question waits, and comes back wherever the player is.
+  await page.goto("/patch-notes");
+  await upload(page);
+  const dialog = page.getByRole("dialog", { name: "Materials weren't saved" });
+  await dialog.getByRole("link", { name: "Import again" }).click();
+  await expect(alert(page)).toHaveText(
+    "Materials weren't saved. Import again.",
+  );
+  await expect(dialog).toHaveCount(0);
+});
+
 test("a missing material list doesn't stop the import", async ({ page }) => {
   await installApiMocks(page);
   await open(page, false);

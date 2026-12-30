@@ -4,7 +4,7 @@
    * offers other teams that keep the other half complete. Until a new Abyss
    * has usage data, the same board runs on predicted teams (ADR-0024).
    */
-  import { untrack } from "svelte";
+  import { untrack, type Snippet } from "svelte";
   import {
     teamsOwned,
     teamsOwnedStatus,
@@ -53,6 +53,7 @@
   import EmptyState from "#lib/ui/components/EmptyState.svelte";
   import Button from "#lib/ui/components/Button.svelte";
   import PullsCta from "#lib/ui/components/stygian-solution-board/PullsCta.svelte";
+  import BoardHead from "#lib/ui/components/endgame-board/BoardHead.svelte";
   import SlotOffers from "#lib/ui/components/endgame-board/SlotOffers.svelte";
   import SlotCard from "#lib/ui/components/endgame-board/SlotCard.svelte";
   import HalfColumn from "#lib/ui/components/abyss-solution-board/HalfColumn.svelte";
@@ -67,7 +68,14 @@
   type Slot = (typeof SLOTS)[number];
   const memoBoard = createMemo<EndgameBoardView<AbyssBoardSolution>>();
 
-  let { mapping }: { mapping: Map<string, Character> } = $props();
+  let {
+    mapping,
+    meta,
+  }: {
+    mapping: Map<string, Character>;
+    /** The season line: beside the board's title from 1024px, else above it. */
+    meta?: Snippet;
+  } = $props();
 
   let forecast = $derived($abyssForecastBoard);
   let abyssEnemies = $derived(forecast?.enemies ?? $abyssEnemiesBoard);
@@ -162,6 +170,16 @@
     needsOwnedTeams && $teamsOwnedStatus === "error",
   );
 
+  let showsBoard = $derived(
+    !$rosterLoadFailed &&
+      !loading &&
+      boards.kind !== "empty-error" &&
+      !waitingForOwned &&
+      !ownedTeamsFailed &&
+      !$showRosterSetup &&
+      Boolean(solution),
+  );
+
   function useTeam(slot: Slot, teamKey: string) {
     pins = pinTeam(view?.pins ?? {}, slot, teamKey, view?.best);
   }
@@ -171,12 +189,18 @@
   }
 </script>
 
+{#snippet forecastNote()}
+  <strong>No usage data yet.</strong> Predicted from similar past Abysses.
+{/snippet}
+
 {#if boards.kind === "board" && boards.notice && !loading}
   {#if boards.notice === "stale"}
     <p class="page-meta">Showing the previous cycle.</p>
   {/if}
   <Button variant="secondary" onclick={retryStaticBoards}>Try again</Button>
 {/if}
+
+{#if !showsBoard}{@render meta?.()}{/if}
 
 {#if $rosterLoadFailed}
   <RosterLoadError />
@@ -212,19 +236,14 @@
   </EmptyState>
 {:else}
   <div class="solution-board">
-    <div class="board-head">
-      <span class="section-title board-title"
-        >{changed
-          ? "Your board"
-          : forecast
-            ? "Predicted board"
-            : "Best board"}</span
-      >
-
-      <div class="board-actions">
-        {#if changed}
-          <Button variant="secondary" onclick={() => (pins = {})}>Reset</Button>
-        {/if}
+    <BoardHead
+      title={forecast ? "Predicted board" : "Best board"}
+      {changed}
+      onreset={() => (pins = {})}
+      {meta}
+      note={forecast ? forecastNote : undefined}
+    >
+      {#snippet actions()}
         <button
           type="button"
           class="control enemy-toggle"
@@ -237,14 +256,8 @@
           <span>Enemies</span>
           <IconChevronDown size={14} strokeWidth={2.25} />
         </button>
-      </div>
-    </div>
-
-    {#if forecast}
-      <p class="forecast-note" role="note">
-        <strong>No usage data yet.</strong> Predicted from similar past Abysses.
-      </p>
-    {/if}
+      {/snippet}
+    </BoardHead>
 
     <div class="board-body">
       {#each SLOTS as slot (slot)}
@@ -295,33 +308,6 @@
     display: flex;
     flex-direction: column;
     gap: var(--space-4);
-  }
-
-  .board-head {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--space-3);
-  }
-
-  .forecast-note {
-    padding: var(--space-2) var(--space-3);
-    border-radius: var(--radius-md);
-    background: var(--control-fill);
-    color: var(--foreground-color);
-    font-size: var(--text-sm);
-    line-height: 1.45;
-  }
-
-  .board-title {
-    white-space: nowrap;
-  }
-
-  .board-actions {
-    display: flex;
-    align-items: center;
-    gap: var(--space-2);
-    flex-shrink: 0;
   }
 
   .enemy-toggle :global(svg) {

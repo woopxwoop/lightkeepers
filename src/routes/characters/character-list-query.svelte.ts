@@ -13,6 +13,7 @@ import { page } from "$app/state";
 import {
   CHARACTER_ELEMENTS,
   CHARACTER_WEAPON_TYPES,
+  toolbarHasElements,
   type CharacterSortKey,
   type OwnershipFilter,
 } from "#lib/characters/character-filter.js";
@@ -53,13 +54,14 @@ function parse(url: QueryUrl): Parsed {
 }
 
 /**
- * Whether any filter is actually narrowing the list. Parsed values, not raw
- * params: `?element=Bogus` or `?owned=all` carry no filter.
+ * Whether the Filters panel holds a filter that narrows the list. Parsed
+ * values, not raw params: `?element=Bogus` or `?owned=all` carry no filter.
  */
-function anyFilterActive(p: Parsed): boolean {
+function panelFilterActive(p: Parsed): boolean {
   return (
     p.rarity.length > 0 ||
-    p.elements.length > 0 ||
+    (p.elements.length > 0 &&
+      !(browser && matchMedia(toolbarHasElements).matches)) ||
     p.weapons.length > 0 ||
     p.owned !== "all"
   );
@@ -84,7 +86,7 @@ export class CharacterListQuery {
     this.ownershipFilter = initial.owned;
     this.sortBy = initial.sort;
     this.sortAsc = initial.asc;
-    this.filtersOpen = anyFilterActive(initial);
+    this.filtersOpen = panelFilterActive(initial);
 
     const arrived = useArrivals();
 
@@ -108,7 +110,7 @@ export class CharacterListQuery {
         if (!sameSet(this.weaponFilter, p.weapons))
           this.weaponFilter = new Set(p.weapons);
         if (p.owned !== this.ownershipFilter) this.ownershipFilter = p.owned;
-        const open = anyFilterActive(p);
+        const open = panelFilterActive(p);
         if (open !== this.filtersOpen) this.filtersOpen = open;
         if (p.q !== this.search.trim()) this.search = p.q;
         if (p.sort !== this.sortBy) this.sortBy = p.sort;
