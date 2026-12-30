@@ -29,7 +29,7 @@
   } = $props();
 </script>
 
-<section class="invest-card">
+<section class="invest-card" data-kind={kind}>
   <h3 class="invest-title">
     {title}
     {#if simMissing}<span class="meta-sub">From the guide</span>{/if}
@@ -44,8 +44,12 @@
               src={row.icon}
               alt=""
             />{/if}
-          {row.name}
+          <span class="talent-name">{row.name}</span>
           <div class="talent-level">
+            {#if row.level === 10 && row.crown}<CrownGain
+                crown={row.crown}
+                iconOnly
+              />{/if}
             {#if row.gain != null}
               {@const [step, range] = investTip(kind, row)}
               <button
@@ -71,10 +75,6 @@
             {:else}
               Lv {row.level}
             {/if}
-            {#if row.level === 10 && row.crown}<CrownGain
-                crown={row.crown}
-                iconOnly
-              />{/if}
           </div>
         </li>
       {/each}
@@ -132,6 +132,8 @@
 
 <style>
   .invest-card {
+    display: flex;
+    flex-direction: column;
     min-width: 0;
     padding: var(--space-3, 0.75rem) var(--space-4);
     border-radius: var(--radius-md);
@@ -156,24 +158,30 @@
 
   .talents {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: var(--space-3);
+    flex: 1;
+    align-content: space-evenly;
+    gap: 0.25rem;
     list-style: none;
     padding: 0;
     margin: 0;
   }
   .talents li {
     display: grid;
-    justify-items: center;
-    gap: 0.25rem;
-    font-size: var(--text-xs);
+    grid-template-columns: 2.75rem 1fr auto;
+    align-items: center;
+    gap: var(--space-3);
+    font-size: 1rem;
     font-weight: 600;
     color: var(--foreground-color);
   }
   .talent-icon {
     width: 2.75rem;
     height: 2.75rem;
+    grid-column: 1;
     object-fit: contain;
+  }
+  .talent-name {
+    grid-column: 2;
   }
   .dim {
     opacity: 0.4;
@@ -182,7 +190,8 @@
     display: flex;
     align-items: center;
     gap: 0.25rem;
-    font-size: 1rem;
+    font-size: 1.125rem;
+    color: var(--display-color);
     font-weight: 700;
     white-space: nowrap;
   }
@@ -199,12 +208,14 @@
     padding: 0;
     display: flex;
     flex-direction: column;
+    flex: 1;
+    justify-content: space-evenly;
     gap: 0.6rem;
   }
 
   .invest-row {
     display: grid;
-    grid-template-columns: 2rem minmax(0, 1fr) auto;
+    grid-template-columns: 2.5rem minmax(0, 1fr) auto;
     align-items: center;
     gap: 0.65rem;
     border-radius: var(--radius-sm);
@@ -224,8 +235,8 @@
   }
 
   .invest-icon {
-    width: 2rem;
-    height: 2rem;
+    width: 2.5rem;
+    height: 2.5rem;
     object-fit: contain;
     display: block;
   }
