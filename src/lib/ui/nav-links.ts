@@ -12,7 +12,10 @@ const charactersPath = resolve("characters");
 /** The Account section opens on Characters. */
 export const accountPath = charactersPath;
 export const inventoryPath = resolve("inventory");
+const historyPath = resolve("history");
 export const pullHistoryPath = resolve("history/pulls");
+export const battlesPath = resolve("history/battles");
+export const appPath = resolve("app");
 const achievementsPath = resolve("achievements");
 export const settingsPath = resolve("settings");
 /** Where a GOOD file is imported. */
@@ -24,6 +27,8 @@ export const patchNotesPath = resolve("patch-notes");
 export type NavLink = {
   label: string;
   path: string;
+  /** Pages this link stands for, when that's more than `path` and under it. */
+  within?: string;
   preload?: "hover";
 };
 
@@ -58,7 +63,9 @@ export const navSections: NavSection[] = [
       { label: "Characters", path: charactersPath },
       { label: "Inventory", path: inventoryPath },
       // Dev only for now, like its page.
-      ...(dev ? [{ label: "History", path: pullHistoryPath }] : []),
+      ...(dev
+        ? [{ label: "History", path: pullHistoryPath, within: historyPath }]
+        : []),
       // Dev only until the companion app is released, like its page.
       ...(dev ? [{ label: "Achievements", path: achievementsPath }] : []),
     ],
@@ -75,6 +82,12 @@ export const navSections: NavSection[] = [
   },
 ];
 
+/** What History holds, as tabs on each of its pages. */
+export const historyLinks: NavLink[] = [
+  { label: "Pulls", path: pullHistoryPath },
+  { label: "Battles", path: battlesPath },
+];
+
 /** Settings sections, for the avatar menu and the settings page's index. */
 export const settingsLinks = [
   { id: "account", label: "Sign-in & sync", path: `${settingsPath}#account` },
@@ -87,9 +100,13 @@ export function isPathActive(pathname: string, path: string): boolean {
   return pathname === path || pathname.startsWith(`${path}/`);
 }
 
+export function isLinkActive(pathname: string, link: NavLink): boolean {
+  return isPathActive(pathname, link.within ?? link.path);
+}
+
 export function isSectionActive(
   pathname: string,
   section: NavSection,
 ): boolean {
-  return section.links.some((link) => isPathActive(pathname, link.path));
+  return section.links.some((link) => isLinkActive(pathname, link));
 }

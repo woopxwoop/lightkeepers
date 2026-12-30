@@ -1,8 +1,15 @@
 import { floor12Stages } from "#lib/boards/abyss-seasons.js";
-import type { BattleTeam } from "#lib/boards/battle-teams.js";
+import type { BattleTeam, StygianRecord } from "#lib/boards/battle-teams.js";
 import type { TheaterSeason } from "#lib/types/theater.js";
 
 type Scope = { account: string; server: string; scheduleId: string };
+
+/** A player's saved battles, as `/api/battles` sends them. */
+export type Battles = {
+  wins: (Scope & BattleTeam)[];
+  reads: (Scope & StygianRecord)[];
+};
+
 export type BattleWin = Scope &
   Pick<BattleTeam, "mode" | "difficulty" | "stage" | "part" | "result">;
 export type MenuRead = Scope & {

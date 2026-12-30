@@ -7,7 +7,7 @@
    */
   import { page } from "$app/state";
   import {
-    isPathActive,
+    isLinkActive,
     navSections,
     type NavSection,
   } from "#lib/ui/nav-links.js";
@@ -31,7 +31,7 @@
         class="section-tab"
         href={link.path}
         data-sveltekit-preload-data={link.preload}
-        aria-current={isPathActive(page.url.pathname, link.path)
+        aria-current={isLinkActive(page.url.pathname, link)
           ? "page"
           : undefined}>{link.label}</a
       >

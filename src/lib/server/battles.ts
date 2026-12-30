@@ -1,13 +1,7 @@
-import type { BattleTeam, StygianRecord } from "#lib/boards/battle-teams.js";
+import type { Battles } from "#lib/boards/battle-summary.js";
 import type { BattleRecordsPool } from "#lib/server/battle-records-store.js";
 import { inTransaction } from "#lib/server/transaction.js";
 import { assertNoDbError } from "#lib/server/validation/core.js";
-
-type Key = { account: string; server: string; scheduleId: string };
-export type Battles = {
-  wins: (Key & BattleTeam)[];
-  reads: (Key & StygianRecord)[];
-};
 
 // One snapshot for teams and records. The pool avoids PostgREST's row cap.
 export async function loadBattles(

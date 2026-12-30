@@ -10,7 +10,7 @@
   import { MediaQuery } from "svelte/reactivity";
   import { fade } from "svelte/transition";
   import {
-    isPathActive,
+    isLinkActive,
     isSectionActive,
     navSections,
     type NavSection,
@@ -92,7 +92,7 @@
               href={link.path}
               class="nav-sub-link"
               data-sveltekit-preload-data={link.preload}
-              aria-current={isPathActive(page.url.pathname, link.path)
+              aria-current={isLinkActive(page.url.pathname, link)
                 ? "page"
                 : undefined}>{link.label}</a
             >

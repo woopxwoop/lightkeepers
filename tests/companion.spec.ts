@@ -22,6 +22,7 @@ test("a production build hides dev-only pages and key creation", async ({
   expect((await page.goto("/app"))?.status()).toBe(404);
   expect((await page.goto("/history"))?.status()).toBe(404);
   expect((await page.goto("/history/pulls"))?.status()).toBe(404);
+  expect((await page.goto("/history/battles"))?.status()).toBe(404);
   expect((await page.request.get("/app/download")).status()).toBe(404);
 
   await page.goto("/inventory");
