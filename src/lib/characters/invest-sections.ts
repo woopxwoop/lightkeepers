@@ -9,6 +9,10 @@ import {
   levelPrioritySection,
   sigWeaponPrioritySection,
   talentPrioritySection,
+  talentImportanceRows,
+  talentOrder,
+  TALENT_SLOT_LABELS,
+  TALENT_SLOT_TO_KIT,
 } from "#lib/characters/character-builds.js";
 import {
   kitConstellation,
@@ -24,6 +28,7 @@ import {
   talentCrown,
   type TalentCrown,
 } from "#lib/investment/upgrade-priority.js";
+import { talentTargetsFromBuilds } from "#lib/planner/planner-targets.js";
 import type { CharacterKit } from "#lib/types/character-kit.js";
 import type { CharacterIndex } from "#lib/types/investment.js";
 import { getUiAssetUrl } from "#lib/utils.js";
@@ -35,6 +40,7 @@ type Extras = {
   rank?: string;
   /** Talents: what crowning (9 → 10) is worth. */
   crown?: TalentCrown | null;
+  level?: number;
 };
 
 export type InvestCardRow = InvestRow & Extras;
@@ -92,6 +98,35 @@ function talents(kit: Kit, builds: CharacterIndex): InvestSection {
     simMissing: section?.source === "guide" && section.simMissing,
     rows: investRows(rows),
   };
+}
+
+/** The site shows audit targets. The companion still consumes ranked gain bars. */
+export function talentTargets(kit: Kit, builds: CharacterIndex) {
+  const measured = talentImportanceRows(
+    builds.talent_importance,
+    () => null,
+    builds.impact_tiers?.talents,
+  );
+  if (
+    !measured.length &&
+    !builds.guide_priority?.talent_priority?.length &&
+    !Object.keys(builds.guide_priority?.talent_min ?? {}).length
+  )
+    return [];
+  const targets = talentTargetsFromBuilds(builds);
+  return investRows(
+    talentOrder(builds).map((slot) => {
+      const type = TALENT_SLOT_TO_KIT[slot];
+      return {
+        ...measured.find((row) => row.slot === slot),
+        key: slot,
+        name: TALENT_SLOT_LABELS[slot],
+        icon: kitSkillIcon(kit, type),
+        level: targets[type],
+        crown: talentCrown(builds, slot),
+      };
+    }),
+  );
 }
 
 function levels(builds: CharacterIndex): InvestSection {
@@ -168,8 +203,16 @@ export function investSections(
   kit: Kit,
   builds: CharacterIndex,
 ): InvestSection[] {
+  return [talents(kit, builds), ...otherInvestSections(kit, builds)].filter(
+    ({ rows }) => rows.length > 0,
+  );
+}
+
+export function otherInvestSections(
+  kit: Kit,
+  builds: CharacterIndex,
+): InvestSection[] {
   return [
-    talents(kit, builds),
     levels(builds),
     constellations(kit, builds),
     signatures(builds),

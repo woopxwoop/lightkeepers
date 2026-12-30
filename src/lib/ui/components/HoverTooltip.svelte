@@ -267,7 +267,14 @@
     const onKey = (event: KeyboardEvent) => {
       if (event.key === "Escape") hideTip();
     };
+    // Dismiss a focused tip before Escape reaches the surrounding drawer.
+    const onTriggerKey = (event: KeyboardEvent) => {
+      if (event.key !== "Escape" || !open) return;
+      event.stopPropagation();
+      hideTip();
+    };
 
+    trigger.addEventListener("keydown", onTriggerKey);
     trigger.addEventListener("pointerenter", onPointerEnter);
     trigger.addEventListener("pointerleave", onPointerLeave);
     trigger.addEventListener("focusin", onFocusEnter);
@@ -284,6 +291,7 @@
       updateTriggerDescription(tipTriggerEl, false);
       updateTriggerDescription(activeTriggerEl, false);
       tipTriggerEl = null;
+      trigger.removeEventListener("keydown", onTriggerKey);
       trigger.removeEventListener("pointerenter", onPointerEnter);
       trigger.removeEventListener("pointerleave", onPointerLeave);
       trigger.removeEventListener("focusin", onFocusEnter);

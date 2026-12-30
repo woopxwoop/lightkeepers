@@ -29,63 +29,111 @@
   } = $props();
 </script>
 
-<section class="invest-card">
+<section class="invest-card" data-kind={kind}>
   <h3 class="invest-title">
     {title}
     {#if simMissing}<span class="meta-sub">From the guide</span>{/if}
   </h3>
-  <ul class="invest-rows">
-    {#each rows as row (row.key)}
-      {@const [step, range] = investTip(kind, row)}
-      <li class="invest-row group relative" data-tone={row.tone}>
-        {#if row.weaponKey}
-          <span class="invest-icon">
-            <WeaponIcon
-              weaponKey={row.weaponKey}
+  {#if kind === "talent"}
+    <ol class="talents">
+      {#each rows as row (row.key)}
+        <li>
+          {#if row.icon}<img
+              class="talent-icon"
+              class:dim={row.level === 1}
+              src={row.icon}
               alt=""
-              class="h-full w-full object-contain"
-            />
-          </span>
-        {:else if row.icon}
-          <img class="invest-icon" src={row.icon} alt="" loading="lazy" />
-        {/if}
-        <span class="invest-main">
-          <span class="invest-name-line">
-            <span class="invest-name">
-              {#if row.rank}<span class="invest-rank">{row.rank}</span>{/if}
-              {#if row.weaponKey}<WeaponName
-                  weaponKey={row.weaponKey}
-                />{:else}{row.name}{/if}
-            </span>
-            {#if row.crown}<CrownGain crown={row.crown} />{/if}
-          </span>
-          {#if row.gain != null}
-            <span class="invest-bar"
-              ><span style="width: {row.bar}%"></span></span
-            >
-          {/if}
-        </span>
-        <span class="invest-value">
-          {#if row.gain != null}
-            <b class="invest-gain">{formatGain(row.gain)}</b>
-          {/if}
-          {#if row.priority}
-            <span class="invest-tier">{INVEST_TIER_SHORT[row.priority]}</span>
-          {/if}
-        </span>
-        <HoverTooltip label={row.name}>
-          <div class="tip-detail-text font-semibold">{step}</div>
-          <div class="tip-detail-text tip-detail-text--small mt-1">
-            {range}
+            />{/if}
+          <span class="talent-name">{row.name}</span>
+          <div class="talent-level">
+            {#if row.level === 10 && row.crown}<CrownGain
+                crown={row.crown}
+                iconOnly
+              />{/if}
+            {#if row.gain != null}
+              {@const [step, range] = investTip(kind, row)}
+              <button
+                type="button"
+                class="group"
+                aria-label={row.name + " Lv " + row.level}
+              >
+                Lv {row.level}
+                <HoverTooltip label={row.name}>
+                  <div class="tip-detail-text font-semibold">
+                    {step} · {formatGain(row.gain)} DPS
+                  </div>
+                  <div class="tip-detail-text tip-detail-text--small mt-1">
+                    {range}
+                  </div>
+                  {#if row.crown}<div
+                      class="tip-detail-text tip-detail-text--small mt-1"
+                    >
+                      Lv 9 → 10 · {formatGain(row.crown.gain)} DPS
+                    </div>{/if}
+                </HoverTooltip>
+              </button>
+            {:else}
+              Lv {row.level}
+            {/if}
           </div>
-        </HoverTooltip>
-      </li>
-    {/each}
-  </ul>
+        </li>
+      {/each}
+    </ol>
+  {:else}
+    <ul class="invest-rows">
+      {#each rows as row (row.key)}
+        {@const [step, range] = investTip(kind, row)}
+        <li class="invest-row group relative" data-tone={row.tone}>
+          {#if row.weaponKey}
+            <span class="invest-icon">
+              <WeaponIcon
+                weaponKey={row.weaponKey}
+                alt=""
+                class="h-full w-full object-contain"
+              />
+            </span>
+          {:else if row.icon}
+            <img class="invest-icon" src={row.icon} alt="" loading="lazy" />
+          {/if}
+          <span class="invest-main">
+            <span class="invest-name-line">
+              <span class="invest-name">
+                {#if row.rank}<span class="invest-rank">{row.rank}</span>{/if}
+                {#if row.weaponKey}<WeaponName
+                    weaponKey={row.weaponKey}
+                  />{:else}{row.name}{/if}
+              </span>
+            </span>
+            {#if row.gain != null}
+              <span class="invest-bar"
+                ><span style="width: {row.bar}%"></span></span
+              >
+            {/if}
+          </span>
+          <span class="invest-value">
+            {#if row.gain != null}
+              <b class="invest-gain">{formatGain(row.gain)}</b>
+            {/if}
+            {#if row.priority}
+              <span class="invest-tier">{INVEST_TIER_SHORT[row.priority]}</span>
+            {/if}
+          </span>
+          <HoverTooltip label={row.name}>
+            <div class="tip-detail-text font-semibold">{step}</div>
+            <div class="tip-detail-text tip-detail-text--small mt-1">
+              {range}
+            </div>
+          </HoverTooltip>
+        </li>
+      {/each}
+    </ul>
+  {/if}
 </section>
 
 <style>
   .invest-card {
+    display: flex;
+    flex-direction: column;
     min-width: 0;
     padding: var(--space-3, 0.75rem) var(--space-4);
     border-radius: var(--radius-md);
@@ -108,18 +156,66 @@
     text-transform: none;
   }
 
+  .talents {
+    display: grid;
+    flex: 1;
+    align-content: space-evenly;
+    gap: 0.25rem;
+    list-style: none;
+    padding: 0;
+    margin: 0;
+  }
+  .talents li {
+    display: grid;
+    grid-template-columns: 2.75rem 1fr auto;
+    align-items: center;
+    gap: var(--space-3);
+    font-size: 1rem;
+    font-weight: 600;
+    color: var(--foreground-color);
+  }
+  .talent-icon {
+    width: 2.75rem;
+    height: 2.75rem;
+    grid-column: 1;
+    object-fit: contain;
+  }
+  .talent-name {
+    grid-column: 2;
+  }
+  .dim {
+    opacity: 0.4;
+  }
+  .talent-level {
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+    font-size: 1.125rem;
+    color: var(--display-color);
+    font-weight: 700;
+    white-space: nowrap;
+  }
+  .talent-level button {
+    cursor: pointer;
+    text-decoration: underline dotted 1px;
+    text-underline-offset: 4px;
+    min-height: 1.5rem;
+  }
+
   .invest-rows {
     list-style: none;
     margin: 0;
     padding: 0;
     display: flex;
     flex-direction: column;
+    flex: 1;
+    justify-content: space-evenly;
     gap: 0.6rem;
   }
 
   .invest-row {
     display: grid;
-    grid-template-columns: 2rem minmax(0, 1fr) auto;
+    grid-template-columns: 2.5rem minmax(0, 1fr) auto;
     align-items: center;
     gap: 0.65rem;
     border-radius: var(--radius-sm);
@@ -139,8 +235,8 @@
   }
 
   .invest-icon {
-    width: 2rem;
-    height: 2rem;
+    width: 2.5rem;
+    height: 2.5rem;
     object-fit: contain;
     display: block;
   }

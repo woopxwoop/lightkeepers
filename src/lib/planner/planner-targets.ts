@@ -159,6 +159,20 @@ export function buildsSuggestTarget(
   );
 }
 
+/** Base levels, before constellation bonuses, shared by Builds and the audit. */
+export function talentTargetsFromBuilds(
+  builds: CharacterIndex | null | undefined,
+): CharacterUpgradeConfig["talents"] {
+  const talentImp = builds?.talent_importance;
+  const hasTalentData = Boolean(talentImp && talentImp.teams > 0);
+  return withGuideMinimums(
+    hasTalentData
+      ? talentsFromImportance(builds!, talentImp!)
+      : { ...UPGRADE_DEFAULTS.characterTarget.talents },
+    builds,
+  );
+}
+
 /**
  * Build a gated character target from Builds summary tiers.
  * Missing Builds file / talent data → 70/70 with talents 1/1/1.
@@ -168,15 +182,7 @@ export function plannerTargetFromBuilds(
   builds: CharacterIndex | null | undefined,
   promotes: UpgradePromoteStep[],
 ): CharacterUpgradeConfig {
-  const talentImp = builds?.talent_importance;
-  const hasTalentData = Boolean(talentImp && talentImp.teams > 0);
-  const talents = withGuideMinimums(
-    hasTalentData
-      ? talentsFromImportance(builds!, talentImp!)
-      : { ...UPGRADE_DEFAULTS.characterTarget.talents },
-    builds,
-  );
-
+  const talents = talentTargetsFromBuilds(builds);
   const levelTier = resolveImportanceTier(builds?.level_importance);
   const ascensionTier = resolveImportanceTier(builds?.ascension_importance);
   let level = levelTier
