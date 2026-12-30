@@ -275,6 +275,27 @@ test("a mode's page opens from its card and keeps the server", async ({
   await expect(page).toHaveURL(/\/history\/battles\?server=os_asia$/);
 });
 
+test("teams that differ only in the Traveler's element look different", async ({
+  page,
+}) => {
+  const teams = ["Pyro", "Dendro"].map((travelerElement) =>
+    battleWin({
+      mode: "stygian",
+      scheduleId: "5269014",
+      difficulty: 6,
+      stage: 1,
+      part: 0,
+      team: [2, 3, 7, 10000005],
+      travelerElement,
+      result: null,
+    }),
+  );
+  await open(page, { ...NOTHING, wins: teams }, "/history/battles/stygian");
+  await page.getByRole("button", { name: "+1 team" }).click();
+  await expect(page.getByRole("img", { name: "Pyro" })).toBeVisible();
+  await expect(page.getByRole("img", { name: "Dendro" })).toBeVisible();
+});
+
 test("an unknown mode is a 404", async ({ page }) => {
   await installApiMocks(page);
   expect((await page.goto("/history/battles/domains"))?.status()).toBe(404);

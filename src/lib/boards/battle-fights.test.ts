@@ -320,3 +320,19 @@ it("shows the last boss acts when no Arcana was won", () => {
     [null, null, null],
   );
 });
+
+it("numbers an Arcana only when the season's order is known", () => {
+  const { top } = theaterFights("32", saved([arcana(202)], [], []));
+  assert.deepEqual(labels(top), ["Arcana"]);
+});
+
+it("tells teams apart that differ only in the Traveler's element", () => {
+  const wins = ["Pyro", "Dendro"].map((travelerElement) =>
+    act(10, { team: [10000005, 1, 2, 3], travelerElement }),
+  );
+  const { top, rest } = theaterFights("32", saved(wins));
+  assert.deepEqual([...top, ...rest].map((f) => f.travelerElement).sort(), [
+    "Dendro",
+    "Pyro",
+  ]);
+});

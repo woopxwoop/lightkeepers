@@ -19,6 +19,8 @@ export type Fight = {
   icon: string | null;
   /** Game ids. */
   team: number[];
+  /** "Pyro", or empty when not known or not in the team. */
+  travelerElement: string;
   seconds: number | null;
   /** Theater acts only: whether it earned the Stella. */
   stella: boolean | null;
@@ -56,6 +58,7 @@ const fight = (
 ): Fight => ({
   key: [w.difficulty, w.stage, w.part, teamKey(w)].join(":"),
   team: w.team,
+  travelerElement: w.travelerElement,
   seconds: w.seconds,
   stella: null,
   difficulty: null,
@@ -184,23 +187,15 @@ export function theaterFights(
           ?.stages.find((s) => s.id === w.stage)
       : level?.arcana.find((a) => a.stage.id === w.stage)?.stage;
   };
-  /** Numbered as in the season, or by stage among those saved. */
-  const arcanaNumber = (w: Win) => {
-    const known = stagesOf(w.difficulty)?.arcana.map((a) => a.stage.id) ?? [];
-    const ids = known.includes(w.stage)
-      ? known
-      : [
-          ...new Set(
-            wins
-              .filter((o) => !o.part && o.difficulty === w.difficulty)
-              .map((o) => o.stage),
-          ),
-        ].sort((a, b) => a - b);
-    return ids.indexOf(w.stage) + 1;
-  };
+  /** Its place in the season, or 0 when the season's file isn't there. */
+  const arcanaNumber = (w: Win) =>
+    (stagesOf(w.difficulty)?.arcana.findIndex((a) => a.stage.id === w.stage) ??
+      -1) + 1;
   const show = (w: Win) =>
     fight(w, {
-      label: w.part ? `Act ${w.part}` : `Arcana ${arcanaNumber(w)}`,
+      label: w.part
+        ? `Act ${w.part}`
+        : ["Arcana", arcanaNumber(w) || ""].join(" ").trim(),
       icon: stageOf(w)?.enemies[0]?.icon ?? null,
       stella: w.part && w.result !== null ? w.result === 1 : null,
       difficulty:
@@ -218,7 +213,7 @@ export function theaterFights(
   const acts = best.filter((w) => w.part).sort((a, b) => a.part - b.part);
   const arcana = best
     .filter((w) => !w.part)
-    .sort((a, b) => arcanaNumber(a) - arcanaNumber(b));
+    .sort((a, b) => arcanaNumber(a) - arcanaNumber(b) || a.stage - b.stage);
   const last = acts.at(-1);
   const top = arcana.length
     ? [...(last ? [last] : []), ...arcana]

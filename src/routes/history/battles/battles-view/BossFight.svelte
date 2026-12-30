@@ -45,7 +45,7 @@
       {#if fight}<FightTime {fight} />{/if}
     </p>
     {#if fight}
-      <TeamFaces team={fight.team} />
+      <TeamFaces {fight} />
     {:else}
       <p class="none">No solo win</p>
     {/if}

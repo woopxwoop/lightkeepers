@@ -33,7 +33,7 @@ export type SeasonProps = {
 };
 
 /** Saved teams use Aether's id for both twins. */
-const TRAVELER_ID = 10000005;
+export const TRAVELER_ID = 10000005;
 const LUMINE_ID = 10000007;
 
 export const [battlesState, setBattlesState] = createContext<BattlesState>();

@@ -30,7 +30,7 @@
   import ActList from "./theater-view/ActList.svelte";
   import ArcanaPanel from "./theater-view/ArcanaPanel.svelte";
   import CastPanel from "./theater-view/CastPanel.svelte";
-  import ElementEmblem from "./theater-view/ElementEmblem.svelte";
+  import ElementEmblem from "#lib/ui/components/ElementEmblem.svelte";
   import PickTabs from "./theater-view/PickTabs.svelte";
 
   let seasons = $state.raw<TheaterSeason[] | null>(null);

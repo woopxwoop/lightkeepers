@@ -26,7 +26,7 @@
             <span class="difficulty">{fight.difficulty}</span>
           {/if}
         </p>
-        <TeamFaces team={fight.team} />
+        <TeamFaces {fight} />
         <FightTime {fight} />
       </div>
     {/each}

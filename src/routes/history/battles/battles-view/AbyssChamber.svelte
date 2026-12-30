@@ -28,7 +28,7 @@
     {#each chamber.halves as fight, i (i)}
       <div class="half">
         {#if fight}
-          <TeamFaces team={fight.team} />
+          <TeamFaces {fight} />
         {:else}
           <p class="none">No 3★ win saved</p>
         {/if}
