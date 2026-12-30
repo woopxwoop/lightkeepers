@@ -4,27 +4,23 @@
   import BoardView from "./BoardView.svelte";
   import Emblem from "./Emblem.svelte";
   import { teams } from "./endgame.svelte.ts";
+  import { TAB_NAMES, type EndgameTab } from "./tabs.ts";
   import Theater from "./Theater.svelte";
 
-  const TABS = [
-    { id: "abyss", label: "Abyss", title: "Spiral Abyss" },
-    { id: "stygian", label: "Stygian", title: "Stygian Onslaught" },
-    { id: "theater", label: "Theater", title: "Imaginarium Theater" },
-  ] as const;
-  type Tab = (typeof TABS)[number];
+  /** The shell's header has the tabs. */
+  let { tab }: { tab: EndgameTab } = $props();
 
-  let tab = $state.raw<Tab>(TABS[0]);
   let when = $state<string>();
   let scroll = $state<HTMLElement>();
 
   let { data, loading, failed } = $derived(teams.state);
-  let board = $derived(tab.id === "theater" ? null : data?.[tab.id]);
+  let board = $derived(tab === "theater" ? null : data?.[tab]);
   let season = $derived(data?.theater?.find((s) => s.when === when) ?? data?.theater?.[0]);
 
-  function show(next: Tab) {
-    tab = next;
+  $effect(() => {
+    void tab;
     scroll?.scrollTo(0, 0);
-  }
+  });
   function again() {
     void teams.load();
     goals.refresh();
@@ -52,25 +48,18 @@
   </div>
 {:else}
   <div class="endgame" bind:this={scroll}>
+    <h1 class="sr-only">{TAB_NAMES[tab].title}</h1>
     <div class="top">
-      <div class="tabs" role="group" aria-label="Modes">
-        {#each TABS as t (t.id)}
-          <button aria-pressed={t === tab} onclick={() => show(t)}>{t.label}</button>
-        {/each}
-      </div>
-      <p class="state" role="status">
-        {failed || goals.offline || goals.outdated ? goals.offlineMessage : ""}
-      </p>
-    </div>
-    <div>
-      <h1>{tab.title}</h1>
       <p class="meta">
-        {#if tab.id !== "theater"}
+        {#if tab !== "theater"}
           {board?.meta.join(" · ")}
         {:else if season}
           {season.countdown} ·
           {#each season.elements as element (element)}<Emblem {element} />{/each}
         {/if}
+      </p>
+      <p class="state" role="status">
+        {failed || goals.offline || goals.outdated ? goals.offlineMessage : ""}
       </p>
     </div>
 
@@ -78,23 +67,23 @@
       <div class="login">
         <strong>Log in to Genshin</strong>
         <span>
-          {tab.id === "theater" ? "Your cast shows" : "Teams that match what you own show"} here after you enter the game.
+          {tab === "theater" ? "Your cast shows" : "Teams that match what you own show"} here after you enter the game.
         </span>
       </div>
     {/if}
 
-    {#if tab.id === "theater"}
+    {#if tab === "theater"}
       {#if data.theater}
         <Theater seasons={data.theater} people={data.characters} hasRoster={data.hasRoster} bind:when />
       {:else}
         {@render unloaded("Theater")}
       {/if}
     {:else if board}
-      {#key tab.id}
-        <BoardView mode={tab.id} {board} people={data.characters} />
+      {#key tab}
+        <BoardView mode={tab} {board} people={data.characters} />
       {/key}
     {:else if data.hasRoster}
-      {@render unloaded(`${tab.label} teams`)}
+      {@render unloaded(`${TAB_NAMES[tab].label} teams`)}
     {/if}
   </div>
 {/if}
@@ -139,29 +128,6 @@
     align-items: center;
     justify-content: space-between;
   }
-  .tabs {
-    display: inline-flex;
-    gap: 0.2857rem;
-    padding: 3px;
-    border-radius: 0.6429rem;
-    background: var(--control-fill);
-  }
-  .tabs button {
-    height: 2.1429rem;
-    padding: 0 1rem;
-    border-radius: 0.3571rem;
-    font: 600 0.9286rem/1 Plex, sans-serif;
-    color: var(--foreground-mid);
-    background: none;
-  }
-  .tabs button:hover {
-    color: var(--foreground-color);
-    background: var(--control-fill-hover);
-  }
-  .tabs button[aria-pressed="true"] {
-    color: var(--background-color);
-    background: var(--display-color);
-  }
   .state {
     font-size: 0.9286rem;
     color: var(--foreground-quiet);
@@ -174,7 +140,6 @@
     align-items: center;
     gap: 0.4286rem;
     min-height: 1.2857rem;
-    margin-top: 3px;
     font-size: 0.8571rem;
     font-weight: 500;
     color: var(--foreground-mid);
