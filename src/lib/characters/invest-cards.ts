@@ -102,6 +102,13 @@ export function investTip(
   if (gain == null || min == null || max == null) {
     return [step, "From the build guide, not simulated."];
   }
+  if (kind === "constellation") {
+    if (teams === 1) return [step, `${formatGain(gain)} DPS in 1 team`];
+    const low = formatGain(min);
+    const high = formatGain(max);
+    const range = low === high ? low : `${low} to ${high}`;
+    return [step, `${range} DPS${teams ? ` across ${teams} teams` : ""}`];
+  }
   const across = teams
     ? ` across ${teams} ${teams === 1 ? "team" : "teams"}`
     : "";

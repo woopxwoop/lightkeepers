@@ -22,13 +22,17 @@ import { investTip } from "./invest-cards.ts";
 import { investSections } from "./invest-sections.ts";
 
 const kit = {
+  rarity: 5,
   title: "Fragrance in Thaw",
   skills: [],
   constellations: [
     { index: 2, name: "Second", icon: "UI_Talent_S_Hutao_02" },
     { index: 1, name: "First", icon: "UI_Talent_S_Hutao_01" },
   ],
-} as unknown as Pick<CharacterKit, "title" | "skills" | "constellations">;
+} as unknown as Pick<
+  CharacterKit,
+  "title" | "skills" | "constellations" | "rarity"
+>;
 
 /** Every string under an `icon` or `icons` key. */
 function images(value: unknown, key = ""): string[] {
@@ -79,6 +83,123 @@ describe("appBuilds", () => {
   });
 
   before(() => ensureEquipmentData());
+
+  it("hides a negligible Xingqiu C2 without falling back to guide rows", () => {
+    const summary = randomSummary(prng(1));
+    summary.guide_priority = { override: false, constellations: [6] };
+    summary.vertical_importance = {
+      sig_weapons: [],
+      constellations: [
+        {
+          cons: 2,
+          teams: 3,
+          tier: "negligible",
+          mean_pct_gain: 5.69,
+          median_pct_gain: 6.42,
+          min_pct_gain: 1.31,
+          max_pct_gain: 9.34,
+        },
+      ],
+    };
+    const card = (rarity: number) =>
+      appBuilds({ ...kit, rarity }, summary).builds!.invest.find(
+        ({ title }) => title === "Constellations",
+      );
+    assert.equal(card(4), undefined);
+    const five = card(5)!;
+    assert.equal(five.subtitle, "Team damage");
+    assert.equal(five.rows[0]!.gain, "+6.4%");
+    assert.deepEqual(five.rows[0]!.tip, [
+      "C1 → C2",
+      "+1.3% to +9.3% DPS across 3 teams",
+    ]);
+  });
+
+  it("labels guide stopping points without implying a measured step", () => {
+    for (const rarity of [4, 5]) {
+      for (const override of [false, true]) {
+        const character = { ...kit, rarity };
+        const rng = prng(rarity);
+        const summary = randomSummary(rng);
+        const target = override ? 6 : 1 + rng.int(6);
+        summary.guide_priority = { override, constellations: [target] };
+        if (override) {
+          summary.vertical_importance = {
+            sig_weapons: [],
+            constellations: [
+              {
+                cons: 2,
+                teams: 1,
+                tier: "solid",
+                mean_pct_gain: 15,
+                median_pct_gain: 15,
+                min_pct_gain: 15,
+                max_pct_gain: 15,
+              },
+            ],
+          };
+        }
+        const site = investSections(character, summary).find(
+          ({ kind }) => kind === "constellation",
+        )!;
+        const app = appBuilds(character, summary).builds!.invest.find(
+          ({ title }) => title === "Constellations",
+        )!;
+        assert.equal(site.subtitle, undefined);
+        assert.equal(site.simMissing, true);
+        assert.equal(app.subtitle, undefined);
+        assert.equal(app.fromGuide, true);
+        assert.equal(app.rows[0]!.rank, `C${target}`);
+        assert.equal(app.rows[0]!.gain, null);
+        assert.deepEqual(app.rows[0]!.tip, [
+          `C${target}`,
+          "From the build guide, not simulated.",
+        ]);
+      }
+    }
+  });
+
+  it("keeps all five-star steps and only Modest or better four-star steps, in order", () => {
+    const tiers = [
+      "negligible",
+      "modest",
+      "solid",
+      "high",
+      "exceptional",
+    ] as const;
+    for (let seed = 0; seed < 100; seed++) {
+      const rng = prng(seed);
+      const summary = randomSummary(rng);
+      const constellations = Array.from({ length: 6 }, (_, i) => {
+        const gain = rng.int(300) / 10;
+        return {
+          cons: i + 1,
+          teams: 1,
+          tier: tiers[rng.int(tiers.length)]!,
+          mean_pct_gain: gain,
+          median_pct_gain: gain,
+          min_pct_gain: gain,
+          max_pct_gain: gain,
+        };
+      });
+      summary.vertical_importance = { constellations, sig_weapons: [] };
+      for (const rarity of [4, 5]) {
+        const expected = [];
+        for (const { cons, tier } of constellations) {
+          if (rarity === 4 && tier === "negligible") continue;
+          expected.push(`C${cons - 1} → C${cons}`);
+        }
+        const card = appBuilds({ ...kit, rarity }, summary).builds!.invest.find(
+          ({ title }) => title === "Constellations",
+        );
+        assert.deepEqual(
+          card?.rows.map((row) => row.tip[0]) ?? [],
+          expected,
+          `seed ${seed}, rarity ${rarity}`,
+        );
+      }
+    }
+  });
 
   it("explains every row to invest in, as the site's tooltip does", () => {
     let measured = 0;

@@ -78,6 +78,7 @@ export type Builds = {
     substats: Item[];
     invest: {
       title: string;
+      subtitle?: string;
       fromGuide: boolean;
       rows: (Item & {
         rank: string | null;

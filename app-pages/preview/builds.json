@@ -247,6 +247,7 @@
         },
         {
           "title": "Constellations",
+          "subtitle": "Team damage",
           "fromGuide": false,
           "rows": [
             {
@@ -259,7 +260,7 @@
               "tone": "mild",
               "crown": null,
               "tip": [
-                "One constellation step",
+                "C0 → C1",
                 "+3.6% to +14.6% DPS across 7 teams"
               ]
             },
@@ -273,7 +274,7 @@
               "tone": "mild",
               "crown": null,
               "tip": [
-                "One constellation step",
+                "C1 → C2",
                 "+3.9% to +15.7% DPS across 7 teams"
               ]
             }

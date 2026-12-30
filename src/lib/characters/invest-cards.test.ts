@@ -51,6 +51,18 @@ describe("investRows", () => {
 });
 
 describe("investTip", () => {
+  it("shows a single gain when the displayed ends match", () => {
+    const step = "C2 → C3";
+    const row = { step, gain: 8.78, min: 8.78, max: 8.78, teams: 1 };
+    assert.deepEqual(investTip("constellation", row), [
+      step,
+      "+8.8% DPS in 1 team",
+    ]);
+    assert.deepEqual(
+      investTip("constellation", { ...row, max: 8.81, teams: 3 }),
+      [step, "+8.8% DPS across 3 teams"],
+    );
+  });
   const row = { gain: 11.6, min: -0.5, max: 18.94, teams: 7 };
   it("says what is measured, then the range across teams", () => {
     assert.deepEqual(investTip("talent", row), [
