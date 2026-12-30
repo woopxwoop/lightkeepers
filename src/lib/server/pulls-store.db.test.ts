@@ -30,6 +30,7 @@ import {
 import { withMadeUpIds } from "../pulls/made-up-id.ts";
 import { deleteAccountRows } from "./account-deletion.ts";
 import { loadPulls, removePulls, savePulls } from "./pulls-store.ts";
+import { requireSyncedPulls } from "./validation/pulls.ts";
 
 const RUNS = Number(process.env.FUZZ_RUNS ?? 25);
 const SEEDS = process.env.FUZZ_SEED
@@ -186,6 +187,37 @@ describe("pulls on a real database", { skip: skipDatabaseTest }, () => {
       );
       assert.equal(left.rows.length, 0);
     }
+  });
+
+  it("keeps app uploads with identical IDs separate by UID and user", async () => {
+    const [a, b] = await users(9000);
+    const [uid, other] = UIDS as [string, string];
+    const pulls = wishes(prng(49));
+    const upload = (user: string, uid: string, items: Pull[]) =>
+      savePulls(
+        pool,
+        user,
+        requireSyncedPulls({
+          uid,
+          pulls: items.map((pull) => ({ ...pull, uid })),
+        }),
+      );
+    const different = pulls.map((pull) => ({ ...pull, itemId: "11309" }));
+    await upload(a!, other, different);
+    await upload(b!, uid, different);
+    const before = await loadPulls(pool, b!);
+    await savePulls(pool, a!, { uid, pulls: withMadeUpIds(pulls) });
+    assert.equal((await upload(a!, uid, pulls.toReversed())).added, 0);
+    assert.equal((await upload(a!, uid, pulls)).added, 0);
+    const saved = await loadPulls(pool, a!);
+    assert.deepEqual(
+      saved.map((h) => [h.uid, h.pulls]),
+      [
+        [uid, pulls],
+        [other, different],
+      ],
+    );
+    assert.deepEqual(await loadPulls(pool, b!), before);
   });
 
   it("replaces made-up IDs, and removes one UID only", async () => {
