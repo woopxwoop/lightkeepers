@@ -26,7 +26,9 @@ without an ER cap needs this comparison.
 Prefer a build that passes, then one that matches the set, has fewer
 wrong mains and grades better on rolls. Break ties in guide order.
 Teammate requirements and low ER are notes. For characters whose artifacts
-barely affect damage, main stats and rolls are notes too.
+barely affect damage, main stats and rolls are notes too. Too little CRIT
+Rate on a Favonius holder always counts, because the weapon needs crits to
+restore Energy.
 
 ## Consequences
 
