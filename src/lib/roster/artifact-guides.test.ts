@@ -29,7 +29,13 @@ import {
 } from "./audit-grades.ts";
 import { loadAuditGrades } from "../app/audit-grades.ts";
 import { auditFilterCounts, splitIgnored } from "./audit-view.ts";
-import type { GuideBuild } from "./artifact-guides.ts";
+import {
+  labelTeammateSets,
+  setTeammate,
+  type ArtifactGuide,
+  type GuideBuild,
+} from "./artifact-guides.ts";
+import type { RecommendedSet } from "../characters/character-builds.ts";
 
 const guides = await loadArtifactGuides();
 await ensureBaseStatData();
@@ -452,4 +458,176 @@ it("regrades only checked characters with the loaded guides when someone is igno
     ),
     { next: 0, levels: 0, artifacts: 0, done: 1, ignored: 1 },
   );
+});
+
+/** The guide without its notes: no ER target and no teammate labels. */
+const withoutNotes = (g: ArtifactGuide): ArtifactGuide => ({
+  ...g,
+  builds: g.builds.map((b) => ({
+    ...b,
+    sets: b.sets.map(({ needs: _, ...set }) => set as typeof set & object),
+    er: b.er && { ...b.er, note_below: null },
+  })),
+});
+
+it("only a problem that puts someone on the list looks like one, and notes change nothing", () => {
+  const r = prng(4110);
+  const pick = <T>(from: readonly T[]) => from[r.int(from.length)]!;
+  const keys = [...guides.keys()];
+  const roster = keys.map(character);
+  const setKeys = [
+    ...new Set(
+      [...guides.values()].flatMap((g) =>
+        g.builds.flatMap((b) =>
+          b.sets.flatMap((s) => ("key" in s ? s.key : [])),
+        ),
+      ),
+    ),
+    "GladiatorsFinale",
+  ];
+  const mainKeys = {
+    sands: ["hp_", "atk_", "def_", "eleMas", "enerRech_"],
+    goblet: ["hp_", "atk_", "eleMas", "hydro_dmg_", "electro_dmg_"],
+    circlet: ["critRate_", "critDMG_", "hp_", "eleMas", "heal_"],
+  };
+  const randomMains = () => [
+    pick(mainKeys.sands),
+    pick(mainKeys.goblet),
+    pick(mainKeys.circlet),
+  ];
+  const seen = { er: 0, mild: 0, label: 0, failed: 0, crit: 0 };
+
+  for (let i = 0; i < 80; i++) {
+    const summaries = new Map(
+      keys.map((key) => {
+        const base = summary(key, pick(setKeys), randomMains(), [
+          "critRate_",
+          "enerRech_",
+        ]);
+        const favonius = {
+          weapon: { key: "FavoniusLance" },
+          main_stats: { circlet: "critRate_" },
+          substat_rolls: { critRate_: 8, enerRech_: 8 },
+        };
+        return [
+          key,
+          {
+            ...base,
+            stat_recommendations: {
+              mode: r.int(2) ? "checklist" : "rolls",
+              teams: 5,
+              burst_teams: 5,
+              fav_teams: 5,
+              enerRech_if_burst: true,
+              critRate_if_fav: true,
+              delta_stats: [],
+            },
+            build_examples: [favonius],
+          } as unknown as CharacterIndex,
+        ];
+      }),
+    );
+    const artifacts = roster.flatMap((c) =>
+      pieces(c.name_id, pick(setKeys), randomMains(), [
+        { key: "critRate_", value: r.int(5) * 3.3 },
+        { key: "enerRech_", value: r.int(5) * 5.5 },
+      ]),
+    );
+    const weapons = roster
+      .filter(() => r.int(2))
+      .map((c) => ({
+        key: "FavoniusLance",
+        level: 90,
+        ascension: 6,
+        refinement: 1,
+        location: c.name_id,
+        lock: false,
+      }));
+    const grade = (use?: ReadonlyMap<string, ArtifactGuide>) =>
+      gradeAuditRoster({
+        roster,
+        guides: use,
+        weapons,
+        artifacts,
+        summaryFor: (key) => summaries.get(key)!,
+        summaryError: false,
+        resolvers: {},
+      });
+
+    const guided = grade(guides);
+    for (const row of [...guided, ...grade()]) {
+      for (const goal of gearGoals(row.builds!, row.artifacts)) {
+        if (goal.mild) assert.equal(goal.reached, false);
+        if (goal.label === "ER" && goal.reached === false) {
+          assert.equal(goal.mild, true);
+          seen.er++;
+        }
+        if (goal.kind === "set" && goal.needs) {
+          assert.equal(goal.reached, true);
+          seen.label++;
+        }
+        if (goal.kind === "main" && goal.mild) seen.mild++;
+        if (goal.label === "CRIT" && goal.mild) seen.crit++;
+        if (goal.reached === false && !goal.mild) {
+          assert.equal(row.artifacts!.needsAttention, true, goal.label);
+          seen.failed++;
+        }
+      }
+    }
+
+    const lists = (rows: typeof guided) => {
+      const next = buildNextRows(rows, new Map());
+      const done = onTrackRows(rows);
+      return [
+        auditFilterCounts(next, done, 0),
+        next.map((x) => x.nameId),
+        done.map((x) => x.nameId),
+        rows.map((x) => x.artifacts?.needsAttention),
+      ];
+    };
+    const plain = new Map([...guides].map(([k, g]) => [k, withoutNotes(g)]));
+    assert.deepEqual(lists(guided), lists(grade(plain)));
+  }
+  for (const [what, n] of Object.entries(seen)) assert.ok(n > 0, what);
+});
+
+it("teammate labels on Builds never add, drop or reorder a set", () => {
+  const r = prng(4111);
+  const setKeys = ["MarechausseeHunter", "DeepwoodMemories", emblem];
+  let labelled = 0;
+  for (let i = 0; i < 500; i++) {
+    const needs = () =>
+      [undefined, { character: "Furina" }, { element: "Dendro" }][r.int(3)];
+    const random: ArtifactGuide = {
+      sources: [],
+      builds: Array.from({ length: 1 + r.int(2) }, () => ({
+        ...guide("Yelan").builds[0]!,
+        sets: setKeys
+          .filter(() => r.int(2))
+          .map((key) => ({ key, count: 4, needs: needs() })),
+      })),
+    };
+    const sets: RecommendedSet[] = setKeys.map((key) => ({
+      kind: "single",
+      key,
+      count: r.int(4) ? 4 : 2,
+      ...(r.int(4) ? {} : { needsElement: "Pyro" }),
+    }));
+    const out = labelTeammateSets(sets, random);
+    assert.equal(out.length, sets.length);
+    out.forEach((set, at) => {
+      const from = sets[at]!;
+      assert.ok(set.kind === "single" && from.kind === "single");
+      assert.deepEqual([set.key, set.count], [from.key, from.count]);
+      if (from.needsElement) return assert.equal(set, from);
+      const picks = random.builds
+        .flatMap((b) => b.sets)
+        .filter((s) => "key" in s && s.key === set.key && set.count === 4);
+      const free = picks.length === 0 || picks.some((s) => !s.needs);
+      assert.deepEqual(setTeammate(set), free ? undefined : picks[0]!.needs);
+      if (!free) labelled++;
+    });
+    assert.deepEqual(labelTeammateSets(sets, undefined), sets);
+  }
+  assert.ok(labelled > 0);
 });

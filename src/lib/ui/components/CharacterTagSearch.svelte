@@ -235,15 +235,16 @@
     align-items: center;
     flex-wrap: wrap;
     gap: 0.375rem;
-    padding: 0.5rem 0.75rem;
+    min-height: var(--control-height);
+    padding: 0.35rem 0.75rem;
     border-radius: var(--radius-md);
-    background: transparent;
-    border: var(--border-width) solid rgba(255, 255, 255, 0.14);
-    transition: border-color var(--control-duration) var(--control-ease);
+    background: var(--control-fill);
+    border: var(--border-width) solid transparent;
+    transition: var(--control-transition);
   }
 
   .tag-search-focus {
-    border-color: rgba(255, 255, 255, 0.32);
+    box-shadow: var(--focus-ring);
   }
 
   .tag-chip {

@@ -15,7 +15,11 @@ import {
   MAX_CALCULATOR_GOALS,
   parseGoalsState,
 } from "#lib/planner/calculator-goals.js";
-import { goalsAfterRoster } from "#lib/planner/goals-from-roster.js";
+import { loadUpgradeCosts } from "#lib/app/upgrade-costs.js";
+import {
+  goalsAfterRoster,
+  type WeaponsForGoals,
+} from "#lib/planner/goals-from-roster.js";
 import {
   cancelGoalsSyncConflict,
   goalsSyncConflict,
@@ -190,19 +194,38 @@ export function goalsSync(): SyncedDoc<CalculatorGoalsState> {
   return instance;
 }
 
+/** Null when the catalog can't be loaded: weapon goals wait for a next import. */
+async function weaponsForGoals(
+  bag: WeaponsForGoals["bag"],
+  loadCosts: typeof loadUpgradeCosts,
+): Promise<WeaponsForGoals | null> {
+  if (!bag.length) return null;
+  try {
+    return { bag, catalog: (await loadCosts()).weapons };
+  } catch (err) {
+    console.error("Weapon names for goals:", err);
+    return null;
+  }
+}
+
 /**
- * Bring character goals up to an imported roster's levels. The companion app's
- * upload does the same on the server (`saveCaptureGoals`). Reads the server's
- * goals first: this tab's may still be loading, or old. An open question about
- * the goals is left for the user to answer first.
+ * Bring goals up to the levels in an import: its roster and its weapons. The
+ * companion app's upload does the same on the server (`saveCaptureGoals`).
+ * Reads the server's goals first: this tab's may still be loading, or old. An
+ * open question about the goals is left for the user to answer first.
  */
 export async function updateGoalsFromRoster(
   roster: Parameters<typeof goalsAfterRoster>[1],
+  bag: WeaponsForGoals["bag"],
   sync = goalsSync(),
+  loadCosts = loadUpgradeCosts,
 ): Promise<void> {
   const { ready, account } = get(sync.view);
   if (!ready) return;
-  await sync.refresh();
+  const [weapons] = await Promise.all([
+    weaponsForGoals(bag, loadCosts),
+    sync.refresh(),
+  ]);
   const view = get(sync.view);
   if (view.account !== account) return;
   if (view.status === "ask") {
@@ -211,15 +234,20 @@ export async function updateGoalsFromRoster(
       stop();
       queueMicrotask(() => {
         if (get(sync.view).account === account) {
-          void updateGoalsFromRoster(roster, sync).catch((err: unknown) => {
-            console.error("Updating goals after answering sync question:", err);
-          });
+          void updateGoalsFromRoster(roster, bag, sync, loadCosts).catch(
+            (err: unknown) => {
+              console.error(
+                "Updating goals after answering sync question:",
+                err,
+              );
+            },
+          );
         }
       });
     });
     return;
   }
-  const raised = goalsAfterRoster(view.data, roster);
+  const raised = goalsAfterRoster(view.data, roster, weapons);
   if (raised !== view.data) await sync.commit(raised);
 }
 

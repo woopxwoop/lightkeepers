@@ -109,8 +109,6 @@
     font-family: var(--font-display);
     font-size: 0.6875rem;
     font-weight: 700;
-    letter-spacing: 0.14em;
-    text-transform: uppercase;
     color: var(--foreground-color);
     background: color-mix(in srgb, var(--background-color) 70%, transparent);
   }

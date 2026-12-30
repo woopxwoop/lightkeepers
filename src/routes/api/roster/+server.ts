@@ -4,12 +4,16 @@
  * Auth-gated roster sync for logged-in users. Every handler is rate limited,
  * requires a session, and scopes reads/writes to that user's row.
  * GET → { roster, rev, account }. Optional POST `weapons` / `artifacts` write the
- * inventory slices without clearing them on roster-only saves.
+ * inventory slices without clearing them on roster-only saves. `materials`
+ * (ADR-0044) are saved after the roster, and only if the roster was.
  * POST { roster, baseRev?, account? } → 200 { ok, rev } or 409 { roster, rev } when
  * `baseRev` is stale (`#lib/server/account-doc.js`).
  */
 
 import type { RequestHandler } from "./$types";
+import { getPool } from "#lib/server/pool.js";
+import { saveMaterials } from "#lib/server/user-materials.js";
+import { requireOwnedMaterials } from "#lib/server/validation/materials.js";
 import { serverDb } from "#lib/server/supabaseServer.js";
 import { enforceApiRateLimit } from "#lib/server/rate-limit.js";
 import {
@@ -63,6 +67,10 @@ export const POST: RequestHandler = async ({
     body.artifacts === undefined
       ? undefined
       : requireInventoryArtifacts(body.artifacts);
+  const materials =
+    body.materials === undefined
+      ? undefined
+      : requireOwnedMaterials(body.materials);
 
   const baseRev = requireBaseRev(body.baseRev);
   requireExpectedAccount(body.account, user.id);
@@ -77,6 +85,14 @@ export const POST: RequestHandler = async ({
     baseRev,
     body.travelerElements === true,
   );
+  // The roster is saved by now, so a failure here can't refuse the request.
+  const materialsOmitted =
+    materials !== undefined &&
+    result.status === "written" &&
+    !(await saveMaterials(getPool(), user.id, materials, result.rev).then(
+      () => true,
+      () => false,
+    ));
   const currentClient = body.travelerElements === true;
   const hasInventory = weapons !== undefined || artifacts !== undefined;
   return accountDocWriteResponse({
@@ -94,6 +110,7 @@ export const POST: RequestHandler = async ({
       !!result.storedRoster,
     extra: {
       ...(result.inventoryOmitted ? { inventoryOmitted: true } : {}),
+      ...(materialsOmitted ? { materialsOmitted: true } : {}),
       ...(currentClient && result.storedRoster
         ? { roster: result.storedRoster }
         : {}),

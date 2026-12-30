@@ -195,7 +195,7 @@
       <div class="board-head" aria-hidden="true">
         <span>Build</span>
         <span>DPS</span>
-        <span>vs base</span>
+        <span>Vs base</span>
       </div>
       {#each variants as sim, vi (sim.state_key)}
         {@const peakDps = variants[0].dps}
@@ -209,7 +209,7 @@
           <span class="row-label" title={simDiffLabel(sim)}>
             {simDiffLabel(sim)}
             {#if sim.kind === "baseline"}
-              <span class="row-tag">base</span>
+              <span class="row-tag">Base</span>
             {:else if rowTag}
               <span class="row-tag">{rowTag}</span>
             {/if}
@@ -326,7 +326,7 @@
             <span>Best upgrade</span>
             <span>DPS</span>
             <span>Δ prev</span>
-            <span>vs base</span>
+            <span>Vs base</span>
             <span></span>
           </div>
           {#each costGroups as group, gi (group.cost)}
@@ -518,8 +518,6 @@
 
   .board-head {
     color: var(--foreground-mid);
-    text-transform: uppercase;
-    letter-spacing: var(--tracking-eyebrow);
     font-size: 0.65rem;
     border-bottom: var(--border-width) solid var(--border-subtle);
   }
@@ -579,9 +577,7 @@
     flex-shrink: 0;
     font-size: 0.6rem;
     font-weight: 600;
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
-    color: var(--accent-3);
+    color: var(--foreground-mid);
     border: var(--border-width) solid rgba(255, 255, 255, 0.35);
     border-radius: var(--radius-sm);
     padding: 0.05rem 0.3rem;
@@ -591,7 +587,7 @@
   .col-dps {
     font-variant-numeric: tabular-nums;
     text-align: right;
-    color: var(--accent-1);
+    color: var(--foreground-color);
   }
 
   .row-pct,
@@ -632,8 +628,6 @@
 
   .ladder-head {
     font-size: 0.65rem;
-    letter-spacing: var(--tracking-eyebrow);
-    text-transform: uppercase;
     color: var(--foreground-mid);
     border-bottom: var(--border-width) solid var(--border-subtle);
   }
@@ -682,7 +676,7 @@
   }
 
   .col-delta {
-    color: var(--accent-1);
+    color: var(--foreground-color);
   }
 
   .alts-toggle {

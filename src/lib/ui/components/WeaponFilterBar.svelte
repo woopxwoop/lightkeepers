@@ -28,7 +28,7 @@
   <div class="toolbar">
     <button
       type="button"
-      class="tool-btn"
+      class="control tool-btn"
       class:active={filtersOpen || isFiltered}
       onclick={() => (filtersOpen = !filtersOpen)}
       aria-expanded={filtersOpen}
@@ -96,25 +96,8 @@
     gap: 0.5rem;
   }
 
-  .tool-btn {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.35rem;
-    padding: 0.4rem 0.7rem;
-    border-radius: var(--radius-md);
-    font-size: var(--text-xs);
-    color: var(--foreground-mid);
-    background: transparent;
-    border: var(--border-width) solid rgba(255, 255, 255, 0.14);
-    cursor: pointer;
-    transition: var(--control-transition);
-  }
-
-  .tool-btn:hover,
   .tool-btn.active {
-    color: var(--foreground-color);
-    border-color: rgba(255, 255, 255, 0.32);
-    background: var(--surface-quiet);
+    background: var(--control-fill-hover);
   }
 
   .filters-panel {
@@ -122,9 +105,8 @@
     flex-direction: column;
     gap: 0.75rem;
     padding: 0.75rem;
-    border-radius: var(--radius-md);
-    background: var(--surface-quiet);
-    border: var(--border-width) solid rgba(255, 255, 255, 0.1);
+    border-radius: var(--radius-lg);
+    background: var(--surface-raised);
   }
 
   .chip-row {
@@ -138,20 +120,20 @@
     border-radius: var(--radius-pill);
     font-size: var(--text-xs);
     color: var(--foreground-mid);
-    background: transparent;
-    border: var(--border-width) solid rgba(255, 255, 255, 0.18);
+    background: var(--control-fill);
+    border: var(--border-width) solid transparent;
     cursor: pointer;
     transition: var(--control-transition);
   }
 
   .chip:hover {
     color: var(--foreground-color);
-    border-color: rgba(255, 255, 255, 0.32);
+    background: var(--control-fill-hover);
   }
 
-  .chip-active {
-    color: var(--foreground-color);
-    border-color: rgba(255, 255, 255, 0.45);
-    background: color-mix(in srgb, var(--foreground-color) 10%, transparent);
+  /* ADR-0012: selected = cream fill, dark text. */
+  .chip.chip-active {
+    background: var(--display-color);
+    color: var(--display-ink);
   }
 </style>

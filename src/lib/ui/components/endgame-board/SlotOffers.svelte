@@ -150,7 +150,7 @@
     closeOnNavigate
   >
     {#snippet head()}
-      <h2 class="sheet-title">Other teams · {label}</h2>
+      <h2 class="section-title">Other teams · {label}</h2>
     {/snippet}
     {@render list()}
   </ModalSheet>
@@ -265,11 +265,10 @@
     width: 1.375rem;
     height: 1.375rem;
     border-radius: 999px;
-    color: var(--background-color);
-    background: var(--foreground-color);
+    color: var(--display-ink);
+    background: var(--display-color);
     box-shadow: 0 0 0 2px var(--background-mid);
   }
-
 
   /* Narrow and tall: the button costs the team as little width as possible. */
   .offer-btn {
@@ -294,24 +293,14 @@
   }
 
   button.offer-btn:focus-visible {
-    outline: 2px solid var(--foreground-color);
+    outline: 2px solid var(--display-color);
     outline-offset: 2px;
   }
 
   /* ADR-0012: selected = cream fill, dark text. */
   .offer-btn-in-use {
-    color: var(--background-color);
-    background: var(--foreground-color);
+    color: var(--display-ink);
+    background: var(--display-color);
     cursor: default;
-  }
-
-  .sheet-title {
-    margin: 0;
-    font-family: var(--font-display);
-    font-size: var(--text-sm);
-    font-weight: 600;
-    letter-spacing: var(--tracking-title);
-    text-transform: uppercase;
-    color: var(--foreground-color);
   }
 </style>

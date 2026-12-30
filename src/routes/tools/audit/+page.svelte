@@ -421,13 +421,14 @@
   {:else if view === "no_roster"}
     <EmptyState message="Set up your roster to audit your builds.">
       {#snippet action()}
-        <a class="audit-cta" href={rosterPath}>Configure roster</a>
+        <a class="control control-primary" href={rosterPath}>Configure roster</a
+        >
       {/snippet}
     </EmptyState>
   {:else if view === "no_data"}
     <EmptyState message="Add your levels to audit your builds.">
       {#snippet action()}
-        <a class="audit-cta" href={importPath}>Import account</a>
+        <a class="control control-primary" href={importPath}>Import account</a>
       {/snippet}
     </EmptyState>
   {:else if view === "error"}
@@ -515,25 +516,6 @@
     gap: var(--space-2) var(--space-3);
   }
 
-  .audit-cta {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    padding: 0.35rem 0.7rem;
-    border-radius: var(--radius-md);
-    border: var(--border-width) solid var(--accent-1);
-    background: var(--accent-1);
-    color: var(--control-knob-on);
-    font-size: var(--text-sm);
-    font-weight: 600;
-    text-decoration: none;
-  }
-
-  .audit-cta:hover {
-    background: color-mix(in srgb, var(--accent-1) 88%, white);
-    border-color: color-mix(in srgb, var(--accent-1) 88%, white);
-  }
-
   .planner-error {
     font-size: var(--text-xs);
     color: var(--foreground-mid);
@@ -560,7 +542,7 @@
     overflow-y: auto;
     min-width: 0;
     padding: var(--space-5);
-    border: var(--border-width) solid rgba(255, 255, 255, 0.08);
+    border: var(--border-width) solid transparent;
     border-radius: var(--radius-lg);
     background: var(--background-mid);
   }

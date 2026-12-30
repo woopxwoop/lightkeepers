@@ -58,7 +58,7 @@
 <style>
   .panel {
     padding: var(--space-4);
-    border: 1px solid var(--board-border-subtle);
+    border: 1px solid transparent;
     border-radius: var(--radius-lg);
     background: var(--surface-raised);
   }
@@ -89,6 +89,7 @@
     font-size: 1.35rem;
     font-weight: 600;
     line-height: 1.2;
+    color: var(--display-color);
   }
 
   .stages {

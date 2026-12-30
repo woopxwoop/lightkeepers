@@ -28,6 +28,16 @@ export function weaponExpOres(
   );
 }
 
+const compact = new Intl.NumberFormat("en-US", {
+  notation: "compact",
+  maximumFractionDigits: 1,
+});
+
+/** For narrow spots: long numbers, which only Mora has, become "16.7M". */
+export function formatShortCount(n: number): string {
+  return n < 100_000 ? formatCount(n) : compact.format(n);
+}
+
 export function formatCount(n: number): string {
   return n.toLocaleString("en-US");
 }

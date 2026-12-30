@@ -46,7 +46,7 @@
   tabindex="0"
 >
   {#if builds}
-    <EquipmentSections {builds} {elColor} />
+    <EquipmentSections {builds} {elColor} {goodKey} />
     <StatsSections {builds} {elColor} />
     <UpgradePriorities {kit} {builds} />
     <StatGoalsSection {kit} {builds} {goodKey} {goodKeyMap} />
@@ -132,7 +132,7 @@
     gap: 0.4rem;
     font-size: var(--text-sm);
     font-weight: 500;
-    color: var(--accent-1);
+    color: var(--foreground-color);
     text-decoration: underline;
     text-underline-offset: 2px;
   }
@@ -143,7 +143,7 @@
   }
 
   .useful-link-cta:hover {
-    color: color-mix(in srgb, var(--accent-1) 85%, white);
+    text-decoration-thickness: 2px;
   }
 
   .build-notes {

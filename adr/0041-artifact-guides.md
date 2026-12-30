@@ -30,6 +30,8 @@ barely affect damage, main stats and rolls are notes too.
 
 ## Consequences
 
-The audit loads the guides only when artifact checks are on. The character
-index and public Builds responses stay unchanged. The audit, roster card and
+The audit loads the guides only when artifact checks are on. The Builds tab
+loads them to label sets that need a teammate, but its list of sets and
+their order inside each group stay the same. The character index and public
+Builds responses stay unchanged. The audit, roster card and
 companion use the same sheet total for ER, including two-piece bonuses.

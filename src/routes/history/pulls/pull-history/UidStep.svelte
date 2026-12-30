@@ -162,6 +162,7 @@
     font-size: 1.75rem;
     font-weight: 600;
     line-height: 1.1;
+    color: var(--display-color);
   }
 
   .span,
@@ -198,12 +199,12 @@
   }
 
   .account.on {
-    background: var(--foreground-color);
-    color: var(--background-color);
+    background: var(--display-color);
+    color: var(--display-ink);
   }
 
   .account:has(:focus-visible) {
-    outline: 2px solid var(--foreground-color);
+    outline: 2px solid var(--display-color);
     outline-offset: 2px;
   }
 

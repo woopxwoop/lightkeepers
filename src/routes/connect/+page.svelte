@@ -68,8 +68,8 @@
         </Button>
       </div>
       <p>
-        The app can update your roster, battle records and planner goals. It
-        can’t sign in as you.
+        The app can update your roster, materials, battle records and planner
+        goals. It can’t sign in as you.
       </p>
       <form onsubmit={(event) => void allow(event)}>
         <label>

@@ -21,6 +21,7 @@ import {
   MAIN_OK_MAX_RANK,
   MAIN_SLOTS,
 } from "#lib/roster/account-build-grade.js";
+import { setTeammate, type Teammate } from "#lib/roster/artifact-guides.js";
 import type { CharacterIndex } from "#lib/types/investment.js";
 import { translateStatKey } from "#lib/utils.js";
 
@@ -30,6 +31,8 @@ type GearGoalBase = {
   label: string;
   /** Null when no artifacts are known: a recommendation, not a check. */
   reached: boolean | null;
+  /** Unmet, but only worth a look: it never puts anyone on the list. */
+  mild?: true;
 };
 
 export type GearGoal = GearGoalBase &
@@ -40,6 +43,8 @@ export type GearGoal = GearGoalBase &
         equipped: string[];
         /** What passes, most used first. */
         approved: RecommendedSet[];
+        /** The equipped set only works with this teammate. */
+        needs?: Teammate;
       }
     | {
         kind: "main";
@@ -49,8 +54,17 @@ export type GearGoal = GearGoalBase &
         /** Main stats that pass, best first. */
         wanted: string[];
       }
-    | { kind: "stat"; statKey: string; current: number; target: number }
+    | {
+        kind: "stat";
+        statKey: string;
+        current: number;
+        target: number;
+        /** The whole character's total, not just what the artifacts give. */
+        total?: true;
+      }
   );
+
+const mildIf = (mild: boolean) => (mild ? { mild: true as const } : {});
 
 function setGoal(
   builds: CharacterIndex,
@@ -60,12 +74,19 @@ function setGoal(
   if (approved.length === 0) return null;
   const owned = (key: string) =>
     audit?.pieces.filter((p) => p.piece?.setKey === key).length ?? 0;
+  const equipped =
+    audit?.recommendations?.equipped ?? equippedApprovedSets(owned, builds);
+  const worn = approved.find(
+    (set) =>
+      set.kind === "single" && equipped.length === 1 && set.key === equipped[0],
+  );
+  const needs = worn && setTeammate(worn);
   return {
     kind: "set",
     label: "Set",
-    equipped:
-      audit?.recommendations?.equipped ?? equippedApprovedSets(owned, builds),
+    equipped,
     approved,
+    ...(needs ? { needs } : {}),
     reached: audit ? audit.set.ok : null,
   };
 }
@@ -74,8 +95,10 @@ function mainGoals(
   builds: CharacterIndex,
   audit: ArtifactAudit | null,
 ): GearGoal[] {
-  // Artifacts barely matter in checklist mode, so main stats aren't checked.
-  if (artifactsNegligible(builds)) return [];
+  // Artifacts barely matter in checklist mode, so only a guide's main stats
+  // show, as notes.
+  const modest = artifactsNegligible(builds);
+  if (modest && !audit?.recommendations) return [];
   return MAIN_SLOTS.flatMap((slot): GearGoal[] => {
     const wanted =
       audit?.recommendations?.mains[slot] ??
@@ -85,6 +108,7 @@ function mainGoals(
       });
     if (wanted.length === 0) return [];
     const piece = audit?.pieces.find((p) => p.slot === slot)?.piece;
+    const reached = audit ? !audit.mains.some((m) => m.slot === slot) : null;
     return [
       {
         kind: "main",
@@ -92,7 +116,8 @@ function mainGoals(
         slot,
         current: piece?.mainStatKey ?? null,
         wanted,
-        reached: audit ? !audit.mains.some((m) => m.slot === slot) : null,
+        reached,
+        ...mildIf(modest && reached === false),
       },
     ];
   });
@@ -102,6 +127,7 @@ function statGoal(
   label: string,
   statKey: string,
   check: ArtifactStatCheck | null | undefined,
+  { mild, total = false }: { mild: boolean; total?: boolean },
 ): GearGoal[] {
   if (!check) return [];
   return [
@@ -112,6 +138,8 @@ function statGoal(
       current: Math.round(check.have),
       target: Math.round(check.target),
       reached: check.ok,
+      ...mildIf(mild && !check.ok),
+      ...(total ? { total: true as const } : {}),
     },
   ];
 }
@@ -125,8 +153,15 @@ export function gearGoals(
   return [
     ...(set ? [set] : []),
     ...mainGoals(builds, audit),
-    ...statGoal("ER", "enerRech_", audit?.er),
-    ...statGoal("CRIT", "critRate_", audit?.crit),
+    // Low ER depends on the team, so it is always a note. A guide checks the
+    // character's total.
+    ...statGoal("ER", "enerRech_", audit?.er, {
+      mild: true,
+      total: !!audit?.recommendations,
+    }),
+    ...statGoal("CRIT", "critRate_", audit?.crit, {
+      mild: artifactsNegligible(builds),
+    }),
   ];
 }
 

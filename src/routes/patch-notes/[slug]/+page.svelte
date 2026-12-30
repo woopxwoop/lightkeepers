@@ -1,6 +1,7 @@
 <script lang="ts">
   import { resolve } from "$app/paths";
   import PageShell from "#lib/ui/components/PageShell.svelte";
+  import PatchClip from "#lib/ui/components/PatchClip.svelte";
   import PageTrail from "#lib/ui/components/PageTrail.svelte";
 
   let { data } = $props();
@@ -26,7 +27,7 @@
   <header class="page-head">
     <PageTrail items={trail} />
     <div class="page-head-text">
-      <h1 class="page-title note-title">{data.note.title}</h1>
+      <h1 class="page-title">{data.note.title}</h1>
       <p class="page-meta">
         <time datetime={data.note.date}>{formatDate(data.note.date)}</time>
       </p>
@@ -34,7 +35,13 @@
   </header>
 
   <article class="note-body">
-    {@html data.note.html}
+    {#each data.note.parts as part, i (i)}
+      {#if typeof part === "string"}
+        {@html part}
+      {:else}
+        <div class="note-clip"><PatchClip clip={part} /></div>
+      {/if}
+    {/each}
   </article>
 </PageShell>
 
@@ -43,12 +50,6 @@
     display: flex;
     flex-direction: column;
     gap: 0.75rem;
-  }
-
-  /* Mixed case — not the uppercase .page-title look for article titles. */
-  .note-title {
-    text-transform: none;
-    letter-spacing: 0.02em;
   }
 
   .note-body {
@@ -61,14 +62,20 @@
     line-height: 1.6;
   }
 
+  .note-clip {
+    margin: 0.25rem 0;
+    border-radius: 0.75rem;
+    overflow: hidden;
+    box-shadow: 0 0 0 1px
+      color-mix(in srgb, var(--foreground-color) 12%, transparent);
+  }
+
   .note-body :global(h2) {
     font-family: var(--font-display);
-    font-size: var(--text-sm);
+    font-size: 1.125rem;
     font-weight: 600;
-    letter-spacing: var(--tracking-title);
-    text-transform: uppercase;
     margin-top: 0.75rem;
-    color: var(--foreground);
+    color: var(--display-color);
   }
 
   .note-body :global(h3) {
@@ -91,7 +98,7 @@
   }
 
   .note-body :global(a) {
-    color: var(--accent-1);
+    color: var(--foreground-color);
     text-decoration: underline;
     text-underline-offset: 2px;
   }

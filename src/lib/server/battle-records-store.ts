@@ -56,6 +56,7 @@ export async function charactersInTeams(
 }
 
 type SavedRow = {
+  record_read_at: string | null;
   server: string;
   mode: string;
   schedule_id: string | number;
@@ -64,21 +65,27 @@ type SavedRow = {
 };
 
 /** The owned characters stored with each season, by `battleRecordKey`. */
-export async function storedOwnedLists(
+export async function storedBattleSeasons(
   client: Awaited<ReturnType<BattleRecordsPool["connect"]>>,
   userId: string,
-): Promise<Map<string, OwnedList | null>> {
+): Promise<
+  Map<string, { owned: OwnedList | null; recordReadAt: string | null }>
+> {
   const { rows } = await client.query(
-    `SELECT server, mode, schedule_id, owned_character_ids, owned_read_at
+    `SELECT server, mode, schedule_id, owned_character_ids, owned_read_at,
+       CASE WHEN record->>'kind' = 'stygian-v1' THEN record->>'readAt' END AS record_read_at
      FROM public.user_battle_records WHERE user_id = $1`,
     [userId],
   );
   return new Map(
     (rows as SavedRow[]).map((row) => [
       battleRecordKey({ ...row, scheduleId: String(row.schedule_id) }),
-      row.owned_character_ids && {
-        characters: row.owned_character_ids,
-        readAt: row.owned_read_at?.toISOString() ?? null,
+      {
+        recordReadAt: row.record_read_at,
+        owned: row.owned_character_ids && {
+          characters: row.owned_character_ids,
+          readAt: row.owned_read_at?.toISOString() ?? null,
+        },
       },
     ]),
   );

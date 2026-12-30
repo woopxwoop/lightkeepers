@@ -69,7 +69,8 @@
   }
 
   .useful-link:hover .useful-link-label {
-    color: var(--accent-1);
+    text-decoration: underline;
+    text-underline-offset: 2px;
   }
 
   .useful-link-copy {

@@ -22,6 +22,24 @@ test("the desktop app page offers the download and says it's unofficial", async 
   ).toBeInViewport();
 });
 
+test("it says what stays on the PC, and that materials don't", async ({
+  page,
+}) => {
+  await installApiMocks(page);
+  await page.goto("/app");
+
+  await expect(
+    page.getByText("What you have for upgrades, and Mora"),
+  ).toBeVisible();
+  const answer = page.getByText("Your resin, Primogems");
+  await expect(async () => {
+    if (!(await answer.isVisible()))
+      await page.getByText("What stays on my PC?").click();
+    await expect(answer).toBeVisible({ timeout: 500 });
+  }).toPass();
+  await expect(answer).not.toContainText("material");
+});
+
 test("the pickup counter counts up to the goal", async ({ page }) => {
   await installApiMocks(page);
   await page.goto("/app");

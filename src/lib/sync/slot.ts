@@ -77,6 +77,12 @@ export type Ask<T> =
        * `null`: no common copy, every item counts as added.
        */
       base?: T | null;
+      /**
+       * Body fields queued with `remote`, null when there were none. The
+       * slot's own `attach` belongs to `data`. Missing on questions stored
+       * before the two were kept apart.
+       */
+      attach?: Record<string, unknown> | null;
     };
 
 function unseen<T>(): ServerCopy<T> {
@@ -131,7 +137,8 @@ export function answerAsk<T>(
   if (choice === "local") return { ...rest, server, dirty: true };
   // The server copy wins: an attachment queued for the dropped copy must not
   // ride the next write.
-  if (ask.source === "server") delete rest.attach;
+  if (ask.source === "server" || ask.attach !== undefined) delete rest.attach;
+  if (ask.source === "device" && ask.attach) rest.attach = ask.attach;
   return {
     ...rest,
     data: ask.remote,
@@ -200,6 +207,7 @@ function decodeAsk<T>(raw: unknown, parse: (raw: unknown) => T): Ask<T> | null {
         : ask.base !== undefined
           ? { base: parse(ask.base) }
           : {}),
+      ...(ask.attach === undefined ? {} : { attach: asRecord(ask.attach) }),
     };
   }
   return null;

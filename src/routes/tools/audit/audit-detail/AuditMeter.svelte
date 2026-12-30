@@ -11,6 +11,7 @@
     label,
     name = label,
     reached,
+    mild = false,
     currentPct = 0,
     targetPct = 100,
     mark,
@@ -27,6 +28,8 @@
     name?: string;
     /** Null for a recommendation with nothing to compare it to: no bar. */
     reached: boolean | null;
+    /** Unmet, but only a note: plain value, no bar. */
+    mild?: boolean;
     /** Bar fill and target position, 0–100. Ignored once reached. */
     currentPct?: number;
     targetPct?: number;
@@ -40,7 +43,7 @@
   let icons = $derived([icon ?? []].flat());
 </script>
 
-<li class="meter" class:reached>
+<li class="meter" class:reached class:mild>
   <span class="meter-head">
     <span class="meter-label">
       {#each icons as src (src)}
@@ -58,7 +61,7 @@
       </span>
     {/if}
   </span>
-  {#if reached !== null}
+  {#if reached !== null && !mild}
     <span class="meter-bar" aria-hidden="true">
       <!-- A met goal reads as done: full bar, whatever the scale. -->
       <span class="meter-fill" style="width: {reached ? 100 : currentPct}%"
@@ -85,8 +88,10 @@
     background: color-mix(in srgb, var(--foreground-color) 4%, transparent);
   }
 
+  /* Wraps so "Goblet" and "Phys DMG" don't overlap at 320px. */
   .meter-head {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
     gap: 0.5rem;
@@ -112,11 +117,16 @@
 
   .meter-value {
     position: relative;
+    margin-left: auto;
     font-size: var(--text-sm);
     font-weight: 700;
     font-variant-numeric: tabular-nums;
     color: var(--fix-mild);
     white-space: nowrap;
+  }
+
+  .mild .meter-value {
+    color: var(--foreground-color);
   }
 
   /* Met: the same green as a passing artifact check. */
@@ -136,7 +146,7 @@
     position: absolute;
     inset: 0 auto 0 0;
     border-radius: var(--radius-pill);
-    background: var(--foreground-color);
+    background: var(--display-color);
   }
 
   .reached .meter-fill {
@@ -167,7 +177,10 @@
       height: 1.1rem;
     }
 
-    .meter-head,
+    .meter-head {
+      gap: 0.1rem 0.2rem;
+    }
+
     .meter-label {
       gap: 0.3rem;
     }

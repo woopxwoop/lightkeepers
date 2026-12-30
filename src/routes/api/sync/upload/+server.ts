@@ -6,7 +6,7 @@
  * Body: { format: "GOOD", characters, weapons, artifacts, achievements? }, other
  * keys ignored
  * → 200 { ok, changed }. `changed` is false when nothing differed.
- * Character goals in the planner start from the new levels.
+ * Goals in the planner start from the new levels (`goalsAfterRoster`).
  * Rate limit: 60 requests / minute / IP (shared).
  */
 import type { RequestHandler } from "./$types";
@@ -16,6 +16,7 @@ import { loadCharacters } from "#lib/server/characters.js";
 import { requireFormatVersion } from "#lib/server/format-version.js";
 import { enforceApiRateLimit } from "#lib/server/rate-limit.js";
 import { requireAppKeyUser } from "#lib/server/app-key-auth.js";
+import { getUpgradeCostsCatalog } from "#lib/server/upgrade-costs.js";
 import { userAchievements } from "#lib/server/user-achievements-table.js";
 import { requireCapture } from "#lib/server/validation/capture.js";
 import {
@@ -41,6 +42,7 @@ export const POST: RequestHandler = async ({
   const goals = await saveCaptureGoals(goalsDoc, {
     ...input,
     roster: saved.roster,
+    costs: getUpgradeCostsCatalog,
   });
   assertNoDbError("POST /api/sync/upload goals", goals.error);
   const achievements = await userAchievements.save(

@@ -1,9 +1,20 @@
 <script lang="ts">
+  import { onMount } from "svelte";
   import WeaponTooltip from "#lib/ui/components/WeaponTooltip.svelte";
   import WeaponIcon from "#lib/ui/components/WeaponIcon.svelte";
   import ArtifactTooltip from "#lib/ui/components/ArtifactTooltip.svelte";
   import ArtifactIcon from "#lib/ui/components/ArtifactIcon.svelte";
-  import { weaponStars } from "#lib/equipment/equipment-data.js";
+  import TeammateLabel from "#lib/ui/components/TeammateLabel.svelte";
+  import {
+    loadArtifactGuides,
+    weaponStars,
+  } from "#lib/equipment/equipment-data.js";
+  import {
+    labelTeammateSets,
+    setTeammate,
+    type ArtifactGuide,
+    type Teammate,
+  } from "#lib/roster/artifact-guides.js";
   import { useEquipmentData } from "#lib/equipment/equipment-data.svelte.js";
   import HoverTooltip from "#lib/ui/components/HoverTooltip.svelte";
   import SetPairHalves from "#lib/ui/components/SetPairHalves.svelte";
@@ -15,17 +26,17 @@
     setStandingNote,
     type RecommendedSet,
   } from "#lib/characters/character-builds.js";
-  import { elementColor } from "#lib/characters/element-colors.js";
-  import { getElementIcon } from "#lib/utils.js";
   import OneRowList from "#lib/ui/components/OneRowList.svelte";
   import type { CharacterIndex } from "#lib/types/investment.js";
 
   let {
     builds,
     elColor,
+    goodKey,
   }: {
     builds: CharacterIndex;
     elColor: string;
+    goodKey: string;
   } = $props();
 
   const equipment = useEquipmentData();
@@ -35,16 +46,35 @@
     return recommendedWeapons(builds, (key) => weaponStars(key) ?? 0);
   });
 
-  let sets = $derived(recommendedSets(builds));
-  let marked = $derived(marksGamePicks(builds));
-  let anyTeamSets = $derived(sets.filter((s) => !s.needsElement));
-  /** Sets that do nothing without an element in the team, apart from the rest. */
-  let elementGroups = $derived(
-    [...new Set(sets.flatMap((s) => s.needsElement ?? []))].map((element) => ({
-      element,
-      sets: sets.filter((s) => s.needsElement === element),
-    })),
+  /** Only for teammate labels; without them the sets still show. */
+  let guides = $state.raw<ReadonlyMap<string, ArtifactGuide>>();
+  onMount(() => {
+    void loadArtifactGuides()
+      .then((loaded) => (guides = loaded))
+      .catch(() => {});
+  });
+
+  let sets = $derived(
+    labelTeammateSets(recommendedSets(builds), guides?.get(goodKey)),
   );
+  let marked = $derived(marksGamePicks(builds));
+  let anyTeamSets = $derived(sets.filter((s) => !setTeammate(s)));
+  /** Sets that need an element or character in the team, apart from the rest. */
+  let teammateGroups = $derived.by(() => {
+    const groups = new Map<
+      string,
+      { needs: Teammate; sets: RecommendedSet[] }
+    >();
+    for (const set of sets) {
+      const needs = setTeammate(set);
+      if (!needs) continue;
+      const id = "element" in needs ? needs.element : needs.character;
+      const group = groups.get(id) ?? { needs, sets: [] };
+      group.sets.push(set);
+      groups.set(id, group);
+    }
+    return [...groups];
+  });
 </script>
 
 {#snippet setTile(s: RecommendedSet)}
@@ -118,19 +148,10 @@
         <OneRowList items={anyTeamSets} label="artifact sets" tile={setTile} />
       {/if}
     </div>
-    {#each elementGroups as group (group.element)}
-      <div class="element-team">
-        <h3 class="element-title">
-          <span
-            class="element-icon"
-            aria-hidden="true"
-            style="--element-icon: url('{getElementIcon(
-              group.element,
-            )}'); --element-color: {elementColor(group.element)};"
-          ></span>
-          {group.element} teams
-        </h3>
-        <div class="element-tiles">
+    {#each teammateGroups as [id, group] (id)}
+      <div class="teammate-group">
+        <h3 class="teammate-title"><TeammateLabel needs={group.needs} /></h3>
+        <div class="teammate-tiles">
           {#each group.sets as set, i (i)}
             {@render setTile(set)}
           {/each}
@@ -185,30 +206,20 @@
     min-width: 0;
   }
 
-  .element-team {
+  .teammate-group {
     margin-left: calc(-1 * (var(--divider-gap) + var(--border-width)));
     padding-left: var(--divider-gap);
     border-left: var(--border-width) solid rgba(255, 255, 255, 0.14);
   }
 
-  .element-title {
-    display: flex;
-    align-items: center;
-    gap: 0.35rem;
+  .teammate-title {
     margin-bottom: var(--space-3);
     font-size: var(--text-sm);
     font-weight: 600;
     color: var(--foreground-color);
   }
 
-  .element-icon {
-    width: 1rem;
-    height: 1rem;
-    background: var(--element-color);
-    mask: var(--element-icon) center / contain no-repeat;
-  }
-
-  .element-tiles {
+  .teammate-tiles {
     display: flex;
     gap: 0.5rem;
   }
@@ -217,17 +228,17 @@
     display: block;
     width: 4.5rem;
     padding: 0;
-    background: none;
+    background: var(--control-fill);
     color: inherit;
     cursor: inherit;
     overflow: hidden;
     border-radius: var(--radius-md);
-    border: var(--border-width) solid rgba(255, 255, 255, 0.14);
+    border: var(--border-width) solid transparent;
   }
 
   .equip-tile.game-pick {
     border-style: dotted;
-    border-color: var(--foreground-mid);
+    border-color: var(--display-mid);
   }
 
   .equip-icon-wrap {

@@ -88,7 +88,6 @@
     padding: 0.3rem;
     border-radius: var(--radius-md);
     background: var(--control-fill);
-    box-shadow: inset 0 0 0 var(--border-width) rgb(255 255 255 / 0.14);
     cursor: pointer;
     transition: var(--control-transition);
   }
@@ -99,7 +98,7 @@
 
   .chip[aria-checked="true"] {
     background: rgb(255 255 255 / 0.08);
-    box-shadow: inset 0 0 0 1.5px var(--foreground-color);
+    box-shadow: inset 0 0 0 1.5px var(--display-color);
   }
 
   .chip:focus-visible {

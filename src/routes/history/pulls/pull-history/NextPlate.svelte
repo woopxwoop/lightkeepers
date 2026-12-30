@@ -59,7 +59,7 @@
 
   p.filled {
     inset: max(10%, 100% - var(--part) + 3%) 0 auto;
-    color: var(--background-color);
+    color: var(--display-ink);
   }
 
   strong {
@@ -67,6 +67,10 @@
     font-size: clamp(1.5rem, 40cqi, 2.75rem);
     font-weight: 600;
     line-height: 1;
+  }
+
+  p:not(.filled) strong {
+    color: var(--display-color);
   }
 
   p span {

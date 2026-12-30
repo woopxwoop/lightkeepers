@@ -1,4 +1,4 @@
-import { test, expect, type Page } from "@playwright/test";
+import { test, expect, type Locator, type Page } from "@playwright/test";
 import { installApiMocks, THEATER_NOW } from "./helpers";
 
 const openCharacter = (page: Page) => new URL(page.url()).searchParams.get("c");
@@ -174,13 +174,13 @@ function simAt(cost: number, dps: number, kind: string) {
   };
 }
 
-async function mockFurina(page: Page) {
+async function mockFurina(page: Page, name = "Furina") {
   await installApiMocks(page);
   await page.route("**/api/character-kit/**", (route) =>
     route.fulfill({
       json: {
-        name_id: "Furina",
-        name: "Furina",
+        name_id: name,
+        name,
         title: "Endless Solo of Solitude",
         element: "Hydro",
         is_traveler: false,
@@ -214,6 +214,31 @@ async function mockFurina(page: Page) {
     }),
   );
 }
+
+test("Builds says which teammate an artifact set needs", async ({ page }) => {
+  await mockFurina(page, "Yelan");
+  const set = (key: string) => ({ key, count: 4, teams: 1, pct_vs_best: [0] });
+  await page.route("**/api/character-summary/**", (route) =>
+    route.fulfill({
+      json: {
+        key: "Yelan",
+        upToDate: true,
+        weapons: [],
+        sets: [{ key: "EmblemOfSeveredFate", count: 4, teams: 1 }],
+        set_ranking: [set("EmblemOfSeveredFate"), set("MarechausseeHunter")],
+        main_stats: { sands: [], goblet: [], circlet: [] },
+      },
+    }),
+  );
+  await page.goto("/characters?c=Yelan");
+  const drawer = page.getByRole("tabpanel", { name: "Builds" });
+  await expect(
+    drawer.getByRole("heading", { name: "Furina teams" }),
+  ).toBeVisible();
+  await expect(
+    drawer.getByRole("heading", { name: "Artifact sets" }),
+  ).toBeVisible();
+});
 
 test("simulated teams rank by cost or at their baseline", async ({ page }) => {
   await mockFurina(page);
@@ -669,4 +694,115 @@ test("a failed roster read leaves public character cards and deep links availabl
   await expect(
     page.locator(".drawer").getByText("Couldn't load your roster."),
   ).toBeVisible();
+});
+
+test("cards say who isn't owned, and nothing for who is", async ({ page }) => {
+  await page.addInitScript(() =>
+    localStorage.setItem(
+      "charactersOwned",
+      JSON.stringify([
+        { name_id: "Bennett", isOwned: true },
+        { name_id: "Furina", isOwned: false },
+      ]),
+    ),
+  );
+  await gotoCharacters(page);
+  await expect(page.locator("#card-Furina")).toHaveAccessibleName(/not owned/);
+  await expect(page.locator("#card-Bennett")).not.toHaveAccessibleName(
+    /owned/i,
+  );
+});
+
+/** Contrast between a chip's text and its own solid fill. */
+const chipContrast = (chip: Locator) =>
+  chip.evaluate((el) => {
+    const light = (color: string) => {
+      // The browser turns any color format into bytes.
+      const draw = new OffscreenCanvas(1, 1).getContext("2d")!;
+      draw.fillStyle = color;
+      draw.fillRect(0, 0, 1, 1);
+      const [r, g, b] = [...draw.getImageData(0, 0, 1, 1).data]
+        .map((v) => v / 255)
+        .map((v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
+      return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    };
+    const { color, backgroundColor } = getComputedStyle(el);
+    const [a, b] = [light(color), light(backgroundColor)];
+    return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+  });
+
+/** Pick every filter chip; each must turn into a readable solid fill. */
+async function expectReadableChips(page: Page, count: number) {
+  const chips = page.locator(".filters-panel .chip");
+  await expect(chips).toHaveCount(count);
+  for (const chip of await chips.all()) {
+    const name = await chip.innerText();
+    // Some start selected.
+    if (!/chip-active/.test((await chip.getAttribute("class")) ?? ""))
+      await chip.click();
+    await expect(chip, name).toHaveClass(/chip-active/);
+    await expect(chip, name).toHaveCSS("background-color", /^rgb\(/);
+    await expect
+      .poll(() => chipContrast(chip), { message: name })
+      .toBeGreaterThan(4.5);
+  }
+}
+
+test("selected filters stay readable", async ({ page }) => {
+  await gotoCharacters(page);
+  await page.getByRole("button", { name: /^Filters/ }).click();
+  await expectReadableChips(page, 16);
+});
+
+for (const [what, themeColors] of Object.entries({
+  // The same blue as Hydro.
+  "their own background": { "background-color": "#5eb8f5" },
+  "dark text on a light page": {
+    "background-color": "#f0f0f0",
+    "background-mid": "#ffffff",
+    "foreground-color": "#202020",
+    "foreground-mid": "#303030",
+  },
+})) {
+  test(`selected filters stay readable with ${what}`, async ({ page }) => {
+    await page.addInitScript(
+      (colors) =>
+        localStorage.setItem(
+          "displayPreferences",
+          JSON.stringify({ themeColors: colors }),
+        ),
+      themeColors,
+    );
+    // Characters' filters, then the weapon ones.
+    await gotoCharacters(page);
+    await expect
+      .poll(() =>
+        page.evaluate(() =>
+          document.documentElement.style.getPropertyValue("--background-color"),
+        ),
+      )
+      .toBe(themeColors["background-color"]);
+    await page.getByRole("button", { name: /^Filters/ }).click();
+    await expectReadableChips(page, 16);
+    await page.goto("/tools/planner", { waitUntil: "domcontentloaded" });
+    await page.waitForLoadState("networkidle");
+    await page.getByRole("button", { name: /add/i }).first().click();
+    const picker = page.getByRole("dialog");
+    await picker.getByText("Weapon", { exact: true }).click();
+    await picker.getByRole("button", { name: /^Filters/ }).click();
+    await expectReadableChips(page, 8);
+  });
+}
+
+test("selected filters stay readable in the goal picker", async ({ page }) => {
+  await installApiMocks(page);
+  await page.goto("/tools/planner", { waitUntil: "domcontentloaded" });
+  await page.waitForLoadState("networkidle");
+  await page.getByRole("button", { name: /add/i }).first().click();
+  const picker = page.getByRole("dialog");
+  await picker.getByRole("button", { name: /^Filters/ }).click();
+  await expectReadableChips(page, 16);
+  await picker.getByText("Weapon", { exact: true }).click();
+  await picker.getByRole("button", { name: /^Filters/ }).click();
+  await expectReadableChips(page, 8);
 });

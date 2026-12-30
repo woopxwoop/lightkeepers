@@ -60,7 +60,9 @@
 
   const pathOf = (cs: { x: number; y: number }[]) =>
     cs
-      .map((c, i) => `${i === 0 ? "M" : "L"}${c.x.toFixed(1)} ${c.y.toFixed(1)}`)
+      .map(
+        (c, i) => `${i === 0 ? "M" : "L"}${c.x.toFixed(1)} ${c.y.toFixed(1)}`,
+      )
       .join(" ");
 
   let linePath = $derived(coords.length === 0 ? "" : pathOf(coords));
@@ -98,7 +100,9 @@
     highlight && coords[highlight.index] ? coords[highlight.index]! : null,
   );
   /** Column width for the highlight band. */
-  let step = $derived(points.length > 1 ? innerW / (points.length - 1) : innerW);
+  let step = $derived(
+    points.length > 1 ? innerW / (points.length - 1) : innerW,
+  );
 
   /**
    * X-axis thinning: label every `xStride`-th version, counted back from the
@@ -541,7 +545,7 @@
   }
 
   .tooltip-val {
-    color: var(--accent-1);
+    color: var(--foreground-color);
     font-family: var(--font-display);
     font-size: var(--text-sm);
     font-weight: 600;

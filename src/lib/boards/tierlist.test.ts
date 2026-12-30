@@ -1,7 +1,7 @@
 /**
  * Unit tests for cream-of-the-crop relative-gap cutoff.
  *
- * Run: pnpm exec tsx --test src/lib/tierlist.test.ts
+ * Run: pnpm exec tsx --test src/lib/boards/tierlist.test.ts
  */
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
@@ -14,6 +14,7 @@ import {
   usageRowsFromView,
   type CharacterMeta,
   type CharacterUsageRow,
+  type TierListPayload,
 } from "./tierlist.ts";
 
 describe("creamCutoff", () => {
@@ -194,21 +195,25 @@ describe("computeTierList", () => {
   });
 });
 
+function tierList(): TierListPayload {
+  return {
+    windowCycles: 5,
+    cutoffMethod: "relative-gap",
+    fiveStar: [
+      { nameId: "Furina", name: "Furina", score: 90, cycles: 5, rank: 1 },
+    ],
+    fourStar: [
+      { nameId: "Xingqiu", name: "Xingqiu", score: 80, cycles: 5, rank: 1 },
+    ],
+    fiveStarCutoff: 1,
+    fourStarCutoff: 1,
+    usageByNameId: { Furina: 90, Xingqiu: 80, Amber: 3 },
+  };
+}
+
 describe("creamNameIds", () => {
   it("unions limited and non-limited boards", () => {
-    const ids = creamNameIds({
-      windowCycles: 5,
-      cutoffMethod: "relative-gap",
-      fiveStar: [
-        { nameId: "Furina", name: "Furina", score: 90, cycles: 5, rank: 1 },
-      ],
-      fourStar: [
-        { nameId: "Xingqiu", name: "Xingqiu", score: 80, cycles: 5, rank: 1 },
-      ],
-      fiveStarCutoff: 1,
-      fourStarCutoff: 1,
-      usageByNameId: { Furina: 90, Xingqiu: 80, Amber: 3 },
-    });
+    const ids = creamNameIds(tierList());
     assert.deepEqual([...ids].sort(), ["Furina", "Xingqiu"]);
     assert.equal(creamNameIds(null).size, 0);
   });
@@ -216,19 +221,7 @@ describe("creamNameIds", () => {
 
 describe("creamUsageByNameId", () => {
   it("maps scores from both boards", () => {
-    const usage = creamUsageByNameId({
-      windowCycles: 5,
-      cutoffMethod: "relative-gap",
-      fiveStar: [
-        { nameId: "Furina", name: "Furina", score: 90, cycles: 5, rank: 1 },
-      ],
-      fourStar: [
-        { nameId: "Xingqiu", name: "Xingqiu", score: 80, cycles: 5, rank: 1 },
-      ],
-      fiveStarCutoff: 1,
-      fourStarCutoff: 1,
-      usageByNameId: { Furina: 90, Xingqiu: 80, Amber: 3 },
-    });
+    const usage = creamUsageByNameId(tierList());
     assert.equal(usage.get("Furina"), 90);
     assert.equal(usage.get("Xingqiu"), 80);
     assert.equal(usage.has("Amber"), false);
@@ -239,13 +232,8 @@ describe("creamUsageByNameId", () => {
 describe("stygianUsageByNameId", () => {
   it("prefers full usageByNameId over cream boards", () => {
     const usage = stygianUsageByNameId({
-      windowCycles: 5,
-      cutoffMethod: "relative-gap",
-      fiveStar: [
-        { nameId: "Furina", name: "Furina", score: 90, cycles: 5, rank: 1 },
-      ],
+      ...tierList(),
       fourStar: [],
-      fiveStarCutoff: 1,
       fourStarCutoff: 0,
       usageByNameId: { Furina: 90, Amber: 12 },
     });
@@ -254,19 +242,7 @@ describe("stygianUsageByNameId", () => {
   });
 
   it("falls back to cream boards when usageByNameId is empty", () => {
-    const usage = stygianUsageByNameId({
-      windowCycles: 5,
-      cutoffMethod: "relative-gap",
-      fiveStar: [
-        { nameId: "Furina", name: "Furina", score: 90, cycles: 5, rank: 1 },
-      ],
-      fourStar: [
-        { nameId: "Xingqiu", name: "Xingqiu", score: 80, cycles: 5, rank: 1 },
-      ],
-      fiveStarCutoff: 1,
-      fourStarCutoff: 1,
-      usageByNameId: {},
-    });
+    const usage = stygianUsageByNameId({ ...tierList(), usageByNameId: {} });
     assert.equal(usage.get("Furina"), 90);
     assert.equal(usage.get("Xingqiu"), 80);
   });

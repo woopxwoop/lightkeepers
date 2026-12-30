@@ -44,7 +44,7 @@
     aspect-ratio: 1;
     overflow: hidden;
     border-radius: 0.5rem;
-    background: var(--fill);
+    background: var(--control-fill);
   }
   img {
     display: block;
@@ -63,17 +63,17 @@
     border-radius: 0.2857rem;
     font-size: 0.8571rem;
     font-weight: 600;
-    color: var(--mid);
-    background: var(--fill);
+    color: var(--foreground-mid);
+    background: var(--control-fill);
   }
   .elite {
-    color: var(--fg);
+    color: var(--foreground-color);
     background: none;
-    box-shadow: inset 0 0 0 1px var(--mid);
+    box-shadow: inset 0 0 0 1px var(--display-mid);
   }
   .hazard {
     padding: 0;
-    color: #f0a58f;
+    color: var(--fix-strong);
     background: none;
   }
 </style>

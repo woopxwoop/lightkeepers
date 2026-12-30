@@ -115,23 +115,23 @@
     <span class="edit-count" aria-live="polite"
       ><b>{ownedCount}</b> / {totalCount} owned</span
     >
-    <button type="button" class="bar-btn" onclick={onAddShown}
+    <button type="button" class="control bar-btn" onclick={onAddShown}
       >Add all shown</button
     >
-    <button type="button" class="bar-btn" onclick={onRemoveShown}
+    <button type="button" class="control bar-btn" onclick={onRemoveShown}
       >Remove all shown</button
     >
     <span class="bar-exit">
       {#if changedCount > 0 || saving}
         <button
           type="button"
-          class="bar-btn bar-cancel"
+          class="control bar-btn bar-cancel"
           disabled={saving}
           onclick={cancel}>Cancel</button
         >
         <button
           type="button"
-          class="bar-btn bar-save"
+          class="control control-primary bar-btn"
           disabled={saving}
           onclick={save}
           >{saving
@@ -141,7 +141,7 @@
       {:else}
         <button
           type="button"
-          class="bar-btn bar-done"
+          class="control bar-btn bar-done"
           onclick={() => (editing = false)}>Done</button
         >
       {/if}
@@ -153,7 +153,7 @@
     <div class="edit-anchor">
       <button
         type="button"
-        class="edit-open"
+        class="control edit-open"
         class:highlight={showTip}
         aria-describedby={showTip ? "roster-tip" : undefined}
         onclick={startEditing}
@@ -199,37 +199,11 @@
     position: relative;
   }
 
-  .edit-open,
-  .bar-btn {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.45rem;
-    height: 2.25rem;
-    padding: 0 0.85rem;
-    border-radius: var(--radius-md);
-    background: var(--control-fill);
-    color: var(--foreground-color);
-    font-size: var(--text-sm);
-    font-weight: 600;
-    cursor: pointer;
-    transition: var(--control-transition);
-  }
-
-  .edit-open:hover,
-  .bar-btn:hover {
-    background: var(--control-fill-hover);
-  }
-
   .edit-open:focus-visible,
   .bar-btn:focus-visible,
   .tip button:focus-visible {
     outline: none;
     box-shadow: var(--focus-ring);
-  }
-
-  /* Silver ring (ADR-0012) so it reads as this page's own control. */
-  .edit-open {
-    box-shadow: inset 0 0 0 1px rgb(220 224 230 / 0.45);
   }
 
   .edit-open.highlight {
@@ -353,7 +327,7 @@
     width: 0.5rem;
     height: 0.5rem;
     border-radius: 999px;
-    background: var(--foreground-color);
+    background: var(--display-color);
   }
 
   .edit-hint {
@@ -375,9 +349,9 @@
   }
 
   .bar-done,
-  .bar-done:hover {
-    background: var(--foreground-color);
-    color: var(--background-color);
+  .bar-done:hover:not(:disabled) {
+    background: var(--display-color);
+    color: var(--display-ink);
     font-weight: 700;
   }
 
@@ -391,18 +365,6 @@
 
   .bar-cancel {
     background: transparent;
-  }
-
-  /* The mode's one primary action (ADR-0012: gold fill, dark text). */
-  .bar-save,
-  .bar-save:hover {
-    background: var(--accent-1);
-    color: var(--background-color);
-    font-weight: 700;
-  }
-
-  .bar-save:hover:not(:disabled) {
-    background: var(--accent-2);
   }
 
   .bar-btn:disabled {

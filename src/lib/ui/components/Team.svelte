@@ -38,7 +38,7 @@
       </div>
       {#if isMissing}
         <div class="team-slot-missing">
-          <span>missing</span>
+          <span>Missing</span>
         </div>
       {/if}
     </div>
@@ -70,7 +70,7 @@
     inset: 0;
     z-index: 2;
     border-radius: inherit;
-    box-shadow: inset 0 0 0 2px var(--foreground-color);
+    box-shadow: inset 0 0 0 2px var(--display-color);
     pointer-events: none;
   }
 
@@ -98,8 +98,6 @@
   .team-slot-missing span {
     font-size: 8px;
     font-weight: 600;
-    letter-spacing: 0.06em;
-    color: var(--accent-1);
-    text-transform: uppercase;
+    color: var(--foreground-color);
   }
 </style>

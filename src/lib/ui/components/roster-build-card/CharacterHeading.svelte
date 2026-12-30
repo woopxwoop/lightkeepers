@@ -166,7 +166,7 @@
     border: none;
     border-radius: 0.25em;
     background: transparent;
-    color: #f4f1e8;
+    color: #f5f5f6;
     cursor: pointer;
     opacity: 0.75;
   }
@@ -226,7 +226,7 @@
     border: 1px solid rgba(255, 255, 255, 0.45);
     border-radius: 0.2em;
     background: rgba(0, 0, 0, 0.45);
-    color: #f4f1e8;
+    color: #f5f5f6;
     font: inherit;
     font-variant-numeric: tabular-nums;
     text-align: center;

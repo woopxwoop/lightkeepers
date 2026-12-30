@@ -318,6 +318,8 @@ export type RecommendedSet = (
 ) & {
   /** Only for teams with a teammate of this element. */
   needsElement?: string;
+  /** Only for teams with this character (GOOD key). */
+  needsCharacter?: string;
   /** Here because the game recommends it, not because our sims do. */
   inGame?: true;
   /** Where it was simmed against other sets. Absent when it never was. */

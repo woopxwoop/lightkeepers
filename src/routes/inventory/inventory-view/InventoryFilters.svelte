@@ -91,8 +91,8 @@
 
   /* ADR-0012: selected = cream fill, dark text. */
   .filter[aria-pressed="true"] {
-    background: var(--foreground-color);
-    color: var(--background-color);
+    background: var(--display-color);
+    color: var(--display-ink);
   }
 
   .filter-icon {

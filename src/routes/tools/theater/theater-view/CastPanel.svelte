@@ -175,7 +175,7 @@
 <style>
   .panel {
     padding: var(--space-4);
-    border: 1px solid var(--board-border-subtle);
+    border: 1px solid transparent;
     border-radius: var(--radius-lg);
     background: var(--surface-raised);
   }
@@ -205,6 +205,7 @@
     font-size: 2.6rem;
     font-weight: 600;
     line-height: 1.2;
+    color: var(--display-color);
   }
 
   .status {
@@ -227,6 +228,7 @@
   .step strong {
     font-family: var(--font-display);
     font-size: 1.35rem;
+    color: var(--display-color);
   }
 
   h3 {

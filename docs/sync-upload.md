@@ -27,7 +27,8 @@ zero and clamps to that range. Key strings are trimmed before length checks
 | `artifacts`    | Required array of artifact objects                                   | Replaces the artifact inventory. Up to 8,192 readable rows. Empty clears it.                                                                           |
 | `achievements` | Optional object                                                      | Replaces the stored achievements. Missing means unknown and leaves them as they are.                                                                   |
 
-Unrecognized keys at any level are ignored, including UID, profile, materials,
+Unrecognized keys at any level are ignored, including UID, profile, materials
+([their own route](sync-materials.md)),
 other account data, and producer item identifiers or experience. The companion
 omits those fields. The route has no separate GOOD file-size check. The
 production image configures a 10 MiB request-body limit at the adapter.
@@ -111,14 +112,14 @@ together.
 
 ## Responses and limits
 
-| Status | Response                                                                                                                                                                                                                                               |
-| ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| 200    | `{"ok":true,"changed":true}` if the roster, inventory, planner goals or achievements changed. Otherwise `changed` is false. Character goals are brought up to the captured progress even if the roster already matches.                                |
-| 400    | JSON `message` for an unreadable body or rejected snapshot, such as missing arrays, missing required numbers, invalid achievements or no known listed character.                                                                                       |
-| 401    | JSON `message` of `Unauthorized` for a missing, malformed or unrecognized key, including a revoked key.                                                                                                                                                |
-| 410    | [Format too old](sync-versions.md). Update the app.                                                                                                                                                                                                    |
-| 429    | JSON `message` when the shared API budget is exhausted.                                                                                                                                                                                                |
-| 500    | Internal failure, including a failed key lookup, character catalog load or save. The roster, goals and achievements are saved separately in that order, so a later one can fail after an earlier one was saved. Sending the same upload again is safe. |
+| Status | Response                                                                                                                                                                                                                                                               |
+| ------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 200    | `{"ok":true,"changed":true}` if the roster, inventory, planner goals or achievements changed. Otherwise `changed` is false. Goals are brought up to the captured progress even if the roster already matches; a weapon goal only when the player has exactly one copy. |
+| 400    | JSON `message` for an unreadable body or rejected snapshot, such as missing arrays, missing required numbers, invalid achievements or no known listed character.                                                                                                       |
+| 401    | JSON `message` of `Unauthorized` for a missing, malformed or unrecognized key, including a revoked key.                                                                                                                                                                |
+| 410    | [Format too old](sync-versions.md). Update the app.                                                                                                                                                                                                                    |
+| 429    | JSON `message` when the shared API budget is exhausted.                                                                                                                                                                                                                |
+| 500    | Internal failure, including a failed key lookup, character catalog load or save. The roster, goals and achievements are saved separately in that order, so a later one can fail after an earlier one was saved. Sending the same upload again is safe.                 |
 
 The route checks the shared API budget before authentication: 60 requests per
 minute per client IP, with Valkey counters when available and an in-process

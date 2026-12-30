@@ -141,7 +141,8 @@ export async function saveGoalEdit(
 
     const written = await sources.goals.write(userId, { goals }, current.rev);
     if (written.status === "written") {
-      if (edit.edit === "add") await catchUp(sources, userId, rosterRev);
+      if (edit.edit === "add")
+        await catchUp(sources, userId, rosterRev, context.catalog);
       return result;
     }
     if (written.status === "error") {
@@ -165,8 +166,9 @@ async function catchUp(
   sources: GoalEditSources,
   userId: string,
   usedRev: string | null,
+  catalog: UpgradeCostsCatalog,
 ): Promise<void> {
-  const { owned, rev, error } = await readOwned(sources, userId);
+  const { owned, weapons, rev, error } = await readOwned(sources, userId);
   if (error) return console.error("goal add, roster check:", error);
   if (rev === usedRev) return;
   for (let attempt = 0; attempt < WRITE_ATTEMPTS; attempt++) {
@@ -175,7 +177,10 @@ async function catchUp(
       return console.error("goal add, catch up:", current.error);
     }
     const stored = parseGoalsState({ goals: current.data });
-    const raised = goalsAfterRoster(stored, owned);
+    const raised = goalsAfterRoster(stored, owned, {
+      bag: weapons,
+      catalog: catalog.weapons,
+    });
     if (raised === stored) return;
     const { goals } = raised;
     const written = await sources.goals.write(userId, { goals }, current.rev);

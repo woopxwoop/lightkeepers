@@ -278,7 +278,7 @@
 
   .calc-layout {
     display: grid;
-    grid-template-columns: minmax(14rem, 22rem) minmax(0, 1fr);
+    grid-template-columns: minmax(14rem, 23.5rem) minmax(0, 1fr);
     gap: 1.5rem 2.25rem;
     align-items: start;
   }

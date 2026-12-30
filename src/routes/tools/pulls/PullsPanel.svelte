@@ -15,7 +15,7 @@
 <section class="panel">
   <header class="panel-head">
     <div class="panel-head-text">
-      <h2 class="panel-title">{title}</h2>
+      <h2 class="section-title">{title}</h2>
       {#if lede}
         <p class="panel-lede">{lede}</p>
       {/if}
@@ -46,15 +46,6 @@
     flex-direction: column;
     gap: 0.2rem;
     min-width: 0;
-  }
-
-  .panel-title {
-    font-family: var(--font-display);
-    font-size: var(--text-sm);
-    font-weight: 600;
-    letter-spacing: var(--tracking-title);
-    text-transform: uppercase;
-    color: var(--foreground-color);
   }
 
   .panel-lede {

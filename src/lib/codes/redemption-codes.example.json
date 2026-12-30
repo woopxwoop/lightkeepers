@@ -1,0 +1,255 @@
+{
+  "format": 1,
+  "updatedAt": "2026-12-28T22:00:00.000Z",
+  "codes": [
+    {
+      "codes": ["HAPPYNEWYEAR"],
+      "region": "global",
+      "rewards": [
+        {
+          "id": 202,
+          "name": "Mora",
+          "icon": "UI_ItemIcon_202",
+          "count": 20000
+        },
+        {
+          "id": 132061,
+          "name": "Grace of Everwinter",
+          "icon": "UI_ItemIcon_108918",
+          "count": 1
+        },
+        {
+          "id": 104003,
+          "name": "Hero's Wit",
+          "icon": "UI_ItemIcon_104003",
+          "count": 3
+        },
+        {
+          "id": 132062,
+          "name": "Order of the Morning",
+          "icon": "UI_ItemIcon_108919",
+          "count": 1
+        },
+        {
+          "id": 132037,
+          "name": "Hoarfrost Soup",
+          "icon": "UI_ItemIcon_108907",
+          "count": 1
+        },
+        {
+          "id": 132036,
+          "name": "Iridescent Aria",
+          "icon": "UI_ItemIcon_108906",
+          "count": 1
+        },
+        {
+          "id": 132052,
+          "name": "\"Energy-Replenishing Meal\"",
+          "icon": "UI_ItemIcon_108912",
+          "count": 1
+        }
+      ],
+      "endsAt": "2027-01-09T16:00:00.000Z"
+    },
+    {
+      "codes": ["ULBBS93Q1I7R"],
+      "region": "global",
+      "rewards": [
+        {
+          "id": 202,
+          "name": "Mora",
+          "icon": "UI_ItemIcon_202",
+          "count": 10000
+        },
+        {
+          "id": 104002,
+          "name": "Adventurer's Experience",
+          "icon": "UI_ItemIcon_104002",
+          "count": 10
+        },
+        {
+          "id": 104012,
+          "name": "Fine Enhancement Ore",
+          "icon": "UI_ItemIcon_104012",
+          "count": 5
+        },
+        {
+          "id": 108186,
+          "name": "Stir-Fried Fish Noodles",
+          "icon": "UI_ItemIcon_108186",
+          "count": 5
+        },
+        {
+          "id": 108084,
+          "name": "Jueyun Chili Chicken",
+          "icon": "UI_ItemIcon_108084",
+          "count": 5
+        }
+      ],
+      "endsAt": null
+    },
+    {
+      "codes": ["TSARITSASCALLTOARMS"],
+      "region": "global",
+      "rewards": [
+        {
+          "id": 201,
+          "name": "Primogem",
+          "icon": "UI_ItemIcon_201",
+          "count": 40
+        },
+        {
+          "id": 202,
+          "name": "Mora",
+          "icon": "UI_ItemIcon_202",
+          "count": 20000
+        },
+        {
+          "id": 104003,
+          "name": "Hero's Wit",
+          "icon": "UI_ItemIcon_104003",
+          "count": 3
+        }
+      ],
+      "endsAt": "2027-01-15T15:59:00.000Z"
+    },
+    {
+      "codes": ["AMONGSNEZHNAYA"],
+      "region": "global",
+      "rewards": [
+        {
+          "id": 202,
+          "name": "Mora",
+          "icon": "UI_ItemIcon_202",
+          "count": 20000
+        },
+        {
+          "id": 104003,
+          "name": "Hero's Wit",
+          "icon": "UI_ItemIcon_104003",
+          "count": 3
+        },
+        {
+          "id": 132002,
+          "name": "Rimecurrant Ice Cream",
+          "icon": "UI_ItemIcon_108890",
+          "count": 1
+        },
+        {
+          "id": 108226,
+          "name": "Mint Jelly",
+          "icon": "UI_ItemIcon_108226",
+          "count": 1
+        }
+      ],
+      "endsAt": null
+    },
+    {
+      "codes": ["GS73XIABBB"],
+      "region": "global",
+      "rewards": [
+        {
+          "id": 202,
+          "name": "Mora",
+          "icon": "UI_ItemIcon_202",
+          "count": 30000
+        },
+        {
+          "id": 104003,
+          "name": "Hero's Wit",
+          "icon": "UI_ItemIcon_104003",
+          "count": 3
+        },
+        {
+          "id": 104013,
+          "name": "Mystic Enhancement Ore",
+          "icon": "UI_ItemIcon_104013",
+          "count": 5
+        }
+      ],
+      "endsAt": null
+    },
+    {
+      "codes": ["ANASTASYA"],
+      "region": "global",
+      "rewards": [
+        {
+          "id": 202,
+          "name": "Mora",
+          "icon": "UI_ItemIcon_202",
+          "count": 20000
+        },
+        {
+          "id": 104003,
+          "name": "Hero's Wit",
+          "icon": "UI_ItemIcon_104003",
+          "count": 2
+        },
+        {
+          "id": 104013,
+          "name": "Mystic Enhancement Ore",
+          "icon": "UI_ItemIcon_104013",
+          "count": 2
+        }
+      ],
+      "endsAt": null
+    },
+    {
+      "codes": ["BDDXLL2RKD9S"],
+      "region": "global",
+      "rewards": [
+        {
+          "id": 201,
+          "name": "Primogem",
+          "icon": "UI_ItemIcon_201",
+          "count": 60
+        },
+        {
+          "id": 104002,
+          "name": "Adventurer's Experience",
+          "icon": "UI_ItemIcon_104002",
+          "count": 5
+        }
+      ],
+      "endsAt": null
+    },
+    {
+      "codes": ["QYJWFB784MFL"],
+      "region": "global",
+      "rewards": [
+        {
+          "id": 201,
+          "name": "Primogem",
+          "icon": "UI_ItemIcon_201",
+          "count": 60
+        },
+        {
+          "id": 104002,
+          "name": "Adventurer's Experience",
+          "icon": "UI_ItemIcon_104002",
+          "count": 5
+        }
+      ],
+      "endsAt": null
+    },
+    {
+      "codes": ["PJ2KEBRAYSRM"],
+      "region": "global",
+      "rewards": [
+        {
+          "id": 201,
+          "name": "Primogem",
+          "icon": "UI_ItemIcon_201",
+          "count": 60
+        },
+        {
+          "id": 104002,
+          "name": "Adventurer's Experience",
+          "icon": "UI_ItemIcon_104002",
+          "count": 5
+        }
+      ],
+      "endsAt": null
+    }
+  ]
+}

@@ -1,6 +1,7 @@
 <script lang="ts">
   /** Fixed top bar: section links and profile menu; a drawer under 1024px. */
   import { page } from "$app/state";
+  import { codesOpen } from "#lib/codes/codes-open.js";
   import { plannerItineraryOpen } from "#lib/planner/planner-itinerary-open.js";
   import {
     backgroundVisible,
@@ -10,6 +11,7 @@
   import NavProfileMenu from "#lib/ui/components/NavProfileMenu.svelte";
   import NavSectionLinks from "#lib/ui/components/NavSectionLinks.svelte";
   import IconCalendarWeek from "#lib/ui/icons/IconCalendarWeek.svelte";
+  import IconGift from "#lib/ui/icons/IconGift.svelte";
   import { homePath } from "#lib/ui/nav-links.js";
 
   let scrolled = $state(false);
@@ -58,7 +60,17 @@
   <div class="nav-end">
     <button
       type="button"
-      class="nav-farm"
+      class="control nav-farm"
+      aria-haspopup="dialog"
+      aria-expanded={$codesOpen}
+      onclick={() => codesOpen.set(true)}
+    >
+      <IconGift size={16} />
+      Codes
+    </button>
+    <button
+      type="button"
+      class="control nav-farm"
       aria-haspopup="dialog"
       aria-expanded={$plannerItineraryOpen}
       onclick={() => plannerItineraryOpen.set(true)}
@@ -148,7 +160,7 @@
     font-size: 1.2rem;
     font-weight: 600;
     letter-spacing: var(--tracking-brand);
-    color: var(--foreground-color);
+    color: var(--display-color);
     text-decoration: none;
   }
 
@@ -169,25 +181,8 @@
   }
 
   .nav-farm {
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
-    height: 2.25rem;
-    padding: 0 0.75rem;
-    border: none;
-    border-radius: var(--radius-md);
-    background: var(--control-fill);
-    color: var(--foreground-mid);
     font-family: var(--font-display);
     font-size: var(--text-sm);
-    font-weight: 500;
-    cursor: pointer;
-    transition: var(--control-transition);
-  }
-
-  .nav-farm:hover {
-    color: var(--foreground-color);
-    background: var(--control-fill-hover);
   }
 
   .hamburger {
@@ -215,7 +210,7 @@
     width: 24px;
     height: 2px;
     border-radius: 2px;
-    background: var(--foreground-color);
+    background: var(--display-color);
   }
 
   @media (min-width: 1024px) {

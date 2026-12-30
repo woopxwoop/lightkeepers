@@ -92,6 +92,7 @@
 <style>
   .nav-links {
     display: none;
+    gap: 0.15rem;
     height: 100%;
   }
 
@@ -101,15 +102,17 @@
     display: flex;
     align-items: center;
     height: 100%;
-    padding: 0 0.75rem;
   }
 
   .nav-link {
-    padding: 0.35rem 0;
-    border-bottom: 2px solid transparent;
+    display: grid;
+    place-items: center;
+    min-height: var(--control-height);
+    padding: 0 0.9rem;
+    border-radius: var(--radius-md);
     font-family: var(--font-display);
     font-size: 0.95rem;
-    font-weight: 500;
+    font-weight: 600;
     color: var(--foreground-mid);
     text-decoration: none;
     transition: var(--control-transition);
@@ -121,9 +124,13 @@
     color: var(--foreground-color);
   }
 
-  .nav-link.open,
+  .nav-link:hover,
+  .nav-link.open {
+    background: var(--control-fill);
+  }
+
   .nav-link[aria-current] {
-    border-bottom-color: var(--accent-1);
+    background: var(--control-fill-hover);
   }
 
   .nav-sub-row {

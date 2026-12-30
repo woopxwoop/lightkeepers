@@ -255,6 +255,7 @@ describe("deleteAccountRows", () => {
       "user_calculator_goals",
       "user_audit_ignored",
       "user_achievements",
+      "user_materials",
       "app_keys",
     ]) {
       assert.ok(

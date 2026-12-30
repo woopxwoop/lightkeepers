@@ -123,8 +123,6 @@
   .popup-eyebrow {
     margin: 0;
     font-size: 0.68rem;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
     color: var(--foreground-mid);
   }
 

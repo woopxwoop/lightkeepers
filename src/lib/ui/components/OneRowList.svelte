@@ -33,7 +33,9 @@
   }
 
   let perRow = $derived(
-    width > 0 ? tilesPerRow(width, tileRem * rem(), gapRem * rem()) : items.length,
+    width > 0
+      ? tilesPerRow(width, tileRem * rem(), gapRem * rem())
+      : items.length,
   );
   let layout = $derived(oneRowLayout(items.length, perRow, expanded));
 </script>
@@ -51,7 +53,9 @@
       type="button"
       class="one-row-toggle"
       aria-expanded={expanded}
-      aria-label={expanded ? `Show fewer ${label}` : `Show all ${items.length} ${label}`}
+      aria-label={expanded
+        ? `Show fewer ${label}`
+        : `Show all ${items.length} ${label}`}
       onclick={() => (expanded = !expanded)}
     >
       <span class="one-row-count">{expanded ? "−" : `+${layout.hidden}`}</span>
@@ -76,7 +80,7 @@
     align-items: center;
     justify-content: center;
     gap: 0.15rem;
-    border: var(--border-width) solid var(--foreground-color);
+    border: var(--border-width) solid var(--display-color);
     border-radius: var(--radius-md);
     background: rgb(255 255 255 / 0.04);
     color: var(--foreground-color);

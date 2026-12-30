@@ -266,8 +266,6 @@
   .popup-eyebrow {
     margin: 0;
     font-size: 0.68rem;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
     color: var(--foreground-mid);
   }
 
@@ -333,8 +331,6 @@
     z-index: 1;
     font-size: 0.68rem;
     font-weight: 600;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
     color: var(--foreground-mid);
     background: var(--background-color);
     border-bottom-color: color-mix(
@@ -501,8 +497,6 @@
       display: block;
       margin-bottom: 0.25rem;
       font-size: 0.68rem;
-      letter-spacing: 0.08em;
-      text-transform: uppercase;
       color: var(--foreground-mid);
     }
   }

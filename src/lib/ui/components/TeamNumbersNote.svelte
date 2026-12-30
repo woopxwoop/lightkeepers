@@ -26,8 +26,6 @@
     cursor: pointer;
     font-family: var(--font-display);
     font-weight: 500;
-    letter-spacing: var(--tracking-eyebrow);
-    text-transform: uppercase;
     color: var(--foreground-mid);
   }
 
@@ -42,7 +40,7 @@
   }
 
   .methodology a {
-    color: var(--accent-2);
+    color: var(--foreground-color);
     text-decoration: underline;
     text-underline-offset: 2px;
   }

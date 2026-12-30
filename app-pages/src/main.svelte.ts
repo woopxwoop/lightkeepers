@@ -10,6 +10,9 @@ import type { Group } from "./live.ts";
 import { people } from "./people.svelte.ts";
 import Planner from "./Planner.svelte";
 import { tauri } from "./tauri.ts";
+import "#lib/ui/tokens.css";
+import "./panels.css";
+import "./primary.css";
 import "./tint.css";
 
 /** What the shell knows of the account. It gives this to `see`. */

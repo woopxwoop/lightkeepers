@@ -47,6 +47,8 @@ This one is public.
    ([ADR-0037](0037-edit-goals-from-the-companion.md)).
 7. Material counts and resin stay on the player's PC
    ([ADR-0031](0031-planner-overlay.md)). The pages never send them to the site.
+   _[ADR-0045](0045-companion-sends-materials.md) lets the app
+   send material counts. Resin still stays._
 8. The Rust code fetches for the pages through one command that accepts a fixed
    list of paths. The pages never see the key.
 

@@ -58,12 +58,15 @@ describe("DATABASE_TEST_PATHS", () => {
     assert.deepEqual(missing, []);
   });
 
-  it("covers everything the test imports", () => {
+  it("covers everything the tests import", () => {
     const sources = new Map(
       loadSourceFiles(import.meta.dirname).map((file) => [file.path, file]),
     );
     const seen = new Set();
-    const queue = ["src/lib/server/pulls-store.db.test.ts"];
+    const queue = [...sources.keys()].filter((file) =>
+      file.endsWith(".db.test.ts"),
+    );
+    assert.ok(queue.length >= 2);
     while (queue.length > 0) {
       const file = queue.pop();
       if (seen.has(file)) continue;

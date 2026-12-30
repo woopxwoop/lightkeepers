@@ -1060,46 +1060,28 @@ describe("exampleRelevantGoodKeys display rules", () => {
     assert.equal(keys.has("atk_"), false);
   });
 
-  it("high invest without goal_substats falls back to high liquids", () => {
-    const example: CharacterBuildExample = {
-      ...base,
-      key: "RaidenShogun",
-      invest: "high",
-      main_stats: {
-        sands: "atk_",
-        goblet: "electro_dmg_",
-        circlet: "critRate_",
-      },
-      high_substat_rolls: { critDMG_: 12, critRate_: 10 },
-      high_substat_rolls_liquid: { critDMG_: 11, critRate_: 9 },
-    };
-    const keys = exampleRelevantGoodKeys(example, "high");
-    assert.equal(keys.has("atk_"), true);
-    assert.equal(keys.has("electro_dmg_"), true);
-    assert.equal(keys.has("critRate_"), true);
-    assert.equal(keys.has("critDMG_"), true);
-  });
-
-  it("high invest with empty goal_substats falls back to high liquids", () => {
-    const example: CharacterBuildExample = {
-      ...base,
-      key: "RaidenShogun",
-      invest: "high",
-      main_stats: {
-        sands: "atk_",
-        goblet: "electro_dmg_",
-        circlet: "critRate_",
-      },
-      high_substat_rolls: { critDMG_: 12, critRate_: 10 },
-      high_substat_rolls_liquid: { critDMG_: 11, critRate_: 9 },
-      goal_substats: [],
-    };
-    const keys = exampleRelevantGoodKeys(example, "high");
-    assert.equal(keys.has("atk_"), true);
-    assert.equal(keys.has("electro_dmg_"), true);
-    assert.equal(keys.has("critRate_"), true);
-    assert.equal(keys.has("critDMG_"), true);
-  });
+  for (const condition of ["without", "with empty"]) {
+    it(`high invest ${condition} goal_substats falls back to high liquids`, () => {
+      const example: CharacterBuildExample = {
+        ...base,
+        ...(condition === "with empty" ? { goal_substats: [] } : {}),
+        key: "RaidenShogun",
+        invest: "high",
+        main_stats: {
+          sands: "atk_",
+          goblet: "electro_dmg_",
+          circlet: "critRate_",
+        },
+        high_substat_rolls: { critDMG_: 12, critRate_: 10 },
+        high_substat_rolls_liquid: { critDMG_: 11, critRate_: 9 },
+      };
+      const keys = exampleRelevantGoodKeys(example, "high");
+      assert.equal(keys.has("atk_"), true);
+      assert.equal(keys.has("electro_dmg_"), true);
+      assert.equal(keys.has("critRate_"), true);
+      assert.equal(keys.has("critDMG_"), true);
+    });
+  }
 
   it("mid invest keeps mid sheet even when high_substat_rolls is present", () => {
     const example: CharacterBuildExample = {

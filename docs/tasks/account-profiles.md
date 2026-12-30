@@ -47,6 +47,7 @@ In this section "account" is the code's word for the sign-in.
 | `user_calculator_goals` | unique `user_id`                                              | same                                                                                       | per server                                                             |
 | `user_achievements`     | primary key `user_id`                                         | `migrations/0007_user_achievements.sql`                                                    | per server                                                             |
 | `user_audit_ignored`    | primary key `user_id`                                         | `migrations/0014_user_audit_ignored.sql`                                                   | per server                                                             |
+| `user_materials`        | primary key `user_id`                                         | `migrations/0015_user_materials.sql`                                                       | per server                                                             |
 | `user_battle_records`   | `(user_id, server, mode, schedule_id)`                        | `migrations/0006_battle_records.sql:8-25`                                                  | none: one account per server means the server already says whose it is |
 | `user_battle_teams`     | the same plus difficulty, stage, part, team, Traveler element | `migrations/0009_battle_team_keys.sql:32-41`                                               | none, same reason                                                      |
 | `battle_usage_opt_ins`  | `user_id`                                                     | `src/lib/server/account-deletion.ts:34`                                                    | stays per account: it's the person's consent                           |
@@ -81,6 +82,7 @@ Server caches are safe. They're keyed by roster contents (`cachedRosterRpc`) or 
 | `GET /api/achievements`                                      | site                            | `+server.ts:23`                                                                             |
 | `POST /api/sync/upload`                                      | app                             | `+server.ts:26-53`: roster, goals and achievements in one call                              |
 | `POST /api/sync/battle-records`                              | app                             | `+server.ts:29`                                                                             |
+| `GET`, `POST /api/sync/materials`                            | app                             | `POST` replaces `user_materials` by `user_id`                                               |
 | `GET`, `POST /api/sync/goals`; `GET /api/sync/goals/choices` | app                             | `goals/+server.ts:27-65`, `goals/choices/+server.ts:15-28`                                  |
 | `GET /api/sync/characters`, `/endgame`, `/achievements`      | app                             | `+server.ts:27`, `:28`, `:24`                                                               |
 | `/api/sync/app`, `/api/sync/apps`, `/api/account-deleted`    | both                            | per account, no change                                                                      |
@@ -131,7 +133,7 @@ The app already knows the server from the UID (`src/battles.rs:266-274`): Americ
 
 ## 2. Data model
 
-One new table lists the accounts. The four tables that hold one row per user get a `server` column that points at it.
+One new table lists the accounts. The five tables that hold one row per user get a `server` column that points at it.
 
 | Table                                      | Key today                | Key after           |
 | ------------------------------------------ | ------------------------ | ------------------- |
@@ -140,6 +142,7 @@ One new table lists the accounts. The four tables that hold one row per user get
 | `user_calculator_goals`                    | `user_id`                | `(user_id, server)` |
 | `user_achievements`                        | `user_id`                | `(user_id, server)` |
 | `user_audit_ignored`                       | `user_id`                | `(user_id, server)` |
+| `user_materials`                           | `user_id`                | `(user_id, server)` |
 | `user_battle_records`, `user_battle_teams` | already include `server` | no change           |
 
 `game_accounts` has:
@@ -151,7 +154,7 @@ One new table lists the accounts. The four tables that hold one row per user get
 - `picture`: the number of the in-game profile picture, or null. Only the desktop app sets it.
 - `id`: a random ID, new each time. If Asia is deleted and added again, a device still holding the old Asia can tell it isn't the same one.
 
-The four tables' foreign key updates and deletes along with `game_accounts`. Marking the first account as America is one update that moves its roster, goals, achievements and ignored characters together. Their contents and revisions don't change, so open tabs can still save.
+The five tables' foreign key updates and deletes along with `game_accounts`. Marking the first account as America is one update that moves its roster, goals, achievements and ignored characters together. Their contents and revisions don't change, so open tabs can still save.
 
 `unset` stands for "no server". A real null can't be part of a primary key, and `ON UPDATE CASCADE` doesn't follow one, so marking an account wouldn't move its roster with it.
 
@@ -258,7 +261,7 @@ ALTER TABLE public.user_achievements
   DROP CONSTRAINT user_achievements_pkey,
   ADD PRIMARY KEY USING INDEX user_achievements_server_key;
 
--- Repeat for user_calculator_goals, user_achievements and user_audit_ignored.
+-- Repeat for user_calculator_goals, user_achievements, user_audit_ignored and user_materials.
 ALTER TABLE public.user_rosters
   ADD CONSTRAINT user_rosters_account_fk
   FOREIGN KEY (user_id, server)

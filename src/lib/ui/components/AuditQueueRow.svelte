@@ -108,7 +108,7 @@
   }
 
   .queue-row:focus-visible {
-    outline: 2px solid var(--foreground-color);
+    outline: 2px solid var(--display-color);
     outline-offset: 2px;
   }
 

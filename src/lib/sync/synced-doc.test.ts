@@ -753,6 +753,34 @@ describe("save answers and attachments", () => {
     assert.equal(view().status, "synced");
   });
 
+  it("an attachment sent while a question is open isn't sent again", async () => {
+    const { synced, signIn, server, view } = setup({ ask: true });
+    server.put("a", ["x"]);
+    signIn("a");
+    await synced.idle();
+    const release = server.hold();
+    const first = synced.commit(doc("x", "import"), {
+      attach: { weapons: [1] },
+    });
+    for (let i = 0; i < 20 && !server.calls.includes("write:a:r1"); i++)
+      await Promise.resolve();
+    assert.ok(server.calls.includes("write:a:r1"));
+    await synced.commit(doc("x", "draft"), { basedOn: doc("x") });
+    assert.equal(view().remoteSource, "device");
+    release();
+    await first;
+    await synced.idle();
+    assert.deepEqual(server.attached, [{ weapons: [1] }]);
+    await synced.resolve("remote");
+    // This copy predates the write, so its next save asks about the server's.
+    await synced.commit(doc("x", "import", "later"));
+    assert.equal(view().remoteSource, "server");
+    await synced.resolve("local");
+    await synced.idle();
+    assert.deepEqual(server.rows.get("a")?.items, ["x", "import", "later"]);
+    assert.deepEqual(server.attached, [{ weapons: [1] }]);
+  });
+
   it("adopts the canonical roster from an accepted write and clears its attachment", async () => {
     const { server, transport } = fakeServer();
     server.session = "a";

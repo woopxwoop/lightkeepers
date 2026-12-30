@@ -224,8 +224,6 @@
     font-family: var(--font-display);
     font-size: var(--text-xs);
     font-weight: 700;
-    letter-spacing: 0.14em;
-    text-transform: uppercase;
     color: var(--foreground-color);
   }
 
@@ -294,8 +292,8 @@
 
   .chip.current,
   .chip.current:hover {
-    background: var(--foreground-color);
-    color: var(--background-color);
+    background: var(--display-color);
+    color: var(--display-ink);
   }
 
   .level-exact {
@@ -394,7 +392,8 @@
     align-items: center;
     gap: var(--space-2);
     padding: 0.5rem 0.65rem;
-    border: 0.5px solid color-mix(in srgb, var(--foreground-color) 14%, transparent);
+    border: 0.5px solid
+      color-mix(in srgb, var(--foreground-color) 14%, transparent);
     border-radius: 9px;
   }
 

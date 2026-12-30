@@ -156,6 +156,39 @@ test("guest gear survives a reload", async ({ page }) => {
 test("a full browser warns the guest and keeps the import in this tab", async ({
   page,
 }) => {
+  const at = { level: 1, ascension: 0 };
+  const talents = { normal: 1, skill: 1, burst: 1 };
+  const goals = [
+    {
+      id: "c",
+      kind: "character",
+      name_id: "Bennett",
+      start: { ...at, talents },
+      target: { level: 90, ascension: 6, talents },
+    },
+    {
+      id: "w",
+      kind: "weapon",
+      weapon_id: 15501,
+      start: at,
+      target: { level: 90, ascension: 6 },
+    },
+  ];
+  await page.route("**/api/upgrade-costs*", (r) =>
+    r.fulfill({
+      json: { characters: [], weapons: [{ id: 15501, name: "Skyward Harp" }] },
+    }),
+  );
+  await page.addInitScript((goals) => {
+    const key = "lk:goals:guest";
+    if (localStorage.getItem(key)) return;
+    const data = { version: 1, goals, selectedId: null };
+    const server = { state: "unseen" };
+    localStorage.setItem(
+      key,
+      JSON.stringify({ v: 1, data, dirty: false, server }),
+    );
+  }, goals);
   await page.addInitScript(() => {
     const write = Storage.prototype.setItem;
     Storage.prototype.setItem = function (key, value) {
@@ -166,6 +199,14 @@ test("a full browser warns the guest and keeps the import in this tab", async ({
   });
   await openInventory(page, true);
   await expect(pane(page)).toContainText("Noblesse Oblige");
+  // The character was saved, so its goal moves. The weapon wasn't.
+  const starts = () =>
+    page.evaluate(() =>
+      JSON.parse(localStorage.getItem("lk:goals:guest")!).data.goals.map(
+        (goal: { start: { level: number } }) => goal.start.level,
+      ),
+    );
+  await expect.poll(starts).toEqual([80, 1]);
   await page.reload();
   await expect(
     page.getByText("No weapons or artifacts imported yet."),

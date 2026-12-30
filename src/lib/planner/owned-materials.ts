@@ -4,16 +4,15 @@
  */
 import { craftSpares } from "#lib/planner/crafting.js";
 import { craftChainsFromCatalog } from "#lib/planner/upgrade-costs.js";
+import {
+  MAX_AMOUNT,
+  type OwnedMaterials,
+} from "#lib/planner/saved-materials.js";
 import type { AggregatedUpgradeCosts } from "#lib/types/calculator-goals.js";
 import type { UpgradeCostsCatalog } from "#lib/types/upgrade-costs.js";
 import { foldGoodKey } from "#lib/utils.js";
 
 export const MORA_ID = "202";
-/** The largest count a GOOD producer writes (Mora stops here). */
-const MAX_AMOUNT = 0xffffffff;
-
-/** Material ID to amount. Missing means unknown, 0 means none. */
-export type OwnedMaterials = Record<string, number>;
 
 export type MaterialLeft = {
   needed: number;

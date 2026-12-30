@@ -1,12 +1,14 @@
 <script lang="ts">
-  /** Phone nav: the sections, the farming sheet and site links. */
+  /** Phone nav: the sections, the farming and codes sheets, and site links. */
   import { page } from "$app/state";
   import { authClient } from "#lib/auth-client.js";
+  import { codesOpen } from "#lib/codes/codes-open.js";
   import { plannerItineraryOpen } from "#lib/planner/planner-itinerary-open.js";
   import { DISCORD_INVITE_URL } from "#lib/site.js";
   import ModalSheet from "#lib/ui/components/ModalSheet.svelte";
   import ProfileAvatar from "#lib/ui/components/ProfileAvatar.svelte";
   import IconCalendarWeek from "#lib/ui/icons/IconCalendarWeek.svelte";
+  import IconGift from "#lib/ui/icons/IconGift.svelte";
   import {
     isPathActive,
     isSectionActive,
@@ -27,6 +29,11 @@
   function openFarming() {
     close();
     plannerItineraryOpen.set(true);
+  }
+
+  function openCodes() {
+    close();
+    codesOpen.set(true);
   }
 
   const current = (path: string) =>
@@ -79,6 +86,15 @@
   >
     <IconCalendarWeek size={16} />
     Farm today
+  </button>
+  <button
+    type="button"
+    class="drawer-farm drawer-enter"
+    style:--i={navSections.length + 2}
+    onclick={openCodes}
+  >
+    <IconGift size={16} />
+    Codes
   </button>
 
   <div class="drawer-foot">
@@ -169,8 +185,7 @@
   }
 
   .drawer-section[aria-current] {
-    background: var(--control-fill);
-    box-shadow: inset 2px 0 0 var(--accent-1);
+    background: var(--control-fill-hover);
   }
 
   .drawer-title {

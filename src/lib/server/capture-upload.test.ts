@@ -22,6 +22,7 @@ import {
 } from "./capture-upload.ts";
 import {
   createCharacterGoal,
+  createWeaponGoal,
   parseGoalsState,
   toggleGoalStarred,
 } from "../planner/calculator-goals.ts";
@@ -500,12 +501,16 @@ describe("saveCaptureGoals", () => {
       },
     };
   }
-  const raise = (table: CaptureTable, level = 90) =>
+  const costs = async () => ({
+    weapons: [{ id: 11401, name: "Favonius Sword" }],
+  });
+  const raise = (table: CaptureTable, level = 90, names = costs) =>
     saveCaptureGoals(table, {
       userId: "u",
       catalog,
       capture: requireCapture(good(level), catalog),
       roster: [],
+      costs: names,
     });
 
   it("raises only the uploaded element's goal, also when the file doesn't name it", async () => {
@@ -534,7 +539,7 @@ describe("saveCaptureGoals", () => {
       };
       const { roster } = await saveCapture(server.table, input);
       assert.deepEqual(roster, server.roster());
-      await saveCaptureGoals(row.table, { ...input, roster });
+      await saveCaptureGoals(row.table, { ...input, roster, costs });
       return row
         .goals()
         .map((g) => (g.kind === "character" ? g.start.talents.skill : 0));
@@ -559,6 +564,29 @@ describe("saveCaptureGoals", () => {
       row.goals().map((g) => g.start.level),
       [80, 1],
     );
+  });
+
+  it("raises a weapon goal for the only copy, and waits if names can't load", async (t) => {
+    t.mock.method(console, "error", () => {});
+    const start = { level: 70, ascension: 4 };
+    const row = goalsRow([
+      createCharacterGoal("Bennett"),
+      createWeaponGoal(11401, { start }),
+    ]);
+    const levels = () => row.goals().map((g) => g.start.level);
+    const down = async () => {
+      throw new Error("CDN down");
+    };
+    await raise(row.table, 80, down);
+    assert.deepEqual(levels(), [80, 70]);
+    assert.equal((await raise(row.table, 80)).changed, true);
+    assert.deepEqual(levels(), [80, 90]);
+    assert.equal((await raise(row.table, 80)).changed, false);
+  });
+
+  it("doesn't load weapon names without a weapon goal", async () => {
+    const row = goalsRow([createCharacterGoal("Bennett")]);
+    await raise(row.table, 80, () => assert.fail("loaded"));
   });
 
   it("writes nothing for a user without goals", async () => {

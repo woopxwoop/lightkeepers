@@ -8,17 +8,22 @@
   import { formatCount } from "#lib/planner/planner-cost-view.js";
   import { itineraryGoalLabel } from "#lib/planner/planner-itinerary.js";
   import { shownEmotes } from "#lib/stores/preferences.js";
+  import type { CountMotion } from "#lib/ui/count-motion.svelte.js";
   import type { CalculatorGoal } from "#lib/types/calculator-goals.js";
   import type { UpgradeCostsCatalog } from "#lib/types/upgrade-costs.js";
+  import MissingAmount from "./MissingAmount.svelte";
 
   let {
     cards,
     goals,
     catalog,
+    motion,
   }: {
     cards: MaterialCard[];
     goals: CalculatorGoal[];
     catalog: UpgradeCostsCatalog;
+    /** Started by the crafting switch. */
+    motion: CountMotion;
   } = $props();
 
   let opened = $state<string | null>(null);
@@ -66,7 +71,18 @@
               loading="lazy"
               onerror={hide}
             />
-            <strong>{formatCount(material.needed)}</strong>
+            {#if material.owned === null}
+              <span class="unknown"
+                ><strong>?</strong> / {formatCount(material.needed)}</span
+              >
+            {:else}
+              <MissingAmount
+                left={material.left}
+                owned={material.owned}
+                needed={material.needed}
+                {motion}
+              />
+            {/if}
           </span>
         {/each}
       </span>
@@ -134,7 +150,7 @@
 
   .card[aria-expanded="true"] {
     background: var(--surface-selected);
-    outline: 2px solid var(--foreground-color);
+    outline: 2px solid var(--display-color);
     outline-offset: -2px;
   }
 
@@ -197,11 +213,18 @@
     object-fit: contain;
   }
 
-  .amount strong {
-    font-size: var(--text-base);
+  .unknown strong {
     font-weight: 700;
+  }
+
+  .unknown {
+    color: var(--foreground-mid);
+    font-size: var(--text-base);
     line-height: 1.2;
+    white-space: nowrap;
     font-variant-numeric: tabular-nums;
+    /* As tall as a count with its bar. */
+    padding-bottom: calc(3px + 0.2rem);
   }
 
   .needs {

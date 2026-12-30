@@ -37,6 +37,7 @@
   import { clearOrphanBodyScrollLock } from "#lib/ui/body-scroll-lock.js";
   import {
     displayPreferences,
+    applyThemeColors,
     initDisplayPreferences,
     backgroundVisible,
     syncBackgroundToPath,
@@ -44,6 +45,7 @@
   import NavBar from "#lib/ui/NavBar.svelte";
   import PatchNotesPopup from "#lib/ui/components/PatchNotesPopup.svelte";
   import LoadOnFirstOpen from "#lib/ui/components/LoadOnFirstOpen.svelte";
+  import { codesOpen } from "#lib/codes/codes-open.js";
   import { plannerItineraryOpen } from "#lib/planner/planner-itinerary-open.js";
   import GoalsSyncConflictPopup from "#lib/ui/components/GoalsSyncConflictPopup.svelte";
   import RosterSyncConflictPopup from "#lib/ui/components/RosterSyncConflictPopup.svelte";
@@ -155,6 +157,10 @@
 
     return detachDebug;
   });
+
+  $effect(() => {
+    applyThemeColors(document.documentElement, $displayPreferences.themeColors);
+  });
 </script>
 
 <svelte:head>
@@ -166,14 +172,7 @@
   />
 </svelte:head>
 
-<div
-  class="relative min-h-screen w-full flex flex-col items-center"
-  style={$displayPreferences.themeColors
-    ? Object.entries($displayPreferences.themeColors)
-        .map(([key, val]) => `--${key}:${val}`)
-        .join(";")
-    : ""}
->
+<div class="relative min-h-screen w-full flex flex-col items-center">
   <LighthouseBackground
     visible={$backgroundVisible}
     home={page.url.pathname === `/`}
@@ -184,6 +183,11 @@
     when={$plannerItineraryOpen}
     load={() => import("#lib/ui/components/PlannerItinerarySheet.svelte")}
     onfail={() => plannerItineraryOpen.set(false)}
+  />
+  <LoadOnFirstOpen
+    when={$codesOpen}
+    load={() => import("#lib/ui/components/CodesSheet.svelte")}
+    onfail={() => codesOpen.set(false)}
   />
   {#if $rosterSyncConflict}
     <RosterSyncConflictPopup />

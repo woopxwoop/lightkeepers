@@ -65,18 +65,6 @@ test("the index glides to a section and puts it under the nav", async ({
   }
 });
 
-for (const [from, to] of [
-  ["/settings?tab=display", "/settings#display"],
-  ["/settings?tab=account", "/settings#account"],
-  ["/settings/display", "/settings#display"],
-]) {
-  test(`${from} redirects to ${to}`, async ({ request }) => {
-    const res = await request.get(from, { maxRedirects: 0 });
-    expect(res.status()).toBe(308);
-    expect(res.headers()["location"]).toContain(to);
-  });
-}
-
 test("display choices are saved", async ({ page }) => {
   await gotoSettings(page);
   const portrait = page.getByRole("button", { name: "Portrait" });
@@ -155,10 +143,25 @@ test("a GOOD file imports from the page, and a bad one says why", async ({
       start: config(1, 0, 1),
       target: config(90, 6, 9),
     };
-    const data = { version: 1, goals: [goal], selectedId: "g1" };
+    const weapon = {
+      id: "g2",
+      kind: "weapon",
+      weapon_id: 11401,
+      start: { level: 20, ascension: 1 },
+      target: { level: 90, ascension: 6 },
+    };
+    const data = { version: 1, goals: [goal, weapon], selectedId: "g1" };
     const slot = { v: 1, data, dirty: false, server: { state: "unseen" } };
     localStorage.setItem("lk:goals:guest", JSON.stringify(slot));
   });
+  await page.route("**/api/upgrade-costs*", (route) =>
+    route.fulfill({
+      json: {
+        characters: [],
+        weapons: [{ id: 11401, name: "Favonius Sword" }],
+      },
+    }),
+  );
   await gotoSettings(page);
   const input = page.getByLabel("GOOD file", { exact: true });
   const pick = (body: string) =>
@@ -185,13 +188,23 @@ test("a GOOD file imports from the page, and a bad one says why", async ({
           talent: { auto: 1, skill: 8, burst: 10 },
         },
       ],
+      weapons: [
+        {
+          key: "FavoniusSword",
+          level: 70,
+          ascension: 4,
+          refinement: 1,
+          location: "Bennett",
+          lock: false,
+        },
+      ],
     }),
   );
   await expect(page.getByText(/^Imported \d+ owned character/)).toBeVisible();
   await expect(page.getByRole("alert")).toHaveCount(0);
-  // The planner goal now starts from the imported levels.
-  const goal = await page.evaluate(
-    () => JSON.parse(localStorage.getItem("lk:goals:guest")!).data.goals[0],
+  // The planner goals now start from the imported levels.
+  const [goal, weapon] = await page.evaluate(
+    () => JSON.parse(localStorage.getItem("lk:goals:guest")!).data.goals,
   );
   expect(goal.start).toEqual({
     level: 80,
@@ -200,6 +213,8 @@ test("a GOOD file imports from the page, and a bad one says why", async ({
   });
   expect(goal.target.level).toBe(90);
   expect(goal.target.talents).toEqual({ normal: 9, skill: 9, burst: 10 });
+  expect(weapon.start).toEqual({ level: 70, ascension: 4 });
+  expect(weapon.target).toEqual({ level: 90, ascension: 6 });
 });
 
 /**
@@ -323,6 +338,9 @@ test("deleting the account signs out and keeps this browser's roster", async ({
     status: 200,
     body: { success: true, message: "User deleted" },
   });
+  await expect(page.locator("#delete")).toContainText(
+    "but not your weapons, artifacts or materials",
+  );
   await confirmDelete(page);
 
   await expect(page.getByText("Your account was deleted.")).toBeVisible();
@@ -485,4 +503,36 @@ test("a connected computer can be disconnected", async ({ page }) => {
     document.dispatchEvent(new Event("visibilitychange")),
   );
   await expect(page.getByText("Tablet", { exact: true })).toBeVisible();
+});
+
+test("your own colors reach the page and its panels, and reset", async ({
+  page,
+}) => {
+  await gotoSettings(page);
+  const colors = () =>
+    page.evaluate(() => {
+      const probe = document.createElement("i");
+      probe.style.background = "var(--surface-raised)";
+      document.querySelector("nav")!.append(probe);
+      const panel = getComputedStyle(probe).backgroundColor;
+      probe.remove();
+      return { panel, page: getComputedStyle(document.body).backgroundColor };
+    });
+  const before = await colors();
+
+  await page.getByRole("button", { name: "Custom…" }).click();
+  for (const [name, hex] of [
+    ["Panels hex code", "#16203a"],
+    ["Background hex code", "#0b1020"],
+  ]) {
+    await page.getByLabel(name).fill(hex);
+    await page.getByLabel(name).press("Enter");
+  }
+  // --surface-raised is built from the panel color, so it has to follow it.
+  await expect
+    .poll(colors)
+    .toEqual({ panel: "rgb(22, 32, 58)", page: "rgb(11, 16, 32)" });
+
+  await page.getByRole("button", { name: "Reset to defaults" }).click();
+  await expect.poll(colors).toEqual(before);
 });

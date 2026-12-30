@@ -30,9 +30,11 @@ the two together shows "112 of 168" while the player farms.
    and EXP for the chosen scope and gives each EXP item's value. It also words
    each goal and groups the materials by where to get them. It uses the
    planner's own `aggregateGoalCosts`. The app only subtracts and displays.
-4. **Counts stay in the app.** They come from the game and update at once, with
-   no upload. Materials are matched by name, as characters and weapons are.
-   The app doesn't log or save the counts or the site's answer.
+4. **The overlay's counts come from the app.** They update at once, without
+   waiting for the site. The app also sends them to the site, less often
+   ([ADR-0045](0045-companion-sends-materials.md)). Materials are matched by
+   name, as characters and weapons are. The app doesn't log the counts or the
+   site's answer, or save either on the PC.
 5. The app asks the site again when the game starts, after each upload, and
    every few minutes so that goal edits show up.
 
@@ -53,9 +55,9 @@ the two together shows "112 of 168" while the player farms.
 - The counts are complete only if the app was running at login. Changes are
   recognised by their shape, so a game patch can break some until the next
   login.
-- Uploads move character goals forward but not weapon goals. A levelled weapon
-  keeps its old need until the player edits the goal.
+- Uploads move character goals forward, and weapon goals when the player has
+  exactly one copy ([ADR-0028](0028-sync-keys.md)). With more copies, a levelled
+  weapon keeps its old need until the player edits the goal.
 - The companion now displays site data as well as reading and uploading. Goal
   logic stays on the site.
-- Not included: saving counts on the site for the web planner (needs a new
-  table), and counting what lower-tier materials could be crafted into.
+- Not included: counting what lower-tier materials could be crafted into.

@@ -209,6 +209,7 @@
   <button
     type="button"
     class="select-trigger"
+    class:control={!bare}
     class:open
     class:bare
     bind:this={triggerEl}
@@ -272,40 +273,32 @@
   }
 
   .select-trigger {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.35rem;
     max-width: 100%;
-    padding: 0.4rem 0.7rem;
-    border-radius: var(--radius-md);
-    font-size: var(--text-xs);
-    color: var(--foreground-mid);
-    background: transparent;
-    border: var(--border-width) solid rgba(255, 255, 255, 0.22);
-    cursor: pointer;
-    transition: var(--control-transition);
   }
 
-  .select-trigger:hover,
   .select-trigger.open {
-    color: var(--foreground-color);
-    border-color: rgba(255, 255, 255, 0.32);
-    background: var(--surface-quiet);
+    background: var(--control-fill-hover);
   }
 
   .select-trigger.bare {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
     /* Padding-free by design, so hold the hit area open with a min-height. */
     min-height: 1.75rem;
     padding: 0;
     border: 0;
-    border-radius: 0;
     background: transparent;
+    color: var(--foreground-mid);
+    font-size: var(--text-xs);
+    cursor: pointer;
+    transition: var(--control-transition);
   }
 
   .select-trigger.bare:hover,
   .select-trigger.bare.open {
-    border-color: transparent;
     background: transparent;
+    color: var(--foreground-color);
   }
 
   /* Stack every option label so the trigger width fits the longest. */

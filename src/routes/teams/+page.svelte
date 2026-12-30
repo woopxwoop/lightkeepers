@@ -377,8 +377,8 @@
     gap: 0.75rem;
     padding: 0.65rem 0.75rem;
     border-radius: var(--radius-md);
-    background: transparent;
-    border: var(--border-width) solid rgba(255, 255, 255, 0.14);
+    background: var(--background-mid);
+    border: var(--border-width) solid transparent;
   }
 
   .settings-label {

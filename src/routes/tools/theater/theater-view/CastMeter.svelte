@@ -102,6 +102,6 @@
     right: 0;
     width: 2px;
     height: 0.5rem;
-    background: var(--foreground-color);
+    background: var(--display-color);
   }
 </style>
