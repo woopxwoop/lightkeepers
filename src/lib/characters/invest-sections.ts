@@ -129,6 +129,39 @@ export function talentTargets(kit: Kit, builds: CharacterIndex) {
   );
 }
 
+/** Only measured talents can be low priority. With no damage guide use kit order. */
+export function lowPriorityTalents(
+  rows: ReturnType<typeof talentTargets>,
+  builds: CharacterIndex,
+) {
+  if (
+    rows.length !== 3 ||
+    !rows.some((row) => row.gain != null) ||
+    rows.some((row) => row.level !== 1)
+  )
+    return null;
+  const guide = builds.talent_damage_order;
+  const ranked = !!guide?.order.length;
+  const slots = ranked ? guide.order : (["auto", "skill", "burst"] as const);
+  return {
+    ranked,
+    rows: slots.map((slot, index) => {
+      const row = rows.find((r) => r.key === slot)!;
+      const tied = guide?.tied?.includes(slot) ?? false;
+      return {
+        key: slot,
+        name: row.name,
+        icon: row.icon,
+        rank: tied
+          ? slots.findIndex((s) => guide?.tied?.includes(s)) + 1
+          : index + 1,
+        tied,
+        conditional: guide?.conditional?.includes(slot),
+      };
+    }),
+  };
+}
+
 function levels(builds: CharacterIndex): InvestSection {
   const level = levelPrioritySection(builds);
   const ascension = ascensionPrioritySection(builds);

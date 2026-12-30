@@ -10,7 +10,10 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { talentOrder } from "../characters/character-builds.ts";
-import { talentTargets } from "../characters/invest-sections.ts";
+import {
+  lowPriorityTalents,
+  talentTargets,
+} from "../characters/invest-sections.ts";
 import type { CharacterOwned } from "../definitions.ts";
 import { gradeOwnedBuild } from "../roster/account-build-grade.ts";
 import { auditStepOrder, isTalentStep } from "../roster/audit-view.ts";
@@ -153,6 +156,105 @@ function catalogOf(keys: readonly string[]): UpgradeCostsCatalog {
 }
 
 describe("talent guides", () => {
+  it("show low priority only for measured 1/1/1 targets after minimums", () => {
+    const random = prng(233);
+    const kit = { skills: [], constellations: [] };
+    for (let run = 0; run < 1000; run++) {
+      const key = pick(random, ["Candace", "Nobody", "Diona", "Nilou"]);
+      const summary = sims(random, key);
+      if (run % 2 === 0) {
+        summary.talent_crown_importance = undefined;
+        if (summary.talent_importance)
+          for (const slot of SLOTS)
+            summary.talent_importance[slot] = drop(random.int(2), "negligible");
+      }
+      if (run % 5 === 0 && summary.talent_importance)
+        summary.talent_importance.teams = 0;
+      if (run % 3 === 0)
+        summary.guide_priority = {
+          override: false,
+          talent_priority: ["burst"],
+        };
+      const builds = withTalentGuide(key, summary);
+      const expected =
+        (summary.talent_importance?.teams ?? 0) > 0 &&
+        Object.values(target(builds).talents).every((level) => level === 1);
+      const low = lowPriorityTalents(talentTargets(kit, builds), builds);
+      assert.equal(!!low, expected, key + " " + run);
+      if (low && key === "Nobody")
+        assert.deepEqual(
+          low.rows.map((r) => r.key),
+          SLOTS,
+        );
+    }
+  });
+
+  it("keep damage orders out of audit advice and never use sim ranks", () => {
+    const random = prng(234);
+    const kit = { skills: [], constellations: [] };
+    const pairs = [
+      "Rosaria",
+      "Chongyun",
+      "Aloy",
+      "Lynette",
+      "Ororon",
+      "Collei",
+      "Candace",
+    ];
+    const unranked = ["TravelerPyro", "Nilou", "Sucrose", "Aino", "Prune"];
+    for (const key of [...pairs, ...unranked, "KaedeharaKazuha"]) {
+      const plain = sims(random, key, {
+        auto: "negligible",
+        skill: "negligible",
+        burst: "negligible",
+      });
+      plain.talent_crown_importance = undefined;
+      plain.talent_importance!.auto = drop(2, "negligible");
+      const builds = withTalentGuide(key, plain);
+      assert.deepEqual(target(builds), target(plain), key);
+      const view = rosterBuildViewFromOwned({
+        name_id: key,
+        name: key,
+        isOwned: true,
+      } as CharacterOwned);
+      view.progress.talents = { normal: 1, skill: 1, burst: 1 };
+      assert.deepEqual(
+        gradeOwnedBuild({ view, builds }).adviceSteps.filter(isTalentStep),
+        [],
+        key,
+      );
+      const low = lowPriorityTalents(talentTargets(kit, builds), builds);
+      assert.ok(low, key);
+      assert.equal(low.ranked, !unranked.includes(key), key);
+      assert.deepEqual(
+        low.rows.map((row) => row.key),
+        unranked.includes(key)
+          ? SLOTS
+          : pairs.includes(key)
+            ? ["burst", "skill"]
+            : ["burst", "auto", "skill"],
+        key,
+      );
+      if (key === "KaedeharaKazuha") {
+        assert.deepEqual(
+          low.rows.map((row) => [row.rank, row.tied, !!row.conditional]),
+          [
+            [1, false, true],
+            [2, true, false],
+            [2, true, false],
+          ],
+        );
+      }
+      const missing = { ...plain, talent_importance: undefined };
+      assert.deepEqual(withTalentGuide(key, missing), missing, key);
+      assert.deepEqual(
+        talentTargets(kit, withTalentGuide(key, missing)),
+        [],
+        key,
+      );
+    }
+  });
+
   it("match the audit's ordered base targets on Builds for every character", () => {
     const random = prng(481);
     const kit = { skills: [], constellations: [] };

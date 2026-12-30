@@ -301,5 +301,98 @@
     "order": ["skill", "burst"],
     "main": ["skill"],
     "useful": ["burst"]
+  },
+  "Rosaria": {
+    "sources": [
+      "https://genshin-impact-helper-team.github.io/genshin-builds/en/rosaria",
+      "https://keqingmains.com/q/rosaria-quickguide/"
+    ],
+    "order": ["burst", "skill"]
+  },
+  "Chongyun": {
+    "sources": [
+      "https://genshin-impact-helper-team.github.io/genshin-builds/en/chongyun",
+      "https://keqingmains.com/q/chongyun-quickguide/"
+    ],
+    "order": ["burst", "skill"]
+  },
+  "Aloy": {
+    "sources": [
+      "https://genshin-impact-helper-team.github.io/genshin-builds/en/aloy",
+      "https://keqingmains.com/q/aloy-quickguide/"
+    ],
+    "order": ["burst", "skill"]
+  },
+  "Lynette": {
+    "sources": [
+      "https://genshin-impact-helper-team.github.io/genshin-builds/en/lynette",
+      "https://keqingmains.com/q/lynette-quickguide/"
+    ],
+    "order": ["burst", "skill"]
+  },
+  "Ororon": {
+    "sources": [
+      "https://genshin-impact-helper-team.github.io/genshin-builds/en/ororon",
+      "https://keqingmains.com/q/ororon-quickguide/"
+    ],
+    "order": ["burst", "skill"]
+  },
+  "Collei": {
+    "sources": [
+      "https://genshin-impact-helper-team.github.io/genshin-builds/en/collei",
+      "https://keqingmains.com/q/collei-quickguide/"
+    ],
+    "order": ["burst", "skill"]
+  },
+  "KaedeharaKazuha": {
+    "sources": [
+      "https://genshin-impact-helper-team.github.io/genshin-builds/en/kaedehara-kazuha",
+      "https://keqingmains.com/q/kazuha-quickguide/"
+    ],
+    "order": ["burst", "auto", "skill"],
+    "conditional": ["burst"],
+    "tied": ["auto", "skill"]
+  },
+  "Candace": {
+    "sources": [
+      "https://genshin-impact-helper-team.github.io/genshin-builds/en/candace",
+      "https://keqingmains.com/q/candace-quickguide/"
+    ],
+    "order": ["burst", "skill"]
+  },
+  "TravelerPyro": {
+    "sources": [
+      "https://genshin-impact-helper-team.github.io/genshin-builds/en/pyro-traveler",
+      "https://keqingmains.com/q/pyro-traveler-quickguide/"
+    ],
+    "order": []
+  },
+  "Nilou": {
+    "sources": [
+      "https://genshin-impact-helper-team.github.io/genshin-builds/en/nilou",
+      "https://keqingmains.com/q/nilou-quickguide/"
+    ],
+    "order": []
+  },
+  "Sucrose": {
+    "sources": [
+      "https://genshin-impact-helper-team.github.io/genshin-builds/en/sucrose",
+      "https://keqingmains.com/q/sucrose-quickguide/"
+    ],
+    "order": []
+  },
+  "Aino": {
+    "sources": [
+      "https://genshin-impact-helper-team.github.io/genshin-builds/en/aino",
+      "https://keqingmains.com/q/aino-quickguide/"
+    ],
+    "order": []
+  },
+  "Prune": {
+    "sources": [
+      "https://genshin-impact-helper-team.github.io/genshin-builds/en/prune",
+      "https://keqingmains.com/q/prune-quickguide/"
+    ],
+    "order": []
   }
 }

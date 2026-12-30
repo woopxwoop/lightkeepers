@@ -7,6 +7,7 @@ import guides from "#lib/data/talent-guides.json" with { type: "json" };
 import type {
   CharacterGuidePriority,
   CharacterIndex,
+  TalentDamageOrder,
   TalentSlot,
 } from "#lib/types/investment.js";
 
@@ -14,16 +15,21 @@ import type {
 export const MAIN_TALENT_MIN = 8;
 export const USEFUL_TALENT_MIN = 6;
 
-export type TalentGuide = {
+export type TalentGuide = TalentDamageOrder & {
   sources: string[];
-  /** Most important first. A talent left out can stay low. */
-  order: TalentSlot[];
   main?: TalentSlot[];
   useful?: TalentSlot[];
 };
 
-export const TALENT_GUIDES: ReadonlyMap<string, TalentGuide> = new Map(
+const allGuides = new Map(
   Object.entries(guides as Record<string, TalentGuide>),
+);
+
+/** Only guides with level minimums can bring unsimulated characters into the audit. */
+export const TALENT_GUIDES: ReadonlyMap<string, TalentGuide> = new Map(
+  [...allGuides].filter(
+    ([, guide]) => guide.main?.length || guide.useful?.length,
+  ),
 );
 
 function guidePriority(guide: TalentGuide): CharacterGuidePriority {
@@ -42,8 +48,14 @@ export function withTalentGuide<T extends CharacterIndex | null>(
   key: string,
   summary: T,
 ): T {
-  const guide = TALENT_GUIDES.get(key);
+  const guide = allGuides.get(key);
   if (!guide || !summary) return summary;
+  if (!TALENT_GUIDES.has(key)) {
+    if (!guide.order.length || !summary.talent_importance?.teams)
+      return summary;
+    const { order, conditional, tied } = guide;
+    return { ...summary, talent_damage_order: { order, conditional, tied } };
+  }
   return {
     ...summary,
     guide_priority: { ...guidePriority(guide), ...summary.guide_priority },
