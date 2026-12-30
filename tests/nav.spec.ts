@@ -32,7 +32,10 @@ const tabs = [
   { path: "/inventory", section: "Account", tab: "Inventory" },
   ...(PRODUCTION_BUILD
     ? []
-    : [{ path: "/history/pulls", section: "Account", tab: "History" }]),
+    : [
+        { path: "/history/pulls", section: "Account", tab: "History" },
+        { path: "/history/battles", section: "Account", tab: "History" },
+      ]),
   { path: "/tools/planner", section: "Planner", tab: "Goals" },
   { path: "/tools/audit", section: "Planner", tab: "Audit" },
   { path: "/tools/pulls", section: "Planner", tab: "Pulls" },

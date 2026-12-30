@@ -160,7 +160,7 @@ for (const path of [
   "/",
   "/characters",
   "/inventory",
-  ...(PRODUCTION_BUILD ? [] : ["/history/pulls"]),
+  ...(PRODUCTION_BUILD ? [] : ["/history/pulls", "/history/battles"]),
   "/tools/abyss",
   "/tools/stygian",
   "/tools/planner",
