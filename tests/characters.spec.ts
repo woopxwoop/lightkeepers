@@ -991,6 +991,8 @@ test.describe("Builds talent targets", () => {
     const card = page.locator('[data-kind="talent"]');
     await expect(card).toContainText("Low priority");
     await expect(card).not.toContainText("Lv");
+    // Chromium alone infers this role even when Safari drops it.
+    await expect(card.getByRole("list")).toHaveAttribute("role", "list");
     await expect(card.getByRole("list")).toMatchAriaSnapshot(`
       - list:
         - listitem: Rank 1 Burst if you use it

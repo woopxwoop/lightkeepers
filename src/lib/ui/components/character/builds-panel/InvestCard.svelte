@@ -42,7 +42,8 @@
   {#if lowPriority}
     <strong class="low-title">Low priority</strong>
     {#if lowPriority.ranked}<span class="damage-label">For damage:</span>{/if}
-    <ul class="talents low" class:ranked={lowPriority.ranked}>
+    <!-- svelte-ignore a11y_no_redundant_roles (Safari drops list semantics when markers are hidden.) -->
+    <ul role="list" class="talents low" class:ranked={lowPriority.ranked}>
       {#each lowPriority.rows as row (row.key)}
         <li>
           {#if lowPriority.ranked}
@@ -64,7 +65,8 @@
       {/each}
     </ul>
   {:else if kind === "talent"}
-    <ol class="talents">
+    <!-- svelte-ignore a11y_no_redundant_roles (Safari drops list semantics when markers are hidden.) -->
+    <ol role="list" class="talents">
       {#each rows as row (row.key)}
         <li>
           {#if row.icon}<img
