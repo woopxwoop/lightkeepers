@@ -25,6 +25,8 @@ import {
 } from "#lib/characters/invest-cards.js";
 import {
   investSections,
+  talentTargets,
+  lowPriorityTalents,
   type InvestCardRow,
 } from "#lib/characters/invest-sections.js";
 import {
@@ -91,6 +93,34 @@ function investRow(kind: InvestKind, row: InvestCardRow) {
   };
 }
 
+/** Keep the ranked investment rows for 0.3.0. New windows show this list instead. */
+function appTalents(
+  kit: Pick<CharacterKit, "skills">,
+  summary: CharacterIndex,
+) {
+  const rows = talentTargets(kit, summary);
+  const lowPriority = lowPriorityTalents(rows, summary);
+  const targets = lowPriority
+    ? []
+    : rows.map((row) => {
+        const [step, range] = investTip("talent", row);
+        const tip =
+          row.gain == null
+            ? []
+            : [`${step} · ${formatGain(row.gain)} DPS`, range!];
+        if (row.crown)
+          tip.push(`Lv 9 → 10 · ${formatGain(row.crown.gain)} DPS`);
+        return {
+          name: row.name,
+          icon: row.icon,
+          level: row.level,
+          crown: row.level === 10 && !!row.crown,
+          tip,
+        };
+      });
+  return { targets, lowPriority };
+}
+
 /** `outdated`: the character changed since the sims, so there are no builds. */
 export function appBuilds(
   kit: Pick<CharacterKit, "title" | "skills" | "constellations" | "rarity">,
@@ -125,6 +155,7 @@ export function appBuilds(
               name: translateStatKey(key),
               icon: statIconUrl(key),
             })),
+            talents: appTalents(kit, summary),
             invest: investSections(kit, summary).map(
               ({ kind, title, subtitle, simMissing, rows }) => ({
                 title,

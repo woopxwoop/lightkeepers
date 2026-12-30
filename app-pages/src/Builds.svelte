@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { getUiAssetUrl } from "#lib/utils.js";
   import { wears, type Builds, type Progress } from "./characters.ts";
   import { fallback } from "./image.ts";
   import { iconOf } from "./live.ts";
@@ -8,6 +9,10 @@
     builds,
     progress,
   }: { builds: NonNullable<Builds["builds"]>; progress: Progress | null } = $props();
+
+  let talents = $derived(builds.talents);
+  let cards = $derived(builds.invest.filter((card) => !talents || card.title !== "Talents"));
+  let low = $derived(talents?.lowPriority);
 
   /** The row whose tooltip shows. */
   let shown = $state.raw<{ row: HTMLElement; name: string; tip: string[] }>();
@@ -97,11 +102,56 @@
   </section>
 {/if}
 
-{#if builds.invest.length}
+{#if cards.length || talents?.targets.length || low}
   <section>
     <h3>What to invest in</h3>
     <div class="invest">
-      {#each builds.invest as { title, subtitle, fromGuide, rows } (title)}
+      {#if low || talents?.targets.length}
+        <div class="box">
+          <h4>Talents</h4>
+          {#if low}
+            <strong class="low">Low priority</strong>
+            {#if low.ranked}<span>For damage:</span>{/if}
+            <div role="list">
+              {#each low.rows as row (row.name)}
+                <div class="talent" role="listitem">
+                  {#if low.ranked}
+                    <span class="rank"><span class="sr-only">{row.tied ? "Tied for rank" : "Rank"} </span>{row.rank}</span>
+                  {/if}
+                  {#if row.icon}<img class:dim={!low.ranked} src={row.icon} alt="" draggable="false" onerror={fallback} />{/if}
+                  {row.name}
+                  {#if row.conditional}<span class="condition">if you use it</span>{/if}
+                </div>
+              {/each}
+            </div>
+          {:else if talents}
+            <ol>
+              {#each talents.targets as { name, level, crown, tip, icon } (name)}
+                <li class="talent">
+                  {#if icon}<img class:dim={level === 1} src={icon} alt="" draggable="false" onerror={fallback} />{/if}
+                  {name}
+                  <b>
+                    {#if crown}<img src={getUiAssetUrl("UI_ItemIcon_104319")} alt="Crown" draggable="false" />{/if}
+                    {#if tip.length}
+                      <button
+                        aria-label="{name} Lv {level}"
+                        aria-describedby={shown?.tip === tip ? "gain-tip" : undefined}
+                        onmouseenter={(event) => show(event, name, tip)}
+                        onmouseleave={hide}
+                        onfocus={(event) => show(event, name, tip)}
+                        onblur={hide}
+                      >Lv {level}</button>
+                    {:else}
+                      Lv {level}
+                    {/if}
+                  </b>
+                </li>
+              {/each}
+            </ol>
+          {/if}
+        </div>
+      {/if}
+      {#each cards as { title, subtitle, fromGuide, rows } (title)}
         <div class="box">
           <h4>
             {title}
@@ -282,6 +332,28 @@
   .invest {
     display: grid;
     gap: 0.5714rem;
+  }
+  ol { margin: 0; gap: 0; }
+  .talent {
+    display: flex;
+    align-items: center;
+    gap: 0.86rem;
+    margin-top: 0.5rem;
+    font-weight: 600;
+    color: var(--foreground-color);
+  }
+  .talent img { width: 2.75rem; }
+  .dim { opacity: 0.4; }
+  .low { display: block; margin: 0.5rem 0 0.25rem; font-size: 1.14rem; }
+  .condition { margin-left: auto; color: var(--foreground-quiet); font-weight: 400; }
+  .talent b { margin-left: auto; display: flex; align-items: center; gap: 0.35rem; font-size: 1.14rem; }
+  .talent b img { width: 1.3rem; }
+  .talent button {
+    background: none;
+    padding: 0;
+    font: inherit;
+    text-decoration: underline dotted 1px;
+    text-underline-offset: 4px;
   }
   .gainrow {
     --gain: var(--foreground-quiet);

@@ -1,22 +1,27 @@
 /* Element colors, as red green blue, for anything inside. */
-[data-element="Pyro"] {
+[data-element="Pyro"], .game-color-ff9999 {
   --tint: 240 123 74;
 }
-[data-element="Hydro"] {
+[data-element="Hydro"], .game-color-80c0ff {
   --tint: 94 184 245;
 }
-[data-element="Anemo"] {
+[data-element="Anemo"], .game-color-80ffd7 {
   --tint: 109 213 168;
 }
-[data-element="Electro"] {
+[data-element="Electro"], .game-color-ffacff {
   --tint: 196 138 213;
 }
-[data-element="Dendro"] {
+[data-element="Dendro"], .game-color-99ff88 {
   --tint: 177 217 76;
 }
-[data-element="Cryo"] {
+[data-element="Cryo"], .game-color-99ffff {
   --tint: 143 213 229;
 }
-[data-element="Geo"] {
+[data-element="Geo"], .game-color-ffe699 {
   --tint: 245 194 66;
+}
+
+:where([class^="game-color-"]:not(.game-color-ffd780)) {
+  --tint: initial;
+  color: rgb(var(--tint, 255 255 255));
 }

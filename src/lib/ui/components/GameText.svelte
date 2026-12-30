@@ -5,14 +5,18 @@
     text,
     class: className = "",
     resolveLink,
+    colorClasses = false,
   }: {
     text: string;
+    colorClasses?: boolean;
     class?: string;
     /** Map `{LINK#ref}` → href (e.g. `#kit-S11215`). Unknown refs stay plain text. */
     resolveLink?: (ref: string) => string | null;
   } = $props();
 
-  let html = $derived(formatGameDescriptionHtml(text, { resolveLink }));
+  let html = $derived(
+    formatGameDescriptionHtml(text, { resolveLink, colorClasses }),
+  );
 </script>
 
 <div class="game-text {className}">

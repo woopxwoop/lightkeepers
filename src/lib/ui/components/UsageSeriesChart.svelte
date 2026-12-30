@@ -1,4 +1,5 @@
 <script lang="ts">
+  import type { Snippet } from "svelte";
   import type { CharacterUsageSeriesPoint } from "#lib/definitions.js";
   import type { CharacterUsageSeriesPointAbyss } from "#lib/definitions.js";
   import { versionLabel } from "#lib/characters/character-analytics-view.js";
@@ -8,6 +9,7 @@
   let {
     points = [],
     detailed = false,
+    tooltip,
     highlight = null,
     class: className = "",
   }: {
@@ -17,6 +19,7 @@
      * labelled, the latest value marked. Off = the compact sparkline.
      */
     detailed?: boolean;
+    tooltip?: Snippet<[SVGCircleElement, string, string, string]>;
     /** Version to call out (Peak / Low hover): index into `points`. */
     highlight?: { index: number; label: string } | null;
     class?: string;
@@ -91,6 +94,7 @@
     points.length > 1 ? labelFor(points[points.length - 1]!) : "",
   );
 
+  let dot = $state<SVGCircleElement>();
   let hoverIndex = $state<number | null>(null);
   let hover = $derived(
     hoverIndex === null || !coords[hoverIndex] ? null : coords[hoverIndex],
@@ -226,7 +230,13 @@
             y1={PAD.top}
             y2={PAD.top + innerH}
           />
-          <circle class="dot" cx={hover.x} cy={hover.y} r="3.5" />
+          <circle
+            bind:this={dot}
+            class="dot"
+            cx={hover.x}
+            cy={hover.y}
+            r="3.5"
+          />
         {/if}
         {#if called}
           <circle class="dot dot-big" cx={called.x} cy={called.y} r="5.5" />
@@ -238,23 +248,25 @@
         {/if}
       </svg>
 
+      <!-- SVG coordinates keep labels aligned without inline CSS in the desktop app. -->
       {#if detailed}
-        {#if called}
-          <span
-            class="callout"
-            style:left={pctX(called.x)}
-            style:top={pctY(called.y)}
-          >
-            {formatRate(called.v)} · {highlight!.label}
-          </span>
-        {:else if latest && !hover}
-          <span
-            class="callout"
-            style:left={pctX(latest.x)}
-            style:top={pctY(latest.y)}
-          >
-            {formatRate(latest.v)}
-          </span>
+        {@const point = called ?? (!hover && latest)}
+        {#if point}
+          <svg class="annotation" aria-hidden="true">
+            <foreignObject
+              x={pctX(point.x)}
+              y={pctY(point.y)}
+              width="1"
+              height="1"
+              overflow="visible"
+            >
+              <span class="callout"
+                >{formatRate(point.v)}{called
+                  ? ` · ${highlight!.label}`
+                  : ""}</span
+              >
+            </foreignObject>
+          </svg>
         {/if}
       {/if}
     </div>
@@ -280,18 +292,20 @@
     </table>
 
     {#if detailed}
-      <div class="x-labels" aria-hidden="true" bind:clientWidth={labelsWidth}>
+      <svg class="x-labels" aria-hidden="true" bind:clientWidth={labelsWidth}>
         {#each coords as c, i (c.point.version_number)}
           {#if showXLabel(i)}
-            <span
+            <text
               class="x-label"
               class:is-end={i === coords.length - 1}
               class:is-called={called === c}
-              style:left={pctX(c.x)}>{labelFor(c.point)}</span
+              x={pctX(c.x)}
+              y="1em"
+              text-anchor="middle">{labelFor(c.point)}</text
             >
           {/if}
         {/each}
-      </div>
+      </svg>
       <div class="legend" aria-hidden="true">
         <span class="key key-usage">Usage</span>
         <span class="key key-owned">Ownership</span>
@@ -306,7 +320,14 @@
       </div>
     {/if}
 
-    {#if hover}
+    {#if hover && tooltip && dot}
+      {@render tooltip(
+        dot,
+        labelFor(hover.point),
+        formatRate(hover.v),
+        formatRate(owned[hoverIndex!] ?? 0),
+      )}
+    {:else if hover && !tooltip}
       <div class="tooltip">
         <span class="tooltip-ver">{labelFor(hover.point)}</span>
         <span class="tooltip-val">{formatRate(hover.v)}</span>
@@ -417,6 +438,15 @@
     stroke-width: 2.5;
   }
 
+  .annotation {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+    pointer-events: none;
+  }
+
   .callout {
     position: absolute;
     transform: translate(-50%, calc(-100% - 0.55rem));
@@ -433,16 +463,15 @@
   }
 
   .x-labels {
-    position: relative;
+    display: block;
+    width: 100%;
+    overflow: visible;
     height: 1.1rem;
     margin-top: 0.3rem;
   }
 
   .x-label {
-    position: absolute;
-    top: 0;
-    transform: translateX(-50%);
-    color: color-mix(in srgb, var(--foreground-mid) 80%, transparent);
+    fill: color-mix(in srgb, var(--foreground-mid) 80%, transparent);
     font-size: 0.6875rem;
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
@@ -450,7 +479,7 @@
 
   .x-label.is-end,
   .x-label.is-called {
-    color: var(--foreground-color);
+    fill: var(--foreground-color);
     font-weight: 600;
   }
 
@@ -495,18 +524,14 @@
 
   .range-start,
   .range-end {
+    flex: 1 1 0;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
     min-width: 0;
   }
 
-  .range-start {
-    flex: 1 1 0;
-  }
-
   .range-end {
-    flex: 1 1 0;
     text-align: right;
   }
 
@@ -551,10 +576,6 @@
     font-weight: 600;
     font-variant-numeric: tabular-nums;
     line-height: 1.2;
-  }
-
-  .detailed .tooltip-val {
-    color: var(--foreground-color);
   }
 
   .chart-empty {

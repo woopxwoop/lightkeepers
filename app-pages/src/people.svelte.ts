@@ -1,3 +1,6 @@
+import type { CharacterAnalyticsMode, CharacterAnalyticsPayload } from "#lib/definitions.js";
+import type { CharacterKit } from "#lib/types/character-kit.js";
+import { untrack } from "svelte";
 import type { Builds, Characters } from "./characters.ts";
 import { Newest, type State } from "./newest.ts";
 import { tauri } from "./tauri.ts";
@@ -5,37 +8,49 @@ import { tauri } from "./tauri.ts";
 const { invoke } = tauri.core;
 const HOUR = 3_600_000;
 
-/** The characters and their builds, from the site. Only in memory. */
+/** Public reads stay in memory across account changes. A successful null means no data. */
+class ByCharacter<T> {
+  states = $state.raw<Record<string, State<{ value: T | null }>>>({});
+  #reads = new Map<string, Newest<{ value: T | null }>>();
+  #read: (id: string) => Promise<T | null>;
+
+  constructor(read: (id: string) => Promise<T | null>) {
+    this.#read = read;
+  }
+
+  want(id: string) {
+    let read = this.#reads.get(id);
+    if (!read) {
+      read = new Newest<{ value: T | null }>(
+        async () => ({ value: await this.#read(id) }),
+        // Called from an effect. Watching the cache here would trigger another read.
+        (state) => (this.states = { ...untrack(() => this.states), [id]: state }),
+      );
+      this.#reads.set(id, read);
+    }
+    void read.want(HOUR);
+  }
+}
+
+const analytics = (mode: CharacterAnalyticsMode) =>
+  new ByCharacter<CharacterAnalyticsPayload>((id) => invoke("character_analytics", { id, mode }));
+
 class People {
+  builds = new ByCharacter<Builds>((id) => invoke("character_builds", { id }));
+  kit = new ByCharacter<CharacterKit>((id) => invoke("character_kit", { id }));
+  analytics = { stygian: analytics("stygian"), abyss: analytics("abyss") };
+
   state = $state.raw<State<Characters>>({ data: null, loading: false, failed: false });
-  /** By goal item. Null data that loaded means the site has none. */
-  builds = $state.raw<Record<string, State<{ builds: Builds | null }>>>({});
   #characters = new Newest(
     () => invoke<Characters>("characters"),
     (state) => (this.state = state),
   );
-  #reads: Record<string, Newest<{ builds: Builds | null }>> = {};
-  /**
-   * The same as `builds`, but not watched. `want` runs in an effect: reading
-   * `builds` there would run it again on every change, and so read forever.
-   */
-  #builds: typeof this.builds = {};
-
   load() {
     return this.#characters.load();
   }
   /** Another account, or none. Builds are the same for everyone. */
   clear() {
     this.#characters.clear();
-  }
-
-  /** Reads a character's builds, unless they were read lately. */
-  want(id: string) {
-    this.#reads[id] ??= new Newest(
-      async () => ({ builds: await invoke<Builds | null>("character_builds", { id }) }),
-      (state) => (this.builds = this.#builds = { ...this.#builds, [id]: state }),
-    );
-    void this.#reads[id].want(HOUR);
   }
 }
 export const people = new People();
