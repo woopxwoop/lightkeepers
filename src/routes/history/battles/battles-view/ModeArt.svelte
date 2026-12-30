@@ -22,6 +22,7 @@
 
 <style>
   .art {
+    container-type: size;
     position: absolute;
     inset: 0;
     display: block;
@@ -54,5 +55,23 @@
 
   .bosses img:nth-child(3) {
     left: 49.5%;
+  }
+
+  /* Beside the text on a phone: closer together, so they fill the height. */
+  @container (max-aspect-ratio: 7 / 4) {
+    .bosses img {
+      top: -2%;
+      left: -12%;
+      width: 65%;
+    }
+
+    .bosses img:nth-child(2) {
+      top: -5%;
+      left: 17.5%;
+    }
+
+    .bosses img:nth-child(3) {
+      left: 47%;
+    }
   }
 </style>
