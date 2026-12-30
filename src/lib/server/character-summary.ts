@@ -20,6 +20,7 @@ import {
 import { LRUCache } from "#lib/server/cache.js";
 import { fetchCdn, isMissing, unzipText } from "#lib/server/cdn-file.js";
 import { withGameBuild } from "#lib/server/game-builds.js";
+import { withTalentGuide } from "#lib/server/talent-guides.js";
 
 const summaryCache = new LRUCache<CharacterIndex | null>(200, 15 * 60 * 1000);
 const summaryInflight = new Map<string, Promise<CharacterIndex | null>>();
@@ -145,7 +146,7 @@ export function liveCharacterSummary(
 export async function getCharacterSummary(
   goodKey: string,
 ): Promise<CharacterIndex | null> {
-  return withGameBuild(goodKey, await getSimSummary(goodKey));
+  return withOurData(goodKey, await getSimSummary(goodKey));
 }
 
 async function getSimSummary(goodKey: string): Promise<CharacterIndex | null> {
@@ -252,6 +253,14 @@ async function fetchCharacterIndexFile(): Promise<CharacterIndexFile> {
   return normalizeCharacterIndexFile(parsed as CharacterIndexFile);
 }
 
+/** A sim summary, or none, with the game's picks and the talent guide added. */
+function withOurData(
+  goodKey: string,
+  summary: CharacterIndex | null,
+): CharacterIndex | null {
+  return withTalentGuide(goodKey, withGameBuild(goodKey, summary));
+}
+
 const loadIndexFile = () =>
   indexCache.getOrSet("character-index", fetchCharacterIndexFile);
 
@@ -260,7 +269,7 @@ export async function getCharacterSummaries(): Promise<
   (goodKey: string) => CharacterIndex | null
 > {
   const { characters } = await loadIndexFile();
-  return (goodKey) => withGameBuild(goodKey, characters[goodKey] ?? null);
+  return (goodKey) => withOurData(goodKey, characters[goodKey] ?? null);
 }
 
 /**
@@ -274,7 +283,7 @@ export async function getCharacterIndexFile(): Promise<CharacterIndexFile> {
     characters: Object.fromEntries(
       Object.entries(file.characters).map(([key, summary]) => [
         key,
-        withGameBuild(key, summary),
+        withTalentGuide(key, withGameBuild(key, summary)),
       ]),
     ),
   };

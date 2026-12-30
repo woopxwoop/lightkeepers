@@ -112,6 +112,7 @@ describe("rule 1: static data lane", () => {
   it("lets only their owners read the other data files", () => {
     for (const [name, owner] of [
       ["game-builds", "src/lib/server/game-builds.ts"],
+      ["talent-guides", "src/lib/server/talent-guides.ts"],
       ["achievements", "src/lib/roster/achievement-catalog.ts"],
     ]) {
       const read = `import data from "#lib/data/${name}.json";`;

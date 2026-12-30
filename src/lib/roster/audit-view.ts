@@ -12,7 +12,10 @@ import {
   artifactChips,
   type ArtifactAudit,
 } from "#lib/roster/artifact-audit.js";
-import { TALENT_SLOT_LABELS } from "#lib/characters/character-builds.js";
+import {
+  TALENT_SLOT_LABELS,
+  talentOrder,
+} from "#lib/characters/character-builds.js";
 import {
   openCrown,
   type TalentCrown,
@@ -179,6 +182,25 @@ const STEP_TALENT_SLOT: Partial<Record<AccountBuildAdviceKind, TalentSlot>> = {
   skill: "skill",
   burst: "burst",
 };
+
+export function isTalentStep({
+  kind,
+}: Pick<AccountBuildAdviceStep, "kind">): boolean {
+  return STEP_TALENT_SLOT[kind] !== undefined;
+}
+
+/** The same steps with the talents, in their places, most important first. */
+export function auditStepOrder<T extends Pick<AccountBuildAdviceStep, "kind">>(
+  steps: readonly T[],
+  builds: CharacterIndex | null | undefined,
+): T[] {
+  const order = talentOrder(builds);
+  const place = (step: T) => order.indexOf(STEP_TALENT_SLOT[step.kind]!);
+  const talents = steps
+    .filter(isTalentStep)
+    .sort((a, b) => place(a) - place(b));
+  return steps.map((step) => (isTalentStep(step) ? talents.shift()! : step));
+}
 
 /** The crown still open on a talent, required or optional; null otherwise. */
 export function auditStepCrown(

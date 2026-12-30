@@ -11,7 +11,12 @@
   } from "#lib/app/character-kit-icons.js";
   import { gearGoals } from "#lib/roster/gear-goals.js";
   import type { AuditRow } from "#lib/roster/audit-grades.js";
-  import { auditStepCrown, auditStepMeter } from "#lib/roster/audit-view.js";
+  import {
+    auditStepCrown,
+    auditStepMeter,
+    auditStepOrder,
+    isTalentStep,
+  } from "#lib/roster/audit-view.js";
   import type { AuditPlannerState } from "#lib/planner/audit-planner-goals.js";
   import { useWeapon } from "#lib/equipment/equipment-data.svelte.js";
   import type { InvestmentBuildKitIcons } from "#lib/investment/investment-build-card.js";
@@ -52,7 +57,10 @@
 
   let name = $derived(row.character.name ?? row.nameId);
   /** Every goal, met ones too; the bar alone says which are done. */
-  let meters = $derived(row.grade.goals.map(auditStepMeter));
+  let meters = $derived(
+    auditStepOrder(row.grade.goals, row.builds).map(auditStepMeter),
+  );
+  let firstTalent = $derived(meters.find(isTalentStep));
   let behind = $derived(meters.filter((meter) => !meter.reached).length);
   let gear = $derived(
     row.builds && row.artifacts ? gearGoals(row.builds, row.artifacts) : [],
@@ -137,6 +145,7 @@
             reached={meter.reached}
             currentPct={meter.currentPct}
             targetPct={meter.targetPct}
+            newRow={meter === firstTalent}
           >
             {#snippet mark()}
               {#if crown}<CrownGain {crown} iconOnly />{/if}

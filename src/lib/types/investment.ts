@@ -344,6 +344,8 @@ export interface CharacterGuidePriority {
   override: boolean;
   /** Talent slots in recommended priority order. */
   talent_priority?: TalentSlot[];
+  /** Lowest target per talent. The sims may ask for more, never for less. */
+  talent_min?: Partial<Record<TalentSlot, number>>;
   /** Recommend raising the character to level 90. */
   level_90?: true;
   /** Recommended constellation stopping points (ascending). */

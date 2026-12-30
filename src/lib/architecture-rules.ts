@@ -255,6 +255,7 @@ const STATIC_DATA_OWNER = "src/lib/equipment/equipment-data.ts";
 /** Data that isn't the equipment loader's: each file has one other owner. */
 const OTHER_DATA_OWNERS: Record<string, string> = {
   "src/lib/data/game-builds.json": "src/lib/server/game-builds.ts",
+  "src/lib/data/talent-guides.json": "src/lib/server/talent-guides.ts",
   "src/lib/data/achievements.json": "src/lib/roster/achievement-catalog.ts",
   "src/lib/data/wish-names-chs.json": "src/lib/pulls/pull-items.ts",
 };

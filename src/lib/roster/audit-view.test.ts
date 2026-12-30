@@ -11,6 +11,7 @@ import {
   auditStepCrown,
   auditSelectedRow,
   auditStepMeter,
+  auditStepOrder,
   auditUsageLabel,
 } from "./audit-view.ts";
 import { readEnum } from "../query-state.ts";
@@ -279,6 +280,29 @@ describe("auditStepMeter", () => {
     const meter = auditStepMeter({ kind: "skill", current: 10, target: 13 });
     assert.equal(meter.targetPct, 100);
     assert.equal(meter.currentPct, 77);
+  });
+});
+
+describe("auditStepOrder", () => {
+  it("reorders only the talents, by the guide", () => {
+    const steps = (
+      [
+        "level",
+        "ascension",
+        "normal",
+        "skill",
+        "burst",
+        "weapon_level",
+      ] as const
+    ).map((kind) => ({ kind }));
+    const builds = {
+      guide_priority: { override: false, talent_priority: ["burst", "skill"] },
+    } as unknown as CharacterIndex;
+    assert.deepEqual(
+      auditStepOrder(steps, builds).map(({ kind }) => kind),
+      ["level", "ascension", "burst", "skill", "normal", "weapon_level"],
+    );
+    assert.deepEqual(auditStepOrder(steps, null), steps);
   });
 });
 
