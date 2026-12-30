@@ -55,6 +55,8 @@ DOCKER.md
 !/docs/sync-materials.md
 !/docs/sync-materials.example.json
 !/docs/sync-materials.list.example.json
+!/docs/sync-pulls.md
+!/docs/sync-pulls.example.json
 !/docs/sync-goals.example.json
 !/docs/sync-battle-records.md
 !/docs/sync-battle-records.example.json

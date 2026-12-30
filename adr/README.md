@@ -60,3 +60,4 @@ page, and add it to the table.
 | [0046](0046-redemption-codes.md)                        | A code shows only while two sources agree it works     | Accepted |
 | [0047](0047-clips-in-patch-notes.md)                    | Patch notes can show clips                             | Proposed |
 | [0048](0048-talent-guides.md)                           | Talent guides raise targets, never lower them          | Proposed |
+| [0049](0049-companion-pull-history.md)                  | The companion can add pulls for one game UID           | Proposed |
