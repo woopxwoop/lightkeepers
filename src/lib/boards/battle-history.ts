@@ -187,10 +187,10 @@ function seasonResult(
   const scope = { account, server, scheduleId };
   if (mode === "stygian") return stygianResult(scope, saved);
   if (mode === "abyss") {
-    const { stars } = abyssSummary(scope, battles.wins);
+    const { stars, chambers } = abyssSummary(scope, battles.wins);
     return {
       difficulty: null,
-      result: stars.value
+      result: chambers.some((best) => best !== null)
         ? { kind: "stars", ...stars }
         : { kind: "none", text: "No wins yet" },
       arcana: null,
