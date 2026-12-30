@@ -20,6 +20,8 @@ import {
   type UpgradeImpactLadder,
   type UpgradeTier,
 } from "#lib/investment/upgrade-priority.js";
+import type { Reaction } from "#lib/characters/reactions.js";
+import { setNeeds } from "#lib/characters/set-needs.js";
 import type {
   CharacterBuild,
   CharacterBuildExample,
@@ -318,6 +320,8 @@ export type RecommendedSet = (
 ) & {
   /** Only for teams with a teammate of this element. */
   needsElement?: string;
+  /** Only for teams that cause this reaction. */
+  needsReaction?: Reaction;
   /** Only for teams with this character (GOOD key). */
   needsCharacter?: string;
   /** Here because the game recommends it, not because our sims do. */
@@ -437,10 +441,15 @@ export function recommendedSets(
   builds: Pick<
     CharacterIndex,
     "sets" | "set_pairs" | "set_ranking" | "game_build"
-  >,
+  > &
+    Partial<Pick<CharacterIndex, "key">>,
 ): RecommendedSet[] {
   const ours = simmedSets(builds);
-  return [...ours, ...gameSets(builds, ours)];
+  return [...ours, ...gameSets(builds, ours)].map((set) =>
+    set.kind === "single" && set.count === 4 && !set.needsElement
+      ? { ...set, ...setNeeds(builds.key, set.key) }
+      : set,
+  );
 }
 
 /** The sets our own sims recommend. */

@@ -30,6 +30,10 @@ barely affect damage, main stats and rolls are notes too. Too little CRIT
 Rate on a Favonius holder always counts, because the weapon needs crits to
 restore Energy.
 
+A set is labelled with a reaction ("Stellar Swirl teams") when its bonus
+needs one that a teammate must supply in some of the character's teams,
+and never when the character's own kit causes it.
+
 ## Consequences
 
 The audit loads the guides only when artifact checks are on. The Builds tab

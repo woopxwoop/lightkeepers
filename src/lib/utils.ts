@@ -118,7 +118,12 @@ export function getCharacterPortrait(nameId: string) {
  * goes through the same-origin `/api/asset-proxy`.
  */
 export function getElementIcon(element: string): string {
-  const cdn = `${GENSIN_UI_BASE}/${encodeURIComponent(element.toLowerCase())}.webp`;
+  return getUiMaskIcon(element.toLowerCase());
+}
+
+/** A `genshin/ui` texture for use as a CSS mask; see {@link getElementIcon}. */
+export function getUiMaskIcon(uiName: string): string {
+  const cdn = `${GENSIN_UI_BASE}/${encodeURIComponent(uiName)}.webp`;
   return `/api/asset-proxy?u=${encodeURIComponent(cdn)}`;
 }
 
