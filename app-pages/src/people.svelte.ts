@@ -24,6 +24,10 @@ class People {
   load() {
     return this.#characters.load();
   }
+  /** Reads the characters, unless they were read lately. */
+  wantAll() {
+    void this.#characters.want(HOUR);
+  }
   /** Another account, or none. Builds are the same for everyone. */
   clear() {
     this.#characters.clear();

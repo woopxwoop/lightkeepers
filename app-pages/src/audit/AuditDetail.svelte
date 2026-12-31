@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { checked, type Row, type Level, type Talent } from "../audit.ts";
+  import { checked, kitOf, type Row, type Level, type Talent } from "../audit.ts";
   import { audits } from "../audit.svelte.ts";
   import { people } from "../people.svelte.ts";
 
@@ -17,9 +17,14 @@
     openBuilds: (id: string) => void;
   } = $props();
   let grade = $derived(checked(row) ? row : null);
-  let skills = $derived(people.builds[row.id]?.data?.builds?.skills);
+  let kit = $derived(kitOf(row.id, people.state.data?.characters));
+  let skills = $derived(kit ? people.builds[kit]?.data?.builds?.skills : undefined);
+  /** Only the Traveler needs the characters, to know their element. */
+  let unknown = $derived(!kitOf(row.id, undefined));
   $effect(() => {
-    if (grade?.talents.length) people.want(row.id);
+    if (!grade?.talents.length) return;
+    if (kit) people.want(kit);
+    else if (unknown) people.wantAll();
   });
 
   function hide(event: Event) {

@@ -97,6 +97,8 @@ export async function start(
       const source = { characters: people, achievements: feats, endgame: teams, audit: audits }[page];
       if (!source) return;
       opened.add(source);
+      // Audit reads the Traveler's element from the characters.
+      if (source === audits) opened.add(people);
       if (!goals.connected) return;
       // Reading the teams again would drop the player's picks.
       if (source === teams) teams.open();

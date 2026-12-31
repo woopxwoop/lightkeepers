@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { prng } from "../../src/lib/testing/prng.ts";
-import { behind, selection, type Audit, type Checked, type Filter, type Level, type Portrait } from "./audit.ts";
+import type { Character } from "./characters.ts";
+import { behind, kitOf, selection, type Audit, type Checked, type Filter, type Level, type Portrait } from "./audit.ts";
 
 const portrait = (id: string): Portrait => ({ id, name: id, element: null, icon: "", splash: null });
 const level = (reached: boolean): Level => ({ current: 80, target: 80, cap: 80, targetCap: 90, reached, icon: null });
@@ -59,5 +60,22 @@ test("shows the held character, then the picked one, then the first in the list"
     if (picked && listed.includes(picked)) expected = picked;
     if (held && everyone.includes(held)) expected = held;
     assert.equal(selection(data, filter, picked, held)?.id, expected, JSON.stringify({ data, filter, picked, held }));
+  }
+});
+
+test("takes the Traveler's icons from the selected element only", () => {
+  const { int } = prng(3);
+  const all = ["Pyro", "Hydro", "Anemo", "Electro", "Dendro", "Cryo", "Geo"];
+  for (let run = 0; run < 500; run++) {
+    const id = ["PlayerBoy", "PlayerGirl"][int(2)]!;
+    const saved = all.filter(() => int(2));
+    const selected = [...saved, undefined][int(saved.length + 1)];
+    const goals = all.filter(() => int(4)).map((element) => ({ item: `${id}-${element}`, element, suggested: null }));
+    const elements = saved.map((element) => ({ element, selected: element === selected }));
+    const characters = [{ id: "Furina" }, { id, goals, progress: { elements } }] as unknown as Character[];
+    const expected = goals.some(({ element }) => element === selected) ? `${id}-${selected}` : undefined;
+    assert.equal(kitOf(id, characters), expected, JSON.stringify({ selected, goals }));
+    assert.equal(kitOf(id, undefined), undefined);
+    assert.equal(kitOf("Furina", characters), "Furina");
   }
 });

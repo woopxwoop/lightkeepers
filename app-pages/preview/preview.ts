@@ -13,7 +13,7 @@ import { BUILDS, CHAINS, characters, endgame, goalFor, GROUPS } from "./data.ts"
 const STATES = [
   "on-track", "audit-fail",
   "ready", "planned", "no-roster", "no-key", "connecting", "disconnected", "offline", "outdated", "offline-empty", "loading",
-  "builds-fail", "edit-fail",
+  "builds-fail", "edit-fail", "edit-offline",
 ] as const;
 const asked = new URLSearchParams(location.search);
 const state = STATES.find((name) => name === asked.get("state")) ?? "ready";
@@ -33,7 +33,8 @@ let selection: Selection = { scope: "starred" };
 let edits = 0;
 let calls = 0;
 const losesSite = state === "offline" || state === "outdated";
-const offline = () => losesSite && calls > 0;
+let dropped = false;
+const offline = () => dropped || (losesSite && calls > 0);
 
 function tracking() {
   const down = state === "offline-empty" || offline();
@@ -134,6 +135,11 @@ const commands: Record<string, (args: never) => unknown> = {
     ),
   edit_goal: async ({ edit }: { edit: Edit }) => {
     await wait(200);
+    if (state === "edit-offline") {
+      dropped = true;
+      setTimeout(tracking, 100);
+      throw [++edits, "Couldn't change this goal. Try again."];
+    }
     if (state === "edit-fail" && (edit.edit === "target" || edit.edit === "audit")) {
       setTimeout(tracking, 100);
       throw [++edits, "Couldn't change this goal. Try again."];

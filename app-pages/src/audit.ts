@@ -46,6 +46,14 @@ export function behind(row: Checked) {
   return [row.level, row.weapon, ...row.talents].filter((meter) => meter && !meter.reached).length;
 }
 
+/** Whose talent icons to show: the Traveler's follow the selected element, or none until it is known. */
+export function kitOf(id: string, characters: Character[] | undefined): string | undefined {
+  if (id !== "PlayerBoy" && id !== "PlayerGirl") return id;
+  const traveler = characters?.find((character) => character.id === id);
+  const selected = traveler?.progress?.elements?.find(({ selected }) => selected)?.element;
+  return traveler?.goals.find(({ element }) => element === selected)?.item;
+}
+
 /** A just-ignored character stays in the detail pane for undo, even after leaving the list. */
 export function selection(data: Audit, filter: Filter, picked?: string, held?: string): Row | undefined {
   if (held) {

@@ -26,6 +26,8 @@
   );
   let addable = $derived(data?.buildNext.filter((row) => row.planner === "add").map((row) => row.id) ?? []);
   let busy = $derived(audits.saving || loading || goals.outdated || failed || goals.offline);
+  /** Editing is off until a retry works, so its button stays even beside a failed save. */
+  let stale = $derived(failed || goals.offline);
   let cannotAdd = $derived(busy || goals.busy || !goals.editable);
   let empty = $derived(filter === "onTrack" ? "No one is fully on track yet." : data?.emptyMessage);
 
@@ -59,6 +61,7 @@
   }
 
   function retry() {
+    audits.problem = "";
     void audits.load();
     goals.refresh();
   }
@@ -121,10 +124,10 @@
       </div>
       {#if audits.problem}
         <p role="alert">{audits.problem}</p>
-      {:else if failed || goals.offline || goals.outdated}
+      {:else if stale || goals.outdated}
         <p role="status">{goals.offlineMessage}</p>
-        {#if !goals.outdated}<button disabled={loading} onclick={retry}>Try again</button>{/if}
       {/if}
+      {#if stale && !goals.outdated}<button disabled={loading} onclick={retry}>Try again</button>{/if}
       {#if filter === "buildNext" && rows.length}
         <button class="all" disabled={cannotAdd || !addable.length} onclick={() => audits.save({ ids: addable })}>
           {addable.length
