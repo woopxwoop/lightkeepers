@@ -19,6 +19,9 @@ lists, for display. Simmed weapons keep their order. A guide weapon they lack
 goes right after the nearest better guide weapon they have, or first without
 one.
 
+**Usable stays usable (Accepted, owner, 2026-12-31).** A weapon the guide
+marks `fallback` goes under "Also usable" even when we simmed it.
+
 ## Consequences
 
 Builds and the desktop app show weapons for characters without sims. The

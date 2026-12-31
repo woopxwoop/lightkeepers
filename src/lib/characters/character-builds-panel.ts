@@ -59,6 +59,11 @@ export function mainStatName(key: string): string {
   return translateStatKey(key).replace(/ DMG Bonus$/, " DMG");
 }
 
+/** A main stat on Builds, saying so when only a Favonius weapon wants it. */
+export function mainPickName(pick: { key: string; favonius?: true }): string {
+  return mainStatName(pick.key) + (pick.favonius ? " (Favonius)" : "");
+}
+
 /** Tooltip line: mean rolls, source phrase, and team count. */
 export function substatUsageLabel(
   roll: Pick<RecommendedSubstat, "mean" | "source" | "teams">,

@@ -8,6 +8,7 @@
   import {
     MAIN_STAT_SLOTS,
     marksGamePicks,
+    GUIDE_NOTE,
     IN_GAME_NOTE,
   } from "#lib/characters/character-builds.js";
   import {
@@ -16,7 +17,7 @@
     type ArtifactGuide,
   } from "#lib/roster/artifact-guides.js";
   import {
-    mainStatName,
+    mainPickName,
     substatUsageLabel,
   } from "#lib/characters/character-builds-panel.js";
   import type { CharacterIndex } from "#lib/types/investment.js";
@@ -55,23 +56,24 @@
           {#if stats.length === 0}
             —
           {:else}
-            {#each stats as { key, inGame }, i (key)}
+            {#each stats as pick, i (pick.key)}
               {#if i > 0}{" / "}{/if}
-              {#if inGame}
+              {@const name = mainPickName(pick)}
+              {#if pick.inGame || pick.fromGuide}
                 <button
                   type="button"
                   class="in-game group relative"
                   class:marked
                 >
-                  {mainStatName(key)}
-                  <HoverTooltip class="max-w-56" label={mainStatName(key)}>
+                  {name}
+                  <HoverTooltip class="max-w-56" label={name}>
                     <div class="tip-detail-text font-medium">
-                      {IN_GAME_NOTE}
+                      {pick.fromGuide ? GUIDE_NOTE : IN_GAME_NOTE}
                     </div>
                   </HoverTooltip>
                 </button>
               {:else}
-                {mainStatName(key)}
+                {name}
               {/if}
             {/each}
           {/if}

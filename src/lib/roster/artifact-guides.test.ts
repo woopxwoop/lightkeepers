@@ -48,6 +48,7 @@ import {
   substatOptions,
   type RecommendedSet,
 } from "../characters/character-builds.ts";
+import { mainPickName } from "../characters/character-builds-panel.ts";
 import { isReaction } from "../characters/reactions.ts";
 import { SET_NEEDS } from "../characters/set-needs.ts";
 
@@ -864,10 +865,17 @@ it("Builds adds each guide set once, after the sims, with usable ones last", () 
   for (const [what, n] of Object.entries(seen)) assert.ok(n > 50, what);
 });
 
-it("Builds takes the guide's stats only where nothing else lists any", () => {
+it("Builds adds the guide's main stats after the sims', and its substats only to an empty list", () => {
   const r = prng(6120);
   const slots = ["sands", "goblet", "circlet"] as const;
-  const seen = { filled: 0, kept: 0, subsFilled: 0, subsKept: 0 };
+  const seen = {
+    filled: 0,
+    kept: 0,
+    added: 0,
+    favonius: 0,
+    subsFilled: 0,
+    subsKept: 0,
+  };
   const keys = [...guides.keys()];
   for (let i = 0; i < 2000; i++) {
     const key = keys[r.int(keys.length)]!;
@@ -899,20 +907,41 @@ it("Builds takes the guide's stats only where nothing else lists any", () => {
     for (const slot of slots) {
       const listed = mainStatPicks(builds, slot);
       const picks = mainPicks(builds, g, slot);
-      if (listed.length > 0) assert.deepEqual(picks, listed);
+      const simmed = listed.some((p) => !p.inGame);
+      // With sims, only the main role's. With nothing, every build's.
+      const from = simmed ? g.builds.slice(0, 1) : g.builds;
+      const wanted = [
+        ...new Set([
+          ...from.flatMap((b) => b[slot]),
+          ...(slot === "circlet"
+            ? from.flatMap((b) => b.on_favonius?.circlet ?? [])
+            : []),
+        ]),
+      ];
+      const added = picks.slice(listed.length);
+      assert.deepEqual(
+        picks.slice(0, listed.length).map(({ key, inGame }) => [key, inGame]),
+        listed.map(({ key, inGame }) => [key, inGame]),
+      );
+      if (listed.length > 0 && !simmed) assert.deepEqual(added, []);
       else
         assert.deepEqual(
-          picks.map((p) => p.key),
-          [
-            ...new Set([
-              ...g.builds.flatMap((b) => b[slot]),
-              ...(slot === "circlet"
-                ? g.builds.flatMap((b) => b.on_favonius?.circlet ?? [])
-                : []),
-            ]),
-          ],
+          added.map((p) => p.key),
+          wanted.filter((k) => !listed.some((p) => p.key === k)),
         );
-      seen[listed.length > 0 ? "kept" : "filled"]++;
+      // Nothing of the guide's passes for a sim pick, or the other way round.
+      for (const pick of picks)
+        assert.equal(!!pick.fromGuide, simmed && added.includes(pick));
+      for (const pick of picks) {
+        const always = from.some((b) => b[slot].includes(pick.key));
+        if (pick.favonius) {
+          assert.ok(slot === "circlet" && !always);
+          // No simmed team wears it here, so the sims don't back the label.
+          assert.ok(!sim.circlet.includes(pick.key));
+          seen.favonius++;
+        } else if (added.includes(pick)) assert.ok(always, pick.key);
+      }
+      seen[listed.length === 0 ? "filled" : added.length ? "added" : "kept"]++;
       assert.deepEqual(mainPicks(builds, undefined, slot), listed);
     }
     const listed = substatOptions(builds);
@@ -942,6 +971,47 @@ it("Builds takes the guide's stats only where nothing else lists any", () => {
     assert.deepEqual(substatPicks(builds, undefined), listed);
   }
   for (const [what, n] of Object.entries(seen)) assert.ok(n > 200, what);
+});
+
+it("Builds says when only a Favonius weapon wants a CRIT Rate circlet", () => {
+  const sims = (key: string, ...weapons: string[]) =>
+    ({
+      key,
+      weapons: [],
+      sets: [],
+      main_stats: {
+        sands: [],
+        goblet: [],
+        circlet: [{ key: "critRate_", teams: 1 }],
+      },
+      build_examples: weapons.map((weapon) => ({
+        weapon: { key: weapon },
+        main_stats: { circlet: "critRate_" },
+      })),
+    }) as unknown as CharacterIndex;
+  const names = (builds: CharacterIndex) =>
+    mainPicks(builds, guide(builds.key), "circlet").map(mainPickName);
+  const lance = "FavoniusLance";
+  assert.deepEqual(names(sims("Iansan", lance)), [
+    "CRIT Rate (Favonius)",
+    "ATK%",
+  ]);
+  // One simmed team wears it for its own sake.
+  assert.equal(names(sims("Iansan", lance, "StaffOfHoma"))[0], "CRIT Rate");
+  // Only Mizuki's other build takes it with any weapon.
+  const mizuki = sims("YumemizukiMizuki");
+  mizuki.main_stats.circlet = [{ key: "eleMas", teams: 1 }];
+  assert.deepEqual(names(mizuki), [
+    "Elemental Mastery",
+    "CRIT Rate (Favonius)",
+  ]);
+  // Old rows can have builds but no ranks: the build still counts.
+  const old = sims("Iansan", "CalamityQueller");
+  old.main_stats.circlet = [];
+  assert.ok(!names(old).includes("CRIT Rate (Favonius)"));
+  assert.ok(names(old).includes("CRIT Rate"));
+  // Venti's guide takes it with any weapon.
+  assert.equal(names(sims("Venti", "FavoniusWarbow"))[0], "CRIT Rate");
 });
 
 it("Builds moves guide sets our sims put well behind, and the audit doesn't", () => {

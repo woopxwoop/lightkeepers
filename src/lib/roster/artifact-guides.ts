@@ -6,6 +6,7 @@ import {
   MAIN_STAT_SLOTS,
   mainStatPicks,
   marksGamePicks,
+  onlyFavonius,
   recommendedSets,
   substatOptions,
   withStanding,
@@ -165,26 +166,66 @@ const guideStats = (
   stats: (build: GuideBuild) => string[],
 ) => [...new Set((guide?.builds ?? []).flatMap(stats))];
 
+/** `fromGuide` marks a guide stat added after the sims' own. */
+export type MainPick = ReturnType<typeof mainStatPicks>[number] & {
+  fromGuide?: true;
+  favonius?: true;
+};
+
 /**
- * The Builds tab's main stats. The guide's only where nothing else has any,
- * with those for a Favonius weapon last.
+ * The guide wants CRIT Rate only for a Favonius weapon, and none of our example
+ * builds disagrees. Those are a sample (the pipeline keeps five), so this
+ * follows the guide unless one shows another weapon.
+ */
+function favoniusOnly(
+  builds: CharacterIndex,
+  used: readonly GuideBuild[],
+  { key }: MainPick,
+): boolean {
+  const simmed =
+    builds.main_stats?.circlet?.some((row) => row.key === key) ||
+    builds.build_examples?.some((ex) => ex.main_stats?.circlet === key);
+  return (
+    used.some((b) => b.on_favonius?.circlet.includes(key)) &&
+    !used.some((b) => b.circlet.includes(key)) &&
+    (!simmed || onlyFavonius(builds))
+  );
+}
+
+/**
+ * The Builds tab's main stats. The sims' and the game's keep their order. After
+ * the sims' come those the guide's first build, the character's main role, has
+ * on top. Its other builds are for other teams, so they would only make the
+ * list longer. Where nothing else lists any, every build's show.
  */
 export function mainPicks(
   builds: CharacterIndex,
   guide: ArtifactGuide | undefined,
   slot: Slot,
-): ReturnType<typeof mainStatPicks> {
+): MainPick[] {
   const listed = mainStatPicks(builds, slot);
-  return listed.length > 0
-    ? listed
-    : guideStats(guide, (build) => build[slot])
-        .concat(
-          slot === "circlet"
-            ? guideStats(guide, (build) => build.on_favonius?.circlet ?? [])
-            : [],
-        )
-        .filter((key, i, all) => all.indexOf(key) === i)
-        .map((key) => ({ key, inGame: false }));
+  const simmed = listed.some((pick) => !pick.inGame);
+  const used = guide?.builds.slice(0, simmed ? 1 : undefined) ?? [];
+  const wanted = [
+    ...new Set([
+      ...used.flatMap((build) => build[slot]),
+      ...(slot === "circlet"
+        ? used.flatMap((build) => build.on_favonius?.circlet ?? [])
+        : []),
+    ]),
+  ];
+  const added = simmed
+    ? wanted
+        .filter((key) => !listed.some((pick) => pick.key === key))
+        .map((key): MainPick => ({ key, inGame: false, fromGuide: true }))
+    : listed.length > 0
+      ? []
+      : wanted.map((key): MainPick => ({ key, inGame: false }));
+  return [...listed, ...added].map((pick) =>
+    slot === "circlet" && favoniusOnly(builds, used, pick)
+      ? { ...pick, favonius: true }
+      : pick,
+  );
 }
 
 /** The Builds tab's substats. The guide's only where nothing else has any. */

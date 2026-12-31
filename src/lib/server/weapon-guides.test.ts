@@ -3,7 +3,8 @@
  *
  * The rule, for random sims and guides: the Builds tab lists every simmed
  * weapon in its own order, each guide weapon once, and one the sims lack right
- * after the nearest better guide weapon they have. The simmed list itself
+ * after the nearest better guide weapon they have. One the guide calls usable
+ * is only ever usable, simmed or not. The simmed list itself
  * never changes, so the audit can't take a guide for sims.
  *
  * Run: pnpm exec tsx --test src/lib/server/weapon-guides.test.ts
@@ -85,7 +86,7 @@ describe("weapon guides", () => {
 
   it("keep the sims' order and put the rest behind their better neighbour", () => {
     const random = prng(50);
-    const seen = { first: 0, between: 0, usable: 0 };
+    const seen = { first: 0, between: 0, usable: 0, moved: 0 };
     for (let run = 0; run < 3000; run++) {
       const pool = Array.from({ length: 9 }, (_, i) => `W${i}`);
       const shuffled = () =>
@@ -102,7 +103,10 @@ describe("weapon guides", () => {
         i < good ? { key } : { key, fallback: true },
       );
       const builds = { weapons, guide_weapons };
-      const simmed = recommendedWeapons(builds, noStars).map((w) => w.key);
+      const all = recommendedWeapons(builds, noStars).map((w) => w.key);
+      const less = order.slice(good);
+      const simmed = all.filter((key) => !less.includes(key));
+      if (simmed.length < all.length) seen.moved++;
       const { best, usable } = weaponPicks(builds, noStars);
       const at = JSON.stringify({ simmed, guide_weapons });
 
@@ -112,14 +116,10 @@ describe("weapon guides", () => {
         simmed,
         at,
       );
-      assert.deepEqual(
-        usable,
-        order.slice(good).filter((key) => !simmed.includes(key)),
-        at,
-      );
+      assert.deepEqual(usable, less, at);
       assert.equal(
         new Set([...best, ...usable]).size,
-        new Set([...simmed, ...order]).size,
+        new Set([...all, ...order]).size,
         at,
       );
       if (simmed.length === 0) assert.deepEqual(best, order.slice(0, good), at);
