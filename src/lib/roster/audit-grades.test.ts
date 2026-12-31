@@ -60,6 +60,7 @@ function row(
       isOwned: true,
     } as CharacterOwned,
     nameId,
+    kitId: nameId,
     sortName: nameId,
     grade: grade(bucket, opts.priority, opts.reason),
     levelsKnown: true,
@@ -162,6 +163,15 @@ describe("audit-grades", () => {
     assert.notEqual(
       auditRosterFingerprint([yae]),
       auditRosterFingerprint([armed]),
+    );
+    // Two elements can have the same talents but not the same icons.
+    const as = (element: "Anemo" | "Geo") => ({
+      ...yae,
+      progress: { ...progress, element },
+    });
+    assert.notEqual(
+      auditRosterFingerprint([as("Anemo")]),
+      auditRosterFingerprint([as("Geo")]),
     );
   });
 

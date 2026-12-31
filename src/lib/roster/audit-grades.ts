@@ -30,6 +30,8 @@ import { toGoodKey } from "#lib/utils.js";
 export type AuditRow = {
   character: CharacterOwned;
   nameId: string;
+  /** Whose talent icons: the Traveler has a kit per element. */
+  kitId: string;
   sortName: string;
   grade: AccountBuildGrade;
   /** False when the roster has no levels for them; the grade skips those. */
@@ -73,6 +75,7 @@ export function gradeAuditRoster(input: {
       return {
         character,
         nameId: character.name_id,
+        kitId: view.kitId,
         sortName: character.name ?? character.name_id,
         grade,
         levelsKnown: known,
@@ -111,6 +114,7 @@ export function auditRosterFingerprint(
         progress?.level ?? "",
         progress?.ascension ?? "",
         progress?.constellation ?? "",
+        progress?.element ?? "",
         talents?.normal ?? "",
         talents?.skill ?? "",
         talents?.burst ?? "",
