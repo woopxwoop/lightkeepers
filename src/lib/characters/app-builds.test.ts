@@ -368,6 +368,10 @@ describe("appBuilds", () => {
       venti.talents.targets.map(({ level }) => level),
       [8, 6, 1],
     );
+    // Her CRIT Rate is only for a Favonius weapon, which is among her picks.
+    const iansan = send("Iansan");
+    assert.deepEqual(iansan.mainStats[2]!.stats, ["ATK%", "CRIT Rate"]);
+    assert.ok(iansan.substats.some(({ name }) => name === "CRIT Rate"));
     for (const { builds } of [appBuilds(kit, randomSummary(prng(9)))])
       assert.ok(builds!.sets.every((s) => !s.fallback));
   });

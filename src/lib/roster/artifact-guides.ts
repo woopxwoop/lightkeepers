@@ -165,7 +165,10 @@ const guideStats = (
   stats: (build: GuideBuild) => string[],
 ) => [...new Set((guide?.builds ?? []).flatMap(stats))];
 
-/** The Builds tab's main stats. The guide's only where nothing else has any. */
+/**
+ * The Builds tab's main stats. The guide's only where nothing else has any,
+ * with those for a Favonius weapon last.
+ */
 export function mainPicks(
   builds: CharacterIndex,
   guide: ArtifactGuide | undefined,
@@ -174,10 +177,14 @@ export function mainPicks(
   const listed = mainStatPicks(builds, slot);
   return listed.length > 0
     ? listed
-    : guideStats(guide, (build) => build[slot]).map((key) => ({
-        key,
-        inGame: false,
-      }));
+    : guideStats(guide, (build) => build[slot])
+        .concat(
+          slot === "circlet"
+            ? guideStats(guide, (build) => build.on_favonius?.circlet ?? [])
+            : [],
+        )
+        .filter((key, i, all) => all.indexOf(key) === i)
+        .map((key) => ({ key, inGame: false }));
 }
 
 /** The Builds tab's substats. The guide's only where nothing else has any. */
@@ -188,7 +195,10 @@ export function substatPicks(
   const listed = substatOptions(builds);
   if (listed.length > 0) return listed;
   return guideStats(guide, (build) => build.must)
-    .concat(guideStats(guide, (build) => build.nice))
+    .concat(
+      guideStats(guide, (build) => build.nice),
+      guideStats(guide, (build) => build.on_favonius?.must ?? []),
+    )
     .filter((key, i, all) => all.indexOf(key) === i)
     .filter(isArtifactSubstatKey)
     .map((key) => {

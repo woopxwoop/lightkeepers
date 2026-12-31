@@ -903,7 +903,14 @@ it("Builds takes the guide's stats only where nothing else lists any", () => {
       else
         assert.deepEqual(
           picks.map((p) => p.key),
-          [...new Set(g.builds.flatMap((b) => b[slot]))],
+          [
+            ...new Set([
+              ...g.builds.flatMap((b) => b[slot]),
+              ...(slot === "circlet"
+                ? g.builds.flatMap((b) => b.on_favonius?.circlet ?? [])
+                : []),
+            ]),
+          ],
         );
       seen[listed.length > 0 ? "kept" : "filled"]++;
       assert.deepEqual(mainPicks(builds, undefined, slot), listed);
@@ -915,7 +922,13 @@ it("Builds takes the guide's stats only where nothing else lists any", () => {
       const every = (part: "must" | "nice") => g.builds.flatMap((b) => b[part]);
       assert.deepEqual(
         picks.map((p) => p.key),
-        [...new Set([...every("must"), ...every("nice")])],
+        [
+          ...new Set([
+            ...every("must"),
+            ...every("nice"),
+            ...g.builds.flatMap((b) => b.on_favonius?.must ?? []),
+          ]),
+        ],
       );
       for (const pick of picks)
         assert.equal(
