@@ -37,6 +37,7 @@ site [separately](sync-materials.md).
 | `groups`                          | Where to get the `materials`, in display order. Every material is in exactly one group.              |
 | `groups[].kind`                   | `domain`, `weekly` (boss), `boss` (world), `enemy`, or `other` when the site knows no place.         |
 | `groups[].name`                   | The place or enemy. For `other`, the material's name.                                                |
+| `groups[].icon`                   | Optional portrait of the boss or enemy. Domains and `other` have none.                               |
 | `groups[].days`                   | Optional weekdays a domain is open, such as `["Mon", "Thu", "Sun"]`. Days start at 4 AM server time. |
 | `groups[].materials`              | IDs from `materials[].id`, with ranks of one material together, lowest first.                        |
 | `crafting`                        | Optional. Ranks of one material, lowest first. 3 of one craft into 1 of the next. See below.         |
@@ -47,8 +48,8 @@ site [separately](sync-materials.md).
 | `exp[].items`                     | Array of items that supply this kind of EXP.                                                         |
 | `exp[].items[].value`             | EXP points supplied by one item.                                                                     |
 
-Each material and EXP item has an English `name` and an optional absolute
-`icon` URL on `https://api.lightkeepers.moe`. Match names to GOOD keys by
+Each material and EXP item has an English `name`. Their optional `icon`, like a
+group's, is an absolute URL on `https://api.lightkeepers.moe`. Match names to GOOD keys by
 keeping ASCII letters and digits and lowercasing them. Treat icon URLs as
 opaque. The site currently serves WebP.
 

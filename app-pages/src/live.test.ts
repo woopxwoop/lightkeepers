@@ -55,6 +55,15 @@ test("every group shows once in site order, with open domains first", () => {
   }
 });
 
+test("a card has a portrait only from the site's own host", () => {
+  const art = (icon?: string | null) =>
+    sections([{ kind: "boss", name: "Oceanid", icon, days: null, rows: [] }], "Mon")[0]!.cards[0]!.art;
+  const url = "https://api.lightkeepers.moe/genshin/ui/UI_MonsterIcon_Oceanid.webp";
+  assert.equal(art(url), url);
+  for (const icon of [undefined, null, "", "https://example.com/a.webp", "https://api.lightkeepers.moe.example.com/a.webp"])
+    assert.equal(art(icon), null);
+});
+
 test("the server comes from the UID, including ten-digit ones", () => {
   assert.equal(serverOffset(600000001), -5);
   assert.equal(serverOffset(700000001), 1);

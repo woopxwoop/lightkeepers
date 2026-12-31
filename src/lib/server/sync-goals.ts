@@ -74,7 +74,12 @@ export async function syncGoals(
     materials: Object.entries(costs.materials)
       .filter(([, amount]) => amount > 0)
       .map(([id, amount]) => ({ id, ...item(id), amount })),
-    groups: groupMaterials(costs.materials, catalog),
+    groups: groupMaterials(costs.materials, catalog).map(
+      ({ icon, ...group }) => {
+        const url = icon && assetUrl(icon);
+        return url ? { ...group, icon: url } : group;
+      },
+    ),
     // Up to the highest rank needed: a rank above it is no use to these goals.
     crafting: craftChainsFromCatalog(catalog)
       .map((chain) =>

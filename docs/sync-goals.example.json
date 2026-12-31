@@ -26,9 +26,21 @@
       "name": "Sweet Flower",
       "amount": 168,
       "icon": "https://api.lightkeepers.moe/genshin/ui/UI_ItemIcon_100058.png"
+    },
+    {
+      "id": "whopperflower-nectar",
+      "name": "Whopperflower Nectar",
+      "amount": 18,
+      "icon": "https://api.lightkeepers.moe/genshin/ui/UI_ItemIcon_112038.png"
     }
   ],
   "groups": [
+    {
+      "kind": "enemy",
+      "name": "Whopperflower",
+      "materials": ["whopperflower-nectar"],
+      "icon": "https://api.lightkeepers.moe/genshin/ui/UI_MonsterIcon_Mimik_Ice.png"
+    },
     {
       "kind": "other",
       "name": "Sweet Flower",

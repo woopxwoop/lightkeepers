@@ -181,19 +181,35 @@ export const GROUPS: Group[] = [
     days: ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"],
     rows: [material("Guide to Equity", 104339, 4, 21), material("Philosophies of Equity", 104340, 2, 12)],
   },
-  { kind: "weekly", name: "Narwhal", days: null, rows: [material("Lightless Silk String", 113060, 1, 4)] },
-  { kind: "enemy", name: "Whopperflowers", days: null, rows: [
-    material("Whopperflower Nectar", 112041, 1284, 36),
-    material("Shimmering Nectar", 112042, 40, 96),
-    material("Energy Nectar", 112043, 12, 64),
+  {
+    kind: "weekly",
+    name: "All-Devouring Narwhal",
+    icon: `${CDN}ui/UI_MonsterIcon_Ptahur_Devourer.webp`,
+    days: null,
+    rows: [material("Lightless Silk String", 113054, 1, 4)],
+  },
+  {
+    kind: "boss",
+    name: "Tenebrous Papilla",
+    icon: `${CDN}ui/UI_MonsterIcon_TheAbyss_Dendrite.webp`,
+    days: null,
+    rows: [material("Ensnaring Gaze", 113067, 0, 46)],
+  },
+  { kind: "enemy", name: "Whopperflower", icon: `${CDN}ui/UI_MonsterIcon_Mimik_Ice.webp`, days: null, rows: [
+    material("Whopperflower Nectar", 112038, 1284, 36),
+    material("Shimmering Nectar", 112039, 40, 96),
+    material("Energy Nectar", 112040, 12, 64),
   ] },
+  // As an older site sends it, without a portrait.
+  { kind: "enemy", name: "Clockwork Meka", days: null, rows: [material("Meshing Gear", 112083, 20, 36)] },
+  { kind: "other", name: "Sweet Flower", days: null, rows: [material("Sweet Flower", 100058, 12, 168)] },
   { kind: "exp", name: "Mora", days: null, rows: [{ ...material("Mora", 202, 1_250_000, 2_100_000) }] },
 ];
 
 const rank = (id: number, held: number, needed = 0) => ({ id: `material/${id}`, held, needed });
 export const CHAINS: Chain[] = [
   [rank(104338, 64), rank(104339, 4, 21), rank(104340, 2, 12)],
-  [rank(112041, 1284, 36), rank(112042, 40, 96), rank(112043, 12, 64)],
+  [rank(112038, 1284, 36), rank(112039, 40, 96), rank(112040, 12, 64)],
 ];
 
 const ENDGAME = answer as Endgame;

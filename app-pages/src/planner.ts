@@ -76,7 +76,14 @@ export function summary(start: Levels, target: Levels): string {
 }
 
 export type Need = Stock & { needed: number };
-export type Card = { title: string; note: string; open: boolean; needs: Need[] };
+export type Card = {
+  title: string;
+  /** Boss or enemy portrait. */
+  art: string | null;
+  note: string;
+  open: boolean;
+  needs: Need[];
+};
 export type Section = { title: string; cards: Card[] };
 
 /** How many materials are left. */

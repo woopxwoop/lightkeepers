@@ -1,5 +1,6 @@
 <script lang="ts">
   import type { Snippet } from "svelte";
+  import { SvelteSet } from "svelte/reactivity";
   import Count from "#lib/ui/components/Count.svelte";
   import { moving, type CountMotion } from "#lib/ui/count-motion.svelte.js";
   import Face from "./Face.svelte";
@@ -67,6 +68,8 @@
 
   let one = $derived(rows.find(({ id }) => id === shown));
   let starred = $derived(rows.filter((row) => row.starred).length);
+  /** Portraits that didn't load. Their cards show without one. */
+  const failed = new SvelteSet<string>();
   /** From green to blue as the counts change to what crafting would leave. */
   const blue = moving(
     () => (crafting ? 100 : 0),
@@ -106,7 +109,12 @@
 </div>
 
 <div class="body" style:--blue="{blue.now}%">
-  <div class="goals" role="group" aria-label="Goals">
+  <div class="goals">
+    <div class="goals-head">
+      <h2>Goals</h2>
+      {#if onadd}<button class="add" aria-pressed={!!picker} onclick={onadd}>Add a goal</button>{/if}
+    </div>
+    <div class="list" role="group" aria-label="Goals">
     <button class="all" aria-pressed={shown === "all"} onclick={() => onshow("all")}>
       All <span>{rows.length}</span>
     </button>
@@ -141,7 +149,7 @@
         {/if}
       </div>
     {/each}
-    {#if onadd}<button class="add" aria-pressed={!!picker} onclick={onadd}>Add a goal</button>{/if}
+    </div>
   </div>
 
   <div class="needs-list">
@@ -165,7 +173,11 @@
         <h2>{title}</h2>
         <div class="cards">
           {#each cards as card, i (i)}
-            <div class={["card", { shut: !card.open }]}>
+            {@const art = card.art && !failed.has(card.art) ? card.art : null}
+            <div class={["card", { shut: !card.open, pictured: art }]}>
+              {#if art}
+                <img class="art" src={art} alt="" draggable="false" onerror={() => failed.add(art)} />
+              {/if}
               <div class="top">
                 <h3 title={card.title}>{card.title}</h3>
                 {#if card.note}
@@ -243,7 +255,7 @@
   .line-up :global(button:hover) {
     background: var(--control-fill-hover);
   }
-  .goals,
+  .list,
   .needs-list {
     min-height: 0;
     display: flex;
@@ -253,12 +265,30 @@
     scrollbar-color: var(--scrollbar-thumb) transparent;
   }
   .goals {
-    gap: 0.2857rem;
+    min-height: 0;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    gap: 0.4286rem;
     padding: 0.7143rem;
     border-radius: 1.1429rem;
     background: var(--surface-inset);
   }
-  .goals > * {
+  .goals-head {
+    flex: none;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 2.5714rem;
+    padding-left: 0.8571rem;
+  }
+  /* Out to the panel's edges, where its scrollbar goes. */
+  .list {
+    gap: 0.2857rem;
+    margin: 0 -0.7143rem -0.7143rem 0;
+    padding: 0 0.7143rem 0.7143rem 0;
+  }
+  .list > * {
     flex: none;
   }
   .all {
@@ -350,8 +380,8 @@
     background: var(--control-fill-hover);
   }
   .add {
-    height: 2.8571rem;
-    margin-top: 0.4286rem;
+    height: 2.5714rem;
+    padding: 0 1rem;
   }
   .needs-list {
     gap: 1.5714rem;
@@ -407,6 +437,20 @@
     border-radius: 1rem;
     background: var(--surface-inset);
   }
+  .pictured {
+    display: grid;
+    grid-template-columns: 4.8571rem minmax(0, 1fr);
+    column-gap: 1rem;
+    padding-left: 0.7143rem;
+  }
+  .art {
+    grid-row: span 2;
+    align-self: center;
+    width: 4.8571rem;
+    height: 4.8571rem;
+    border-radius: 0.7143rem;
+    object-fit: contain;
+  }
   .top {
     display: flex;
     align-items: baseline;
@@ -438,7 +482,10 @@
     grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 0.7143rem;
   }
-  .single {
+  .pictured .needs {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .needs.single {
     grid-template-columns: minmax(0, 1fr);
   }
   .none {
