@@ -63,7 +63,8 @@ that way. It stays where the first build names no stat for that slot. A
 substat listed only because it was that main stat goes too.
 
 Substats the first build calls a `must` follow the listed ones, with the same
-mark. Missing `nice` ones are left out. The audit uses none of this.
+mark. Missing `nice` ones are left out. "Also a main on" follows the main stats
+shown, the guide's included. The audit uses none of this.
 
 ## Consequences
 

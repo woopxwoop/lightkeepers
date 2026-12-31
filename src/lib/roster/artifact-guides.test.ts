@@ -880,6 +880,7 @@ it("Builds hides sim stats the guide excludes, then adds the guide's own", () =>
     subsAdded: 0,
     subsDropped: 0,
     subsUntagged: 0,
+    subsTagged: 0,
   };
   const keys = [...guides.keys()];
   for (let i = 0; i < 10000; i++) {
@@ -996,14 +997,31 @@ it("Builds hides sim stats the guide excludes, then adds the guide's own", () =>
       );
       for (const row of own) {
         const before = kept.find((k) => k.key === row.key)!;
-        assert.deepEqual(row.mainSlots, slotsOf(before));
+        // The note names every slot whose main stats show it.
+        assert.deepEqual(
+          row.mainSlots,
+          slots.filter((s) => shown[s].includes(row.key)).map((s) => labels[s]),
+        );
         assert.equal(row.matchesMain, row.mainSlots.length > 0);
         assert.equal(row.mean, before.mean);
         if (row.mainSlots.length < before.mainSlots.length) seen.subsUntagged++;
+        if (row.mainSlots.length > before.mainSlots.length) seen.subsTagged++;
       }
       // Where no main stat went, nothing moves.
       if (slots.every((s) => gone[s].length === 0))
-        assert.deepEqual(own, listed);
+        assert.deepEqual(
+          own.map((p) => p.key),
+          listed.map((p) => p.key),
+        );
+      // Ours, those still main stats first, then the game's.
+      const ranks = own.map((p) =>
+        p.source === "game"
+          ? 2
+          : slotsOf(kept.find((k) => k.key === p.key)!).length > 0
+            ? 0
+            : 1,
+      );
+      assert.deepEqual(ranks, [...ranks].sort());
       const added = picks.slice(own.length);
       assert.deepEqual(
         added.map((p) => [p.key, p.fromGuide]),

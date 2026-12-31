@@ -329,16 +329,14 @@ test("Builds marks the guide's main stats after the game's own", async ({
         game_build: {
           sets: [],
           main_stats: { sands: [], goblet: [], circlet: ["critDMG_"] },
-          substats: ["critDMG_"],
+          substats: ["critDMG_", "enerRech_", "eleMas"],
         },
       },
     }),
   );
   await page.goto("/characters?c=Nefer");
-  const circlet = page
-    .getByRole("tabpanel", { name: "Builds" })
-    .locator(".main-stat-value")
-    .last();
+  const drawer = page.getByRole("tabpanel", { name: "Builds" });
+  const circlet = drawer.locator(".main-stat-value").last();
   await expect(circlet.getByRole("button")).toHaveCount(3);
   await expect(
     circlet.getByRole("button", { name: "CRIT DMG" }),
@@ -346,6 +344,14 @@ test("Builds marks the guide's main stats after the game's own", async ({
   await expect(
     circlet.getByRole("button", { name: "Elemental Mastery" }),
   ).toHaveClass(/marked/);
+  // The game's substat is highlighted for the main stat our guide added.
+  const chips = drawer.locator(".substat-row");
+  await expect(
+    chips.getByRole("button", { name: "Elemental Mastery" }),
+  ).toHaveClass(/is-main/);
+  await expect(
+    chips.getByRole("button", { name: "Energy Recharge" }),
+  ).not.toHaveClass(/is-main/);
 });
 
 test("Builds keeps less recommended sets and weapons apart, after the rest", async ({

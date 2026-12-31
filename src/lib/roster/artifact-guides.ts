@@ -275,23 +275,18 @@ export function substatPicks(
       gone: hidden.filter((key) => !shown.includes(key)),
     };
   });
-  const guideRow = (key: string): SubstatPick => {
+  // The main stats above decide which are "Also a main on", guide ones too.
+  const tagged = <T extends { key: string }>(row: T) => {
     const mainSlots = mains
-      .filter(({ shown }) => shown.includes(key))
+      .filter(({ shown }) => shown.includes(row.key))
       .map(({ label }) => label);
-    return {
-      key,
-      mean: 0,
-      matchesMain: mainSlots.length > 0,
-      mainSlots,
-      isDelta: false,
-      source: "guide",
-      teams: 0,
-    };
+    return { ...row, mainSlots, matchesMain: mainSlots.length > 0 };
   };
+  const guideRow = (key: string): SubstatPick =>
+    tagged({ key, mean: 0, isDelta: false, source: "guide", teams: 0 });
   const listed = substatOptions(builds);
   if (listed.length > 0) {
-    const kept = withoutHiddenMains(listed, mains);
+    const kept = guide ? withoutHiddenMains(listed, mains).map(tagged) : listed;
     const added = (guide?.builds[0]?.must ?? [])
       .filter(isArtifactSubstatKey)
       .filter((key) => !kept.some((row) => row.key === key))
@@ -309,28 +304,25 @@ export function substatPicks(
 }
 
 /**
- * Hiding a main stat takes its "Also a main on" note too, and the substat
- * itself when being a main stat was all that listed it.
+ * A substat goes when being a main stat we now hide was all that listed it.
+ * One that only stopped being a main stat moves behind those that still are.
  */
 function withoutHiddenMains(
   rows: RecommendedSubstat[],
   mains: { label: string; gone: string[] }[],
 ): RecommendedSubstat[] {
-  if (mains.every(({ gone }) => gone.length === 0)) return rows;
-  const left = rows.flatMap((row) => {
-    const mainSlots = row.mainSlots.filter(
+  const left = (row: RecommendedSubstat) =>
+    row.mainSlots.filter(
       (label) =>
         !mains.some((m) => m.label === label && m.gone.includes(row.key)),
-    );
-    if (row.source === "main" && mainSlots.length === 0) return [];
-    return [{ ...row, mainSlots, matchesMain: mainSlots.length > 0 }];
-  });
-  // Ours go before the game's, and main stats first in each.
+    ).length;
+  const lost = (row: RecommendedSubstat) => row.matchesMain && !left(row);
+  if (!rows.some(lost)) return rows;
+  const kept = rows.filter((row) => !lost(row) || row.source !== "main");
+  // Ours stay ahead of the game's.
   const rank = (row: RecommendedSubstat) =>
-    (row.source === "game" ? 2 : 0) + (row.matchesMain ? 0 : 1);
-  return left.sort((a, b) =>
-    a.source === "game" && b.source === "game" ? 0 : rank(a) - rank(b),
-  );
+    row.source === "game" ? 2 : left(row) ? 0 : 1;
+  return kept.sort((a, b) => rank(a) - rank(b));
 }
 
 export function avoidedStats(
