@@ -1,4 +1,5 @@
 <script lang="ts">
+  import type { Snippet } from "svelte";
   import { getUiAssetUrl } from "#lib/utils.js";
   import { wears, type Builds, type Progress } from "./characters.ts";
   import { fallback } from "./image.ts";
@@ -9,6 +10,9 @@
     builds,
     progress,
   }: { builds: NonNullable<Builds["builds"]>; progress: Progress | null } = $props();
+
+  type Weapon = NonNullable<Builds["builds"]>["weapons"][number];
+  type ArtifactSet = NonNullable<Builds["builds"]>["sets"][number];
 
   let talents = $derived(builds.talents);
   let cards = $derived(builds.invest.filter((card) => !talents || card.title !== "Talents"));
@@ -27,9 +31,9 @@
     [name, pieces, yours && "yours"].filter(Boolean).join(", ");
 </script>
 
-{#snippet tile(name: string, icons: (string | null)[], pieces: string, yours: boolean)}
+{#snippet tile(name: string, icons: (string | null)[], pieces: string, yours: boolean, usable?: boolean)}
   <span
-    class={["tile", { yours }]}
+    class={["tile", { yours, usable }]}
     role="img"
     title={label(name, pieces, yours)}
     aria-label={label(name, pieces, yours)}
@@ -45,15 +49,38 @@
   </span>
 {/snippet}
 
+{#snippet weaponTile({ name, icon, fallback: usable }: Weapon)}
+  {@render tile(name, [icon], "", progress?.weapon?.name === name, usable)}
+{/snippet}
+
+{#snippet setTile({ name, icons, wants, teams, fallback: usable }: ArtifactSet)}
+  {@render tile(
+    teams ? `${name} (${teams})` : name,
+    icons,
+    wants.length > 1 ? "2 + 2" : `${wants[0]?.count ?? 4}pc`,
+    wears(progress?.sets ?? [], wants),
+    usable,
+  )}
+{/snippet}
+
+{#snippet tiles<T extends { fallback?: boolean }>(all: T[], one: Snippet<[T]>)}
+  {@const usable = all.filter((item) => item.fallback)}
+  <div class="tiles">
+    {#each all.filter((item) => !item.fallback) as item, i (i)}{@render one(item)}{/each}
+  </div>
+  {#if usable.length}
+    <h4 class="also">Also usable</h4>
+    <div class="tiles">
+      {#each usable as item, i (i)}{@render one(item)}{/each}
+    </div>
+  {/if}
+{/snippet}
+
 <div class="pair">
   <section>
     <h3>Weapons</h3>
     {#if builds.weapons.length}
-      <div class="tiles">
-        {#each builds.weapons as { name, icon } (name)}
-          {@render tile(name, [icon], "", progress?.weapon?.name === name)}
-        {/each}
-      </div>
+      {@render tiles(builds.weapons, weaponTile)}
     {:else}
       <p>None yet.</p>
     {/if}
@@ -61,16 +88,7 @@
   <section>
     <h3>Artifact sets</h3>
     {#if builds.sets.length}
-      <div class="tiles">
-        {#each builds.sets as { name, icons, wants, element }, i (i)}
-          {@render tile(
-            element ? `${name} (${element})` : name,
-            icons,
-            wants.length > 1 ? "2 + 2" : `${wants[0]?.count ?? 4}pc`,
-            wears(progress?.sets ?? [], wants),
-          )}
-        {/each}
-      </div>
+      {@render tiles(builds.sets, setTile)}
     {:else}
       <p>None yet.</p>
     {/if}
@@ -243,6 +261,12 @@
     border-radius: 0.6429rem;
     background: var(--control-fill);
     overflow: hidden;
+  }
+  .also {
+    margin: 0.7143rem 0 0.5rem;
+  }
+  .usable img {
+    opacity: 0.55;
   }
   .tile img {
     display: block;

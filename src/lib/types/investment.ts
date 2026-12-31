@@ -260,7 +260,12 @@ export interface CharacterIndex {
   notes?: string;
   /** What the game itself recommends. Added by the app, not the sims. */
   game_build?: CharacterGameBuild;
+  /** Our weapon guide, best first. Apart from `weapons`, which are simmed. */
+  guide_weapons?: GuideWeapon[];
 }
+
+/** `fallback`: usable, but less recommended than the rest. */
+export type GuideWeapon = { key: string; fallback?: true };
 
 /**
  * The game's own recommended artifacts for a character, best first. Stats are

@@ -39,10 +39,15 @@ A set or main stat that neither the guide nor the game recommends fails.
 Rolls get a grade but never flag them, since nothing measured what
 artifacts are worth. Without a guide such a character stays ungraded.
 
+A set can be marked `fallback`: usable, but less recommended (owner's
+choice). It passes like any other, sorts after every other pick, and shows
+as "Usable" with the better sets listed. It never flags anyone.
+
 ## Consequences
 
 The audit loads the guides only when artifact checks are on. The Builds tab
-loads them to label sets that need a teammate, but its list of sets and
-their order inside each group stay the same. The character index and public
-Builds responses never carry these guides. The audit, roster card and
+adds their sets too (owner's choice, 2026-12-31): after the sims' and the
+game's picks, or first when there are no sims. The character index never
+carries these guides. The public Builds response for the desktop app has
+only the merged list. The audit, roster card and
 companion use the same sheet total for ER, including two-piece bonuses.

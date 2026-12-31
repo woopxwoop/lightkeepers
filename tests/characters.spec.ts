@@ -261,6 +261,57 @@ test("Builds says which teammate or reaction an artifact set needs", async ({
   ).toBeVisible();
 });
 
+test("Builds keeps less recommended sets and weapons apart, after the rest", async ({
+  page,
+}) => {
+  await mockFurina(page, "Vesna");
+  await page.route("**/api/character-summary/**", (route) =>
+    route.fulfill({
+      json: {
+        key: "Vesna",
+        upToDate: true,
+        weapons: [],
+        sets: [],
+        main_stats: { sands: [], goblet: [], circlet: [] },
+        game_build: { sets: [], main_stats: {}, substats: [] },
+        guide_weapons: [
+          ...[
+            "BeyondTheChrysalis",
+            "Absolution",
+            "LightOfFoliarIncision",
+            "Azurelight",
+            "MistsplitterReforged",
+            "UrakuMisugiri",
+            "PrimordialJadeCutter",
+            "NewBough",
+          ].map((key) => ({ key })),
+          { key: "FinaleOfTheDeep", fallback: true },
+        ],
+      },
+    }),
+  );
+  await page.goto("/characters?c=Vesna");
+  const drawer = page.getByRole("tabpanel", { name: "Builds" });
+  // Our guide's three less recommended sets, with no sims to go by.
+  const usable = drawer.getByRole("heading", { name: "Also usable" });
+  await expect(usable).toHaveCount(1);
+  const tiles = drawer
+    .locator(".side-group")
+    .filter({ has: page.getByRole("heading", { name: "Also usable" }) })
+    .getByRole("button");
+  await expect(tiles).toHaveCount(3);
+  await expect(tiles.first().locator("img").first()).toHaveCSS(
+    "opacity",
+    "0.55",
+  );
+
+  // Usable weapons wait behind the button that counts them.
+  await drawer.getByRole("button", { name: "Show all 9 weapons" }).click();
+  await expect(usable).toHaveCount(2);
+  await drawer.getByRole("button", { name: "Show fewer weapons" }).click();
+  await expect(usable).toHaveCount(1);
+});
+
 test("simulated teams rank by cost or at their baseline", async ({ page }) => {
   await mockFurina(page);
   await page.goto("/characters?c=Furina");

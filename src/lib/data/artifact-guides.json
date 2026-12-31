@@ -1474,5 +1474,304 @@
         }
       }
     ]
+  },
+  "Anastasya": {
+    "sources": [
+      "https://www.prydwen.gg/genshin-impact/characters/anastasya",
+      "https://game8.co/games/Genshin-Impact/archives/606902"
+    ],
+    "builds": [
+      {
+        "name": "Stellar damage",
+        "sets": [
+          {
+            "key": "EpochalAdvent",
+            "count": 4
+          },
+          {
+            "key": "DisenchantmentInDeepShadow",
+            "count": 4,
+            "needs": {
+              "element": "Electro"
+            }
+          },
+          {
+            "key": "HeartOfTheFurnace",
+            "count": 4
+          },
+          {
+            "key": "TenacityOfTheMillelith",
+            "count": 4
+          },
+          {
+            "key": "NoblesseOblige",
+            "count": 4
+          }
+        ],
+        "sands": ["atk_", "enerRech_"],
+        "goblet": ["atk_"],
+        "circlet": ["critRate_", "critDMG_"],
+        "must": ["critRate_", "critDMG_"],
+        "nice": ["atk_", "enerRech_", "eleMas"],
+        "er": {
+          "note_below": null,
+          "count_until": 190
+        },
+        "avoid": []
+      }
+    ]
+  },
+  "Danica": {
+    "sources": [
+      "https://www.prydwen.gg/genshin-impact/characters/danica",
+      "https://gamewith.net/genshin-impact/article/show/76473",
+      "https://game8.co/games/Genshin-Impact/archives/606910"
+    ],
+    "builds": [
+      {
+        "name": "Shield and buff",
+        "sets": [
+          {
+            "key": "TenacityOfTheMillelith",
+            "count": 4
+          },
+          {
+            "key": "HeartOfTheFurnace",
+            "count": 4
+          },
+          {
+            "key": "NoblesseOblige",
+            "count": 4
+          }
+        ],
+        "sands": ["atk_", "enerRech_"],
+        "goblet": ["atk_"],
+        "circlet": ["atk_"],
+        "must": ["enerRech_", "atk_"],
+        "nice": [],
+        "on_favonius": {
+          "circlet": [],
+          "must": ["critRate_"]
+        },
+        "er": {
+          "note_below": 130,
+          "count_until": 230
+        },
+        "avoid": []
+      }
+    ]
+  },
+  "Vesna": {
+    "sources": [
+      "https://genshin-impact-helper-team.github.io/genshin-builds/en/vesna",
+      "https://www.prydwen.gg/genshin-impact/characters/vesna",
+      "https://www.icy-veins.com/genshin-impact/vesna-guide-best-builds"
+    ],
+    "builds": [
+      {
+        "name": "Stellar Swirl damage",
+        "sets": [
+          {
+            "key": "ScarletProof",
+            "count": 4
+          },
+          {
+            "key": "ViridescentVenerer",
+            "count": 4
+          },
+          {
+            "key": "GildedDreams",
+            "count": 4,
+            "fallback": true
+          },
+          {
+            "key": "ADayCarvedFromRisingWinds",
+            "count": 4,
+            "fallback": true
+          },
+          {
+            "halves": [
+              [
+                "GladiatorsFinale",
+                "ShimenawasReminiscence",
+                "VermillionHereafter",
+                "EchoesOfAnOffering",
+                "NighttimeWhispersInTheEchoingWoods",
+                "FragmentOfHarmonicWhimsy",
+                "UnfinishedReverie",
+                "ADayCarvedFromRisingWinds",
+                "DisenchantmentInDeepShadow",
+                "ScarletProof",
+                "HeartOfTheFurnace"
+              ],
+              [
+                "GladiatorsFinale",
+                "ShimenawasReminiscence",
+                "VermillionHereafter",
+                "EchoesOfAnOffering",
+                "NighttimeWhispersInTheEchoingWoods",
+                "FragmentOfHarmonicWhimsy",
+                "UnfinishedReverie",
+                "ADayCarvedFromRisingWinds",
+                "DisenchantmentInDeepShadow",
+                "ScarletProof",
+                "HeartOfTheFurnace"
+              ]
+            ],
+            "fallback": true
+          }
+        ],
+        "sands": ["atk_"],
+        "goblet": ["atk_"],
+        "circlet": ["critRate_", "critDMG_"],
+        "must": ["critRate_", "critDMG_"],
+        "nice": ["atk_", "eleMas", "enerRech_"],
+        "er": {
+          "note_below": null,
+          "count_until": 130
+        },
+        "avoid": []
+      }
+    ]
+  },
+  "Lohen": {
+    "sources": [
+      "https://keqingmains.com/q/lohen-quickguide/",
+      "https://genshin-impact-helper-team.github.io/genshin-builds/en/lohen",
+      "https://www.prydwen.gg/genshin-impact/characters/lohen"
+    ],
+    "builds": [
+      {
+        "name": "On-field damage",
+        "sets": [
+          {
+            "key": "ADayCarvedFromRisingWinds",
+            "count": 4
+          },
+          {
+            "key": "MarechausseeHunter",
+            "count": 4,
+            "needs": {
+              "character": "Furina"
+            }
+          },
+          {
+            "key": "BlizzardStrayer",
+            "count": 4,
+            "needs": {
+              "element": "Hydro"
+            }
+          },
+          {
+            "key": "UnfinishedReverie",
+            "count": 4,
+            "needs": {
+              "element": "Dendro"
+            }
+          },
+          {
+            "key": "ShimenawasReminiscence",
+            "count": 4,
+            "fallback": true
+          },
+          {
+            "key": "DesertPavilionChronicle",
+            "count": 4,
+            "fallback": true
+          },
+          {
+            "halves": [
+              [
+                "GladiatorsFinale",
+                "ShimenawasReminiscence",
+                "VermillionHereafter",
+                "EchoesOfAnOffering",
+                "NighttimeWhispersInTheEchoingWoods",
+                "FragmentOfHarmonicWhimsy",
+                "UnfinishedReverie",
+                "ADayCarvedFromRisingWinds",
+                "DisenchantmentInDeepShadow",
+                "ScarletProof",
+                "HeartOfTheFurnace",
+                "BlizzardStrayer",
+                "MarechausseeHunter"
+              ],
+              [
+                "GladiatorsFinale",
+                "ShimenawasReminiscence",
+                "VermillionHereafter",
+                "EchoesOfAnOffering",
+                "NighttimeWhispersInTheEchoingWoods",
+                "FragmentOfHarmonicWhimsy",
+                "UnfinishedReverie",
+                "ADayCarvedFromRisingWinds",
+                "DisenchantmentInDeepShadow",
+                "ScarletProof",
+                "HeartOfTheFurnace",
+                "BlizzardStrayer",
+                "MarechausseeHunter"
+              ]
+            ],
+            "fallback": true
+          }
+        ],
+        "sands": ["atk_", "eleMas"],
+        "goblet": ["cryo_dmg_", "atk_"],
+        "circlet": ["critRate_", "critDMG_"],
+        "must": ["critRate_", "critDMG_"],
+        "nice": ["atk_", "eleMas"],
+        "er": null,
+        "avoid": []
+      }
+    ]
+  },
+  "Nefer": {
+    "sources": [
+      "https://keqingmains.com/q/nefer-quickguide/",
+      "https://genshin-impact-helper-team.github.io/genshin-builds/en/nefer",
+      "https://www.prydwen.gg/genshin-impact/characters/nefer"
+    ],
+    "builds": [
+      {
+        "name": "Lunar-Bloom damage",
+        "sets": [
+          {
+            "key": "NightOfTheSkysUnveiling",
+            "count": 4
+          },
+          {
+            "key": "GildedDreams",
+            "count": 4,
+            "fallback": true
+          },
+          {
+            "halves": [
+              [
+                "WanderersTroupe",
+                "GildedDreams",
+                "FlowerOfParadiseLost",
+                "NightOfTheSkysUnveiling",
+                "AubadeOfMorningstarAndMoon"
+              ],
+              [
+                "WanderersTroupe",
+                "GildedDreams",
+                "FlowerOfParadiseLost",
+                "NightOfTheSkysUnveiling",
+                "AubadeOfMorningstarAndMoon"
+              ]
+            ],
+            "fallback": true
+          }
+        ],
+        "sands": ["eleMas"],
+        "goblet": ["eleMas"],
+        "circlet": ["critRate_", "critDMG_", "eleMas"],
+        "must": ["critRate_", "critDMG_", "eleMas"],
+        "nice": [],
+        "er": null,
+        "avoid": []
+      }
+    ]
   }
 }

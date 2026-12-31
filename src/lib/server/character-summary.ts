@@ -21,6 +21,7 @@ import { LRUCache } from "#lib/server/cache.js";
 import { fetchCdn, isMissing, unzipText } from "#lib/server/cdn-file.js";
 import { withGameBuild } from "#lib/server/game-builds.js";
 import { TALENT_GUIDES, withTalentGuide } from "#lib/server/talent-guides.js";
+import { withWeaponGuide } from "#lib/server/weapon-guides.js";
 
 const summaryCache = new LRUCache<CharacterIndex | null>(200, 15 * 60 * 1000);
 const summaryInflight = new Map<string, Promise<CharacterIndex | null>>();
@@ -253,12 +254,15 @@ async function fetchCharacterIndexFile(): Promise<CharacterIndexFile> {
   return normalizeCharacterIndexFile(parsed as CharacterIndexFile);
 }
 
-/** A sim summary, or none, with the game's picks and the talent guide added. */
+/** A sim summary, or none, with the game's picks and our guides added. */
 function withOurData(
   goodKey: string,
   summary: CharacterIndex | null,
 ): CharacterIndex | null {
-  return withTalentGuide(goodKey, withGameBuild(goodKey, summary));
+  return withWeaponGuide(
+    goodKey,
+    withTalentGuide(goodKey, withGameBuild(goodKey, summary)),
+  );
 }
 
 /** Every character the audit can grade: simmed, or with a talent guide. */

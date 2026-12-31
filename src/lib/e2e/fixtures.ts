@@ -174,6 +174,8 @@ const E2E_CHAR_IDS = [
   ["Furina", "Furina", "Hydro", "Sword"],
   ["Xingqiu", "Xingqiu", "Hydro", "Sword"],
   ["Nahida", "Nahida", "Dendro", "Catalyst"],
+  // Has less recommended sets and weapons in our guides, and no sims.
+  ["Vesna", "Vesna", "Anemo", "Sword"],
 ] as const;
 
 function e2eCharacter(
