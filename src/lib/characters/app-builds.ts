@@ -13,6 +13,7 @@ import {
   kitConstellation,
   kitSkillIcon,
   mainPickName,
+  substatPickName,
 } from "#lib/characters/character-builds-panel.js";
 import {
   formatGain,
@@ -44,11 +45,7 @@ import {
 } from "#lib/roster/artifact-guides.js";
 import type { CharacterKit } from "#lib/types/character-kit.js";
 import type { CharacterIndex } from "#lib/types/investment.js";
-import {
-  artifactSlotIconUrl,
-  statIconUrl,
-  translateStatKey,
-} from "#lib/utils.js";
+import { artifactSlotIconUrl, statIconUrl } from "#lib/utils.js";
 
 const weapon = (key: string) => ({
   name: weaponName(key) ?? key,
@@ -176,9 +173,9 @@ export function appBuilds(
               icon: artifactSlotIconUrl(key),
               stats: mainPicks(summary, guide, key).map(mainPickName),
             })),
-            substats: substatPicks(summary, guide).map(({ key }) => ({
-              name: translateStatKey(key),
-              icon: statIconUrl(key),
+            substats: substatPicks(summary, guide).map((pick) => ({
+              name: substatPickName(pick),
+              icon: statIconUrl(pick.key),
             })),
             talents: appTalents(kit, summary),
             invest: investSections(kit, summary).map(

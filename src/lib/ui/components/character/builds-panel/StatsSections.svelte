@@ -1,10 +1,6 @@
 <script lang="ts">
   import HoverTooltip from "#lib/ui/components/HoverTooltip.svelte";
-  import {
-    artifactSlotIconUrl,
-    statIconUrl,
-    translateStatKey,
-  } from "#lib/utils.js";
+  import { artifactSlotIconUrl, statIconUrl } from "#lib/utils.js";
   import {
     MAIN_STAT_SLOTS,
     marksGamePicks,
@@ -18,6 +14,7 @@
   } from "#lib/roster/artifact-guides.js";
   import {
     mainPickName,
+    substatPickName,
     substatUsageLabel,
   } from "#lib/characters/character-builds-panel.js";
   import type { CharacterIndex } from "#lib/types/investment.js";
@@ -91,6 +88,7 @@
     <div class="substat-row">
       {#each recommendedSubstats as roll}
         {@const icon = statIconUrl(roll.key)}
+        {@const name = substatPickName(roll)}
         <button
           type="button"
           class="stat-chip group relative flex items-center justify-center"
@@ -98,18 +96,18 @@
           class:marked-pick={roll.fromGuide ||
             (marked && roll.source === "game")}
           style={roll.matchesMain ? `border-color: ${elColor}` : undefined}
-          aria-label={translateStatKey(roll.key)}
+          aria-label={name}
         >
           {#if icon}
             <img src={icon} alt="" class="stat-icon" loading="lazy" />
           {:else}
             <span class="stat-chip-fallback">
-              {translateStatKey(roll.key)}
+              {name}
             </span>
           {/if}
-          <HoverTooltip class="max-w-56" label={translateStatKey(roll.key)}>
+          <HoverTooltip class="max-w-56" label={name}>
             <div class="tip-detail-text font-medium">
-              {translateStatKey(roll.key)}
+              {name}
             </div>
             {#if roll.matchesMain}
               <div

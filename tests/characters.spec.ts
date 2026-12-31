@@ -280,6 +280,10 @@ test("Builds adds the guide's main stats after the sims' and marks them", async 
           goblet: [{ key: "geo_dmg_", teams: 1 }],
           circlet: [{ key: "critRate_", teams: 1 }],
         },
+        substat_rolls_liquid: {
+          teams: 1,
+          ranked: [{ key: "critDMG_", mean: 3 }],
+        },
         build_examples: [
           {
             weapon: { key: "FavoniusLance" },
@@ -309,10 +313,11 @@ test("Builds adds the guide's main stats after the sims' and marks them", async 
 
   const chips = drawer.locator(".substat-row button");
   await expect(chips).toHaveCount(2);
-  await expect(chips.first()).toHaveAccessibleName("CRIT Rate");
-  await expect(chips.first()).not.toHaveClass(/marked-pick/);
-  await expect(chips.last()).toHaveAccessibleName("HP%");
-  await expect(chips.last()).toHaveClass(/marked-pick/);
+  await expect(chips.first()).toHaveAccessibleName("HP%");
+  await expect(chips.first()).toHaveClass(/marked-pick/);
+  // The sims' CRIT DMG is excluded, and CRIT Rate is only for Favonius.
+  await expect(chips.last()).toHaveAccessibleName("CRIT Rate (Favonius)");
+  await expect(chips.last()).not.toHaveClass(/marked-pick/);
 });
 
 test("Builds marks the guide's main stats after the game's own", async ({
