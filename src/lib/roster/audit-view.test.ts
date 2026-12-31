@@ -65,6 +65,7 @@ function row(
       isOwned: true,
     } as CharacterOwned,
     nameId,
+    kitId: nameId,
     sortName: nameId,
     grade: grade(bucket, opts.steps),
     progress: {} as AuditRow["progress"],

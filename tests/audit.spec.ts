@@ -287,3 +287,73 @@ test("follows the account, and says when a save fails", async ({ page }) => {
   await expect(page.getByText("Set up your roster")).toBeVisible();
   expect(await storedLists(page)).toEqual([]);
 });
+
+for (const element of ["Anemo", "Geo", "Pyro"]) {
+  test(`shows the ${element} Traveler's own talent icons`, async ({ page }) => {
+    await installApiMocks(page);
+    // The sample characters have no Traveler, so one of them becomes it.
+    await page.route("**/tools/audit", async (route) => {
+      const response = await route.fetch();
+      const body = (await response.text()).replaceAll(
+        'name_id:"Albedo",name:"Albedo"',
+        'name_id:"PlayerBoy",name:"Traveler"',
+      );
+      await route.fulfill({ response, body });
+    });
+    await page.route("**/api/character-index", (route) =>
+      route.fulfill({
+        json: { characters: { TravelerPyro: summary("TravelerPyro") } },
+      }),
+    );
+    await page.route("**/api/character-kit/*", (route) => {
+      const id = route.request().url().split("/").pop();
+      const skills = ["normal", "skill", "burst"].map((type) => ({
+        type,
+        icon: `${id}_${type}`,
+      }));
+      return route.fulfill({ json: { skills, constellations: [] } });
+    });
+    await page.addInitScript((element) => {
+      const bag = "lk:inventory:guest:test";
+      const weapon = { key: "FavoniusSword", level: 90, ascension: 6 };
+      localStorage.setItem(
+        bag,
+        JSON.stringify({
+          weapons: [{ ...weapon, refinement: 1, location: "TravelerPyro" }],
+        }),
+      );
+      const progress = {
+        level: 60,
+        ascension: 4,
+        constellation: 0,
+        talents: { normal: 1, skill: 2, burst: 3 },
+        weapon: null,
+        element,
+      };
+      localStorage.setItem(
+        "lk:roster:guest",
+        JSON.stringify({
+          data: [{ name_id: "PlayerBoy", isOwned: true, progress }],
+          bag,
+        }),
+      );
+    }, element);
+    await page.goto("/tools/audit", { waitUntil: "domcontentloaded" });
+
+    await page
+      .getByRole("region", { name: "Build next" })
+      .getByRole("button", { name: /Traveler/ })
+      .click();
+    const talents = page
+      .getByRole("article")
+      .getByRole("listitem")
+      .locator('img[src*="PlayerBoy"]');
+    await expect(talents).toHaveCount(3);
+    for (const [i, type] of ["normal", "skill", "burst"].entries()) {
+      await expect(talents.nth(i)).toHaveAttribute(
+        "src",
+        new RegExp(`PlayerBoy-${element}_${type}`),
+      );
+    }
+  });
+}
