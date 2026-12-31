@@ -1,5 +1,8 @@
 /** What the site sends (`docs/sync-characters.md` there). It picks and words everything. */
 
+export const TABS = ["You", "Builds", "Teams & usage", "Kit"] as const;
+export type Tab = (typeof TABS)[number];
+
 export const ELEMENTS = ["Pyro", "Hydro", "Anemo", "Electro", "Dendro", "Cryo", "Geo"] as const;
 export type Element = (typeof ELEMENTS)[number];
 
@@ -76,6 +79,13 @@ export type Builds = {
     sets: { name: string; icons: (string | null)[]; wants: Want[]; element?: string }[];
     mainStats: { slot: string; icon: string | null; stats: string[] }[];
     substats: Item[];
+    talents?: {
+      targets: (Item & { level: number; crown: boolean; tip: string[] })[];
+      lowPriority: {
+        ranked: boolean;
+        rows: (Item & { rank: number; tied: boolean; conditional?: boolean })[];
+      } | null;
+    };
     invest: {
       title: string;
       subtitle?: string;

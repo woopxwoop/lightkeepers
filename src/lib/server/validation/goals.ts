@@ -13,10 +13,11 @@ import {
   MAX_LEVEL,
   MAX_TALENT,
 } from "#lib/planner/upgrade-costs.js";
-import type { GoalEdit } from "#lib/planner/goal-edit.js";
+import type { SyncGoalEdit } from "#lib/server/goal-edit.js";
 import type { CalculatorGoal } from "#lib/types/calculator-goals.js";
 import {
   requireCharacterNameId,
+  requireCharacterNameIds,
   requireExactKeys,
   requireFiniteInteger,
   requireIntegerInRange,
@@ -182,7 +183,13 @@ export function requireCalculatorGoals(value: unknown): CalculatorGoal[] {
 const GOAL_EDIT_ERROR = "Invalid goal change";
 
 /** One change from the companion app (ADR-0037, docs/sync-goals.md). */
-export function requireGoalEdit(body: Record<string, unknown>): GoalEdit {
+export function requireGoalEdit(body: Record<string, unknown>): SyncGoalEdit {
+  if (body.edit === "audit") {
+    requireExactKeys(body, ["edit", "ids"], GOAL_EDIT_ERROR);
+    const ids = requireCharacterNameIds(body.ids);
+    if (!ids.length) throw error(400, GOAL_EDIT_ERROR);
+    return { edit: "audit", ids };
+  }
   const { id } = body;
   if (typeof id !== "string" || !id.trim() || id.length > MAX_GOAL_ID_LENGTH) {
     throw error(400, GOAL_EDIT_ERROR);

@@ -162,6 +162,44 @@
           "icon": "https://api.lightkeepers.moe/genshin/ui/hp.webp"
         }
       ],
+      "talents": {
+        "targets": [
+          {
+            "name": "Burst",
+            "icon": "https://api.lightkeepers.moe/genshin/ui/UI_SkillIcon_Skill_E_Furina_01.webp",
+            "level": 9,
+            "crown": false,
+            "tip": [
+              "Talent level 1 → 9 · +11.7% DPS",
+              "+3.7% to +15.8% DPS across 38 teams",
+              "Lv 9 → 10 · +1.5% DPS"
+            ]
+          },
+          {
+            "name": "Skill",
+            "icon": "https://api.lightkeepers.moe/genshin/ui/UI_SkillIcon_Skill_S_Furina_01.webp",
+            "level": 8,
+            "crown": false,
+            "tip": [
+              "Talent level 1 → 9 · +7.5% DPS",
+              "+3.3% to +12.5% DPS across 38 teams",
+              "Lv 9 → 10 · +1.1% DPS"
+            ]
+          },
+          {
+            "name": "Normal",
+            "icon": "https://api.lightkeepers.moe/genshin/ui/UI_SkillIcon_Skill_A_01.webp",
+            "level": 1,
+            "crown": false,
+            "tip": [
+              "Talent level 1 → 9 · +0.0% DPS",
+              "0.0% to +0.2% DPS across 38 teams",
+              "Lv 9 → 10 · +0.0% DPS"
+            ]
+          }
+        ],
+        "lowPriority": null
+      },
       "invest": [
         {
           "title": "Talents",
@@ -386,6 +424,35 @@
           "icon": "https://api.lightkeepers.moe/genshin/ui/critdmg.webp"
         }
       ],
+      "talents": {
+        "targets": [],
+        "lowPriority": {
+          "ranked": false,
+          "rows": [
+            {
+              "key": "auto",
+              "name": "Normal",
+              "icon": "https://api.lightkeepers.moe/genshin/ui/UI_SkillIcon_Skill_A_01.webp",
+              "rank": 1,
+              "tied": false
+            },
+            {
+              "key": "skill",
+              "name": "Skill",
+              "icon": "https://api.lightkeepers.moe/genshin/ui/UI_SkillIcon_Skill_S_PlayerFire_01.webp",
+              "rank": 2,
+              "tied": false
+            },
+            {
+              "key": "burst",
+              "name": "Burst",
+              "icon": "https://api.lightkeepers.moe/genshin/ui/UI_SkillIcon_Skill_E_PlayerFire_01.webp",
+              "rank": 3,
+              "tied": false
+            }
+          ]
+        }
+      },
       "invest": [
         {
           "title": "Talents",

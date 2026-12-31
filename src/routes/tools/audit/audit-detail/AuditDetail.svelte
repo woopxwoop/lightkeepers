@@ -74,7 +74,7 @@
   /** Talent icons come from the kit; only the shown character's is fetched. */
   let kit = $state<InvestmentBuildKitIcons | null>(null);
   $effect(() => {
-    const id = row.nameId;
+    const id = row.kitId;
     const cached = getCharacterKitIconsCached(id);
     kit = cached;
     if (cached) return;

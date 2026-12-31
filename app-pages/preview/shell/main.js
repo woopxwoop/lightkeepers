@@ -3,7 +3,9 @@ import { start } from "./pages/pages.js";
 const get = (id) => document.getElementById(id);
 const sections = [...get("pages").children];
 const groups = [...document.querySelectorAll(".tabs")];
-const pages = await start(get("planner"), get("characters"), get("achievements"), get("endgame"));
+if (window.__TAURI__.window.getCurrentWindow().label === "focus") document.body.className = "game";
+const pages = await start(get("planner"), get("characters"), get("achievements"), get("endgame"),
+  get("audit"), () => open("account", "characters"));
 const { invoke } = window.__TAURI__.core;
 const { view } = await invoke("view");
 pages.see(view);

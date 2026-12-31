@@ -1,17 +1,24 @@
 /**
  * The app window or its stand-in in a browser, with a pretend app behind it. Add these to
  * the address: `?state=` with one of STATES, `&page=` with a header button's value,
- * such as `characters` or `stygian`, and `&game` for the view over the game.
+ * such as `characters` or `stygian`, `&game` for the view over the game, and `&slow=2000`
+ * for how long saving a goal takes.
  */
 import page from "@window/index.html?raw";
+import { sampleAudit } from "./audit.ts";
 import type { Picks } from "../src/endgame/endgame.ts";
 import type { Edit, LiveGoal, Selection } from "../src/live.ts";
+import type { CharacterAnalyticsMode } from "#lib/definitions.js";
+import furina from "./furina.json";
+import stygian from "./stygian-usage.json";
+import abyss from "./abyss-usage.json";
 import achievements from "./achievements.json";
 import { BUILDS, CHAINS, characters, endgame, goalFor, GROUPS } from "./data.ts";
 
 const STATES = [
+  "on-track", "audit-fail",
   "ready", "planned", "no-roster", "no-key", "connecting", "disconnected", "offline", "outdated", "offline-empty", "loading",
-  "builds-fail", "edit-fail",
+  "builds-fail", "kit-fail", "usage-fail", "edit-fail", "edit-offline",
 ] as const;
 const asked = new URLSearchParams(location.search);
 const state = STATES.find((name) => name === asked.get("state")) ?? "ready";
@@ -25,11 +32,14 @@ const wait = (ms: number) => new Promise((done) => setTimeout(done, ms));
 
 let goals: LiveGoal[] = [goalFor("a", "Nahida"), goalFor("b", "Neuvillette")];
 if (state === "planned") goals.push(goalFor("c", "Furina"));
+else if (asked.get("page") === "audit") goals = [goalFor("a", "Nahida")];
+const ignored = new Set(["Noel", "Diona"]);
 let selection: Selection = { scope: "starred" };
 let edits = 0;
 let calls = 0;
 const losesSite = state === "offline" || state === "outdated";
-const offline = () => losesSite && calls > 0;
+let dropped = false;
+const offline = () => dropped || (losesSite && calls > 0);
 
 function tracking() {
   const down = state === "offline-empty" || offline();
@@ -37,6 +47,10 @@ function tracking() {
     calls++;
     setTimeout(tracking, 200);
   }
+  // A removed goal can't stay open.
+  const { scope } = selection;
+  if (scope === "goal" && !goals.some(({ id }) => id === (selection as { goal: string }).goal))
+    selection = { scope: "starred" };
   emit("tracking", {
     goals: down ? null : goals,
     selection,
@@ -68,8 +82,28 @@ const commands: Record<string, (args: never) => unknown> = {
   view: () => ({ view, version: "0.0.0", dev_site: "preview", update: "idle", startup: false, can_start_up: true }),
   controls: () => emit("controls", ["Alt+L", true, "", true, false]),
   tracking: ({ selection: next }: { selection: Selection | null }) => {
-    selection = next ?? selection;
+    if (next && has_key) {
+      selection = next;
+      // The app forgets its materials until it has read the goals again.
+      emit("tracking", { goals: null, selection, note: "Loading goals...", offline: false, edits });
+      emit("groups", [hasRoster ? [] : null, null, null, []]);
+    }
     if (has_key) setTimeout(tracking, 50);
+  },
+  audit: async () => {
+    if (state === "loading") await wait(1e9);
+    await wait(100);
+    if (state === "offline-empty" || state === "audit-fail" || offline()) throw "Couldn't reach Lightkeepers.";
+    calls++;
+    if (losesSite) setTimeout(tracking, 200);
+    return sampleAudit(hasRoster, state === "on-track", goals, ignored);
+  },
+  set_audit_ignored: async ({ id, ignored: on }: { id: string; ignored: boolean }) => {
+    await wait(100);
+    if (state === "edit-fail" || offline()) throw "Couldn't save.";
+    if (on) ignored.add(id);
+    else ignored.delete(id);
+    return { ok: true };
   },
   characters: async () => {
     if (state === "loading") await wait(1e9);
@@ -96,10 +130,28 @@ const commands: Record<string, (args: never) => unknown> = {
     if (losesSite) setTimeout(tracking, 200);
     return { achievements: hasRoster ? achievements : null };
   },
+  character_kit: async ({ id }: { id: string }) => {
+    await wait(150);
+    if (state === "kit-fail") throw "Couldn't reach Lightkeepers.";
+    return id === furina.name_id ? furina : null;
+  },
+  character_analytics: async ({ id, mode }: { id: string; mode: CharacterAnalyticsMode }) => {
+    await wait(150);
+    if (state === "usage-fail") throw "Couldn't reach Lightkeepers.";
+    if (id !== furina.name_id) return { nameId: id, mode, usage: [], teams: [], bossClears: [] };
+    return { stygian, abyss }[mode];
+  },
   character_builds: async ({ id }: { id: string }) => {
     console.info("read builds", id);
     await wait(100);
     if (state === "builds-fail") throw "Couldn't reach Lightkeepers.";
+    if (id === "Neuvillette" && asked.get("page") === "audit") {
+      const prefix = "https://api.lightkeepers.moe/genshin/ui/UI_SkillIcon_Skill_";
+      return {
+        title: "Ordainer of Inexorable Judgment", builds: null, outdated: false, constellations: [],
+        skills: { normal: prefix + "A_Catalyst_MD.webp", skill: prefix + "S_Neuvillette_01.webp", burst: prefix + "E_Neuvillette_01.webp" },
+      };
+    }
     return BUILDS[id] ?? null;
   },
   goal_choices: () =>
@@ -107,10 +159,20 @@ const commands: Record<string, (args: never) => unknown> = {
       goals.map(({ item }) => ({ kind: "character", item, name, owned, icon })),
     ),
   edit_goal: async ({ edit }: { edit: Edit }) => {
-    await wait(200);
-    if (state === "edit-fail" && edit.edit === "target") {
+    await wait(Number(asked.get("slow") ?? 200));
+    if (state === "edit-offline") {
+      dropped = true;
       setTimeout(tracking, 100);
       throw [++edits, "Couldn't change this goal. Try again."];
+    }
+    if (state === "edit-fail" && (edit.edit === "target" || edit.edit === "audit")) {
+      setTimeout(tracking, 100);
+      throw [++edits, "Couldn't change this goal. Try again."];
+    }
+    if (edit.edit === "audit") {
+      for (const id of edit.ids) {
+        if (!ignored.has(id) && !goals.some(g => g.item === id)) goals.push(goalFor("audit-" + id, id));
+      }
     }
     if (edit.edit === "add") goals = [...goals, goalFor(edit.id, edit.item)];
     if (edit.edit === "remove") goals = goals.filter(({ id }) => id !== edit.id);

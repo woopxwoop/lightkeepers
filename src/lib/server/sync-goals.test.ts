@@ -143,6 +143,28 @@ it("combines shared materials and Mora from stars and keeps EXP pools separate",
     },
   );
 });
+it("sends a full portrait URL for an enemy, and none when it can't", async () => {
+  const flower = catalog.materials["100058"]!;
+  const groups = async (icon?: string) => {
+    const source = { kind: "common", name: "Slime", ...(icon && { icon }) };
+    const materials = {
+      ...catalog.materials,
+      "100058": { ...flower, sources: [source] },
+    } as UpgradeCostsCatalog["materials"];
+    return (
+      await syncGoals([character], async () => ({ ...catalog, materials }))
+    ).groups;
+  };
+  const slime = { kind: "enemy", name: "Slime", materials: ["100058"] };
+  assert.deepEqual(await groups("UI_MonsterIcon_Slime"), [
+    {
+      ...slime,
+      icon: "https://api.lightkeepers.moe/genshin/ui/UI_MonsterIcon_Slime.webp",
+    },
+  ]);
+  assert.deepEqual(await groups(), [slime]);
+  assert.deepEqual(await groups("not an icon"), [slime]);
+});
 it("returns empty totals without loading costs when no goals exist", async () => {
   for (const data of [null, []])
     assert.deepEqual(await syncGoals(data, async () => assert.fail()), {
@@ -174,7 +196,12 @@ it("matches the documented response shape and omits zero EXP", async () => {
         icon: example.materials[0].icon.replace(".png", ".webp"),
       },
     ],
-    groups: [{ ...example.groups[0], materials: ["100058"] }],
+    groups: [
+      {
+        ...example.groups.find((g: { kind: string }) => g.kind === "other"),
+        materials: ["100058"],
+      },
+    ],
     exp: [
       {
         ...example.exp[0],

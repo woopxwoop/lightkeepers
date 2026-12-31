@@ -19,7 +19,11 @@ import type { CharacterKit } from "../types/character-kit.ts";
 import type { CharacterIndex } from "../types/investment.ts";
 import { appBuilds } from "./app-builds.ts";
 import { investTip } from "./invest-cards.ts";
-import { investSections } from "./invest-sections.ts";
+import {
+  investSections,
+  lowPriorityTalents,
+  talentTargets,
+} from "./invest-sections.ts";
 
 const kit = {
   rarity: 5,
@@ -199,6 +203,67 @@ describe("appBuilds", () => {
         );
       }
     }
+  });
+
+  it("adds the site's targets without changing the published app's talent rows", () => {
+    let low = 0;
+    for (let seed = 1; seed <= 200; seed++) {
+      const { int } = prng(seed);
+      const summary = randomSummary(prng(seed));
+      const small = int(3) === 0;
+      const drop = (n = small ? 0 : int(18)) => ({
+        mean_pct_drop: n,
+        median_pct_drop: n,
+        min_pct_drop: n,
+        max_pct_drop: n,
+      });
+      if (int(4))
+        summary.talent_importance = {
+          teams: 2,
+          auto: drop(),
+          skill: drop(),
+          burst: drop(),
+          priority: ["skill", "burst", "auto"],
+        };
+      if (!small)
+        summary.guide_priority = {
+          override: !!int(2),
+          talent_priority: ["burst", "skill"],
+          talent_min: { skill: 6 + int(4) },
+        };
+      if (int(2))
+        summary.talent_damage_order = {
+          order: ["burst", "skill", "auto"],
+          tied: ["skill", "auto"],
+          conditional: ["auto"],
+        };
+      const { talents, invest } = appBuilds(kit, summary).builds!;
+      const targets = talentTargets(kit, summary);
+      const priority = lowPriorityTalents(targets, summary);
+      if (priority) low++;
+      assert.deepEqual(talents.lowPriority, priority, `seed ${seed}`);
+      assert.deepEqual(
+        talents.targets.map(({ name, level }) => [name, level]),
+        priority ? [] : targets.map(({ name, level }) => [name, level]),
+        `seed ${seed}`,
+      );
+      const old = investSections(kit, summary).find(
+        ({ kind }) => kind === "talent",
+      );
+      assert.deepEqual(
+        invest
+          .find(({ title }) => title === "Talents")
+          ?.rows.map(({ name, rank, bar, tip }) => [name, rank, bar, tip]),
+        old?.rows.map((row) => [
+          row.name,
+          row.rank ?? null,
+          Math.round(row.bar),
+          investTip("talent", row),
+        ]),
+        `seed ${seed}`,
+      );
+    }
+    assert.ok(low > 20 && low < 100);
   });
 
   it("explains every row to invest in, as the site's tooltip does", () => {

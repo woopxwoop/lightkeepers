@@ -49,9 +49,14 @@ from above as the ID, such as `Hutao` or `PlayerBoy-Pyro`.
 | `builds.sets[].wants`        | The pieces the build takes: `count` of any one of the named `sets`. Compare with `progress.sets`.       |
 | `builds.mainStats`           | `slot`, `icon` and `stats`, best first.                                                                 |
 | `builds.substats`            | `name` and `icon`, best first.                                                                          |
+| `builds.talents.targets`     | Talents in leveling order, each with a `name`, `icon`, target `level`, `crown` marker and `tip` lines.      |
+| `builds.talents.lowPriority` | Null or a list without levels. If `ranked`, show each row’s damage `rank`, ties and conditions.          |
 | `builds.invest`              | Cards of what to raise: `title`, `rows`, and `fromGuide` when there is no sim to measure it.            |
 | `builds.invest[].rows`       | `name`, `icon`, `rank`, `gain`, `tier` and `crown` as text or null, `bar` (0 to 100), `tone` and `tip`. |
 | `builds.invest[].rows[].tip` | Two lines for a tooltip: what the gain measures, then its range across teams.                           |
+
+The app skips the Talents card in `builds.invest` when it has `builds.talents`.
+Version 0.3.0 still reads the ranked rows in that card.
 
 Every image is an absolute URL on `https://api.lightkeepers.moe` or null.
 

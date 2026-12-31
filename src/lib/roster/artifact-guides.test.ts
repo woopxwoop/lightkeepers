@@ -4,6 +4,7 @@ import { gearGoals } from "./gear-goals.ts";
 import { prng } from "../testing/prng.ts";
 import {
   ensureBaseStatData,
+  ensureEquipmentData,
   loadArtifactGuides,
 } from "../equipment/equipment-data.ts";
 import { computeRosterSheetStats } from "../equipment/build-stats.ts";
@@ -44,7 +45,7 @@ import { isReaction } from "../characters/reactions.ts";
 import { SET_NEEDS } from "../characters/set-needs.ts";
 
 const guides = await loadArtifactGuides();
-await ensureBaseStatData();
+await Promise.all([ensureBaseStatData(), ensureEquipmentData()]);
 const guide = (key: string) => guides.get(key)!;
 const character = (key: string) =>
   ({
@@ -570,7 +571,9 @@ it("only a problem that puts someone on the list looks like one, and notes chang
         if (row.artifacts!.mainsMild) seen.modest++;
       }
       assert.equal(
-        artifactChips(row.artifacts).some((chip) => chip.text === "✗ CRIT"),
+        artifactChips(row.artifacts).some(
+          (chip) => chip.title === "CRIT Rate on Favonius",
+        ),
         lowCrit,
       );
       for (const goal of gearGoals(row.builds!, row.artifacts)) {

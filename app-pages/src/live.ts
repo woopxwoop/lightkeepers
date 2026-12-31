@@ -1,7 +1,14 @@
 import { gameDay, type Levels, type Need, type Section } from "./planner.ts";
 
 /** What the app sends: the materials left, by where the site says to get them. */
-export type Group = { kind: string; name: string; days: string[] | null; rows: Row[] };
+export type Group = {
+  kind: string;
+  name: string;
+  /** Boss or enemy portrait. Missing from an older app or site. */
+  icon?: string | null;
+  days: string[] | null;
+  rows: Row[];
+};
 
 type Row = Omit<Need, "icon"> & { id: string; icon: string | null };
 
@@ -38,6 +45,7 @@ export type Choice = {
 
 /** One change, as the site takes it. */
 export type Edit =
+  | { edit: "audit"; ids: string[] }
   | { edit: "add"; id: string; kind: string; item: string }
   | { edit: "target"; id: string; target: SiteLevels }
   | { edit: "star"; id: string; starred: boolean }
@@ -76,30 +84,31 @@ const MORA = HOST + "genshin/ui/UI_ItemIcon_202.webp";
 export const iconOf = (icon: string | null) =>
   icon?.startsWith(HOST) ? icon : "lightkeepers-mark.png";
 
+/** Same order and labels as the site's materialTabs. */
 const SECTIONS = [
-  { title: "Domains", kinds: ["domain"] },
-  { title: "Bosses", kinds: ["weekly", "boss"] },
-  { title: "Enemies and specialties", kinds: ["enemy"] },
-  { title: "EXP and Mora", kinds: ["exp"] },
+  { title: "Domains", kind: "domain" },
+  { title: "Weekly bosses", kind: "weekly" },
+  { title: "World bosses", kind: "boss" },
+  { title: "Enemies", kind: "enemy" },
+  { title: "Specialties and gems", kind: "other" },
+  { title: "Mora and EXP", kind: "exp" },
 ];
-/** Anything the site doesn't place, or a kind added later. */
-const OTHER = 2;
 
 /** The groups as sections, with the domains open today first. */
 export function sections(groups: Group[], today: string): Section[] {
-  const out: Section[] = SECTIONS.map(({ title }) => ({ title, cards: [] }));
-  for (const { kind, name, days, rows } of groups) {
-    const at = SECTIONS.findIndex(({ kinds }) => kinds.includes(kind));
+  const out = new Map<string, Section>(SECTIONS.map(({ kind, title }) => [kind, { title, cards: [] }]));
+  for (const { kind, name, icon, days, rows } of groups) {
     const open = !days || days.includes(today);
-    const note = days ? (open ? "Open today" : days.join(", ")) : kind === "weekly" ? "Weekly" : "";
+    const note = days ? (open ? "Open today" : days.join(", ")) : "";
     const needs = rows.map((row) => ({
       ...row,
       icon: iconOf(row.icon ?? (row.name === "Mora" ? MORA : null)),
     }));
-    out[at < 0 ? OTHER : at]!.cards.push({ title: name, note, open, needs });
+    const section = out.get(kind) ?? out.get("other")!;
+    section.cards.push({ title: name, art: icon?.startsWith(HOST) ? icon : null, note, open, needs });
   }
-  out[0]!.cards.sort((a, b) => Number(b.open) - Number(a.open));
-  return out.filter(({ cards }) => cards.length);
+  out.get("domain")!.cards.sort((a, b) => Number(b.open) - Number(a.open));
+  return [...out.values()].filter(({ cards }) => cards.length);
 }
 
 /** Hours from UTC of the account's server, from the UID's region digit. */

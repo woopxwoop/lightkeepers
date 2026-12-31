@@ -16,7 +16,6 @@
     start,
     target,
     action,
-    busy = false,
     onsave,
     oncancel,
   }: {
@@ -24,8 +23,6 @@
     start: Levels;
     target: Levels;
     action: string;
-    /** Being saved. */
-    busy?: boolean;
     onsave: (target: Levels) => void;
     oncancel: () => void;
   } = $props();
@@ -91,7 +88,7 @@
   </div>
   <div class="actions">
     <button type="button" onclick={oncancel}>Cancel</button>
-    <button class="primary" disabled={busy || !summary(start, draft)}>{action}</button>
+    <button class="primary" disabled={!summary(start, draft)}>{action}</button>
   </div>
 </form>
 

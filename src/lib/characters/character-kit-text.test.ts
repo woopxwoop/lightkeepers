@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
+import { prng } from "../testing/prng.ts";
+import { formatGameDescriptionHtml } from "../utils.ts";
 import { enhanceExtra } from "./character-kit-text.ts";
 
 describe("enhanceExtra", () => {
@@ -91,5 +93,31 @@ describe("enhanceExtra", () => {
       mode: "replace",
       text: "Completely different.",
     });
+  });
+});
+
+describe("kit colors", () => {
+  it("keeps the site's markup and escaping with classes in place of inline colors", () => {
+    const { int } = prng(905);
+    for (let i = 0; i < 250; i++) {
+      const rgb = int(0x1000000).toString(16).padStart(6, "0");
+      const hex = (int(2) ? rgb : rgb.toUpperCase()) + (int(2) ? "FF" : "");
+      const text = `<color=#${hex}>{LINK#P2}Hydro & <script>{/LINK}</color>\\n<i>Text</i>`;
+      const resolveLink = () => "#kit-P2";
+      const site = formatGameDescriptionHtml(text, { resolveLink });
+      const app = formatGameDescriptionHtml(text, {
+        resolveLink,
+        colorClasses: true,
+      });
+      assert.ok(app.includes(`class="game-color-${rgb}"`));
+      assert.doesNotMatch(app, /style=|<script>/);
+      assert.equal(
+        app,
+        site.replace(
+          /style="color:#[a-f0-9]{6}"/i,
+          `class="game-color-${rgb}"`,
+        ),
+      );
+    }
   });
 });

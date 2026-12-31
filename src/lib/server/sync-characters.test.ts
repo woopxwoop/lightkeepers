@@ -429,6 +429,7 @@ describe("syncCharacters", () => {
                 },
               },
               builds: async (key) => summary(key),
+              audit: async () => assert.fail("unexpected audit"),
             },
             {
               userId: "u",

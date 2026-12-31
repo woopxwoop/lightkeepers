@@ -1,6 +1,7 @@
 <script lang="ts">
+  import type { CharacterAnalyticsMode } from "#lib/definitions.js";
   import CharacterPanel from "./CharacterPanel.svelte";
-  import { ELEMENTS, list, shortName, step, type Character, type Element } from "./characters.ts";
+  import { ELEMENTS, list, shortName, step, type Character, type Element, type Tab } from "./characters.ts";
   import Face from "./Face.svelte";
   import { goals } from "./goals.svelte.ts";
   import { iconOf } from "./live.ts";
@@ -10,7 +11,8 @@
   let elements = $state.raw<Element[]>([]);
   let picked = $state<string>();
   /** Kept here so the next character opens on the same tab. */
-  let tab = $state<"You" | "Builds">("Builds");
+  let tab = $state<Tab>("Builds");
+  let mode = $state<CharacterAnalyticsMode>("stygian");
   let grid = $state<HTMLElement>();
   let iconsFailed = $state(false);
 
@@ -22,8 +24,7 @@
   let selected = $derived(everyone.find(({ id }) => id === picked) ?? strongest);
   /** The one tile Tab stops at; arrow keys move from there. */
   let stop = $derived(Math.max(0, shown.findIndex(({ id }) => id === selected?.id)));
-  /** The build card takes the page, with everyone in one row above it. */
-  let row = $derived(tab === "You" && !!selected?.progress);
+  let row = $derived(tab === "Kit" || tab === "Teams & usage" || (tab === "You" && !!selected?.progress));
   let note = $derived.by(() => {
     if (failed || goals.offline || goals.outdated) return goals.offlineMessage;
     const owned = everyone.filter((character) => character.owned).length;
@@ -50,6 +51,13 @@
   function pick(id: string | undefined) {
     if (id !== selected?.id) goals.problem = "";
     picked = id;
+  }
+
+  export function openBuilds(id: string) {
+    search = "";
+    elements = [];
+    tab = "Builds";
+    pick(id);
   }
 
   function again() {
@@ -141,7 +149,7 @@
   </div>
   {#if selected}
     {#key selected.id}
-      <CharacterPanel character={selected} hasRoster={data.hasRoster} bind:tab />
+      <CharacterPanel character={selected} hasRoster={data.hasRoster} wide={row} bind:tab bind:mode />
     {/key}
   {/if}
 </div>
@@ -299,6 +307,7 @@
     margin: -0.2857rem;
     padding: 0.2857rem;
     overflow: auto hidden;
+    scrollbar-width: none;
   }
   .row .grid {
     grid: auto / auto-flow 3.4286rem;
@@ -322,6 +331,12 @@
     text-align: center;
     color: var(--foreground-quiet);
   }
+  /* Keep active filters in reach even in a short window. */
+  @media (max-height: 460px) {
+    .head:has(~ .row):not(:focus-within, :has(input:not(:placeholder-shown), [aria-pressed="true"])) {
+      display: none;
+    }
+  }
   /* A small screen: the panel goes above the characters, and it all scrolls. */
   @media (max-width: 860px) {
     .head {
@@ -330,11 +345,11 @@
     }
     .body:not(.row) {
       display: flex;
-      flex-direction: column-reverse;
-      justify-content: flex-end;
+      flex-direction: column;
       overflow-y: auto;
     }
     .body:not(.row) .scroll {
+      order: 1;
       flex: none;
       overflow: visible;
     }
