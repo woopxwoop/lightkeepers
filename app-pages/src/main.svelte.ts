@@ -1,6 +1,7 @@
-import { mount } from "svelte";
+import { mount, unmount } from "svelte";
 import Achievements from "./Achievements.svelte";
 import Characters from "./Characters.svelte";
+import Codes from "./Codes.svelte";
 import { teams } from "./endgame/endgame.svelte.ts";
 import Endgame from "./endgame/Endgame.svelte";
 import { TAB_NAMES, type EndgameTab } from "./endgame/tabs.ts";
@@ -88,4 +89,11 @@ export async function start(
       else void source.load();
     },
   };
+}
+
+/** Each opening gets a fresh list, even before the player connects. */
+export function mountCodes(dialog: HTMLDialogElement, game: boolean) {
+  const view = mount(Codes, { target: dialog, props: { game, close: () => dialog.close() } });
+  dialog.addEventListener("close", () => void unmount(view), { once: true });
+  dialog.showModal();
 }
