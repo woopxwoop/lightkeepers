@@ -58,7 +58,7 @@ planner pages follow this shape.
 
 ## Desktop pages
 
-The companion bundles Planner, Endgame, Characters and Achievements from
+The companion bundles Planner (Goals and Audit), Endgame, Characters and Achievements from
 `app-pages/` ([ADR-0038](adr/0038-app-pages-in-the-site-repo.md)). Run
 `pnpm app:dev` to preview them with sample data, `pnpm app:check` to check
 types and `pnpm app:build` to write the bundle to `app-pages/dist/`.
