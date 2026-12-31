@@ -45,7 +45,7 @@
   }
 
   /* One server and no other history: nothing to pick. */
-  .head:empty {
+  .head:not(:has(:global(*))) {
     display: none;
   }
 

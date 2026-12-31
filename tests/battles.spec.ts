@@ -295,6 +295,22 @@ test("teams that differ only in the Traveler's element look different", async ({
   await expect(page.getByRole("img", { name: "Dendro" })).toBeVisible();
 });
 
+for (const user of [null, "u1"])
+  test(`an empty header leaves no gap, ${user ? "signed in" : "signed out"}`, async ({
+    page,
+  }) => {
+    // Dev builds always show the pull history tabs there.
+    test.skip(!PRODUCTION_BUILD, "production only");
+    await open(page, user ? COMPLETE : NOTHING, "/history/battles", { user });
+    await expect(
+      user
+        ? page.getByRole("region", { name: "Abyss", exact: true })
+        : page.getByText("Sign in to see your battles."),
+    ).toBeVisible();
+    // Not toBeHidden(): that also passes for an empty box that adds a gap.
+    await expect(page.locator(".head")).toHaveCSS("display", "none");
+  });
+
 test("an unknown mode is a 404", async ({ page }) => {
   await installApiMocks(page);
   expect((await page.goto("/history/battles/domains"))?.status()).toBe(404);
