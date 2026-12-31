@@ -417,16 +417,7 @@
         "key": "AlleyHunter"
       },
       {
-        "key": "Rust"
-      },
-      {
         "key": "SongOfStillness"
-      },
-      {
-        "key": "TheViridescentHunt"
-      },
-      {
-        "key": "AmosBow"
       },
       {
         "key": "ChainBreaker",
@@ -441,130 +432,10 @@
         "fallback": true
       },
       {
-        "key": "Hamayumi",
-        "fallback": true
-      },
-      {
         "key": "RavenBow",
         "fallback": true
-      },
-      {
-        "key": "Slingshot",
-        "fallback": true
       }
-    ],
-    "builds": {
-      "off-field": [
-        {
-          "key": "TheDaybreakChronicles"
-        },
-        {
-          "key": "ElegyForTheEnd"
-        },
-        {
-          "key": "FavoniusWarbow"
-        },
-        {
-          "key": "PolarStar"
-        },
-        {
-          "key": "AstralVulturesCrimsonPlumage"
-        },
-        {
-          "key": "TheFirstGreatMagic"
-        },
-        {
-          "key": "AquaSimulacra"
-        },
-        {
-          "key": "SkywardHarp"
-        },
-        {
-          "key": "HuntersPath"
-        },
-        {
-          "key": "ThunderingPulse"
-        },
-        {
-          "key": "TheStringless"
-        },
-        {
-          "key": "MouunsMoon"
-        },
-        {
-          "key": "AlleyHunter"
-        },
-        {
-          "key": "SongOfStillness"
-        },
-        {
-          "key": "ChainBreaker",
-          "fallback": true
-        },
-        {
-          "key": "WindblumeOde",
-          "fallback": true
-        },
-        {
-          "key": "Cloudforged",
-          "fallback": true
-        },
-        {
-          "key": "RavenBow",
-          "fallback": true
-        }
-      ],
-      "on-field": [
-        {
-          "key": "TheDaybreakChronicles"
-        },
-        {
-          "key": "ThunderingPulse"
-        },
-        {
-          "key": "PolarStar"
-        },
-        {
-          "key": "AstralVulturesCrimsonPlumage"
-        },
-        {
-          "key": "TheFirstGreatMagic"
-        },
-        {
-          "key": "AquaSimulacra"
-        },
-        {
-          "key": "SkywardHarp"
-        },
-        {
-          "key": "HuntersPath"
-        },
-        {
-          "key": "Rust"
-        },
-        {
-          "key": "SongOfStillness"
-        },
-        {
-          "key": "TheViridescentHunt"
-        },
-        {
-          "key": "AmosBow"
-        },
-        {
-          "key": "ChainBreaker",
-          "fallback": true
-        },
-        {
-          "key": "Hamayumi",
-          "fallback": true
-        },
-        {
-          "key": "Slingshot",
-          "fallback": true
-        }
-      ]
-    }
+    ]
   },
   "Iansan": {
     "sources": [

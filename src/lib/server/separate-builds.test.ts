@@ -167,7 +167,12 @@ const catalog = {
 
 describe("separate builds", () => {
   it("have an id and a name for every build of whoever has several", () => {
-    assert.equal(KEYS.length, 6);
+    assert.deepEqual([...KEYS].sort(), [
+      "Cyno",
+      "Mavuika",
+      "RaidenShogun",
+      "YumemizukiMizuki",
+    ]);
     for (const [key, { builds }] of guides) {
       const ids = builds.map(({ id }) => id);
       if (builds.length === 1) assert.equal(ids[0], undefined, key);
@@ -415,7 +420,8 @@ describe("separate builds", () => {
         assert.match(suggested, new RegExp(`${target.talents.skill}`));
     }
     // Every build is reachable from gear, or the switch would be the only way.
-    assert.ok(picked.size >= 10, JSON.stringify([...picked]));
+    const every = [...SEPARATE_BUILDS.values()].flat();
+    assert.equal(picked.size, every.length, JSON.stringify([...picked]));
   });
 
   it("send the app each build beside the mix it already reads", () => {
@@ -552,24 +558,17 @@ describe("separate builds", () => {
     for (const [name, n] of Object.entries(seen)) assert.ok(n > 200, name);
   });
 
-  it("keep the game's picks to the builds whose guide agrees", () => {
-    const lauma = gradedSummaries({})["Lauma"]!;
-    const sands = (id: string) =>
-      buildSummary(lauma, id).game_build?.main_stats.sands;
-    assert.deepEqual(sands("support"), ["eleMas", "enerRech_"]);
-    assert.deepEqual(sands("on-field"), ["eleMas"]);
+  it("leave out the game's picks, which don't say which build they're for", () => {
+    const game_build = {
+      sets: [{ key: "EmblemOfSeveredFate", count: 4 }],
+      main_stats: { sands: ["enerRech_"], goblet: [], circlet: [] },
+      substats: ["enerRech_"],
+    };
     for (const key of KEYS) {
-      const summary = gradedSummaries({})[key]!;
-      for (const build of guides.get(key)!.builds) {
-        const game = buildSummary(summary, build.id).game_build;
-        assert.equal(!!game, !!summary.game_build, key);
-        if (!game) continue;
-        for (const slot of ["sands", "goblet", "circlet"] as const)
-          for (const stat of game.main_stats[slot])
-            assert.ok(build[slot].includes(stat), `${key} ${build.id} ${stat}`);
-        for (const stat of game.substats)
-          assert.ok([...build.must, ...build.nice].includes(stat), stat);
-      }
+      const summary = withBuilds(key, { ...cdn(prng(56), key), game_build })!;
+      assert.equal(summary.game_build, game_build);
+      for (const { id } of SEPARATE_BUILDS.get(key)!)
+        assert.equal(buildSummary(summary, id).game_build, undefined);
     }
   });
 

@@ -273,7 +273,7 @@ export interface CharacterIndex {
 /** One build's part of a summary. Without sims its lists are empty. */
 export type BuildSummary = Omit<
   CharacterIndex,
-  "key" | "upToDate" | "impact_tiers" | "notes" | "builds"
+  "key" | "upToDate" | "impact_tiers" | "notes" | "game_build" | "builds"
 > & {
   /** The id in `artifact-guides.json`. */
   id: string;

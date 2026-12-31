@@ -7,7 +7,8 @@ import type { CharacterIndex } from "#lib/types/investment.js";
 
 /**
  * The summary of build `id`, or of the first without a match. Numbers the
- * build lacks stay missing: the summary's own cover every build. A character
+ * build lacks stay missing, and so do the game's picks: the summary's own cover
+ * every build. A character
  * with one build keeps the summary as it is.
  */
 export function buildSummary(

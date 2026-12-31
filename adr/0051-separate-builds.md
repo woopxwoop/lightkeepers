@@ -8,7 +8,7 @@ Amends ADR-0041, ADR-0048 and ADR-0050.
 
 ## Context
 
-Six characters have two builds in `artifact-guides.json`. Builds mixed them:
+Several characters had two builds in `artifact-guides.json`. Builds mixed them:
 Raiden showed Hyperbloom's EM beside Burst damage's Energy Recharge, one talent
 order, and percentages averaged over teams that play her in different ways.
 Level 90 is worth 15.6% to Hyperbloom Raiden and 1.9% to Burst Raiden, but the
@@ -42,20 +42,23 @@ its own stats, where ADR-0041 let only the first build add any. Sets our sims
 use still show unless that build excludes them, so a team's card never wears a
 set the page leaves out.
 
-The game's own picks (ADR-0027) are one list per character, so a build keeps
-only those its guide lists too.
+The game's own picks (ADR-0027) are one list per character, so these builds
+leave them out.
 
 **Whose build.** The Audit's artifact check judges the worn gear by each build's
 own sims and guide. It picks the build whose set and main stats fit best, and
 the guide's first on a tie or when nothing is worn. Substats don't count: a
-build without sims never has its rolls flagged, so it would win by default. `wornBuildId()` is the
-only place that decides. The Audit, new planner goals, the companion and the
-switch's starting side all use it.
+build without sims never has its rolls flagged, so it would win by default.
+`wornBuildId()` is the only place that decides. The Audit, new planner goals,
+the companion and the switch's starting side all use it.
 
 ## Consequences
 
-Talent targets change for these six characters. Goals a player already has stay
-as they are.
+Raiden, Mavuika, Cyno and Mizuki have the switch. The owner removed on-field
+Venti and on-field Lauma from the guides: both are niche and have no sims.
+
+Talent targets change only where a build's sims or talent guide differ. Goals a
+player already has stay as they are.
 
 Until the first upload with per-build numbers, these builds show only their
 guides. A character with one build is unchanged everywhere.
