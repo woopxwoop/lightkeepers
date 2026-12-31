@@ -1,6 +1,6 @@
 # ADR-0041: Artifact guides add picks unless a build excludes them
 
-- **Status:** Proposed, except the 9% rule for Builds, Accepted (2026-12-31)
+- **Status:** Proposed, except two Builds rules, Accepted (2026-12-31): the 9% rule and main stats with sims
 - **Decider:** repo owner
 - **Enforced by:** review and artifact guide tests
 
@@ -50,12 +50,20 @@ it, or the best set in our sims, needs a teammate: outside that team the
 comparison doesn't apply. Sets the sims or the game recommend never move, and
 the audit doesn't use the number.
 
+**Main stats with sims (Accepted, owner, 2026-12-31).** On Builds, the guide's
+main stats follow the sims' own, which keep their order. They carry the same
+mark as the game's picks and say "From our guide". Only the guide's first
+build, the character's main role, adds any: the others are for other teams. A
+CRIT Rate circlet that the guide wants only on a Favonius weapon says so,
+unless a simmed team wears it with another weapon. The audit doesn't use this.
+
 ## Consequences
 
 The audit loads the guides only when artifact checks are on. The Builds tab
 adds their sets too (owner's choice, 2026-12-31): after the sims' and the
-game's picks, or first when there are no sims. The guide's main stats and
-substats show there only where neither our sims nor the game list any. The
+game's picks, or first when there are no sims. Where neither our
+sims nor the game list any main stats or substats, those of all the guide's
+builds show. The
 character index never carries these guides. The public Builds response for the desktop app has
 only the merged list. The audit, roster card and
 companion use the same sheet total for ER, including two-piece bonuses.

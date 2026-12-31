@@ -264,6 +264,46 @@ test("Builds says which teammate or reaction an artifact set needs", async ({
   await expect(drawer.getByText("No substat data yet.")).toHaveCount(0);
 });
 
+test("Builds adds the guide's main stats after the sims' and marks them", async ({
+  page,
+}) => {
+  await mockFurina(page, "Zhongli");
+  await page.route("**/api/character-summary/**", (route) =>
+    route.fulfill({
+      json: {
+        key: "Zhongli",
+        upToDate: true,
+        weapons: [],
+        sets: [{ key: "EmblemOfSeveredFate", count: 4, teams: 1 }],
+        main_stats: {
+          sands: [{ key: "atk_", teams: 1 }],
+          goblet: [],
+          circlet: [{ key: "critRate_", teams: 1 }],
+        },
+        build_examples: [
+          {
+            weapon: { key: "FavoniusLance" },
+            main_stats: { circlet: "critRate_" },
+          },
+        ],
+      },
+    }),
+  );
+  await page.goto("/characters?c=Zhongli");
+  const drawer = page.getByRole("tabpanel", { name: "Builds" });
+  const stats = drawer.locator(".main-stat-value");
+  await expect(stats.first()).toHaveText(/^\s*ATK%\s*\/\s*HP%/);
+  await expect(stats.last()).toHaveText(
+    /^\s*CRIT Rate \(Favonius\)\s*\/\s*HP%/,
+  );
+  // Only the guide's are marked, and say where they come from.
+  await expect(stats.first().getByRole("button")).toHaveCount(1);
+  const added = stats.first().getByRole("button", { name: "HP%" });
+  await expect(added).toHaveClass(/marked/);
+  await added.hover();
+  await expect(page.getByText("From our guide").first()).toBeVisible();
+});
+
 test("Builds keeps less recommended sets and weapons apart, after the rest", async ({
   page,
 }) => {

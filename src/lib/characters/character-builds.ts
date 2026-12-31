@@ -306,7 +306,7 @@ export function recommendedWeapons(
  * The Builds tab's weapons with our guide's added, best first. Simmed weapons
  * keep their order. A guide weapon they lack goes right after the nearest
  * better guide weapon they have, or first without one. `usable` are the
- * guide's less recommended ones.
+ * guide's less recommended ones, simmed or not.
  */
 export function weaponPicks(
   builds: Pick<
@@ -315,14 +315,18 @@ export function weaponPicks(
   >,
   getStars: (key: string) => number,
 ): { best: string[]; usable: string[] } {
-  const simmed = recommendedWeapons(builds, getStars).map(({ key }) => key);
+  const guide = builds.guide_weapons ?? [];
+  const usable = guide.filter((w) => w.fallback).map(({ key }) => key);
+  const simmed = recommendedWeapons(builds, getStars)
+    .map(({ key }) => key)
+    .filter((key) => !usable.includes(key));
   const first: string[] = [];
   const after = new Map<string, string[]>();
-  const usable: string[] = [];
   let group = first;
-  for (const { key, fallback } of builds.guide_weapons ?? []) {
+  for (const { key, fallback } of guide) {
+    if (fallback) continue;
     if (simmed.includes(key)) after.set(key, (group = []));
-    else (fallback ? usable : group).push(key);
+    else group.push(key);
   }
   return {
     best: [
@@ -526,6 +530,7 @@ function topRankedSets(
 }
 
 export const IN_GAME_NOTE = "Recommended in-game";
+export const GUIDE_NOTE = "From our guide";
 
 /**
  * Whether to mark which picks are the game's. With no sims of ours there is
@@ -1120,7 +1125,7 @@ function critRateBuilds(builds: CharacterIndex): CharacterBuildExample[] {
 }
 
 /** Every build of ours on a CRIT Rate circlet wears it for a Favonius weapon. */
-function onlyFavonius(builds: CharacterIndex): boolean {
+export function onlyFavonius(builds: CharacterIndex): boolean {
   const wearing = critRateBuilds(builds);
   return wearing.length > 0 && wearing.every(exampleUsesFavonius);
 }
