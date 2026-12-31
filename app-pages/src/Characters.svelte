@@ -52,6 +52,13 @@
     picked = id;
   }
 
+  export function openBuilds(id: string) {
+    search = "";
+    elements = [];
+    tab = "Builds";
+    pick(id);
+  }
+
   function again() {
     void people.load();
     goals.refresh();

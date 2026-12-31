@@ -4,12 +4,14 @@
  * such as `characters` or `stygian`, and `&game` for the view over the game.
  */
 import page from "@window/index.html?raw";
+import { sampleAudit } from "./audit.ts";
 import type { Picks } from "../src/endgame/endgame.ts";
 import type { Edit, LiveGoal, Selection } from "../src/live.ts";
 import achievements from "./achievements.json";
 import { BUILDS, CHAINS, characters, endgame, goalFor, GROUPS } from "./data.ts";
 
 const STATES = [
+  "on-track", "audit-fail",
   "ready", "planned", "no-roster", "no-key", "connecting", "disconnected", "offline", "outdated", "offline-empty", "loading",
   "builds-fail", "edit-fail",
 ] as const;
@@ -25,6 +27,8 @@ const wait = (ms: number) => new Promise((done) => setTimeout(done, ms));
 
 let goals: LiveGoal[] = [goalFor("a", "Nahida"), goalFor("b", "Neuvillette")];
 if (state === "planned") goals.push(goalFor("c", "Furina"));
+else if (asked.get("page") === "audit") goals = [goalFor("a", "Nahida")];
+const ignored = new Set(["Noel", "Diona"]);
 let selection: Selection = { scope: "starred" };
 let edits = 0;
 let calls = 0;
@@ -71,6 +75,21 @@ const commands: Record<string, (args: never) => unknown> = {
     selection = next ?? selection;
     if (has_key) setTimeout(tracking, 50);
   },
+  audit: async () => {
+    if (state === "loading") await wait(1e9);
+    await wait(100);
+    if (state === "offline-empty" || state === "audit-fail" || offline()) throw "Couldn't reach Lightkeepers.";
+    calls++;
+    if (losesSite) setTimeout(tracking, 200);
+    return sampleAudit(hasRoster, state === "on-track", goals, ignored);
+  },
+  set_audit_ignored: async ({ id, ignored: on }: { id: string; ignored: boolean }) => {
+    await wait(100);
+    if (state === "edit-fail" || offline()) throw "Couldn't save.";
+    if (on) ignored.add(id);
+    else ignored.delete(id);
+    return { ok: true };
+  },
   characters: async () => {
     if (state === "loading") await wait(1e9);
     await wait(100);
@@ -100,6 +119,13 @@ const commands: Record<string, (args: never) => unknown> = {
     console.info("read builds", id);
     await wait(100);
     if (state === "builds-fail") throw "Couldn't reach Lightkeepers.";
+    if (id === "Neuvillette" && asked.get("page") === "audit") {
+      const prefix = "https://api.lightkeepers.moe/genshin/ui/UI_SkillIcon_Skill_";
+      return {
+        title: "Ordainer of Inexorable Judgment", builds: null, outdated: false, constellations: [],
+        skills: { normal: prefix + "A_Catalyst_MD.webp", skill: prefix + "S_Neuvillette_01.webp", burst: prefix + "E_Neuvillette_01.webp" },
+      };
+    }
     return BUILDS[id] ?? null;
   },
   goal_choices: () =>
@@ -108,9 +134,14 @@ const commands: Record<string, (args: never) => unknown> = {
     ),
   edit_goal: async ({ edit }: { edit: Edit }) => {
     await wait(200);
-    if (state === "edit-fail" && edit.edit === "target") {
+    if (state === "edit-fail" && (edit.edit === "target" || edit.edit === "audit")) {
       setTimeout(tracking, 100);
       throw [++edits, "Couldn't change this goal. Try again."];
+    }
+    if (edit.edit === "audit") {
+      for (const id of edit.ids) {
+        if (!ignored.has(id) && !goals.some(g => g.item === id)) goals.push(goalFor("audit-" + id, id));
+      }
     }
     if (edit.edit === "add") goals = [...goals, goalFor(edit.id, edit.item)];
     if (edit.edit === "remove") goals = goals.filter(({ id }) => id !== edit.id);

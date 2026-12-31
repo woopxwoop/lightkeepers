@@ -38,6 +38,7 @@ export type Choice = {
 
 /** One change, as the site takes it. */
 export type Edit =
+  | { edit: "audit"; ids: string[] }
   | { edit: "add"; id: string; kind: string; item: string }
   | { edit: "target"; id: string; target: SiteLevels }
   | { edit: "star"; id: string; starred: boolean }
