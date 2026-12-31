@@ -17,8 +17,8 @@ export function buildSummary(
   const build = summary.builds?.find((b) => b.id === id) ?? summary.builds?.[0];
   if (!build) return summary;
   const { id: _id, name: _name, ...own } = build;
-  const { key, upToDate, impact_tiers, notes, game_build } = summary;
-  return { key, upToDate, impact_tiers, notes, game_build, ...own };
+  const { key, upToDate, impact_tiers, notes } = summary;
+  return { key, upToDate, impact_tiers, notes, ...own };
 }
 
 /** The guide with only that build, or the whole guide when it has no such one. */

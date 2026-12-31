@@ -451,6 +451,128 @@ describe("separate builds", () => {
     }
   });
 
+  it("judge worn gear by each build's own sims and guide", () => {
+    const random = prng(55);
+    const seen = { first: 0, other: 0, noSims: 0 };
+    for (let run = 0; run < 1500; run++) {
+      const key = pick(random, KEYS);
+      const guide = guides.get(key)!;
+      const setsOf = (build: GuideBuild) =>
+        build.sets.flatMap((set) => ("key" in set ? [set.key] : []));
+      const every = guide.builds.flatMap(setsOf);
+      const simmed = guide.builds.filter(() => random.int(3) > 0);
+      const simSet = new Map(
+        simmed.map(({ id }) => [id!, pick(random, every)] as const),
+      );
+      const gearSims = (build: GuideBuild, set: string) => ({
+        ...sims(random, ""),
+        sets: [{ key: set, count: 4, teams: 2 }],
+        // Poor substats get flagged, which only a simmed build can be.
+        artifact_importance: { teams: 2, mean_pct_gain: 13, tier: "high" },
+        high_substat_rolls_liquid: {
+          teams: 2,
+          ranked: [
+            { key: "critDMG_", mean: 10 },
+            { key: "eleMas", mean: 10 },
+          ],
+        },
+        stat_recommendations: {
+          mode: "delta",
+          delta_stats: [{ key: "critDMG_", mean_delta: 8, teams_positive: 2 }],
+          teams: 2,
+        },
+        main_stats: Object.fromEntries(
+          SLOTS.slice(2).map((slot) => [
+            slot,
+            build[slot as "sands"].map((stat) => ({ key: stat, teams: 2 })),
+          ]),
+        ),
+      });
+      const summary = gradedSummaries({
+        [key]: {
+          key,
+          // The mix takes any set, so judging by it picks the first build.
+          ...sims(random, ""),
+          sets: every.map((set) => ({ key: set, count: 4, teams: 2 })),
+          builds: simmed.map((build) => ({
+            id: build.id,
+            ...gearSims(build, simSet.get(build.id!)!),
+          })),
+        } as unknown as CharacterIndex,
+      })[key]!;
+      const worn = wear(random, key, {
+        ...pick(random, guide.builds),
+        sands: pick(random, guide.builds).sands,
+        goblet: pick(random, guide.builds).goblet,
+        circlet: pick(random, guide.builds).circlet,
+      });
+      const audit = auditArtifacts({
+        view: rosterBuildViewFromOwned(
+          {
+            name_id: nameId(key),
+            name: NAMES[key] ?? key,
+            isOwned: true,
+            progress: { level: 90, ascension: 6, constellation: 0 },
+          } as unknown as CharacterOwned,
+          [],
+          worn,
+        ),
+        levelsKnown: true,
+        guide,
+        builds: summary,
+      })!;
+
+      // The rule read literally: a build the gear fits, else the closest
+      // set, then main stats. Substats and missing sims never decide.
+      const set = worn[0]!.setKey;
+      const stat = (slot: string) =>
+        worn.find((piece) => piece.slotKey === slot)!.mainStatKey;
+      const fit = guide.builds.map((build) => {
+        const listed = build.sets.find((s) => "key" in s && s.key === set);
+        const banned = build.avoid.some(
+          (rule) => rule.part === "sets" && rule.keys.includes(set),
+        );
+        const simmedSet = simSet.get(build.id!) === set;
+        const accepts = !banned && (!!listed || simmedSet);
+        const wrong = (["sands", "goblet", "circlet"] as const).filter(
+          (slot) => !build[slot].includes(stat(slot)),
+        ).length;
+        const last = accepts && !simmedSet && !!listed?.fallback;
+        if (accepts && !wrong) return last ? 1 : 0;
+        return (accepts ? 10 : 100) + (last ? 10 : 0) + wrong;
+      });
+      const best = fit.indexOf(Math.min(...fit));
+      const expected = guide.builds[best]!;
+      assert.equal(audit.buildId, expected.id, `${key} ${set} ${fit}`);
+      assert.equal(audit.set.ok, fit[best]! < 100, `${key} ${set}`);
+      if (best) seen.other++;
+      else seen.first++;
+      if (!simSet.has(expected.id!)) seen.noSims++;
+    }
+    for (const [name, n] of Object.entries(seen)) assert.ok(n > 200, name);
+  });
+
+  it("keep the game's picks to the builds whose guide agrees", () => {
+    const lauma = gradedSummaries({})["Lauma"]!;
+    const sands = (id: string) =>
+      buildSummary(lauma, id).game_build?.main_stats.sands;
+    assert.deepEqual(sands("support"), ["eleMas", "enerRech_"]);
+    assert.deepEqual(sands("on-field"), ["eleMas"]);
+    for (const key of KEYS) {
+      const summary = gradedSummaries({})[key]!;
+      for (const build of guides.get(key)!.builds) {
+        const game = buildSummary(summary, build.id).game_build;
+        assert.equal(!!game, !!summary.game_build, key);
+        if (!game) continue;
+        for (const slot of ["sands", "goblet", "circlet"] as const)
+          for (const stat of game.main_stats[slot])
+            assert.ok(build[slot].includes(stat), `${key} ${build.id} ${stat}`);
+        for (const stat of game.substats)
+          assert.ok([...build.must, ...build.nice].includes(stat), stat);
+      }
+    }
+  });
+
   it("ask a Hyperbloom Raiden for Skill 6 and Burst 1", () => {
     const summary = gradedSummaries({})["RaidenShogun"]!;
     const talents = (id: string) =>

@@ -42,8 +42,13 @@ its own stats, where ADR-0041 let only the first build add any. Sets our sims
 use still show unless that build excludes them, so a team's card never wears a
 set the page leaves out.
 
-**Whose build.** The Audit's artifact check picks the build that best fits the
-worn gear, and the guide's first when nothing is worn. `wornBuildId()` is the
+The game's own picks (ADR-0027) are one list per character, so a build keeps
+only those its guide lists too.
+
+**Whose build.** The Audit's artifact check judges the worn gear by each build's
+own sims and guide. It picks the build whose set and main stats fit best, and
+the guide's first on a tie or when nothing is worn. Substats don't count: a
+build without sims never has its rolls flagged, so it would win by default. `wornBuildId()` is the
 only place that decides. The Audit, new planner goals, the companion and the
 switch's starting side all use it.
 

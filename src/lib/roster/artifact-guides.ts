@@ -100,7 +100,7 @@ export function labelTeammateSets(
 const uniqueSets = <T extends RecommendedSet>(sets: readonly T[]) =>
   sets.filter((s, i) => sets.findIndex((o) => isSameSet(s, o)) === i);
 
-function guideSet(set: GuideSet): RecommendedSet & GuideSet {
+export function guideSet(set: GuideSet): RecommendedSet & GuideSet {
   return "key" in set ? { ...set, kind: "single" } : { ...set, kind: "pair" };
 }
 
