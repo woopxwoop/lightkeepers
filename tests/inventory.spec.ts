@@ -1,5 +1,8 @@
 import { test, expect, type Page } from "@playwright/test";
+import { attachBattles } from "./battle-data";
 import { installApiMocks } from "./helpers";
+
+const NO_BATTLES = { wins: [], reads: [] };
 
 const SLOTS = ["flower", "plume", "sands", "goblet", "circlet"];
 
@@ -57,6 +60,47 @@ const GOOD = {
     ],
   })),
 };
+
+for (const [size, width] of [
+  ["desktop", 1280],
+  ["phone", 390],
+] as const)
+  for (const signedIn of [false, true])
+    test(`an empty bag offers the app and a file, ${signedIn ? "signed in" : "signed out"} on ${size}`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height: 844 });
+      await installApiMocks(page);
+      if (signedIn) await attachBattles(page, NO_BATTLES);
+      await page.goto("/inventory");
+      const main = page.getByRole("main");
+      await expect(
+        main.getByText("No weapons or artifacts imported yet."),
+      ).toBeVisible();
+      await expect(
+        main.getByText(
+          signedIn
+            ? /^Log in to Genshin with the Lightkeepers Desktop App open\.$/
+            : /^\s*Sign in here, then log in to Genshin with the Lightkeepers Desktop App\s+open\.\s*$/,
+        ),
+      ).toBeVisible();
+      const app = main.getByRole("link", { name: "Get the desktop app" });
+      const file = main.getByRole("link", {
+        name: "Upload a GOOD file in Settings",
+      });
+      await expect(app).toHaveAttribute("href", "/app");
+      await expect(file).toBeVisible();
+      expect(
+        await page.evaluate(
+          () => document.documentElement.scrollWidth - innerWidth,
+        ),
+      ).toBeLessThanOrEqual(0);
+      await file.click();
+      await expect(page).toHaveURL(/\/settings/);
+      await expect(
+        page.getByLabel("GOOD file", { exact: true }),
+      ).toBeAttached();
+    });
 
 /** Follow the nav to check the in-memory copy before any reload. */
 async function openInventory(page: Page, storageFull = false): Promise<void> {

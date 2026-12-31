@@ -7,8 +7,9 @@
   } from "#lib/boards/battle-history.js";
   import BackLink from "#lib/ui/components/BackLink.svelte";
   import EmptyState from "#lib/ui/components/EmptyState.svelte";
+  import GetTheApp from "#lib/ui/components/GetTheApp.svelte";
   import LinkTabs from "#lib/ui/components/LinkTabs.svelte";
-  import { appPath, battlesPath } from "#lib/ui/nav-links.js";
+  import { battlesPath } from "#lib/ui/nav-links.js";
   import AbyssSeason from "../battles-view/AbyssSeason.svelte";
   import BattlesReady from "../battles-view/BattlesReady.svelte";
   import { battlesState } from "../battles-view/battles-state.svelte.js";
@@ -66,11 +67,11 @@
         {/each}
       </div>
     {:else}
-      <EmptyState message="No {MODE_NAMES[mode]} seasons saved yet.">
+      <EmptyState>
+        <p>No {MODE_NAMES[mode]} seasons saved yet.</p>
+        <p>The Lightkeepers Desktop App saves your wins as you play.</p>
         {#snippet action()}
-          <a class="control control-primary" href={appPath}
-            >Get the desktop app</a
-          >
+          <GetTheApp />
         {/snippet}
       </EmptyState>
     {/if}

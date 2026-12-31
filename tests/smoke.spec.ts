@@ -49,13 +49,13 @@ for (const { from, to } of legacyRedirects) {
   });
 }
 
-test("/history opens the pull history", async ({ page }) => {
-  test.skip(PRODUCTION_BUILD, "dev only");
+test("/history opens its first page", async ({ page }) => {
   await page.goto("/history");
-  await expect(page).toHaveURL(/\/history\/pulls$/);
-  await expect(
-    page.getByRole("heading", { name: "Pull history" }),
-  ).toBeVisible();
+  const [url, name] = PRODUCTION_BUILD
+    ? [/\/history\/battles$/, "Battle history"]
+    : [/\/history\/pulls$/, "Pull history"];
+  await expect(page).toHaveURL(url);
+  await expect(page.getByRole("heading", { name })).toBeVisible();
 });
 
 for (const route of routes) {

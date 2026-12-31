@@ -1,6 +1,6 @@
 <script lang="ts">
   /**
-   * The player's in-game achievements, read-only: the companion app uploads
+   * The player's in-game achievements, read-only: the desktop app uploads
    * them. Categories sit beside the list, or in a menu on narrow screens.
    */
   import { page } from "$app/state";
@@ -24,11 +24,14 @@
   } from "#lib/roster/achievements-view.js";
   import Button from "#lib/ui/components/Button.svelte";
   import EmptyState from "#lib/ui/components/EmptyState.svelte";
+  import FromTheApp from "#lib/ui/components/FromTheApp.svelte";
+  import GetTheApp from "#lib/ui/components/GetTheApp.svelte";
   import LoadingState from "#lib/ui/components/LoadingState.svelte";
   import PageShell from "#lib/ui/components/PageShell.svelte";
   import SectionTabs from "#lib/ui/components/SectionTabs.svelte";
   import Select from "#lib/ui/components/Select.svelte";
-  import { settingsPath } from "#lib/ui/nav-links.js";
+  import SignInButtons from "#lib/ui/components/SignInButtons.svelte";
+  import { achievementsPath } from "#lib/ui/nav-links.js";
   import { replaceQuery } from "#lib/ui/url-pick.js";
   import AchievementCategories from "./achievements-view/AchievementCategories.svelte";
   import AchievementItem from "./achievements-view/AchievementItem.svelte";
@@ -72,7 +75,7 @@
     }
   }
 
-  /** The companion may have uploaded while the player was in the game. */
+  /** The desktop app may have uploaded while the player was in the game. */
   function refreshOnReturn() {
     if (document.visibilityState === "visible" && userId) void refresh();
   }
@@ -131,20 +134,14 @@
 
 <svelte:document onvisibilitychange={refreshOnReturn} />
 
-{#snippet setUp(message: string, label: string)}
-  <EmptyState>
-    <img
-      class="trophy"
-      src={assetUrl("UI_AchievementIcon_O001")}
-      alt=""
-      width="112"
-      height="112"
-    />
-    <p>{message}</p>
-    {#snippet action()}
-      <a class="text-link" href="{settingsPath}#account">{label}</a>
-    {/snippet}
-  </EmptyState>
+{#snippet trophy()}
+  <img
+    class="trophy"
+    src={assetUrl("UI_AchievementIcon_O001")}
+    alt=""
+    width="112"
+    height="112"
+  />
 {/snippet}
 
 <PageShell class="gap-5">
@@ -183,7 +180,14 @@
   {#if $session.isPending || (userId && !loaded && !failed)}
     <LoadingState message="Loading achievements…" />
   {:else if !userId}
-    {@render setUp("Sign in to see your achievements.", "Sign in")}
+    <EmptyState>
+      {@render trophy()}
+      <p>Sign in to see your achievements.</p>
+      <FromTheApp />
+      {#snippet action()}
+        <SignInButtons callbackURL={achievementsPath} />
+      {/snippet}
+    </EmptyState>
   {:else if !loaded}
     <EmptyState message="Could not load achievements.">
       {#snippet action()}
@@ -191,7 +195,14 @@
       {/snippet}
     </EmptyState>
   {:else if !view || !picked}
-    {@render setUp("Sync your game to see your achievements.", "Set up sync")}
+    <EmptyState>
+      {@render trophy()}
+      <p>No achievements saved yet.</p>
+      <p>Log in to Genshin with the Lightkeepers Desktop App open.</p>
+      {#snippet action()}
+        <GetTheApp />
+      {/snippet}
+    </EmptyState>
   {:else}
     <div class="workspace">
       {#if !narrow.current}

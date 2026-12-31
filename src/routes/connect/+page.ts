@@ -2,7 +2,7 @@ export function load() {
   return {
     seo: {
       title: "Connect the app — Lightkeepers",
-      description: "Connect the Lightkeepers companion app to your account.",
+      description: "Connect the Lightkeepers Desktop App to your account.",
     },
   };
 }

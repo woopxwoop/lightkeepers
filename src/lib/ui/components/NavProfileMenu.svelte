@@ -10,6 +10,7 @@
   import ProfileAvatar from "#lib/ui/components/ProfileAvatar.svelte";
   import IconChevronDown from "#lib/ui/icons/IconChevronDown.svelte";
   import {
+    appPath,
     patchNotesPath,
     settingsLinks,
     settingsPath,
@@ -98,6 +99,7 @@
       </nav>
 
       <div class="profile-group">
+        <a class="profile-item" href={appPath}>Desktop app</a>
         <a class="profile-item" href={patchNotesPath}>Patch notes</a>
         <a
           class="profile-item"
