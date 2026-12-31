@@ -63,7 +63,7 @@
                 <button
                   type="button"
                   class="in-game group relative"
-                  class:marked
+                  class:marked={marked || pick.fromGuide}
                 >
                   {name}
                   <HoverTooltip class="max-w-56" label={name}>
@@ -95,7 +95,8 @@
           type="button"
           class="stat-chip group relative flex items-center justify-center"
           class:is-main={roll.matchesMain}
-          class:game-pick={marked && roll.source === "game"}
+          class:marked-pick={roll.fromGuide ||
+            (marked && roll.source === "game")}
           style={roll.matchesMain ? `border-color: ${elColor}` : undefined}
           aria-label={translateStatKey(roll.key)}
         >
@@ -117,11 +118,11 @@
                 Also a main on {roll.mainSlots.join(" / ")}
               </div>
             {/if}
-            {#if roll.source === "game"}
+            {#if roll.fromGuide || roll.source === "game"}
               <div
                 class="tip-detail-text tip-detail-text--small mt-1 opacity-85"
               >
-                {IN_GAME_NOTE}
+                {roll.fromGuide ? GUIDE_NOTE : IN_GAME_NOTE}
               </div>
             {/if}
             {#if roll.mean > 0}
@@ -216,7 +217,7 @@
     border-width: 2px;
   }
 
-  .stat-chip.game-pick {
+  .stat-chip.marked-pick {
     border-style: dotted;
     border-color: var(--display-mid);
   }

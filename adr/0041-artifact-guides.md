@@ -1,6 +1,6 @@
 # ADR-0041: Artifact guides add picks unless a build excludes them
 
-- **Status:** Proposed, except two Builds rules, Accepted (2026-12-31): the 9% rule and main stats with sims
+- **Status:** Proposed, except two Builds rules, Accepted (2026-12-31): the 9% rule and guide stats on Builds
 - **Decider:** repo owner
 - **Enforced by:** review and artifact guide tests
 
@@ -50,13 +50,20 @@ it, or the best set in our sims, needs a teammate: outside that team the
 comparison doesn't apply. Sets the sims or the game recommend never move, and
 the audit doesn't use the number.
 
-**Main stats with sims (Accepted, owner, 2026-12-31).** On Builds, the guide's
-main stats follow the sims' own, which keep their order. They carry the same
-mark as the game's picks and say "From our guide". Only the guide's first
-build, the character's main role, adds any: the others are for other teams. A
-CRIT Rate circlet that the guide wants only on a Favonius weapon says so,
-unless one of our example builds wears it with another weapon. The audit
-doesn't use this.
+**Guide stats on Builds (Accepted, owner, 2026-12-31).** The guide's main
+stats follow the sims' and the game's, which keep their order. They are
+marked and say "From our guide". Only the guide's first build, the
+character's main role, adds any: the others are for other teams. A CRIT Rate
+circlet that the guide wants only on a Favonius weapon says so, unless one of
+our example builds wears it with another weapon.
+
+A sim main stat that the first build excludes is hidden, unless another build
+wants it, or the guide wants it on a Favonius weapon and our examples wear it
+that way. It stays where the first build names no stat for that slot. A
+substat listed only because it was that main stat goes too.
+
+Substats the first build calls a `must` follow the listed ones, with the same
+mark. Missing `nice` ones are left out. The audit uses none of this.
 
 ## Consequences
 
