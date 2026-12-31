@@ -67,7 +67,10 @@ function resolveGamePlaceholders(
  */
 export function formatGameDescriptionHtml(
   text: string,
-  opts?: { resolveLink?: (ref: string) => string | null },
+  opts?: {
+    resolveLink?: (ref: string) => string | null;
+    colorClasses?: boolean;
+  },
 ): string {
   const escaped = resolveGamePlaceholders(text)
     .replace(/&/g, "&amp;")
@@ -77,6 +80,8 @@ export function formatGameDescriptionHtml(
     .replace(/&lt;color=#([0-9A-Fa-f]{6,8})&gt;/gi, (_m, hex: string) => {
       // Hoyoverse uses #RRGGBB or #RRGGBBAA (alpha last).
       const rgb = hex.length === 8 ? hex.slice(0, 6) : hex;
+      if (opts?.colorClasses)
+        return `<span class="game-color-${rgb.toLowerCase()}">`;
       return `<span style="color:#${rgb}">`;
     })
     .replace(/&lt;\/color&gt;/gi, "</span>")

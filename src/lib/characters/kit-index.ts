@@ -30,6 +30,7 @@ export type KitIndexEntry = {
   /** Spelled out, for the tooltip and screen readers. */
   title: string;
   group: KitIndexGroup;
+  detail: CharacterKit["skills" | "passives" | "constellations"][number];
 };
 
 type PassiveLabelFields = Pick<CharacterKitPassive, "kind" | "unlock">;
@@ -52,18 +53,21 @@ export function buildKitIndex(
 ): KitIndexEntry[] {
   return [
     ...kit.skills.map((skill) => ({
+      detail: skill,
       id: `kit-S${skill.id}`,
       label: SKILL_SHORT[skill.type] ?? skill.type,
       title: SKILL_LABELS[skill.type] ?? skill.type,
       group: "Talents" as const,
     })),
     ...kit.passives.map((passive) => ({
+      detail: passive,
       id: `kit-P${passive.id}`,
       label: passiveShortLabel(passive),
       title: passiveKindLabel(passive),
       group: "Passives" as const,
     })),
     ...kit.constellations.map((c) => ({
+      detail: c,
       id: `kit-T${c.id}`,
       label: `C${c.index}`,
       title: `Constellation ${c.index}`,

@@ -1,4 +1,4 @@
-﻿/**
+/**
  * The app window or its stand-in in a browser, with a pretend app behind it. Add these to
  * the address: `?state=` with one of STATES, `&page=` with a header button's value,
  * such as `characters` or `stygian`, `&game` for the view over the game, and `&slow=2000`
@@ -8,13 +8,17 @@ import page from "@window/index.html?raw";
 import { sampleAudit } from "./audit.ts";
 import type { Picks } from "../src/endgame/endgame.ts";
 import type { Edit, LiveGoal, Selection } from "../src/live.ts";
+import type { CharacterAnalyticsMode } from "#lib/definitions.js";
+import furina from "./furina.json";
+import stygian from "./stygian-usage.json";
+import abyss from "./abyss-usage.json";
 import achievements from "./achievements.json";
 import { BUILDS, CHAINS, characters, endgame, goalFor, GROUPS } from "./data.ts";
 
 const STATES = [
   "on-track", "audit-fail",
   "ready", "planned", "no-roster", "no-key", "connecting", "disconnected", "offline", "outdated", "offline-empty", "loading",
-  "builds-fail", "edit-fail", "edit-offline",
+  "builds-fail", "kit-fail", "usage-fail", "edit-fail", "edit-offline",
 ] as const;
 const asked = new URLSearchParams(location.search);
 const state = STATES.find((name) => name === asked.get("state")) ?? "ready";
@@ -125,6 +129,17 @@ const commands: Record<string, (args: never) => unknown> = {
     calls++;
     if (losesSite) setTimeout(tracking, 200);
     return { achievements: hasRoster ? achievements : null };
+  },
+  character_kit: async ({ id }: { id: string }) => {
+    await wait(150);
+    if (state === "kit-fail") throw "Couldn't reach Lightkeepers.";
+    return id === furina.name_id ? furina : null;
+  },
+  character_analytics: async ({ id, mode }: { id: string; mode: CharacterAnalyticsMode }) => {
+    await wait(150);
+    if (state === "usage-fail") throw "Couldn't reach Lightkeepers.";
+    if (id !== furina.name_id) return { nameId: id, mode, usage: [], teams: [], bossClears: [] };
+    return { stygian, abyss }[mode];
   },
   character_builds: async ({ id }: { id: string }) => {
     console.info("read builds", id);
