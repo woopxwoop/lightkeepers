@@ -44,7 +44,7 @@
 </script>
 
 <span class="halves">
-  {#if anyTwo}<span class="bonus">Any two of</span>{/if}
+  {#if anyTwo}<span class="bonus">Any two of these sets</span>{/if}
   {#each rows as row, i (i)}
     <span class="half">
       <span class="bonus">

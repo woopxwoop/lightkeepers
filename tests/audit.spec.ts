@@ -1,5 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
-import { installApiMocks } from "./helpers";
+import { installApiMocks, PRODUCTION_BUILD } from "./helpers";
 
 // Build Audit grades only what the roster has data for.
 
@@ -430,6 +430,7 @@ async function openVesna(page: Page, setKey: string, list: RegExp) {
 test("a less recommended set is usable, and lists only better ones", async ({
   page,
 }) => {
+  test.skip(PRODUCTION_BUILD, "artifact checks are dev only");
   const set = await openVesna(page, "GildedDreams", /^On track 1/);
   await expect(set).toContainText("Usable");
   await expect(set).not.toContainText("Not approved");
@@ -442,6 +443,7 @@ test("a less recommended set is usable, and lists only better ones", async ({
 test("a wrong set lists the approved ones, then the usable ones", async ({
   page,
 }) => {
+  test.skip(PRODUCTION_BUILD, "artifact checks are dev only");
   const set = await openVesna(page, "OceanHuedClam", /^Artifacts 1/);
   await expect(set).toContainText("Not approved");
   await set.getByRole("button", { name: "Approved sets" }).click();
