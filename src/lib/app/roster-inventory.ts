@@ -6,6 +6,7 @@
  */
 
 import { writable, type Readable } from "svelte/store";
+import { CDN_FETCH_TIMEOUT_MS } from "#lib/cdn-fetch.js";
 import type { InventoryArtifact, InventoryWeapon } from "#lib/definitions.js";
 import {
   cloneInventoryArtifact,
@@ -286,7 +287,9 @@ async function fetchSlice<T>(
   url: string,
   key: "weapons" | "artifacts",
 ): Promise<{ unauthorized: true } | { unauthorized: false; rows: T[] }> {
-  const res = await fetch(url);
+  const res = await fetch(url, {
+    signal: AbortSignal.timeout(CDN_FETCH_TIMEOUT_MS),
+  });
   if (res.status === 401) return { unauthorized: true };
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
   const data = (await res.json()) as Record<string, unknown>;

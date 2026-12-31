@@ -414,6 +414,22 @@ test("Builds switches between a character's builds, each with its own picks", as
   page,
 }) => {
   await mockFurina(page, "Mavuika");
+  await page.route("**/api/character-kit/**", (route) => {
+    const name = new URL(route.request().url()).pathname.split("/").pop()!;
+    return route.fulfill({
+      json: {
+        name_id: name,
+        name,
+        title: "",
+        element: "Pyro",
+        is_traveler: false,
+        skills: [],
+        passives: [],
+        constellations: [],
+        assets: { namecard: "UI_NameCardPic_Furina_P" },
+      },
+    });
+  });
   const main_stats = { sands: [], goblet: [], circlet: [] };
   const own = (...weapons: string[]) => ({
     weapons: weapons.map((key) => ({ key, teams: 2 })),
@@ -448,6 +464,19 @@ test("Builds switches between a character's builds, each with its own picks", as
 
   await builds.getByRole("button", { name: "Off-field support" }).click();
   await expect(weapons.getByRole("button")).toHaveCount(2);
+
+  // A step loads the character after it early, so the next one swaps in place.
+  // Everyone has the same builds here, and each starts on their own first.
+  const pressed = builds.getByRole("button", { pressed: true });
+  await page.keyboard.press("ArrowRight");
+  await expect.poll(() => openCharacter(page)).not.toBe("Mavuika");
+  const second = openCharacter(page);
+  await page.waitForLoadState("networkidle");
+  await builds.getByRole("button", { name: "Off-field support" }).click();
+  await expect(pressed).toHaveText("Off-field support");
+  await page.keyboard.press("ArrowRight");
+  await expect.poll(() => openCharacter(page)).not.toBe(second);
+  await expect(pressed).toHaveText("On-field damage");
 });
 
 test("simulated teams rank by cost or at their baseline", async ({ page }) => {

@@ -46,13 +46,15 @@
   let options = $derived(
     builds?.builds?.map(({ id, name }) => ({ value: id, label: name })) ?? [],
   );
-  /** Theirs until they pick one: what they wear, else the guide's first. */
-  let picked = $state<string>();
+  /** What they wear, else the guide's first, until they pick for this character. */
+  let picked = $state.raw<{ key: string; id: string }>();
   let worn = $derived(
     gear &&
       wornBuildId(builds, kit.name_id, { roster: $charactersOwned, ...gear }),
   );
-  let buildId = $derived(picked ?? worn ?? options[0]?.value ?? "");
+  let buildId = $derived(
+    (picked?.key === goodKey ? picked.id : worn) ?? options[0]?.value ?? "",
+  );
   let shown = $derived(builds && buildSummary(builds, buildId));
   let guide = $derived(buildGuide(gear?.guides?.get(goodKey), buildId));
 </script>
@@ -68,7 +70,7 @@
       <div class="build-switch">
         <SegmentedControl
           {options}
-          bind:value={() => buildId, (id) => (picked = id)}
+          bind:value={() => buildId, (id) => (picked = { key: goodKey, id })}
           fill
           aria-label="Build"
         />
