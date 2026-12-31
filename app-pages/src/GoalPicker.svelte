@@ -6,7 +6,6 @@
   let {
     choices,
     chosen,
-    busy,
     onpick,
     oncancel,
   }: {
@@ -14,7 +13,6 @@
     choices: Choice[] | null;
     /** Whether there is a goal for it already. */
     chosen: (choice: Choice) => boolean;
-    busy: boolean;
     onpick: (choice: Choice) => void;
     oncancel: () => void;
   } = $props();
@@ -43,7 +41,6 @@
       <button
         class={["tile", { unowned: !choice.owned }]}
         title={choice.name}
-        disabled={busy}
         onclick={() => onpick(choice)}
       >
         <Face icon={iconOf(choice.icon)} element={null} lazy />

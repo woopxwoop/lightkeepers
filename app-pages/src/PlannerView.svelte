@@ -32,7 +32,6 @@
     actions,
     editor,
     picker,
-    busy = false,
     problem = "",
   }: {
     rows: Row[];
@@ -59,8 +58,6 @@
     editor?: Snippet | false;
     /** Replaces the materials while choosing what to add. */
     picker?: Snippet | false;
-    /** A change is being saved. */
-    busy?: boolean;
     /** Why the last change failed. */
     problem?: string;
   } = $props();
@@ -131,7 +128,6 @@
             aria-pressed={row.starred}
             aria-label="Star {row.name}"
             title={row.starred ? "Unstar" : "Star"}
-            disabled={busy}
             onclick={() => onstar(row.id)}
           >
             {@render star()}
