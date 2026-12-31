@@ -83,12 +83,9 @@
             <span class="boss-name" title={boss.name}>{boss.name}</span>
             {#if nowIds.has(boss.enemyId)}<Badge tone="gold">Now</Badge>{/if}
           </span>
-          <progress
-            class="boss-bar"
-            aria-hidden="true"
-            max="100"
-            value={boss.share}
-          ></progress>
+          <span class="boss-bar" aria-hidden="true"
+            ><span style:width="{boss.share.toFixed(1)}%"></span></span
+          >
           <span class="meta-sub"
             >{clearsText(boss.clears)} · {boss.versions}
             {boss.versions === 1 ? "version" : "versions"}</span
@@ -240,9 +237,6 @@
   }
 
   .boss-bar {
-    appearance: none;
-    border: none;
-    width: 100%;
     display: block;
     height: 0.4rem;
     border-radius: 999px;
@@ -250,13 +244,10 @@
     overflow: hidden;
   }
 
-  .boss-bar::-webkit-progress-bar {
-    background: transparent;
-  }
-  .boss-bar::-webkit-progress-value {
-    background: var(--data-1);
-  }
-  .boss-bar::-moz-progress-bar {
+  .boss-bar > span {
+    display: block;
+    height: 100%;
+    border-radius: inherit;
     background: var(--data-1);
   }
 

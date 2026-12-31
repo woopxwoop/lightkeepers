@@ -248,25 +248,23 @@
         {/if}
       </svg>
 
-      <!-- SVG coordinates keep labels aligned without inline CSS in the desktop app. -->
       {#if detailed}
-        {@const point = called ?? (!hover && latest)}
-        {#if point}
-          <svg class="annotation" aria-hidden="true">
-            <foreignObject
-              x={pctX(point.x)}
-              y={pctY(point.y)}
-              width="1"
-              height="1"
-              overflow="visible"
-            >
-              <span class="callout"
-                >{formatRate(point.v)}{called
-                  ? ` · ${highlight!.label}`
-                  : ""}</span
-              >
-            </foreignObject>
-          </svg>
+        {#if called}
+          <span
+            class="callout"
+            style:left={pctX(called.x)}
+            style:top={pctY(called.y)}
+          >
+            {formatRate(called.v)} · {highlight!.label}
+          </span>
+        {:else if latest && !hover}
+          <span
+            class="callout"
+            style:left={pctX(latest.x)}
+            style:top={pctY(latest.y)}
+          >
+            {formatRate(latest.v)}
+          </span>
         {/if}
       {/if}
     </div>
@@ -292,20 +290,18 @@
     </table>
 
     {#if detailed}
-      <svg class="x-labels" aria-hidden="true" bind:clientWidth={labelsWidth}>
+      <div class="x-labels" aria-hidden="true" bind:clientWidth={labelsWidth}>
         {#each coords as c, i (c.point.version_number)}
           {#if showXLabel(i)}
-            <text
+            <span
               class="x-label"
               class:is-end={i === coords.length - 1}
               class:is-called={called === c}
-              x={pctX(c.x)}
-              y="1em"
-              text-anchor="middle">{labelFor(c.point)}</text
+              style:left={pctX(c.x)}>{labelFor(c.point)}</span
             >
           {/if}
         {/each}
-      </svg>
+      </div>
       <div class="legend" aria-hidden="true">
         <span class="key key-usage">Usage</span>
         <span class="key key-owned">Ownership</span>
@@ -438,15 +434,6 @@
     stroke-width: 2.5;
   }
 
-  .annotation {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    overflow: visible;
-    pointer-events: none;
-  }
-
   .callout {
     position: absolute;
     transform: translate(-50%, calc(-100% - 0.55rem));
@@ -463,15 +450,16 @@
   }
 
   .x-labels {
-    display: block;
-    width: 100%;
-    overflow: visible;
+    position: relative;
     height: 1.1rem;
     margin-top: 0.3rem;
   }
 
   .x-label {
-    fill: color-mix(in srgb, var(--foreground-mid) 80%, transparent);
+    position: absolute;
+    top: 0;
+    transform: translateX(-50%);
+    color: color-mix(in srgb, var(--foreground-mid) 80%, transparent);
     font-size: 0.6875rem;
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
@@ -479,7 +467,7 @@
 
   .x-label.is-end,
   .x-label.is-called {
-    fill: var(--foreground-color);
+    color: var(--foreground-color);
     font-weight: 600;
   }
 
@@ -524,14 +512,18 @@
 
   .range-start,
   .range-end {
-    flex: 1 1 0;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
     min-width: 0;
   }
 
+  .range-start {
+    flex: 1 1 0;
+  }
+
   .range-end {
+    flex: 1 1 0;
     text-align: right;
   }
 
@@ -576,6 +568,10 @@
     font-weight: 600;
     font-variant-numeric: tabular-nums;
     line-height: 1.2;
+  }
+
+  .detailed .tooltip-val {
+    color: var(--foreground-color);
   }
 
   .chart-empty {
