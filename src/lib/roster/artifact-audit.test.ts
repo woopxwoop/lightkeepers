@@ -1,6 +1,11 @@
 import assert from "node:assert/strict";
-import { describe, it } from "node:test";
-import { ensureBaseStatData } from "../equipment/equipment-data.ts";
+import { before, describe, it } from "node:test";
+import { prng } from "../testing/prng.ts";
+import { gearGoals } from "./gear-goals.ts";
+import {
+  ensureBaseStatData,
+  ensureEquipmentData,
+} from "../equipment/equipment-data.ts";
 import {
   artifactChips,
   auditArtifacts,
@@ -467,7 +472,10 @@ describe("auditArtifacts", () => {
     assert.equal(erFor({ rarity: 4, level: 16 }).ok, false);
   });
 
-  it("checks CRIT Rate only when holding Favonius", () => {
+  describe("Favonius CRIT Rate", () => {
+    before(async () => {
+      await Promise.all([ensureBaseStatData(), ensureEquipmentData()]);
+    });
     const fav = {
       ...builds,
       stat_recommendations: {
@@ -477,16 +485,12 @@ describe("auditArtifacts", () => {
       },
       build_examples: [
         {
-          substat_rolls: { critRate_: 12 },
+          substat_rolls: { critRate_: 10 },
           main_stats: { circlet: "critRate_" },
           weapon: { key: "FavoniusGreatsword" },
         },
       ],
     } as unknown as CharacterIndex;
-    assert.equal(
-      auditArtifacts({ view: view(artifacts()), builds: fav })!.crit,
-      null,
-    );
     const onFav = {
       ...char,
       progress: {
@@ -499,33 +503,127 @@ describe("auditArtifacts", () => {
         },
       },
     } as CharacterOwned;
-    const audit = auditArtifacts({
-      view: view(artifacts(), onFav),
-      builds: fav,
-    })!;
-    assert.equal(audit.crit!.ok, false);
-
-    // Artifacts barely affect the damage, but the weapon still needs CRIT.
-    const modest = {
-      ...fav,
-      stat_recommendations: { ...fav.stat_recommendations!, mode: "checklist" },
-    } as CharacterIndex;
-    const flagged = (critRolls: number) => {
-      const subs = [{ key: "critRate_", value: critRolls * 3.3 }];
-      const result = auditArtifacts({
-        view: view(artifacts(subs, "hp_"), onFav),
-        builds: modest,
+    const check = (rate: number, key = "Mavuika", set = "ObsidianCodex") => {
+      const arts = artifacts([]);
+      arts[0]!.substats = [sub("critRate_", rate)];
+      arts[0]!.setKey = arts[1]!.setKey = set;
+      return auditArtifacts({
+        view: view(arts, onFav),
+        builds: { ...fav, key },
       })!;
-      return [
-        result.needsAttention,
-        artifactChips(result)
-          .filter((chip) => chip.tone !== "ok")
-          .map((chip) => chip.text),
-      ];
     };
-    assert.deepEqual(flagged(0), [true, ["✗ CRIT"]]);
-    // The wrong sands stays a note.
-    assert.deepEqual(flagged(5), [false, []]);
+    it("requires Favonius, enough recommending teams and a Favonius example", () => {
+      assert.equal(
+        auditArtifacts({ view: view(artifacts()), builds: fav })!.crit,
+        null,
+      );
+      for (const rec of [{ fav_teams: 2 }, { critRate_if_fav: false }]) {
+        assert.equal(
+          auditArtifacts({
+            view: view(artifacts(), onFav),
+            builds: {
+              ...fav,
+              stat_recommendations: { ...fav.stat_recommendations!, ...rec },
+            },
+          })!.crit,
+          null,
+        );
+      }
+      // With the 5% base these total 39.9% and 40%.
+      assert.equal(check(34.9).crit!.ok, false);
+      assert.equal(check(35).crit!.ok, true);
+      assert.equal(
+        auditArtifacts({
+          view: view(artifacts(), onFav),
+          builds: { ...fav, build_examples: [] },
+        })!.crit,
+        null,
+      );
+    });
+    it("counts ascension, permanent set bonuses and circlets", () => {
+      assert.equal(check(16, "Diluc").crit!.ok, true);
+      assert.equal(check(23, "Mavuika", "Berserker").crit!.ok, true);
+      const circlet = artifacts([]);
+      circlet[4]!.mainStatKey = "critRate_";
+      circlet[0]!.substats = [sub("critRate_", 3.9)];
+      assert.equal(
+        auditArtifacts({ view: view(circlet, onFav), builds: fav })!.crit!.ok,
+        true,
+      );
+    });
+    it("skips incomplete sheets", () => {
+      assert.equal(check(0, "Unknown").crit, null);
+      assert.equal(check(0, "Mavuika", "Unknown").crit, null);
+      assert.equal(check(NaN).crit, null);
+      assert.equal(
+        auditArtifacts({
+          view: view(artifacts(), onFav),
+          builds: fav,
+          levelsKnown: false,
+        })!.crit,
+        null,
+      );
+    });
+    it("compares the unrounded total and never displays a failed 40%", () => {
+      const close = check(34.99);
+      assert.match(close.crit!.detail, /39.9%.*40%/);
+      const tile = gearGoals(fav, close).find(
+        (g) => g.kind === "stat" && g.statKey === "critRate_",
+      );
+      assert.ok(tile?.kind === "stat" && tile.total);
+      assert.equal(tile.current, 39.9);
+      const random = prng(401);
+      for (let i = 0; i < 100; i++) {
+        const hundredths = random.int(5001);
+        assert.equal(
+          check(hundredths / 100).crit!.ok,
+          500 + hundredths >= 4000,
+        );
+      }
+      // The same total split over many substats must not fail on float error.
+      for (let i = 0; i < 200; i++) {
+        const arts = artifacts([]);
+        let left = 350;
+        for (const piece of arts.slice(1)) {
+          const tenths = random.int(Math.min(left, 120) + 1);
+          piece!.substats = [sub("critRate_", tenths / 10)];
+          left -= tenths;
+        }
+        arts[0]!.substats = [sub("critRate_", left / 10)];
+        const { crit } = auditArtifacts({
+          view: view(arts, onFav),
+          builds: fav,
+        })!;
+        assert.equal(crit!.ok, true);
+        assert.equal(crit!.have, 40);
+      }
+    });
+    it("lists even a checklist character below the aim", () => {
+      // Artifacts barely affect the damage, but the weapon still needs CRIT.
+      const modest = {
+        ...fav,
+        stat_recommendations: {
+          ...fav.stat_recommendations!,
+          mode: "checklist",
+        },
+      } as CharacterIndex;
+      const flagged = (critRolls: number) => {
+        const subs = [{ key: "critRate_", value: critRolls * 3.3 }];
+        const result = auditArtifacts({
+          view: view(artifacts(subs, "hp_"), onFav),
+          builds: modest,
+        })!;
+        return [
+          result.needsAttention,
+          artifactChips(result)
+            .filter((chip) => chip.tone !== "ok")
+            .map((chip) => chip.text),
+        ];
+      };
+      assert.deepEqual(flagged(0), [true, ["CRIT 5 → 40%"]]);
+      // The wrong sands stays a note.
+      assert.deepEqual(flagged(5), [false, []]);
+    });
   });
 });
 
