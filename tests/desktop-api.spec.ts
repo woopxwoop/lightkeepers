@@ -86,6 +86,7 @@ test("Audit checks the format and app key before reading or changing data", asyn
       const response = await request.fetch("/api/sync/audit" + query, {
         method,
         headers,
+        data: method === "POST" ? { id: "Furina", ignored: true } : undefined,
       });
       expect(response.status()).toBe(status);
       expect(response.headers()["cache-control"]).toContain("no-store");
