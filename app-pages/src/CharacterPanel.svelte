@@ -211,7 +211,7 @@
           onclick={() => goal && goals.change({ edit: "remove", id: goal.id })}>Remove</button
         >
         <button
-          disabled={!goals.editable || (editing !== choice.item && !(goal.start && goal.target))}
+          disabled={!goals.editable || !(goals.busy || (goal.start && goal.target))}
           onclick={() => (editing = choice.item)}>Edit goal</button
         >
       {:else}
