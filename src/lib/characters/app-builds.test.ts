@@ -374,7 +374,7 @@ describe("appBuilds", () => {
       "ATK%",
       "CRIT Rate (Favonius)",
     ]);
-    assert.ok(iansan.substats.some(({ name }) => name === "CRIT Rate"));
+    assert.equal(iansan.substats.at(-1)!.name, "CRIT Rate (Favonius)");
     for (const { builds } of [appBuilds(kit, randomSummary(prng(9)))])
       assert.ok(builds!.sets.every((s) => !s.fallback));
   });

@@ -62,6 +62,11 @@ wants it, or the guide wants it on a Favonius weapon and our examples wear it
 that way. It stays where the first build names no stat for that slot. A
 substat listed only because it was that main stat goes too.
 
+Substats that the first build excludes are hidden too, unless another build
+wants them. CRIT Rate that the guide wants only on a Favonius weapon stays,
+says so like the circlet does, and goes last. Nothing is hidden where the first
+build names no `must`.
+
 Substats the first build calls a `must` follow the listed ones, with the same
 mark. Missing `nice` ones are left out. "Also a main on" follows the main stats
 shown, the guide's included. The audit uses none of this.
