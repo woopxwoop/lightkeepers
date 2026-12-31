@@ -1,6 +1,6 @@
 # ADR-0050: Weapon guides stay apart from simmed weapons
 
-- **Status:** Proposed
+- **Status:** Accepted (2026-12-31)
 - **Decider:** repo owner
 - **Enforced by:** `weapon-guides.test.ts` and the static data rule in `architecture-rules.ts`
 

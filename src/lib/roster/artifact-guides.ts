@@ -115,9 +115,10 @@ function coversPair(wide: RecommendedSet, narrow: RecommendedSet): boolean {
  * The Builds tab's sets: recommended ones with the guide's added and labelled.
  * With sims, the existing list stays as it is and comes first. Without, the
  * guide's order leads. Less recommended sets are always last, with the guide's
- * sets that our sims put well behind. Those the sims may have tried in the
- * wrong team, because they need a teammate, stay. A listed 2pc + 2pc that the
- * guide only widens becomes the guide's, so the same icons never show twice.
+ * sets that our sims put well behind. They stay when they or the sims' best set
+ * need a teammate: outside that team the comparison doesn't apply. A listed
+ * 2pc + 2pc that the guide only widens becomes the guide's, so the same icons
+ * never show twice.
  */
 export function setPicks(
   builds: CharacterIndex,
@@ -141,8 +142,12 @@ export function setPicks(
   const best = marksGamePicks(builds)
     ? [...widened, ...good]
     : [...good, ...widened];
+  // Ranked sets come best first.
+  const simBest = labelTeammateSets(listed, guide).find((set) => set.standing);
+  const comparable = !simBest || !setTeammate(simBest);
   const sets = labelTeammateSets(uniqueSets([...best, ...usable]), guide).map(
     (set): RecommendedSet =>
+      comparable &&
       isWellBehind(set) &&
       !setTeammate(set) &&
       !widened.some((kept) => isSameSet(kept, set))
