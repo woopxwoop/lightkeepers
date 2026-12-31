@@ -29,6 +29,7 @@ const add = (id: string): Edit => ({ edit: "add", id, kind: "character", item: `
 /** What the site does with a change. It throws for a goal that isn't there. */
 function save(goals: LiveGoal[], edit: Edit): LiveGoal[] {
   if (edit.edit === "remove") return goals.filter(({ id }) => id !== edit.id);
+  if (edit.edit === "audit") throw new Error("Expected a single-goal edit");
   const old = goals.find(({ id }) => id === edit.id);
   if (edit.edit === "add") return old ? goals : [...goals, goal(edit.id)];
   if (!old) throw "This goal was removed.";
@@ -271,7 +272,7 @@ test("a goal shows what the player did last, whatever arrives, unless a change o
               failures++;
               if ("id" in edit) failed.add(edit.id);
               if (edit.edit === "add")
-                for (const other of made) if (other.id === edit.id) barred.add(other);
+                for (const other of made) if ("id" in other && other.id === edit.id) barred.add(other);
               no([number, why]);
             });
           });

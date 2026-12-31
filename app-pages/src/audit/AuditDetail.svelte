@@ -18,12 +18,12 @@
   } = $props();
   let grade = $derived(checked(row) ? row : null);
   let kit = $derived(kitOf(row.id, people.state.data?.characters));
-  let skills = $derived(kit ? people.builds[kit]?.data?.builds?.skills : undefined);
+  let skills = $derived(kit ? people.builds.states[kit]?.data?.value?.skills : undefined);
   /** Only the Traveler needs the characters, to know their element. */
   let unknown = $derived(!kitOf(row.id, undefined));
   $effect(() => {
     if (!grade?.talents.length) return;
-    if (kit) people.want(kit);
+    if (kit) people.builds.want(kit);
     else if (unknown) people.wantAll();
   });
 
