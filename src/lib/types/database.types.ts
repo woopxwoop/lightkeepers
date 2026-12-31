@@ -511,6 +511,26 @@ isOneToOne: true
       referencedColumns: ["id"]
     }
                   ]
+                },"user_materials": {
+                  Row: {
+                    "materials": Json | null,"updated_at": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "materials"?: Json | null,"updated_at": string,"user_id": string
+                  }
+                  Update: {
+                    "materials"?: Json | null,"updated_at"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "user_materials_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: true
+      referencedRelation: "user"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"user_pull_reads": {
                   Row: {
                     "banner": number,"first_id": number,"last_id": number,"pulls": number,"uid": string,"user_id": string
@@ -553,14 +573,14 @@ isOneToOne: false
                   ]
                 },"user_rosters": {
                   Row: {
-                    "artifacts": Json | null,"id": string,"roster": NonNullable<Json>,"updated_at": string,"user_id": string,"weapons": Json | null
+                    "artifacts": Json | null,"id": string,"roster": NonNullable<Json>,"saved_imports": Json | null,"updated_at": string,"user_id": string,"weapons": Json | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "artifacts"?: Json | null,"id"?: string,"roster"?: NonNullable<Json>,"updated_at"?: string,"user_id": string,"weapons"?: Json | null
+                    "artifacts"?: Json | null,"id"?: string,"roster"?: NonNullable<Json>,"saved_imports"?: Json | null,"updated_at"?: string,"user_id": string,"weapons"?: Json | null
                   }
                   Update: {
-                    "artifacts"?: Json | null,"id"?: string,"roster"?: NonNullable<Json>,"updated_at"?: string,"user_id"?: string,"weapons"?: Json | null
+                    "artifacts"?: Json | null,"id"?: string,"roster"?: NonNullable<Json>,"saved_imports"?: Json | null,"updated_at"?: string,"user_id"?: string,"weapons"?: Json | null
                   }
                   Relationships: [
                     {

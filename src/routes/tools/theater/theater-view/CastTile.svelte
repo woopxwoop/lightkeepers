@@ -4,7 +4,7 @@
   import { elementColor } from "#lib/characters/element-colors.js";
   import type { CharacterPortraitRef } from "#lib/definitions.js";
   import CharacterIcon from "#lib/ui/components/CharacterIcon.svelte";
-  import ElementEmblem from "./ElementEmblem.svelte";
+  import ElementEmblem from "#lib/ui/components/ElementEmblem.svelte";
 
   let {
     character,

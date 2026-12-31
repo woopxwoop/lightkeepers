@@ -5,7 +5,8 @@
  * requires a session, and scopes reads/writes to that user's row.
  * GET → { roster, rev, account }. Optional POST `weapons` / `artifacts` write the
  * inventory slices without clearing them on roster-only saves. `materials`
- * (ADR-0044) are saved after the roster, and only if the roster was.
+ * (ADR-0044) are saved after the roster, and only if the roster was. `attachId`
+ * names the import they came with: sent again, it replaces nothing newer.
  * POST { roster, baseRev?, account? } → 200 { ok, rev } or 409 { roster, rev } when
  * `baseRev` is stale (`#lib/server/account-doc.js`).
  */
@@ -26,6 +27,7 @@ import {
   requireUser,
 } from "#lib/server/validation/core.js";
 import {
+  requireAttachId,
   requireBaseRev,
   requireExpectedAccount,
   requireInventoryArtifacts,
@@ -73,6 +75,7 @@ export const POST: RequestHandler = async ({
       : requireOwnedMaterials(body.materials);
 
   const baseRev = requireBaseRev(body.baseRev);
+  const attachId = requireAttachId(body.attachId);
   requireExpectedAccount(body.account, user.id);
 
   const result = await writeUserRoster(
@@ -81,6 +84,7 @@ export const POST: RequestHandler = async ({
       roster,
       ...(weapons !== undefined ? { weapons } : {}),
       ...(artifacts !== undefined ? { artifacts } : {}),
+      ...(attachId !== undefined ? { attachId } : {}),
     },
     baseRev,
     body.travelerElements === true,
@@ -89,7 +93,13 @@ export const POST: RequestHandler = async ({
   const materialsOmitted =
     materials !== undefined &&
     result.status === "written" &&
-    !(await saveMaterials(getPool(), user.id, materials, result.rev).then(
+    !(await saveMaterials(
+      getPool(),
+      user.id,
+      materials,
+      // One date however often it is sent, so amounts saved or removed since stay.
+      result.savedAt ?? result.rev,
+    ).then(
       () => true,
       () => false,
     ));
@@ -111,6 +121,7 @@ export const POST: RequestHandler = async ({
     extra: {
       ...(result.inventoryOmitted ? { inventoryOmitted: true } : {}),
       ...(materialsOmitted ? { materialsOmitted: true } : {}),
+      ...(result.weaponsReplaced ? { weaponsReplaced: true } : {}),
       ...(currentClient && result.storedRoster
         ? { roster: result.storedRoster }
         : {}),

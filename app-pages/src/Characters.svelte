@@ -85,7 +85,7 @@
   </div>
 {:else}
 <div class="head">
-  <h1>Characters</h1>
+  <h1 class="sr-only">Characters</h1>
   <input type="search" placeholder="Search" aria-label="Search characters" bind:value={search} />
   <div class="elements" role="group" aria-label="Elements">
     {#each ELEMENTS as element (element)}

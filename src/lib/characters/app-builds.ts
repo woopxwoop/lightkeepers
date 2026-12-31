@@ -93,7 +93,7 @@ function investRow(kind: InvestKind, row: InvestCardRow) {
 
 /** `outdated`: the character changed since the sims, so there are no builds. */
 export function appBuilds(
-  kit: Pick<CharacterKit, "title" | "skills" | "constellations">,
+  kit: Pick<CharacterKit, "title" | "skills" | "constellations" | "rarity">,
   summary: CharacterIndex | null,
 ) {
   const outdated = summary?.upToDate === false;
@@ -126,8 +126,9 @@ export function appBuilds(
               icon: statIconUrl(key),
             })),
             invest: investSections(kit, summary).map(
-              ({ kind, title, simMissing, rows }) => ({
+              ({ kind, title, subtitle, simMissing, rows }) => ({
                 title,
+                subtitle,
                 fromGuide: simMissing,
                 rows: rows.map((row) => investRow(kind, row)),
               }),

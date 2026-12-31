@@ -14,7 +14,10 @@ type Season = {
   /** Seasons change at 04:00 server time. */
   opens: string;
   closes: string;
+  /** The season's Blessing, for its picture. */
+  blessing: string;
   /** Floors 11 and 12, whose ids belong to one season. */
+  floor12: number;
   own: Floors;
   /** Floors 9 and 10, whose ids are used for many seasons. */
   shared: Floors;
@@ -27,6 +30,8 @@ const SEASONS: Season[] = [
     scheduleId: "126",
     opens: "2026-12-16",
     closes: "2027-01-16",
+    blessing: "UI_TowerBlessing_106",
+    floor12: 1145,
     own: { "1144": 430, "1145": 433 },
     shared: SINCE_122,
   },
@@ -34,6 +39,8 @@ const SEASONS: Season[] = [
     scheduleId: "127",
     opens: "2027-01-16",
     closes: "2027-02-16",
+    blessing: "UI_TowerBlessing_103",
+    floor12: 1147,
     own: { "1146": 436, "1147": 439 },
     shared: SINCE_122,
   },
@@ -62,4 +69,43 @@ export function abyssChamber(win: {
     const stage = first + chamber - 1;
     return { scheduleId, closes: at(closes, server), stage };
   }
+}
+
+export function floor12Stages(scheduleId: string) {
+  const season = SEASONS.find((s) => s.scheduleId === scheduleId);
+  if (!season) return [];
+  const first = season.own[season.floor12]!;
+  return [first, first + 1, first + 2];
+}
+
+export const abyssSeasonIds = SEASONS.map((s) => s.scheduleId);
+
+/** Its ISO times on that server and its picture. Undefined when not known. */
+export function abyssSeason(scheduleId: string, server: GameServer) {
+  const season = SEASONS.find((s) => s.scheduleId === scheduleId);
+  return (
+    season && {
+      opens: at(season.opens, server),
+      closes: at(season.closes, server),
+      blessing: season.blessing,
+    }
+  );
+}
+
+/** Its floors, 12 first, with their three chambers' `TowerLevel` ids. */
+export function abyssFloors(
+  scheduleId: string,
+): { floor: number; stages: number[] }[] {
+  const season = SEASONS.find((s) => s.scheduleId === scheduleId);
+  if (!season) return [];
+  const firsts = (floors: Floors) =>
+    Object.entries(floors)
+      .sort(([a], [b]) => Number(a) - Number(b))
+      .map(([, first]) => first);
+  return [...firsts(season.shared), ...firsts(season.own)]
+    .map((first, i) => ({
+      floor: 9 + i,
+      stages: [first, first + 1, first + 2],
+    }))
+    .reverse();
 }

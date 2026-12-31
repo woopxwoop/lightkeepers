@@ -64,6 +64,7 @@ export function fakeServer() {
     failReads: false,
     failWrites: false,
     attached: [] as Record<string, unknown>[],
+    attachIds: [] as unknown[],
     /** Hold every request until the returned release() runs. */
     hold(): () => void {
       let release!: () => void;
@@ -95,7 +96,11 @@ export function fakeServer() {
     },
     async write(wire, baseRev, account, attach) {
       calls.push(`write:${account}:${baseRev}`);
-      if (attach) server.attached.push(attach);
+      if (attach) {
+        const { attachId, ...sent } = attach;
+        server.attached.push(sent);
+        server.attachIds.push(attachId);
+      }
       await gate;
       if (server.failWrites) return { status: "error", message: "offline" };
       if (account !== server.session) {

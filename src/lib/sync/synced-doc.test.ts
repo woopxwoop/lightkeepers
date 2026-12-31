@@ -829,6 +829,75 @@ describe("save answers and attachments", () => {
     assert.equal(server.attached.length, 1);
   });
 
+  it("a retry keeps the attachment's id, and choosing it over the server's copy renews it", async () => {
+    const mode = { ask: true };
+    const { server, synced } = setup(mode);
+    server.session = "a";
+    server.put("a", ["x"]);
+    synced.setAccount("a");
+    await synced.idle();
+    server.failWrites = true;
+    await synced.commit(doc("mine"), { attach: { weapons: [1] } });
+    await synced.commit(doc("mine"));
+    const [first, retry] = server.attachIds;
+    assert.equal(typeof first, "string");
+    assert.equal(retry, first);
+
+    server.failWrites = false;
+    server.put("a", ["theirs"]);
+    await synced.commit(doc("mine"));
+    assert.equal(get(synced.view).status, "ask");
+    await synced.resolve("local");
+    assert.notEqual(server.attachIds.at(-1), first);
+    assert.equal(server.attached.at(-1)?.weapons instanceof Array, true);
+
+    // Save answers the question too.
+    server.failWrites = true;
+    await synced.commit(doc("again"), { attach: { weapons: [2] } });
+    const third = server.attachIds.at(-1);
+    server.failWrites = false;
+    server.put("a", ["theirs again"]);
+    await synced.commit(doc("again"));
+    assert.equal(get(synced.view).status, "ask");
+    await synced.commit(doc("again"));
+    assert.notEqual(server.attachIds.at(-1), third);
+    assert.deepEqual(server.rows.get("a")?.items, ["again"]);
+  });
+
+  it("another tab reading a write before its reply doesn't leave the attachment waiting", async () => {
+    const storage = memorySlotStorage();
+    const { server, transport } = fakeServer();
+    const synced = createSyncedDoc(makeSpec(), { storage, transport });
+    server.session = "a";
+    server.put("a", ["x"]);
+    synced.setAccount("a");
+    await synced.idle();
+    let answer = () => {};
+    const held = new Promise<void>((resolve) => (answer = resolve));
+    const slow = createSyncedDoc(makeSpec(), {
+      storage,
+      transport: {
+        ...transport,
+        async write(...args) {
+          const result = await transport.write(...args);
+          await held;
+          return result;
+        },
+      },
+    });
+    slow.setAccount("a");
+    await slow.idle();
+    const saving = slow.commit(doc("x", "y"), { attach: { weapons: [1] } });
+    for (let i = 0; i < 20; i++) await Promise.resolve();
+    await synced.refresh();
+    answer();
+    assert.equal((await saving).status, "sent");
+    assert.equal(get(slow.view).dirty, false);
+    await synced.commit(get(synced.view).data);
+    assert.equal(server.attached.length, 1);
+    slow.dispose();
+  });
+
   it("a conflict whose data already matches still sends the attachment", async () => {
     const { synced, signIn, server, view } = setup();
     server.put("a", ["x"]);

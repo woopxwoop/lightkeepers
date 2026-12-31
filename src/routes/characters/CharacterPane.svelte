@@ -570,6 +570,8 @@
   }
 
   .pane-body {
+    /* Keep badges and other panel layers below the sticky tabs. */
+    isolation: isolate;
     display: flex;
     flex-direction: column;
     min-width: 0;

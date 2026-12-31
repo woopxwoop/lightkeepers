@@ -14,6 +14,7 @@
     mild = false,
     currentPct = 0,
     targetPct = 100,
+    newRow = false,
     mark,
     value,
     detail,
@@ -33,6 +34,8 @@
     /** Bar fill and target position, 0–100. Ignored once reached. */
     currentPct?: number;
     targetPct?: number;
+    /** Start a new line of tiles here. */
+    newRow?: boolean;
     /** Small marker right after the label. */
     mark?: Snippet;
     value?: Snippet;
@@ -43,7 +46,7 @@
   let icons = $derived([icon ?? []].flat());
 </script>
 
-<li class="meter" class:reached class:mild>
+<li class="meter" class:reached class:mild class:new-row={newRow}>
   <span class="meter-head">
     <span class="meter-label">
       {#each icons as src (src)}
@@ -86,6 +89,10 @@
     padding: 0.7rem 0.85rem;
     border-radius: var(--radius-md);
     background: color-mix(in srgb, var(--foreground-color) 4%, transparent);
+  }
+
+  .new-row {
+    grid-column-start: 1;
   }
 
   /* Wraps so "Goblet" and "Phys DMG" don't overlap at 320px. */

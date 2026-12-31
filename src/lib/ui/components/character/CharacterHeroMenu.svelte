@@ -29,7 +29,7 @@
 
   let items = $derived.by((): ActionMenuItem[] => {
     const list: ActionMenuItem[] = [
-      { id: "planner", label: "Add to planner", href: plannerAddHref },
+      { id: "planner", label: "Add to Goals", href: plannerAddHref },
     ];
     if (onChooseEmote) {
       list.push({ id: "emote", label: "Choose emote", onclick: onChooseEmote });

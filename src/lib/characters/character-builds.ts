@@ -20,6 +20,8 @@ import {
   type UpgradeImpactLadder,
   type UpgradeTier,
 } from "#lib/investment/upgrade-priority.js";
+import type { Reaction } from "#lib/characters/reactions.js";
+import { setNeeds } from "#lib/characters/set-needs.js";
 import type {
   CharacterBuild,
   CharacterBuildExample,
@@ -48,11 +50,11 @@ export const TALENT_SLOT_LABELS: Record<TalentSlot, string> = {
 };
 
 /** Map investment talent slots → kit skill types for icons. */
-const TALENT_SLOT_TO_KIT: Record<TalentSlot, string> = {
+export const TALENT_SLOT_TO_KIT = {
   auto: "normal",
   skill: "skill",
   burst: "burst",
-};
+} as const satisfies Record<TalentSlot, string>;
 
 export type RecommendedSubstatSource =
   "guide" | "checklist" | "high" | "delta" | "mid" | "main" | "game";
@@ -318,6 +320,8 @@ export type RecommendedSet = (
 ) & {
   /** Only for teams with a teammate of this element. */
   needsElement?: string;
+  /** Only for teams that cause this reaction. */
+  needsReaction?: Reaction;
   /** Only for teams with this character (GOOD key). */
   needsCharacter?: string;
   /** Here because the game recommends it, not because our sims do. */
@@ -437,10 +441,15 @@ export function recommendedSets(
   builds: Pick<
     CharacterIndex,
     "sets" | "set_pairs" | "set_ranking" | "game_build"
-  >,
+  > &
+    Partial<Pick<CharacterIndex, "key">>,
 ): RecommendedSet[] {
   const ours = simmedSets(builds);
-  return [...ours, ...gameSets(builds, ours)];
+  return [...ours, ...gameSets(builds, ours)].map((set) =>
+    set.kind === "single" && set.count === 4 && !set.needsElement
+      ? { ...set, ...setNeeds(builds.key, set.key) }
+      : set,
+  );
 }
 
 /** The sets our own sims recommend. */
@@ -632,6 +641,28 @@ export function talentImportanceRows(
   return rows.sort(
     (a, b) => compareByImpact(a, b) || a.slot.localeCompare(b.slot),
   );
+}
+
+/**
+ * Talents, most important first: the guide's order where there is one, then
+ * what the sims measured.
+ */
+export function talentOrder(
+  builds: CharacterIndex | null | undefined,
+): TalentSlot[] {
+  return [
+    ...new Set<TalentSlot>([
+      ...(builds?.guide_priority?.talent_priority ?? []),
+      ...talentImportanceRows(
+        builds?.talent_importance,
+        () => null,
+        impactScale(builds, "talents"),
+      ).map((row) => row.slot),
+      "auto",
+      "skill",
+      "burst",
+    ]),
+  ];
 }
 
 export type LevelImportanceRow = {

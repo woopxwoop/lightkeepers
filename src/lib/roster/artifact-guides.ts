@@ -10,12 +10,14 @@ import {
   MAIN_OK_MAX_RANK,
   type MAIN_SLOTS,
 } from "#lib/roster/account-build-grade.js";
+import type { Reaction } from "#lib/characters/reactions.js";
 import type { CharacterIndex } from "#lib/types/investment.js";
 import type { RosterBuildView } from "#lib/roster/roster-build-card.js";
 
 type Slot = (typeof MAIN_SLOTS)[number];
 type Pair = { halves: SetHalves };
-export type Teammate = { character: string } | { element: string };
+export type Teammate =
+  { character: string } | { element: string } | { reaction: Reaction };
 type GuideSet = (Pair | { key: string; count: number }) & { needs?: Teammate };
 export type GuideBuild = Record<Slot, string[]> & {
   name: string;
@@ -31,18 +33,30 @@ export type GuideBuild = Record<Slot, string[]> & {
 };
 export type ArtifactGuide = { sources: string[]; builds: GuideBuild[] };
 
-const needsFields = (needs: Teammate) =>
-  "element" in needs
-    ? { needsElement: needs.element }
-    : { needsCharacter: needs.character };
+function needsFields(needs: Teammate) {
+  if ("element" in needs) return { needsElement: needs.element };
+  if ("reaction" in needs) return { needsReaction: needs.reaction };
+  return { needsCharacter: needs.character };
+}
 
-/** The teammate a set only works with, if any. */
+/** The teammate or team reaction a set only works with, if any. */
 export function setTeammate(
-  set: Pick<RecommendedSet, "needsElement" | "needsCharacter">,
+  set: Pick<
+    RecommendedSet,
+    "needsElement" | "needsReaction" | "needsCharacter"
+  >,
 ): Teammate | undefined {
   if (set.needsCharacter) return { character: set.needsCharacter };
+  if (set.needsReaction) return { reaction: set.needsReaction };
   if (set.needsElement) return { element: set.needsElement };
   return undefined;
+}
+
+/** Same label, same id: for grouping sets under one heading. */
+export function teammateId(needs: Teammate): string {
+  if ("element" in needs) return needs.element;
+  if ("reaction" in needs) return needs.reaction;
+  return needs.character;
 }
 
 /**

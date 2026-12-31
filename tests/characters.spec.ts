@@ -99,6 +99,18 @@ test("a first visit gets the roster tip, a saved roster doesn't", async ({
   await expect(
     page.getByRole("button", { name: /Edit roster 0 \/ [1-9]/ }),
   ).toBeVisible();
+  for (const width of [390, 320]) {
+    await page.setViewportSize({ width, height: 800 });
+    const tip = (await page.locator("#roster-tip").boundingBox())!;
+    expect(tip.x).toBeGreaterThanOrEqual(0);
+    expect(tip.x + tip.width).toBeLessThanOrEqual(width);
+    const filters = page.getByRole("button", { name: /^Filters/ });
+    await filters.click();
+    await expect(page.locator("#roster-tip")).toBeHidden();
+    await page.locator(".chip", { hasText: "Hydro" }).click();
+    await filters.click();
+    await expect(page.locator("#roster-tip")).toBeVisible();
+  }
   await page.getByRole("button", { name: "Start editing" }).click();
   await expect(page.locator('[id^="card-"][aria-pressed=true]')).toHaveCount(0);
   await page.locator("#card-Bennett").click();
@@ -215,7 +227,9 @@ async function mockFurina(page: Page, name = "Furina") {
   );
 }
 
-test("Builds says which teammate an artifact set needs", async ({ page }) => {
+test("Builds says which teammate or reaction an artifact set needs", async ({
+  page,
+}) => {
   await mockFurina(page, "Yelan");
   const set = (key: string) => ({ key, count: 4, teams: 1, pct_vs_best: [0] });
   await page.route("**/api/character-summary/**", (route) =>
@@ -225,7 +239,11 @@ test("Builds says which teammate an artifact set needs", async ({ page }) => {
         upToDate: true,
         weapons: [],
         sets: [{ key: "EmblemOfSeveredFate", count: 4, teams: 1 }],
-        set_ranking: [set("EmblemOfSeveredFate"), set("MarechausseeHunter")],
+        set_ranking: [
+          set("EmblemOfSeveredFate"),
+          set("MarechausseeHunter"),
+          set("SilkenMoonsSerenade"),
+        ],
         main_stats: { sands: [], goblet: [], circlet: [] },
       },
     }),
@@ -234,6 +252,9 @@ test("Builds says which teammate an artifact set needs", async ({ page }) => {
   const drawer = page.getByRole("tabpanel", { name: "Builds" });
   await expect(
     drawer.getByRole("heading", { name: "Furina teams" }),
+  ).toBeVisible();
+  await expect(
+    drawer.getByRole("heading", { name: "Lunar teams" }),
   ).toBeVisible();
   await expect(
     drawer.getByRole("heading", { name: "Artifact sets" }),
@@ -295,6 +316,30 @@ test("a character's own page is server-rendered and saves edits", async ({
   await page.waitForLoadState("networkidle");
   await page.getByRole("tab", { name: "You", exact: true }).click();
   await expect(level).toHaveValue("77");
+});
+
+test("level labels fit their buttons on small phones", async ({ page }) => {
+  await mockFurina(page);
+  await page.goto("/characters/Furina");
+  await page.waitForLoadState("networkidle");
+  await page.getByRole("tab", { name: "You", exact: true }).click();
+  await expect(
+    page.getByRole("textbox", { name: "Exact level" }),
+  ).toBeVisible();
+  for (const width of [320, 360, 390]) {
+    await page.setViewportSize({ width, height: 700 });
+    const tight = await page.locator(".level-chips button").evaluateAll((all) =>
+      all.flatMap((button) => {
+        const text = document.createRange();
+        text.selectNodeContents(button);
+        const spare =
+          button.getBoundingClientRect().width -
+          text.getBoundingClientRect().width;
+        return spare < 2 ? [button.textContent] : [];
+      }),
+    );
+    expect(tight, `at ${width}px`).toEqual([]);
+  }
 });
 
 test("a narrow card keeps arrows clear of healing and damage stats", async ({
@@ -749,6 +794,8 @@ async function expectReadableChips(page: Page, count: number) {
 }
 
 test("selected filters stay readable", async ({ page }) => {
+  // From 1024px the elements leave the panel for the toolbar.
+  await page.setViewportSize({ width: 1000, height: 800 });
   await gotoCharacters(page);
   await page.getByRole("button", { name: /^Filters/ }).click();
   await expectReadableChips(page, 16);
@@ -774,6 +821,7 @@ for (const [what, themeColors] of Object.entries({
       themeColors,
     );
     // Characters' filters, then the weapon ones.
+    await page.setViewportSize({ width: 1000, height: 800 });
     await gotoCharacters(page);
     await expect
       .poll(() =>
@@ -794,6 +842,103 @@ for (const [what, themeColors] of Object.entries({
   });
 }
 
+test("element buttons filter from the toolbar on wide screens", async ({
+  page,
+}) => {
+  await gotoCharacters(page);
+  const elements = page.getByRole("group", { name: "Element" });
+  const filters = page.getByRole("button", { name: /^Filters/ });
+  const hydro = elements.getByRole("button", { name: "Hydro" });
+  await expect(elements.getByRole("button")).toHaveCount(7);
+  await expect(page.getByText(/^\d+ shown$/)).toHaveCount(0);
+
+  await hydro.click();
+  await expect(hydro).toHaveAttribute("aria-pressed", "true");
+  await expect(page).toHaveURL(/element=Hydro/);
+  await expect(page.getByText(/^\d+ shown$/)).toBeVisible();
+  for (const icon of await page.locator(".card .card-element").all())
+    await expect(icon).toHaveAttribute("title", "Hydro");
+
+  // A reload keeps it, without opening a panel that doesn't hold it.
+  await page.reload({ waitUntil: "domcontentloaded" });
+  await expect(hydro).toHaveAttribute("aria-pressed", "true");
+  await expect(filters).toHaveAttribute("aria-expanded", "false");
+
+  // Under 1024px the panel has it instead.
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(elements).toBeHidden();
+  await page.reload({ waitUntil: "domcontentloaded" });
+  await expect(filters).toHaveAttribute("aria-expanded", "true");
+  await expect(page.locator(".chip-active")).toHaveText("Hydro");
+});
+
+for (const [width, columns] of [
+  [320, 3],
+  [390, 3],
+  [1024, 6],
+  [1280, 8],
+  [1440, 8],
+]) {
+  test(`the characters page fits ${columns} a row at ${width} px`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await gotoCharacters(page);
+    const look = await page.evaluate(() => {
+      const top = (el: Element) => Math.round(el.getBoundingClientRect().top);
+      const cards = [...document.querySelectorAll(".gallery .card")];
+      return {
+        columns: cards.filter((card) => top(card) === top(cards[0])).length,
+        // Search, Filters, Sort, its direction and Edit roster.
+        rows: new Set(
+          [
+            ...document.querySelectorAll(
+              ".search-input, .tool-btn, .sort-group, .edit-open",
+            ),
+          ].map(top),
+        ).size,
+        cutOff: [...document.querySelectorAll<HTMLElement>(".card-name")]
+          .filter((name) => name.scrollWidth > name.clientWidth + 1)
+          .map((name) => name.textContent),
+        sideways: document.documentElement.scrollWidth - innerWidth,
+      };
+    });
+    expect(look).toEqual({
+      columns,
+      rows: width < 1024 ? 2 : 1,
+      cutOff: [],
+      sideways: 0,
+    });
+  });
+}
+
+test("on a phone Edit roster keeps its name, and the count shown goes below", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 700 });
+  await gotoCharacters(page);
+  const edit = page.getByRole("button", { name: /^Edit roster \d+ \/ \d+$/ });
+  await expect(edit).toBeVisible();
+  const filters = page.getByRole("button", { name: /^Filters/ });
+  const top = async (of: Locator) => Math.round((await of.boundingBox())!.y);
+
+  await filters.click();
+  await page.locator(".sort-group .tool-btn").focus();
+  await page.keyboard.press("Tab");
+  await expect(edit).toBeFocused();
+  await page.locator(".chip", { hasText: "Hydro" }).click();
+  const shown = page.getByText(/^\d+ shown$/);
+  await expect(shown).toBeVisible();
+  const panel = page.locator(".filters-panel");
+  await expect
+    .poll(async () => {
+      const box = (await panel.boundingBox())!;
+      return (await shown.boundingBox())!.y >= box.y + box.height;
+    })
+    .toBe(true);
+  expect(await top(edit)).toBe(await top(filters));
+});
+
 test("selected filters stay readable in the goal picker", async ({ page }) => {
   await installApiMocks(page);
   await page.goto("/tools/planner", { waitUntil: "domcontentloaded" });
@@ -805,4 +950,107 @@ test("selected filters stay readable in the goal picker", async ({ page }) => {
   await picker.getByText("Weapon", { exact: true }).click();
   await picker.getByRole("button", { name: /^Filters/ }).click();
   await expectReadableChips(page, 8);
+});
+test.describe("Builds talent targets", () => {
+  test.use({ hasTouch: true });
+  const drop = (pct: number) => ({
+    mean_pct_drop: pct,
+    median_pct_drop: pct,
+    min_pct_drop: pct,
+    max_pct_drop: pct,
+    tier: "negligible",
+  });
+
+  test("low priority announces damage ties and conditions without level goals", async ({
+    page,
+  }) => {
+    await mockFurina(page, "Kazuha");
+    await page.route("**/api/character-summary/**", (route) =>
+      route.fulfill({
+        json: {
+          key: "KaedeharaKazuha",
+          upToDate: true,
+          weapons: [],
+          sets: [],
+          main_stats: { sands: [], goblet: [], circlet: [] },
+          talent_importance: {
+            teams: 2,
+            auto: drop(1),
+            skill: drop(0),
+            burst: drop(0.5),
+          },
+          talent_damage_order: {
+            order: ["burst", "auto", "skill"],
+            conditional: ["burst"],
+            tied: ["auto", "skill"],
+          },
+        },
+      }),
+    );
+    await page.goto("/characters?c=Kazuha");
+    const card = page.locator('[data-kind="talent"]');
+    await expect(card).toContainText("Low priority");
+    await expect(card).not.toContainText("Lv");
+    // Chromium alone infers this role even when Safari drops it.
+    await expect(card.getByRole("list")).toHaveAttribute("role", "list");
+    await expect(card.getByRole("list")).toMatchAriaSnapshot(`
+      - list:
+        - listitem: Rank 1 Burst if you use it
+        - listitem: Tied for rank 2 Normal
+        - listitem: Tied for rank 2 Skill
+    `);
+  });
+
+  test("shows guide order and keeps damage on the level for focus and tap", async ({
+    page,
+  }) => {
+    await mockFurina(page);
+    await page.route("**/api/character-summary/**", (route) =>
+      route.fulfill({
+        json: {
+          key: "Furina",
+          upToDate: true,
+          weapons: [],
+          sets: [],
+          main_stats: { sands: [], goblet: [], circlet: [] },
+          guide_priority: {
+            talent_priority: ["burst", "skill"],
+            talent_min: { burst: 8, skill: 6 },
+          },
+          talent_importance: {
+            teams: 2,
+            auto: drop(0),
+            skill: drop(1),
+            burst: drop(0.5),
+          },
+        },
+      }),
+    );
+    await page.goto("/characters?c=Furina");
+    const card = page
+      .getByRole("tabpanel", { name: "Builds" })
+      .getByRole("list")
+      .filter({ has: page.getByRole("button", { name: "Burst Lv 8" }) });
+    await expect(card.getByRole("listitem")).toHaveText([
+      /Burst\s*Lv 8/,
+      /Skill\s*Lv 6/,
+      /Normal\s*Lv 1/,
+    ]);
+    await expect(card).not.toContainText("Negligible");
+    const level = card.getByRole("button", { name: "Burst Lv 8" });
+    await level.focus();
+    await expect(level).toHaveAccessibleDescription(/\+0\.5% DPS/);
+    await page.keyboard.press("Escape");
+    await expect(level).toHaveAccessibleDescription("");
+    await expect(level).toBeFocused();
+    await expect(page).toHaveURL(/c=Furina/);
+    await page.keyboard.press("Escape");
+    await expect.poll(() => openCharacter(page)).toBeNull();
+
+    await page.goto("/characters?c=Furina");
+    await level.tap();
+    await expect(page.getByRole("dialog", { name: "Burst" })).toContainText(
+      "+0.5% DPS",
+    );
+  });
 });

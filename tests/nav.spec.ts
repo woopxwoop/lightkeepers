@@ -32,8 +32,11 @@ const tabs = [
   { path: "/inventory", section: "Account", tab: "Inventory" },
   ...(PRODUCTION_BUILD
     ? []
-    : [{ path: "/history/pulls", section: "Account", tab: "History" }]),
-  { path: "/tools/planner", section: "Planner", tab: "Planner" },
+    : [
+        { path: "/history/pulls", section: "Account", tab: "History" },
+        { path: "/history/battles", section: "Account", tab: "History" },
+      ]),
+  { path: "/tools/planner", section: "Planner", tab: "Goals" },
   { path: "/tools/audit", section: "Planner", tab: "Audit" },
   { path: "/tools/pulls", section: "Planner", tab: "Pulls" },
 ];
@@ -51,6 +54,98 @@ for (const { path, section, tab } of tabs) {
   });
 }
 
+/** Every tab bar in the page, hidden ones too: [in the nav bar, visible]. */
+const tabBars = (page: Page) =>
+  page.evaluate(() =>
+    [...document.querySelectorAll<HTMLElement>(".section-tabs")].map((tabs) => [
+      tabs.closest(".nav-bar") !== null,
+      tabs.getClientRects().length > 0,
+    ]),
+  );
+
+for (const { path } of tabs) {
+  test(`${path} shows its tabs in the bar from 1280 px, under it below`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await gotoHydrated(page, path);
+    expect(await tabBars(page)).toEqual([
+      [true, true],
+      [false, false],
+    ]);
+    // The tabs name the page on screen; its heading is for screen readers.
+    const heading = page.getByRole("heading", { level: 1 });
+    await expect(heading).toHaveCount(1);
+    await expect(heading).toHaveClass(/sr-only/);
+
+    // Nothing in the bar touches, and the page doesn't scroll sideways.
+    const bar = await page.evaluate(() => {
+      const boxes = [
+        ".nav-brand",
+        ".nav-links",
+        ".nav-bar .section-tabs",
+        ".nav-end",
+      ].map((s) => document.querySelector(s)!.getBoundingClientRect());
+      return {
+        gaps: boxes.slice(1).map((box, i) => box.left - boxes[i].right),
+        sideways: document.documentElement.scrollWidth - innerWidth,
+      };
+    });
+    for (const gap of bar.gaps) expect(gap).toBeGreaterThanOrEqual(8);
+    expect(bar.sideways).toBeLessThanOrEqual(0);
+
+    await page.setViewportSize({ width: 1279, height: 800 });
+    expect(await tabBars(page)).toEqual([
+      [true, false],
+      [false, true],
+    ]);
+  });
+}
+
+test("the current section opens no second row while its tabs are in the bar", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await gotoHydrated(page, "/characters");
+  const nav = primary(page);
+
+  await nav.getByRole("link", { name: "Endgame" }).hover();
+  await expect(nav.getByRole("link", { name: "Stygian" })).toBeVisible();
+  await nav.getByRole("link", { name: "Account" }).hover();
+  await expect(nav.getByRole("link")).toHaveCount(3);
+
+  await page.setViewportSize({ width: 1200, height: 800 });
+  await nav.getByRole("link", { name: "Endgame" }).hover();
+  await nav.getByRole("link", { name: "Account" }).hover();
+  await expect(nav.getByRole("link", { name: "Inventory" })).toBeVisible();
+});
+
+test("an open row closes once its section's tabs are in the bar", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await gotoHydrated(page, "/characters");
+  const nav = primary(page);
+  const row = nav.locator(".nav-sub-row");
+  await nav.getByRole("link", { name: "Endgame" }).hover();
+  await row.getByRole("link", { name: "Stygian" }).click();
+  await expect(page).toHaveURL(/\/tools\/stygian/);
+  await expect(row).toHaveCount(0);
+
+  // Widening the window moves the tabs into the bar too.
+  await page.setViewportSize({ width: 1100, height: 800 });
+  await nav.getByRole("link", { name: "Endgame" }).hover();
+  await expect(row).toBeVisible();
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await expect(row).toHaveCount(0);
+});
+
+test("the Planner's first page is called Goals", async ({ page }) => {
+  await gotoHydrated(page, "/tools/planner");
+  await expect(page).toHaveTitle("Goals — Lightkeepers");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Goals");
+});
+
 test("hovering a section opens its pages in a second row", async ({ page }) => {
   await gotoHydrated(page, "/");
   const nav = primary(page);
@@ -60,7 +155,7 @@ test("hovering a section opens its pages in a second row", async ({ page }) => {
     "Endgame",
     "Account",
     "Planner",
-    "Planner",
+    "Goals",
     "Audit",
     "Pulls",
   ]);

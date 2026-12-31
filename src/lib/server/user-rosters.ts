@@ -9,6 +9,7 @@ import { serverDb } from "#lib/server/supabaseServer.js";
 import type { InventoryArtifact, InventoryWeapon } from "#lib/definitions.js";
 import type { RosterEntry } from "#lib/server/validation/roster.js";
 import type { AccountDocWrite, BaseRev } from "#lib/server/account-doc.js";
+import { writeImportOnce } from "#lib/server/import-once.js";
 import { isTravelerNameId } from "#lib/roster/traveler-elements.js";
 import { writeRosterPreservingElements } from "#lib/server/roster-write.js";
 import { rosterDoc } from "#lib/server/account-doc-tables.js";
@@ -18,6 +19,8 @@ export type RosterWriteRow = {
   roster: RosterEntry[];
   weapons?: InventoryWeapon[] | null;
   artifacts?: InventoryArtifact[] | null;
+  /** The import the gear came with, so a repeat is recognised. */
+  attachId?: string;
 };
 
 function isMissingInventoryColumn(err: unknown): boolean {
@@ -54,6 +57,10 @@ function rosterTable(): RosterQuery {
 export type WriteUserRosterResult = AccountDocWrite & {
   inventoryOmitted?: boolean;
   storedRoster?: RosterEntry[];
+  /** The date of the import that was sent. */
+  savedAt?: string;
+  /** This import was saved before, and other weapons replaced its own since. */
+  weaponsReplaced?: boolean;
 };
 
 /**
@@ -66,15 +73,15 @@ export async function writeUserRoster(
   baseRev: BaseRev,
   travelerElements: boolean,
 ): Promise<WriteUserRosterResult> {
-  const columns: Record<string, unknown> = { roster: row.roster };
-  if (row.weapons !== undefined) columns.weapons = row.weapons;
-  if (row.artifacts !== undefined) columns.artifacts = row.artifacts;
+  const gear: Record<string, unknown> = {};
+  if (row.weapons !== undefined) gear.weapons = row.weapons;
+  if (row.artifacts !== undefined) gear.artifacts = row.artifacts;
 
   const mayHaveLostElements = row.roster.some(
     ({ name_id, progress }) =>
       isTravelerNameId(name_id) && progress != null && !progress.element,
   );
-  const write = (payload: typeof columns) =>
+  const write = (payload: Record<string, unknown>) =>
     travelerElements && !mayHaveLostElements
       ? rosterDoc.write(row.user_id, payload, baseRev)
       : writeRosterPreservingElements(
@@ -85,7 +92,24 @@ export async function writeUserRoster(
           baseRev,
           travelerElements,
         );
-  const first = await write(columns);
+  const { attachId } = row;
+  let first: WriteUserRosterResult =
+    attachId !== undefined && baseRev !== undefined
+      ? await writeImportOnce(
+          rosterDoc,
+          {
+            userId: row.user_id,
+            id: attachId,
+            baseRev,
+            columns: { roster: row.roster },
+            gear,
+          },
+          write,
+        )
+      : await write({ roster: row.roster, ...gear });
+  // No `saved_imports` yet: a repeat can't be recognised, but gear still saves.
+  if (first.status === "error" && isMissingInventoryColumn(first.error))
+    first = await write({ roster: row.roster, ...gear });
   if (
     first.status === "error" &&
     (row.weapons !== undefined || row.artifacts !== undefined) &&

@@ -320,6 +320,18 @@
     outline: none;
   }
 
+  /* Beside the exact level, "20+" doesn't fit its button on a small phone. */
+  @container (max-width: 15.5rem) {
+    .level-row {
+      flex-direction: column;
+      align-items: stretch;
+    }
+
+    .level-exact {
+      align-self: flex-end;
+    }
+  }
+
   /* ── Constellations ── */
   .cons-row {
     display: flex;

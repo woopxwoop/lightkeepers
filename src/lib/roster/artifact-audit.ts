@@ -127,6 +127,8 @@ export type ArtifactRollAudit = {
 };
 
 export type ArtifactAudit = {
+  /** No sims: the guide alone decides, and rolls are never flagged. */
+  guideOnly?: true;
   buildName?: string;
   recommendations?: {
     approved: ReturnType<typeof guidedSets>["approved"];
@@ -164,14 +166,15 @@ export function rollCutoffs(max: number): {
   };
 }
 
-/** Recommended main stat per slot (flower and plume are fixed). */
+/** Recommended main stat per slot; the guide's where sims have none. */
 function slotMain(
   builds: CharacterIndex,
   slot: InventoryArtifactSlot,
+  build?: GuideBuild,
 ): string | null {
   if (slot === "flower") return "hp";
   if (slot === "plume") return "atk";
-  return builds.main_stats?.[slot]?.[0]?.key ?? null;
+  return builds.main_stats?.[slot]?.[0]?.key ?? build?.[slot][0] ?? null;
 }
 
 /**
@@ -380,6 +383,15 @@ export function auditArtifacts(input: AuditInput): ArtifactAudit | null {
     )[0]!;
 }
 
+/** Whether our sims say anything about this character's gear. */
+function hasSimGear(builds: CharacterIndex): boolean {
+  return (
+    builds.weapons.length > 0 ||
+    builds.sets.length > 0 ||
+    MAIN_SLOTS.some((slot) => builds.main_stats?.[slot]?.length > 0)
+  );
+}
+
 function gradeRank(rolls: ArtifactRollAudit | null) {
   return rolls ? ["poor", "fair", "good", "great"].indexOf(rolls.grade) : -1;
 }
@@ -393,10 +405,13 @@ function gradeBuild(
   const setName = (key: string) => input.getSetName?.(key)?.trim() || key;
   const stat = (key: string) => input.translateStat?.(key) || key;
 
+  // Without sims the checks below pass anything, so the guide has to decide.
+  const guideOnly = !!build && !hasSimGear(builds);
   const sets = build && guidedSets(builds, build, view);
-  const setOk = sets
-    ? !sets.banned && (!!sets.match || setAxisOk(view, builds))
+  const simSetOk = guideOnly
+    ? build.sets.length === 0
     : setAxisOk(view, builds);
+  const setOk = sets ? !sets.banned && (!!sets.match || simSetOk) : simSetOk;
   const top = sets ? sets.top : recommendedSets(builds)[0];
   const topKeys =
     top?.kind === "pair"
@@ -429,12 +444,13 @@ function gradeBuild(
       }
     : undefined;
   const mains = MAIN_SLOTS.filter((slot) => {
-    if (mainStatSlotOk(view, builds, slot)) {
+    if (!guideOnly && mainStatSlotOk(view, builds, slot)) {
       const key = view.piecesBySlot[slot]?.mainStatKey;
       return (
         !!build && !!key && avoidedStats(build, slot, gear.onFavonius).has(key)
       );
     }
+    if (guideOnly && !wanted?.[slot].length) return false;
     return (
       !wanted ||
       !wanted[slot].includes(view.piecesBySlot[slot]?.mainStatKey ?? "")
@@ -484,10 +500,12 @@ function gradeBuild(
   const needsAttention =
     !set.ok ||
     (!checklist && mains.length > 0) ||
-    (!checklist && crit?.ok === false) ||
+    // Counts even when artifacts barely affect damage: Favonius needs crits.
+    crit?.ok === false ||
     (rolls !== null && rolls.worthFixing !== "low");
 
   return {
+    ...(guideOnly ? { guideOnly } : {}),
     buildName: build?.name,
     recommendations:
       sets && wanted
@@ -529,7 +547,7 @@ function bestRolls(
     const flat = FLAT_OF[key];
     if (flat) delete weights[flat];
   }
-  const sim = scoreRolls(view, builds, weights);
+  const sim = scoreRolls(view, builds, weights, build);
   const merged = { ...weights };
   for (const key of [
     ...build.must,
@@ -545,7 +563,7 @@ function bestRolls(
     build.er && totalEr != null
       ? Math.max(0, totalEr - build.er.count_until)
       : 0;
-  const guided = scoreRolls(view, builds, merged, excess);
+  const guided = scoreRolls(view, builds, merged, build, excess);
   // More options can raise the maximum. Keep the sim floor after exclusions.
   if (!sim.rolls) {
     if (guided.rolls) {
@@ -567,6 +585,7 @@ function scoreRolls(
   view: RosterBuildView,
   builds: CharacterIndex,
   weights: Record<string, number>,
+  build?: GuideBuild,
   excess = 0,
 ) {
   const erSubs = Object.values(view.piecesBySlot).reduce(
@@ -578,7 +597,7 @@ function scoreRolls(
   const maxBySlot = Object.fromEntries(
     INVENTORY_ARTIFACT_SLOTS.map((slot) => [
       slot,
-      pieceMax(weights, slotMain(builds, slot)),
+      pieceMax(weights, slotMain(builds, slot, build)),
     ]),
   ) as Record<InventoryArtifactSlot, number>;
   const max = round1(Object.values(maxBySlot).reduce((a, b) => a + b, 0));
@@ -642,7 +661,7 @@ export function artifactChips(audit: ArtifactAudit | null): ArtifactChip[] {
       tone: "strong",
       detail: audit.set.detail,
     });
-  if (!audit.mainsMild && audit.crit?.ok === false)
+  if (audit.crit?.ok === false)
     chips.push({
       text: "✗ CRIT",
       title: "CRIT Rate on Favonius",
@@ -669,7 +688,7 @@ export function artifactChips(audit: ArtifactAudit | null): ArtifactChip[] {
       tone: "ok",
       detail: r.flaggable
         ? `${r.rolls.toFixed(1)} rolls · target ${r.cutoffs.great} for Great`
-        : `${r.rolls.toFixed(1)} rolls · target ${r.cutoffs.great} for Great · artifacts change this character's damage only a little, so this is never flagged`,
+        : `${r.rolls.toFixed(1)} rolls · target ${r.cutoffs.great} for Great · ${audit.guideOnly ? "no sims for this character yet" : "artifacts change this character's damage only a little"}, so this is never flagged`,
     });
   } else if (r) {
     const n = audit.weakPieces;

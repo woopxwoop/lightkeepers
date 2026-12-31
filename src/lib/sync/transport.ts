@@ -28,6 +28,8 @@ export type TransportWrite =
       wire?: unknown;
       /** Attached fields that were not stored, though the document was. */
       omitted?: string[];
+      /** An import sent again: other weapons were saved since. */
+      weaponsReplaced?: boolean;
     }
   | { status: "conflict"; wire: unknown; rev: string | null }
   | { status: "error"; message: string };
@@ -38,6 +40,7 @@ export type TransportWrite =
  */
 export type WriteReport = {
   omitted?: string[];
+  weaponsReplaced?: boolean;
 };
 
 export interface SyncTransport {
@@ -136,6 +139,7 @@ export function fetchTransport(
             rev: body.rev,
             ...(field in body ? { wire: body[field] } : {}),
             ...(report?.omitted?.length ? { omitted: report.omitted } : {}),
+            ...(report?.weaponsReplaced ? { weaponsReplaced: true } : {}),
           };
         }
         return { status: "error", message: failure(res.status, body) };

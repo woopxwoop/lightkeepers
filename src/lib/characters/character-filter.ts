@@ -25,6 +25,9 @@ export type CharacterFilterState = {
   sortAsc?: boolean;
 };
 
+/** The Characters toolbar has element buttons here, outside the Filters panel. */
+export const toolbarHasElements = "(min-width: 1024px)";
+
 /** Toggle membership in a string set (immutable). */
 export function toggleFilterSet(set: Set<string>, value: string): Set<string> {
   const next = new Set(set);

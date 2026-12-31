@@ -1,7 +1,7 @@
 <script lang="ts">
   /** Lunar Mode's extra fights. */
   import type { TheaterArcana } from "#lib/types/theater.js";
-  import ElementEmblem from "./ElementEmblem.svelte";
+  import ElementEmblem from "#lib/ui/components/ElementEmblem.svelte";
   import EnemyIcons from "./EnemyIcons.svelte";
   import StageHints from "./StageHints.svelte";
 

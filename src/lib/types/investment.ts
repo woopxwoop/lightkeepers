@@ -254,6 +254,8 @@ export interface CharacterIndex {
    * when `override` is true.
    */
   guide_priority?: CharacterGuidePriority;
+  /** Optional damage ranking only. Never used for level targets. */
+  talent_damage_order?: TalentDamageOrder;
   /** Optional editorial blurb from hand-authored guide (merge-time). */
   notes?: string;
   /** What the game itself recommends. Added by the app, not the sims. */
@@ -339,11 +341,19 @@ export type TalentSlot = "auto" | "skill" | "burst";
  * Hand-authored upgrade recommendations. No percentages or impact labels —
  * order / selection is the editorial signal.
  */
+export interface TalentDamageOrder {
+  order: TalentSlot[];
+  conditional?: TalentSlot[];
+  tied?: TalentSlot[];
+}
+
 export interface CharacterGuidePriority {
   /** When true, authored sections replace sim sections (omitted sections never override). */
   override: boolean;
   /** Talent slots in recommended priority order. */
   talent_priority?: TalentSlot[];
+  /** Lowest target per talent. The sims may ask for more, never for less. */
+  talent_min?: Partial<Record<TalentSlot, number>>;
   /** Recommend raising the character to level 90. */
   level_90?: true;
   /** Recommended constellation stopping points (ascending). */

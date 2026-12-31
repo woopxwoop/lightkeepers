@@ -20,6 +20,7 @@ import {
 import { LRUCache } from "#lib/server/cache.js";
 import { fetchCdn, isMissing, unzipText } from "#lib/server/cdn-file.js";
 import { withGameBuild } from "#lib/server/game-builds.js";
+import { TALENT_GUIDES, withTalentGuide } from "#lib/server/talent-guides.js";
 
 const summaryCache = new LRUCache<CharacterIndex | null>(200, 15 * 60 * 1000);
 const summaryInflight = new Map<string, Promise<CharacterIndex | null>>();
@@ -145,7 +146,7 @@ export function liveCharacterSummary(
 export async function getCharacterSummary(
   goodKey: string,
 ): Promise<CharacterIndex | null> {
-  return withGameBuild(goodKey, await getSimSummary(goodKey));
+  return withOurData(goodKey, await getSimSummary(goodKey));
 }
 
 async function getSimSummary(goodKey: string): Promise<CharacterIndex | null> {
@@ -252,6 +253,27 @@ async function fetchCharacterIndexFile(): Promise<CharacterIndexFile> {
   return normalizeCharacterIndexFile(parsed as CharacterIndexFile);
 }
 
+/** A sim summary, or none, with the game's picks and the talent guide added. */
+function withOurData(
+  goodKey: string,
+  summary: CharacterIndex | null,
+): CharacterIndex | null {
+  return withTalentGuide(goodKey, withGameBuild(goodKey, summary));
+}
+
+/** Every character the audit can grade: simmed, or with a talent guide. */
+export function gradedSummaries(
+  simmed: Readonly<Record<string, CharacterIndex>>,
+): Record<string, CharacterIndex> {
+  const keys = new Set([...Object.keys(simmed), ...TALENT_GUIDES.keys()]);
+  return Object.fromEntries(
+    [...keys].flatMap((key) => {
+      const summary = withOurData(key, simmed[key] ?? null);
+      return summary ? [[key, summary]] : [];
+    }),
+  );
+}
+
 const loadIndexFile = () =>
   indexCache.getOrSet("character-index", fetchCharacterIndexFile);
 
@@ -260,22 +282,15 @@ export async function getCharacterSummaries(): Promise<
   (goodKey: string) => CharacterIndex | null
 > {
   const { characters } = await loadIndexFile();
-  return (goodKey) => withGameBuild(goodKey, characters[goodKey] ?? null);
+  return (goodKey) => withOurData(goodKey, characters[goodKey] ?? null);
 }
 
 /**
  * One CDN pull for all Builds summaries (Audit / account grading). Characters
- * without sims stay out: the game's picks can pass gear, not fail it.
+ * without sims need a talent guide to be in it: the game's picks can pass
+ * gear, not fail it, so alone they have nothing to grade against.
  */
 export async function getCharacterIndexFile(): Promise<CharacterIndexFile> {
   const file = await loadIndexFile();
-  return {
-    ...file,
-    characters: Object.fromEntries(
-      Object.entries(file.characters).map(([key, summary]) => [
-        key,
-        withGameBuild(key, summary),
-      ]),
-    ),
-  };
+  return { ...file, characters: gradedSummaries(file.characters) };
 }

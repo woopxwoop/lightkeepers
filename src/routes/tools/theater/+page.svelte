@@ -30,7 +30,7 @@
   import ActList from "./theater-view/ActList.svelte";
   import ArcanaPanel from "./theater-view/ArcanaPanel.svelte";
   import CastPanel from "./theater-view/CastPanel.svelte";
-  import ElementEmblem from "./theater-view/ElementEmblem.svelte";
+  import ElementEmblem from "#lib/ui/components/ElementEmblem.svelte";
   import PickTabs from "./theater-view/PickTabs.svelte";
 
   let seasons = $state.raw<TheaterSeason[] | null>(null);
@@ -109,7 +109,7 @@
   <header class="page-head">
     <SectionTabs section="endgame" />
     <div class="page-head-text">
-      <h1 class="page-title">Imaginarium Theater</h1>
+      <h1 class="sr-only">Imaginarium Theater</h1>
       {#if pick}
         <p class="page-meta">
           <span>{pick.countdown}</span>

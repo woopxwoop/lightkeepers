@@ -5,6 +5,8 @@
  *         crowning it (9 → 10) has high impact or better (a solid crown is
  *         optional, so it never raises a target)
  * Level:  exceptional/high/solid→90, modest→80, negligible→70
+ * Guide: a talent guide sets a minimum per talent (ADR-0048). It can raise a
+ *         target, never lower one.
  * Ascension: exceptional/high/solid→min A6; otherwise leave to level/talent floors
  * Level is then floored by talent/ascension gates (A6 needs 80, not 90).
  */
@@ -129,15 +131,46 @@ function talentsFromImportance(
   };
 }
 
+/** Lift each talent to the guide's minimum. */
+function withGuideMinimums(
+  talents: CharacterUpgradeConfig["talents"],
+  builds: CharacterIndex | null | undefined,
+): CharacterUpgradeConfig["talents"] {
+  const min = builds?.guide_priority?.talent_min;
+  if (!min) return talents;
+  return {
+    normal: Math.max(talents.normal, min.auto ?? 0),
+    skill: Math.max(talents.skill, min.skill ?? 0),
+    burst: Math.max(talents.burst, min.burst ?? 0),
+  };
+}
+
 /** Whether Builds says anything about levels; without it the target is a default. */
 export function buildsSuggestTarget(
   builds: CharacterIndex | null | undefined,
 ): builds is CharacterIndex {
-  return [
-    builds?.talent_importance,
-    builds?.level_importance,
-    builds?.ascension_importance,
-  ].some((importance) => (importance?.teams ?? 0) > 0);
+  return (
+    Object.keys(builds?.guide_priority?.talent_min ?? {}).length > 0 ||
+    [
+      builds?.talent_importance,
+      builds?.level_importance,
+      builds?.ascension_importance,
+    ].some((importance) => (importance?.teams ?? 0) > 0)
+  );
+}
+
+/** Base levels, before constellation bonuses, shared by Builds and the audit. */
+export function talentTargetsFromBuilds(
+  builds: CharacterIndex | null | undefined,
+): CharacterUpgradeConfig["talents"] {
+  const talentImp = builds?.talent_importance;
+  const hasTalentData = Boolean(talentImp && talentImp.teams > 0);
+  return withGuideMinimums(
+    hasTalentData
+      ? talentsFromImportance(builds!, talentImp!)
+      : { ...UPGRADE_DEFAULTS.characterTarget.talents },
+    builds,
+  );
 }
 
 /**
@@ -149,12 +182,7 @@ export function plannerTargetFromBuilds(
   builds: CharacterIndex | null | undefined,
   promotes: UpgradePromoteStep[],
 ): CharacterUpgradeConfig {
-  const talentImp = builds?.talent_importance;
-  const hasTalentData = Boolean(talentImp && talentImp.teams > 0);
-  const talents = hasTalentData
-    ? talentsFromImportance(builds!, talentImp!)
-    : { ...UPGRADE_DEFAULTS.characterTarget.talents };
-
+  const talents = talentTargetsFromBuilds(builds);
   const levelTier = resolveImportanceTier(builds?.level_importance);
   const ascensionTier = resolveImportanceTier(builds?.ascension_importance);
   let level = levelTier

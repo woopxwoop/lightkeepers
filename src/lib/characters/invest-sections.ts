@@ -9,6 +9,10 @@ import {
   levelPrioritySection,
   sigWeaponPrioritySection,
   talentPrioritySection,
+  talentImportanceRows,
+  talentOrder,
+  TALENT_SLOT_LABELS,
+  TALENT_SLOT_TO_KIT,
 } from "#lib/characters/character-builds.js";
 import {
   kitConstellation,
@@ -24,6 +28,7 @@ import {
   talentCrown,
   type TalentCrown,
 } from "#lib/investment/upgrade-priority.js";
+import { talentTargetsFromBuilds } from "#lib/planner/planner-targets.js";
 import type { CharacterKit } from "#lib/types/character-kit.js";
 import type { CharacterIndex } from "#lib/types/investment.js";
 import { getUiAssetUrl } from "#lib/utils.js";
@@ -35,6 +40,7 @@ type Extras = {
   rank?: string;
   /** Talents: what crowning (9 → 10) is worth. */
   crown?: TalentCrown | null;
+  level?: number;
 };
 
 export type InvestCardRow = InvestRow & Extras;
@@ -42,12 +48,13 @@ export type InvestCardRow = InvestRow & Extras;
 export type InvestSection = {
   kind: InvestKind;
   title: string;
+  subtitle?: string;
   /** From the build guide: there is no simulation to measure these. */
   simMissing: boolean;
   rows: InvestCardRow[];
 };
 
-type Kit = Pick<CharacterKit, "skills" | "constellations">;
+type Kit = Pick<CharacterKit, "skills" | "constellations" | "rarity">;
 
 /** Constellation and signature rows carry their gain fields under `_pct_gain`. */
 function measured(row: object): Partial<InvestInput> {
@@ -94,6 +101,71 @@ function talents(kit: Kit, builds: CharacterIndex): InvestSection {
   };
 }
 
+/** The site shows audit targets. The companion still consumes ranked gain bars. */
+export function talentTargets(
+  kit: Pick<Kit, "skills">,
+  builds: CharacterIndex,
+) {
+  const measured = talentImportanceRows(
+    builds.talent_importance,
+    () => null,
+    builds.impact_tiers?.talents,
+  );
+  if (
+    !measured.length &&
+    !builds.guide_priority?.talent_priority?.length &&
+    !Object.keys(builds.guide_priority?.talent_min ?? {}).length
+  )
+    return [];
+  const targets = talentTargetsFromBuilds(builds);
+  return investRows(
+    talentOrder(builds).map((slot) => {
+      const type = TALENT_SLOT_TO_KIT[slot];
+      return {
+        ...measured.find((row) => row.slot === slot),
+        key: slot,
+        name: TALENT_SLOT_LABELS[slot],
+        icon: kitSkillIcon(kit, type),
+        level: targets[type],
+        crown: talentCrown(builds, slot),
+      };
+    }),
+  );
+}
+
+/** Only measured talents can be low priority. With no damage guide use kit order. */
+export function lowPriorityTalents(
+  rows: ReturnType<typeof talentTargets>,
+  builds: CharacterIndex,
+) {
+  if (
+    rows.length !== 3 ||
+    !rows.some((row) => row.gain != null) ||
+    rows.some((row) => row.level !== 1)
+  )
+    return null;
+  const guide = builds.talent_damage_order;
+  const ranked = !!guide?.order.length;
+  const slots = ranked ? guide.order : (["auto", "skill", "burst"] as const);
+  return {
+    ranked,
+    rows: slots.map((slot, index) => {
+      const row = rows.find((r) => r.key === slot)!;
+      const tied = guide?.tied?.includes(slot) ?? false;
+      return {
+        key: slot,
+        name: row.name,
+        icon: row.icon,
+        rank: tied
+          ? slots.findIndex((s) => guide?.tied?.includes(s)) + 1
+          : index + 1,
+        tied,
+        conditional: guide?.conditional?.includes(slot),
+      };
+    }),
+  };
+}
+
 function levels(builds: CharacterIndex): InvestSection {
   const level = levelPrioritySection(builds);
   const ascension = ascensionPrioritySection(builds);
@@ -127,13 +199,20 @@ function levels(builds: CharacterIndex): InvestSection {
 
 function constellations(kit: Kit, builds: CharacterIndex): InvestSection {
   const section = constellationPrioritySection(builds);
+  const fromGuide = section?.source === "guide";
+  // Hiding every sim row must not bring back guide recommendations.
+  const rows = (section?.rows ?? []).filter(
+    (row) => kit.rarity !== 4 || row.priority !== "negligible",
+  );
   return {
     kind: "constellation",
     title: "Constellations",
-    simMissing: section?.source === "guide" && section.simMissing,
+    subtitle: fromGuide ? undefined : "Team damage",
+    simMissing: fromGuide,
     rows: investRows(
-      (section?.rows ?? []).map((row) => ({
+      rows.map((row) => ({
         key: `c${row.cons}`,
+        step: fromGuide ? `C${row.cons}` : `C${row.cons - 1} → C${row.cons}`,
         ...kitConstellation(kit, row.cons),
         rank: `C${row.cons}`,
         priority: row.priority,
@@ -168,8 +247,16 @@ export function investSections(
   kit: Kit,
   builds: CharacterIndex,
 ): InvestSection[] {
+  return [talents(kit, builds), ...otherInvestSections(kit, builds)].filter(
+    ({ rows }) => rows.length > 0,
+  );
+}
+
+export function otherInvestSections(
+  kit: Kit,
+  builds: CharacterIndex,
+): InvestSection[] {
   return [
-    talents(kit, builds),
     levels(builds),
     constellations(kit, builds),
     signatures(builds),

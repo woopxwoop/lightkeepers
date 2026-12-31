@@ -21,6 +21,7 @@
     rosterSync,
     watchRosterConflicts,
   } from "#lib/app/roster-sync.js";
+  import { importProblem } from "#lib/app/import-problem.js";
   import { clearRosterInventory } from "#lib/app/roster-inventory.js";
   import {
     cancelGoalsSyncConflict,
@@ -42,12 +43,14 @@
     backgroundVisible,
     syncBackgroundToPath,
   } from "#lib/stores/preferences.js";
+  import { settingsPath } from "#lib/ui/nav-links.js";
   import NavBar from "#lib/ui/NavBar.svelte";
   import PatchNotesPopup from "#lib/ui/components/PatchNotesPopup.svelte";
   import LoadOnFirstOpen from "#lib/ui/components/LoadOnFirstOpen.svelte";
   import { codesOpen } from "#lib/codes/codes-open.js";
   import { plannerItineraryOpen } from "#lib/planner/planner-itinerary-open.js";
   import GoalsSyncConflictPopup from "#lib/ui/components/GoalsSyncConflictPopup.svelte";
+  import ImportProblemPopup from "#lib/ui/components/ImportProblemPopup.svelte";
   import RosterSyncConflictPopup from "#lib/ui/components/RosterSyncConflictPopup.svelte";
   import { resolve } from "$app/paths";
   import { DISCORD_INVITE_URL } from "#lib/site.js";
@@ -193,6 +196,8 @@
     <RosterSyncConflictPopup />
   {:else if $goalsSyncConflict}
     <GoalsSyncConflictPopup />
+  {:else if $importProblem && page.url.pathname !== settingsPath}
+    <ImportProblemPopup />
   {/if}
   <PatchNotesPopup note={data.latestPatchNote} />
 
