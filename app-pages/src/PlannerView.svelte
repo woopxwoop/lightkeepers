@@ -107,11 +107,11 @@
 
 <div class="body" style:--blue="{blue.now}%">
   <div class="goals" role="group" aria-label="Goals">
-    <button class="all" aria-pressed={shown === "starred"} onclick={() => onshow("starred")}>
-      Starred goals <span>{starred}</span>
-    </button>
     <button class="all" aria-pressed={shown === "all"} onclick={() => onshow("all")}>
-      All goals <span>{rows.length}</span>
+      All <span>{rows.length}</span>
+    </button>
+    <button class="all" aria-pressed={shown === "starred"} onclick={() => onshow("starred")}>
+      Starred <span>{starred}</span>
     </button>
     <hr />
     {#each rows as row (row.id)}
