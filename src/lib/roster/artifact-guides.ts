@@ -172,13 +172,19 @@ export type MainPick = ReturnType<typeof mainStatPicks>[number] & {
   favonius?: true;
 };
 
-/** The guide wants CRIT Rate only for a Favonius weapon, as do our sims. */
+/**
+ * The guide wants CRIT Rate only for a Favonius weapon, and none of our example
+ * builds disagrees. Those are a sample (the pipeline keeps five), so this
+ * follows the guide unless one shows another weapon.
+ */
 function favoniusOnly(
   builds: CharacterIndex,
   used: readonly GuideBuild[],
   { key }: MainPick,
 ): boolean {
-  const simmed = builds.main_stats?.circlet?.some((row) => row.key === key);
+  const simmed =
+    builds.main_stats?.circlet?.some((row) => row.key === key) ||
+    builds.build_examples?.some((ex) => ex.main_stats?.circlet === key);
   return (
     used.some((b) => b.on_favonius?.circlet.includes(key)) &&
     !used.some((b) => b.circlet.includes(key)) &&

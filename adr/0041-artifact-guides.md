@@ -55,7 +55,8 @@ main stats follow the sims' own, which keep their order. They carry the same
 mark as the game's picks and say "From our guide". Only the guide's first
 build, the character's main role, adds any: the others are for other teams. A
 CRIT Rate circlet that the guide wants only on a Favonius weapon says so,
-unless a simmed team wears it with another weapon. The audit doesn't use this.
+unless one of our example builds wears it with another weapon. The audit
+doesn't use this.
 
 ## Consequences
 

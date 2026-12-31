@@ -999,12 +999,17 @@ it("Builds says when only a Favonius weapon wants a CRIT Rate circlet", () => {
   // One simmed team wears it for its own sake.
   assert.equal(names(sims("Iansan", lance, "StaffOfHoma"))[0], "CRIT Rate");
   // Only Mizuki's other build takes it with any weapon.
-  const mizuki = sims("YumemizukiMizuki", "SunnyMorningSleepIn");
+  const mizuki = sims("YumemizukiMizuki");
   mizuki.main_stats.circlet = [{ key: "eleMas", teams: 1 }];
   assert.deepEqual(names(mizuki), [
     "Elemental Mastery",
     "CRIT Rate (Favonius)",
   ]);
+  // Old rows can have builds but no ranks: the build still counts.
+  const old = sims("Iansan", "CalamityQueller");
+  old.main_stats.circlet = [];
+  assert.ok(!names(old).includes("CRIT Rate (Favonius)"));
+  assert.ok(names(old).includes("CRIT Rate"));
   // Venti's guide takes it with any weapon.
   assert.equal(names(sims("Venti", "FavoniusWarbow"))[0], "CRIT Rate");
 });
