@@ -259,6 +259,9 @@ test("Builds says which teammate or reaction an artifact set needs", async ({
   await expect(
     drawer.getByRole("heading", { name: "Artifact sets" }),
   ).toBeVisible();
+  // Neither the sims nor the game list any stats here, so our guide's show.
+  await expect(drawer.locator(".main-stat-value").first()).toContainText("HP%");
+  await expect(drawer.getByText("No substat data yet.")).toHaveCount(0);
 });
 
 test("Builds keeps less recommended sets and weapons apart, after the rest", async ({

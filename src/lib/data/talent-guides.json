@@ -441,5 +441,53 @@
     ],
     "order": ["skill", "burst"],
     "main": ["skill"]
+  },
+  "Venti": {
+    "sources": [
+      "https://genshin-impact-helper-team.github.io/genshin-builds/en/venti",
+      "https://keqingmains.com/q/venti-quickguide/"
+    ],
+    "order": ["burst", "skill"],
+    "main": ["burst"],
+    "useful": ["skill"]
+  },
+  "Iansan": {
+    "sources": [
+      "https://genshin-impact-helper-team.github.io/genshin-builds/en/iansan",
+      "https://keqingmains.com/q/iansan-quickguide/"
+    ],
+    "order": ["burst"],
+    "main": ["burst"]
+  },
+  "Cyno": {
+    "sources": [
+      "https://genshin-impact-helper-team.github.io/genshin-builds/en/cyno",
+      "https://keqingmains.com/q/cyno-quickguide/",
+      "https://gamewith.net/genshin-impact/article/show/24371",
+      "https://allthings.how/genshin-impact-cyno-s-best-stellar-conduct-build-and-teams/"
+    ],
+    "order": ["burst", "skill"],
+    "main": ["burst"],
+    "useful": ["skill"]
+  },
+  "Klee": {
+    "sources": [
+      "https://genshin-impact-helper-team.github.io/genshin-builds/en/klee",
+      "https://keqingmains.com/q/klee-quickguide/",
+      "https://gamewith.net/genshin-impact/article/show/22348"
+    ],
+    "order": ["auto", "burst", "skill"],
+    "main": ["auto", "burst"],
+    "useful": ["skill"]
+  },
+  "YumemizukiMizuki": {
+    "sources": [
+      "https://genshin-impact-helper-team.github.io/genshin-builds/en/yumemizuki-mizuki",
+      "https://keqingmains.com/q/mizuki-quickguide/",
+      "https://allthings.how/genshin-impact-how-to-build-mizuki-for-stellar-swirl-teams/"
+    ],
+    "order": ["skill", "burst"],
+    "main": ["skill"],
+    "useful": ["burst"]
   }
 }

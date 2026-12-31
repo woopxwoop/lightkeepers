@@ -358,6 +358,20 @@ describe("appBuilds", () => {
       lohen.flatMap((s) => s.teams ?? []),
       ["Furina teams", "Hydro teams", "Dendro teams", "Electro teams"],
     );
+    // No sims and nothing from the game: the guides fill the whole tab.
+    const venti = send("Venti");
+    assert.equal(venti.weapons[0]!.name, "The Daybreak Chronicles");
+    assert.equal(venti.sets[0]!.name, "Viridescent Venerer");
+    assert.ok(venti.mainStats.every(({ stats }) => stats.length > 0));
+    assert.ok(venti.substats.length > 0);
+    assert.deepEqual(
+      venti.talents.targets.map(({ level }) => level),
+      [8, 6, 1],
+    );
+    // Her CRIT Rate is only for a Favonius weapon, which is among her picks.
+    const iansan = send("Iansan");
+    assert.deepEqual(iansan.mainStats[2]!.stats, ["ATK%", "CRIT Rate"]);
+    assert.ok(iansan.substats.some(({ name }) => name === "CRIT Rate"));
     for (const { builds } of [appBuilds(kit, randomSummary(prng(9)))])
       assert.ok(builds!.sets.every((s) => !s.fallback));
   });

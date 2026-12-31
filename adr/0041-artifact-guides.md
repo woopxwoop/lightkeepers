@@ -54,7 +54,8 @@ the audit doesn't use the number.
 
 The audit loads the guides only when artifact checks are on. The Builds tab
 adds their sets too (owner's choice, 2026-12-31): after the sims' and the
-game's picks, or first when there are no sims. The character index
-never carries these guides. The public Builds response for the desktop app has
+game's picks, or first when there are no sims. The guide's main stats and
+substats show there only where neither our sims nor the game list any. The
+character index never carries these guides. The public Builds response for the desktop app has
 only the merged list. The audit, roster card and
 companion use the same sheet total for ER, including two-piece bonuses.

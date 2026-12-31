@@ -6,8 +6,6 @@
 import {
   fillHalves,
   MAIN_STAT_SLOTS,
-  mainStatPicks,
-  substatOptions,
   weaponPicks,
   type RecommendedSet,
 } from "#lib/characters/character-builds.js";
@@ -37,8 +35,10 @@ import {
 } from "#lib/equipment/equipment-data.js";
 import { reactionName } from "#lib/characters/reactions.js";
 import {
+  mainPicks,
   setPicks,
   setTeammate,
+  substatPicks,
   type ArtifactGuide,
   type Teammate,
 } from "#lib/roster/artifact-guides.js";
@@ -174,11 +174,11 @@ export function appBuilds(
             mainStats: MAIN_STAT_SLOTS.map(({ key, label }) => ({
               slot: label,
               icon: artifactSlotIconUrl(key),
-              stats: mainStatPicks(summary, key).map((s) =>
+              stats: mainPicks(summary, guide, key).map((s) =>
                 mainStatName(s.key),
               ),
             })),
-            substats: substatOptions(summary).map(({ key }) => ({
+            substats: substatPicks(summary, guide).map(({ key }) => ({
               name: translateStatKey(key),
               icon: statIconUrl(key),
             })),

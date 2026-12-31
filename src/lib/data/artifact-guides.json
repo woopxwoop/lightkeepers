@@ -1773,5 +1773,537 @@
         "avoid": []
       }
     ]
+  },
+  "Venti": {
+    "sources": [
+      "https://genshin-impact-helper-team.github.io/genshin-builds/en/venti",
+      "https://keqingmains.com/q/venti-quickguide/"
+    ],
+    "builds": [
+      {
+        "name": "Off-field support",
+        "sets": [
+          {
+            "key": "ViridescentVenerer",
+            "count": 4
+          },
+          {
+            "key": "ScrollOfTheHeroOfCinderCity",
+            "count": 4
+          },
+          {
+            "key": "NoblesseOblige",
+            "count": 4
+          },
+          {
+            "key": "ADayCarvedFromRisingWinds",
+            "count": 4
+          },
+          {
+            "key": "GildedDreams",
+            "count": 4
+          },
+          {
+            "key": "EmblemOfSeveredFate",
+            "count": 4,
+            "fallback": true
+          }
+        ],
+        "sands": ["atk_", "eleMas", "enerRech_"],
+        "goblet": ["anemo_dmg_", "atk_", "eleMas"],
+        "circlet": ["critRate_", "critDMG_", "eleMas"],
+        "must": ["enerRech_", "critRate_", "critDMG_", "eleMas"],
+        "nice": ["atk_"],
+        "on_favonius": {
+          "circlet": ["critRate_"],
+          "must": ["critRate_"]
+        },
+        "er": {
+          "note_below": null,
+          "count_until": 210
+        },
+        "avoid": []
+      },
+      {
+        "name": "On-field damage",
+        "sets": [
+          {
+            "key": "ADayCarvedFromRisingWinds",
+            "count": 4
+          },
+          {
+            "key": "EchoesOfAnOffering",
+            "count": 4
+          },
+          {
+            "halves": [
+              [
+                "GladiatorsFinale",
+                "ShimenawasReminiscence",
+                "VermillionHereafter",
+                "EchoesOfAnOffering",
+                "NighttimeWhispersInTheEchoingWoods",
+                "FragmentOfHarmonicWhimsy",
+                "UnfinishedReverie",
+                "ADayCarvedFromRisingWinds",
+                "DisenchantmentInDeepShadow",
+                "ScarletProof",
+                "HeartOfTheFurnace"
+              ],
+              ["ViridescentVenerer", "DesertPavilionChronicle"]
+            ]
+          },
+          {
+            "key": "ViridescentVenerer",
+            "count": 4
+          },
+          {
+            "key": "DesertPavilionChronicle",
+            "count": 4,
+            "fallback": true
+          }
+        ],
+        "sands": ["atk_"],
+        "goblet": ["anemo_dmg_"],
+        "circlet": ["critRate_", "critDMG_"],
+        "must": ["critRate_", "critDMG_"],
+        "nice": ["atk_", "enerRech_", "eleMas"],
+        "er": {
+          "note_below": null,
+          "count_until": 165
+        },
+        "avoid": []
+      }
+    ]
+  },
+  "Iansan": {
+    "sources": [
+      "https://genshin-impact-helper-team.github.io/genshin-builds/en/iansan",
+      "https://keqingmains.com/q/iansan-quickguide/"
+    ],
+    "builds": [
+      {
+        "name": "ATK support",
+        "sets": [
+          {
+            "key": "ScrollOfTheHeroOfCinderCity",
+            "count": 4
+          },
+          {
+            "key": "NoblesseOblige",
+            "count": 4
+          },
+          {
+            "key": "SilkenMoonsSerenade",
+            "count": 4,
+            "needs": {
+              "reaction": "lunar"
+            }
+          },
+          {
+            "halves": [
+              [
+                "EmblemOfSeveredFate",
+                "SilkenMoonsSerenade",
+                "CelestialGift",
+                "ScrollOfTheHeroOfCinderCity"
+              ],
+              [
+                "GladiatorsFinale",
+                "ShimenawasReminiscence",
+                "VermillionHereafter",
+                "EchoesOfAnOffering",
+                "NighttimeWhispersInTheEchoingWoods",
+                "FragmentOfHarmonicWhimsy",
+                "UnfinishedReverie",
+                "ADayCarvedFromRisingWinds",
+                "DisenchantmentInDeepShadow",
+                "ScarletProof",
+                "HeartOfTheFurnace"
+              ]
+            ]
+          }
+        ],
+        "sands": ["atk_", "enerRech_"],
+        "goblet": ["atk_"],
+        "circlet": ["atk_"],
+        "must": ["enerRech_", "atk_"],
+        "nice": [],
+        "on_favonius": {
+          "circlet": ["critRate_"],
+          "must": ["critRate_"]
+        },
+        "er": {
+          "note_below": 135,
+          "count_until": 270
+        },
+        "avoid": []
+      }
+    ]
+  },
+  "Cyno": {
+    "sources": [
+      "https://genshin-impact-helper-team.github.io/genshin-builds/en/cyno",
+      "https://keqingmains.com/q/cyno-quickguide/",
+      "https://gamewith.net/genshin-impact/article/show/24371",
+      "https://allthings.how/genshin-impact-cyno-s-best-stellar-conduct-build-and-teams/"
+    ],
+    "builds": [
+      {
+        "name": "Quicken, Hyperbloom and Lunar-Charged",
+        "sets": [
+          {
+            "key": "ThunderingFury",
+            "count": 4
+          },
+          {
+            "key": "GildedDreams",
+            "count": 4
+          },
+          {
+            "key": "GladiatorsFinale",
+            "count": 4
+          },
+          {
+            "key": "NightOfTheSkysUnveiling",
+            "count": 4,
+            "needs": {
+              "reaction": "lunarCharged"
+            }
+          },
+          {
+            "halves": [
+              ["ThunderingFury"],
+              [
+                "WanderersTroupe",
+                "GildedDreams",
+                "FlowerOfParadiseLost",
+                "NightOfTheSkysUnveiling",
+                "AubadeOfMorningstarAndMoon",
+                "GladiatorsFinale",
+                "ShimenawasReminiscence",
+                "VermillionHereafter",
+                "EchoesOfAnOffering",
+                "NighttimeWhispersInTheEchoingWoods",
+                "FragmentOfHarmonicWhimsy",
+                "UnfinishedReverie",
+                "ADayCarvedFromRisingWinds",
+                "DisenchantmentInDeepShadow",
+                "ScarletProof",
+                "HeartOfTheFurnace",
+                "EmblemOfSeveredFate",
+                "SilkenMoonsSerenade",
+                "CelestialGift"
+              ]
+            ]
+          },
+          {
+            "halves": [
+              [
+                "WanderersTroupe",
+                "GildedDreams",
+                "FlowerOfParadiseLost",
+                "NightOfTheSkysUnveiling",
+                "AubadeOfMorningstarAndMoon"
+              ],
+              [
+                "GladiatorsFinale",
+                "ShimenawasReminiscence",
+                "VermillionHereafter",
+                "EchoesOfAnOffering",
+                "NighttimeWhispersInTheEchoingWoods",
+                "FragmentOfHarmonicWhimsy",
+                "UnfinishedReverie",
+                "ADayCarvedFromRisingWinds",
+                "DisenchantmentInDeepShadow",
+                "ScarletProof",
+                "HeartOfTheFurnace"
+              ]
+            ]
+          },
+          {
+            "key": "FlowerOfParadiseLost",
+            "count": 4,
+            "fallback": true
+          }
+        ],
+        "sands": ["eleMas", "atk_"],
+        "goblet": ["electro_dmg_", "eleMas"],
+        "circlet": ["critRate_", "critDMG_", "eleMas"],
+        "must": ["critRate_", "critDMG_", "eleMas"],
+        "nice": ["atk_", "enerRech_"],
+        "er": {
+          "note_below": 110,
+          "count_until": 200
+        },
+        "avoid": []
+      },
+      {
+        "name": "Stellar-Conduct",
+        "sets": [
+          {
+            "key": "DisenchantmentInDeepShadow",
+            "count": 4,
+            "needs": {
+              "reaction": "stellarConduct"
+            }
+          },
+          {
+            "key": "GildedDreams",
+            "count": 4
+          },
+          {
+            "key": "ADayCarvedFromRisingWinds",
+            "count": 4
+          },
+          {
+            "halves": [
+              [
+                "GladiatorsFinale",
+                "ShimenawasReminiscence",
+                "VermillionHereafter",
+                "EchoesOfAnOffering",
+                "NighttimeWhispersInTheEchoingWoods",
+                "FragmentOfHarmonicWhimsy",
+                "UnfinishedReverie",
+                "ADayCarvedFromRisingWinds",
+                "DisenchantmentInDeepShadow",
+                "ScarletProof",
+                "HeartOfTheFurnace",
+                "WanderersTroupe",
+                "GildedDreams",
+                "FlowerOfParadiseLost",
+                "NightOfTheSkysUnveiling",
+                "AubadeOfMorningstarAndMoon"
+              ],
+              [
+                "GladiatorsFinale",
+                "ShimenawasReminiscence",
+                "VermillionHereafter",
+                "EchoesOfAnOffering",
+                "NighttimeWhispersInTheEchoingWoods",
+                "FragmentOfHarmonicWhimsy",
+                "UnfinishedReverie",
+                "ADayCarvedFromRisingWinds",
+                "DisenchantmentInDeepShadow",
+                "ScarletProof",
+                "HeartOfTheFurnace",
+                "WanderersTroupe",
+                "GildedDreams",
+                "FlowerOfParadiseLost",
+                "NightOfTheSkysUnveiling",
+                "AubadeOfMorningstarAndMoon"
+              ]
+            ]
+          }
+        ],
+        "sands": ["eleMas", "atk_"],
+        "goblet": ["eleMas", "atk_"],
+        "circlet": ["critRate_", "critDMG_"],
+        "must": ["critRate_", "critDMG_"],
+        "nice": ["eleMas", "atk_", "enerRech_"],
+        "er": {
+          "note_below": null,
+          "count_until": 130
+        },
+        "avoid": []
+      }
+    ]
+  },
+  "Klee": {
+    "sources": [
+      "https://genshin-impact-helper-team.github.io/genshin-builds/en/klee",
+      "https://keqingmains.com/q/klee-quickguide/",
+      "https://gamewith.net/genshin-impact/article/show/22348"
+    ],
+    "builds": [
+      {
+        "name": "On-field damage",
+        "sets": [
+          {
+            "key": "ADayCarvedFromRisingWinds",
+            "count": 4
+          },
+          {
+            "key": "MarechausseeHunter",
+            "count": 4,
+            "needs": {
+              "character": "Furina"
+            }
+          },
+          {
+            "key": "CrimsonWitchOfFlames",
+            "count": 4
+          },
+          {
+            "key": "CelestialGift",
+            "count": 4
+          },
+          {
+            "key": "UnfinishedReverie",
+            "count": 4,
+            "needs": {
+              "element": "Dendro"
+            }
+          },
+          {
+            "key": "NightOfTheSkysUnveiling",
+            "count": 4,
+            "needs": {
+              "reaction": "lunar"
+            }
+          },
+          {
+            "key": "Lavawalker",
+            "count": 4
+          },
+          {
+            "key": "EchoesOfAnOffering",
+            "count": 4
+          },
+          {
+            "key": "DesertPavilionChronicle",
+            "count": 4,
+            "fallback": true
+          },
+          {
+            "halves": [
+              [
+                "GladiatorsFinale",
+                "ShimenawasReminiscence",
+                "VermillionHereafter",
+                "EchoesOfAnOffering",
+                "NighttimeWhispersInTheEchoingWoods",
+                "FragmentOfHarmonicWhimsy",
+                "UnfinishedReverie",
+                "ADayCarvedFromRisingWinds",
+                "DisenchantmentInDeepShadow",
+                "ScarletProof",
+                "HeartOfTheFurnace",
+                "CrimsonWitchOfFlames",
+                "MarechausseeHunter"
+              ],
+              [
+                "GladiatorsFinale",
+                "ShimenawasReminiscence",
+                "VermillionHereafter",
+                "EchoesOfAnOffering",
+                "NighttimeWhispersInTheEchoingWoods",
+                "FragmentOfHarmonicWhimsy",
+                "UnfinishedReverie",
+                "ADayCarvedFromRisingWinds",
+                "DisenchantmentInDeepShadow",
+                "ScarletProof",
+                "HeartOfTheFurnace",
+                "CrimsonWitchOfFlames",
+                "MarechausseeHunter"
+              ]
+            ],
+            "fallback": true
+          },
+          {
+            "key": "GildedDreams",
+            "count": 4,
+            "fallback": true
+          },
+          {
+            "key": "WanderersTroupe",
+            "count": 4,
+            "fallback": true
+          }
+        ],
+        "sands": ["atk_"],
+        "goblet": ["pyro_dmg_", "atk_"],
+        "circlet": ["critRate_", "critDMG_"],
+        "must": ["critRate_", "critDMG_", "enerRech_"],
+        "nice": ["atk_", "eleMas"],
+        "er": {
+          "note_below": null,
+          "count_until": 160
+        },
+        "avoid": []
+      }
+    ]
+  },
+  "YumemizukiMizuki": {
+    "sources": [
+      "https://genshin-impact-helper-team.github.io/genshin-builds/en/yumemizuki-mizuki",
+      "https://keqingmains.com/q/mizuki-quickguide/",
+      "https://allthings.how/genshin-impact-how-to-build-mizuki-for-stellar-swirl-teams/"
+    ],
+    "builds": [
+      {
+        "name": "Swirl support",
+        "sets": [
+          {
+            "key": "ViridescentVenerer",
+            "count": 4
+          }
+        ],
+        "sands": ["eleMas", "enerRech_"],
+        "goblet": ["eleMas"],
+        "circlet": ["eleMas"],
+        "must": ["eleMas", "enerRech_"],
+        "nice": [],
+        "on_favonius": {
+          "circlet": ["critRate_"],
+          "must": ["critRate_"]
+        },
+        "er": {
+          "note_below": null,
+          "count_until": 200
+        },
+        "avoid": []
+      },
+      {
+        "name": "Stellar Swirl damage",
+        "sets": [
+          {
+            "key": "GildedDreams",
+            "count": 4
+          },
+          {
+            "key": "ScarletProof",
+            "count": 4,
+            "needs": {
+              "reaction": "stellarSwirl"
+            }
+          },
+          {
+            "halves": [
+              [
+                "WanderersTroupe",
+                "GildedDreams",
+                "FlowerOfParadiseLost",
+                "NightOfTheSkysUnveiling",
+                "AubadeOfMorningstarAndMoon"
+              ],
+              [
+                "WanderersTroupe",
+                "GildedDreams",
+                "FlowerOfParadiseLost",
+                "NightOfTheSkysUnveiling",
+                "AubadeOfMorningstarAndMoon"
+              ]
+            ]
+          },
+          {
+            "key": "ViridescentVenerer",
+            "count": 4,
+            "fallback": true
+          }
+        ],
+        "sands": ["eleMas"],
+        "goblet": ["eleMas"],
+        "circlet": ["critRate_", "critDMG_", "eleMas"],
+        "must": ["critRate_", "critDMG_", "eleMas"],
+        "nice": ["enerRech_"],
+        "er": {
+          "note_below": null,
+          "count_until": 130
+        },
+        "avoid": []
+      }
+    ]
   }
 }

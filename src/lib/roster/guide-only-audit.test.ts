@@ -2,8 +2,8 @@
  * Grading characters without sims from their guide (ADR-0041, ADR-0048).
  *
  * The rule, on random gear: a set or main stat passes exactly when the guide
- * or the game recommends it, rolls never flag anyone, and nothing changes for
- * a character we have sims for.
+ * or the game recommends it, judged by the guide's build that fits best, rolls
+ * never flag anyone, and nothing changes for a character we have sims for.
  *
  * Run: pnpm exec tsx --test src/lib/roster/guide-only-audit.test.ts
  */
@@ -38,6 +38,11 @@ const UNSIMMED = [
   "Vesna",
   "Lohen",
   "Nefer",
+  "Venti",
+  "Iansan",
+  "Cyno",
+  "Klee",
+  "YumemizukiMizuki",
 ];
 const noSims = gradedSummaries({});
 
@@ -103,14 +108,23 @@ describe("characters without sims", () => {
 
   it("pass exactly what the guide or the game recommends", () => {
     const random = prng(41);
-    const seen = { setOk: 0, setBad: 0, mainBad: 0, clean: 0, usable: 0 };
+    const seen = {
+      setOk: 0,
+      setBad: 0,
+      mainBad: 0,
+      clean: 0,
+      usable: 0,
+      second: 0,
+    };
     for (let run = 0; run < 6000; run++) {
       const key = UNSIMMED[random.int(UNSIMMED.length)]!;
       const builds = noSims[key]!;
-      const [build] = guides.get(key)!.builds;
-      const sets = [...build!.sets, ...recommendedSets(builds)];
+      const all = guides.get(key)!.builds;
+      const build = all[random.int(all.length)]!;
       const names = [
-        ...sets.flatMap((s) => ("halves" in s ? s.halves.flat() : [s.key])),
+        ...[...build.sets, ...recommendedSets(builds)].flatMap((s) =>
+          "halves" in s ? s.halves.flat() : [s.key],
+        ),
         "Berserker",
         "BlizzardStrayer",
       ];
@@ -118,8 +132,11 @@ describe("characters without sims", () => {
       const [a, b] = [any(), any()];
       const setBySlot =
         random.int(2) === 0 ? [a, a, a, a, b] : [a, a, b, b, any()];
-      const allowed = (slot: (typeof SLOTS)[number]): string[] => [
-        ...build![slot],
+      const allowed = (
+        slot: (typeof SLOTS)[number],
+        from = build,
+      ): string[] => [
+        ...from[slot],
         ...mainStatOptions(builds, slot, {
           limit: MAIN_OK_MAX_RANK,
           onFavonius: false,
@@ -132,16 +149,31 @@ describe("characters without sims", () => {
       });
 
       const count = (k: string) => setBySlot.filter((s) => s === k).length;
-      const worn = sets.filter((s) =>
-        "halves" in s
-          ? !!fillHalves(s.halves, (k) => count(k) >= 2)
-          : count(s.key) >= s.count,
-      );
-      const setOk = worn.length > 0;
-      const usable = setOk && worn.every((s) => s.fallback);
-      const wrong = SLOTS.filter(
-        (slot, i) => !allowed(slot).includes(mains[i]!),
-      );
+      const judged = all.map((from) => {
+        const worn = [...from.sets, ...recommendedSets(builds)].filter((s) =>
+          "halves" in s
+            ? !!fillHalves(s.halves, (k) => count(k) >= 2)
+            : count(s.key) >= s.count,
+        );
+        const setOk = worn.length > 0;
+        return {
+          setOk,
+          usable: setOk && worn.every((s) => s.fallback),
+          wrong: SLOTS.filter(
+            (slot, i) => !allowed(slot, from).includes(mains[i]!),
+          ),
+        };
+      });
+      // Passing beats failing, then the set, then a better set, then mains.
+      const cost = ({ setOk, usable, wrong }: (typeof judged)[number]) =>
+        (setOk && wrong.length === 0 ? 0 : 1000) +
+        (setOk ? 0 : 100) +
+        (usable ? 10 : 0) +
+        wrong.length;
+      const least = Math.min(...judged.map(cost));
+      const best = judged.filter((j) => cost(j) === least);
+      const { setOk, usable } = best[0]!;
+      if (cost(judged[0]!) > least) seen.second++;
 
       const row = audit(key, { setBySlot, mains });
       const result = row.artifacts!;
@@ -150,11 +182,9 @@ describe("characters without sims", () => {
       assert.equal(result.set.ok, setOk, at);
       assert.equal(!!result.set.fallback, usable, at);
       if (usable) seen.usable++;
-      assert.deepEqual(
-        result.mains.map((m) => m.slot),
-        wrong,
-        at,
-      );
+      const slots = result.mains.map((m) => m.slot).join();
+      const wrong = best.find((j) => j.wrong.join() === slots)?.wrong;
+      assert.ok(wrong, `${at}: ${slots}`);
       assert.equal(result.rolls?.worthFixing ?? "low", "low", at);
       assert.equal(needsBuildWork(row), !setOk || wrong.length > 0, at);
       seen[setOk ? "setOk" : "setBad"]++;
