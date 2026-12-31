@@ -171,16 +171,19 @@ export type MainPick = ReturnType<typeof mainStatPicks>[number] & {
   fromGuide?: true;
   favonius?: true;
 };
+type SubstatPick = RecommendedSubstat & { fromGuide?: true };
 
 /**
  * The guide wants CRIT Rate only for a Favonius weapon, and none of our example
  * builds disagrees. Those are a sample (the pipeline keeps five), so this
- * follows the guide unless one shows another weapon.
+ * follows the guide unless one shows another weapon. A hidden sim stat has no
+ * say.
  */
 function favoniusOnly(
   builds: CharacterIndex,
   used: readonly GuideBuild[],
   { key }: MainPick,
+  hidden: readonly string[],
 ): boolean {
   const simmed =
     builds.main_stats?.circlet?.some((row) => row.key === key) ||
@@ -188,15 +191,40 @@ function favoniusOnly(
   return (
     used.some((b) => b.on_favonius?.circlet.includes(key)) &&
     !used.some((b) => b.circlet.includes(key)) &&
-    (!simmed || onlyFavonius(builds))
+    (!simmed || hidden.includes(key) || onlyFavonius(builds))
   );
 }
 
 /**
- * The Builds tab's main stats. The sims' and the game's keep their order. After
- * the sims' come those the guide's first build, the character's main role, has
- * on top. Its other builds are for other teams, so they would only make the
- * list longer. Where nothing else lists any, every build's show.
+ * Sim stats the guide's first build, the character's main role, excludes and
+ * none of its other builds want. None where that build names no stat to show
+ * instead.
+ */
+function hiddenMains(
+  builds: CharacterIndex,
+  guide: ArtifactGuide | undefined,
+  slot: Slot,
+): string[] {
+  const main = guide?.builds[0];
+  if (!guide || !main?.[slot].length) return [];
+  const avoided = avoidedStats(main, slot, false);
+  const wanted = guide.builds.flatMap((build) => [
+    ...build[slot],
+    ...(slot === "circlet" && onlyFavonius(builds)
+      ? (build.on_favonius?.circlet ?? [])
+      : []),
+  ]);
+  return mainStatPicks(builds, slot)
+    .filter(({ inGame }) => !inGame)
+    .map(({ key }) => key)
+    .filter((key) => avoided.has(key) && !wanted.includes(key));
+}
+
+/**
+ * The Builds tab's main stats. The sims' and the game's keep their order, less
+ * the {@link hiddenMains}. Then come those the guide's first build has on top.
+ * Its other builds are for other teams, so they would only make the list
+ * longer. Where nothing else lists any, every build's show.
  */
 export function mainPicks(
   builds: CharacterIndex,
@@ -204,8 +232,10 @@ export function mainPicks(
   slot: Slot,
 ): MainPick[] {
   const listed = mainStatPicks(builds, slot);
-  const simmed = listed.some((pick) => !pick.inGame);
-  const used = guide?.builds.slice(0, simmed ? 1 : undefined) ?? [];
+  const hidden = hiddenMains(builds, guide, slot);
+  const kept = listed.filter(({ key }) => !hidden.includes(key));
+  const fromGuide = listed.length > 0;
+  const used = guide?.builds.slice(0, fromGuide ? 1 : undefined) ?? [];
   const wanted = [
     ...new Set([
       ...used.flatMap((build) => build[slot]),
@@ -214,27 +244,55 @@ export function mainPicks(
         : []),
     ]),
   ];
-  const added = simmed
-    ? wanted
-        .filter((key) => !listed.some((pick) => pick.key === key))
-        .map((key): MainPick => ({ key, inGame: false, fromGuide: true }))
-    : listed.length > 0
-      ? []
-      : wanted.map((key): MainPick => ({ key, inGame: false }));
-  return [...listed, ...added].map((pick) =>
-    slot === "circlet" && favoniusOnly(builds, used, pick)
+  const added = wanted
+    .filter((key) => !kept.some((pick) => pick.key === key))
+    .map((key): MainPick => ({
+      key,
+      inGame: false,
+      ...(fromGuide ? { fromGuide } : {}),
+    }));
+  return [...kept, ...added].map((pick) =>
+    slot === "circlet" && favoniusOnly(builds, used, pick, hidden)
       ? { ...pick, favonius: true }
       : pick,
   );
 }
 
-/** The Builds tab's substats. The guide's only where nothing else has any. */
+/**
+ * The Builds tab's substats: ours and the game's, then those the guide's first
+ * build calls a must. Where nothing else lists any, all of the guide's show.
+ */
 export function substatPicks(
   builds: CharacterIndex,
   guide: ArtifactGuide | undefined,
-): RecommendedSubstat[] {
+): SubstatPick[] {
+  const mains = MAIN_STAT_SLOTS.map((slot) => {
+    const shown = mainPicks(builds, guide, slot.key).map(({ key }) => key);
+    const hidden = hiddenMains(builds, guide, slot.key);
+    return {
+      label: slot.label,
+      shown,
+      gone: hidden.filter((key) => !shown.includes(key)),
+    };
+  });
+  // The main stats above decide which are "Also a main on", guide ones too.
+  const tagged = <T extends { key: string }>(row: T) => {
+    const mainSlots = mains
+      .filter(({ shown }) => shown.includes(row.key))
+      .map(({ label }) => label);
+    return { ...row, mainSlots, matchesMain: mainSlots.length > 0 };
+  };
+  const guideRow = (key: string): SubstatPick =>
+    tagged({ key, mean: 0, isDelta: false, source: "guide", teams: 0 });
   const listed = substatOptions(builds);
-  if (listed.length > 0) return listed;
+  if (listed.length > 0) {
+    const kept = guide ? withoutHiddenMains(listed, mains).map(tagged) : listed;
+    const added = (guide?.builds[0]?.must ?? [])
+      .filter(isArtifactSubstatKey)
+      .filter((key) => !kept.some((row) => row.key === key))
+      .map((key) => ({ ...guideRow(key), fromGuide: true as const }));
+    return [...kept, ...added];
+  }
   return guideStats(guide, (build) => build.must)
     .concat(
       guideStats(guide, (build) => build.nice),
@@ -242,20 +300,29 @@ export function substatPicks(
     )
     .filter((key, i, all) => all.indexOf(key) === i)
     .filter(isArtifactSubstatKey)
-    .map((key) => {
-      const mainSlots = MAIN_STAT_SLOTS.filter((slot) =>
-        mainPicks(builds, guide, slot.key).some((main) => main.key === key),
-      ).map((slot) => slot.label);
-      return {
-        key,
-        mean: 0,
-        matchesMain: mainSlots.length > 0,
-        mainSlots,
-        isDelta: false,
-        source: "guide",
-        teams: 0,
-      };
-    });
+    .map(guideRow);
+}
+
+/**
+ * A substat goes when being a main stat we now hide was all that listed it.
+ * One that only stopped being a main stat moves behind those that still are.
+ */
+function withoutHiddenMains(
+  rows: RecommendedSubstat[],
+  mains: { label: string; gone: string[] }[],
+): RecommendedSubstat[] {
+  const left = (row: RecommendedSubstat) =>
+    row.mainSlots.filter(
+      (label) =>
+        !mains.some((m) => m.label === label && m.gone.includes(row.key)),
+    ).length;
+  const lost = (row: RecommendedSubstat) => row.matchesMain && !left(row);
+  if (!rows.some(lost)) return rows;
+  const kept = rows.filter((row) => !lost(row) || row.source !== "main");
+  // Ours stay ahead of the game's.
+  const rank = (row: RecommendedSubstat) =>
+    row.source === "game" ? 2 : left(row) ? 0 : 1;
+  return kept.sort((a, b) => rank(a) - rank(b));
 }
 
 export function avoidedStats(
