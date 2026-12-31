@@ -41,6 +41,7 @@ import {
 import {
   isSameSet,
   recommendedSets,
+  setStandingNote,
   type RecommendedSet,
 } from "../characters/character-builds.ts";
 import { isReaction } from "../characters/reactions.ts";
@@ -739,12 +740,14 @@ it("Builds adds each guide set once, after the sims, with usable ones last", () 
     const has = (x: string[], y: string[]) => x.every((k) => y.includes(k));
     return (has(a, c) && has(b, d)) || (has(a, d) && has(b, c));
   };
-  const seen = { added: 0, usable: 0, widened: 0, upgraded: 0 };
+  const seen = { added: 0, usable: 0, widened: 0, upgraded: 0, behind: 0 };
+  // A median of one team, in half percents. Below -8.5 rounds to -9.
+  const pct = () => [-r.int(30) / 2];
   for (let i = 0; i < 3000; i++) {
     const simmed = r.int(3) > 0;
     const ranked = [
-      ...some().map((key) => ({ key, count: 4, pct_vs_best: [-r.int(9)] })),
-      ...(r.int(2) ? [{ ...pair(), pct_vs_best: [0] }] : []),
+      ...some().map((key) => ({ key, count: 4, pct_vs_best: pct() })),
+      ...(r.int(2) ? [{ ...pair(), pct_vs_best: r.int(3) ? [0] : pct() }] : []),
     ];
     const builds = {
       key: "nobody",
@@ -762,7 +765,11 @@ it("Builds adds each guide set once, after the sims, with usable ones last", () 
       builds: Array.from({ length: 1 + r.int(2) }, () => ({
         ...guide("Yelan").builds[0]!,
         sets: [
-          ...some().map((key) => ({ key, count: 4 })),
+          ...some().map((key) => ({
+            key,
+            count: 4,
+            ...(r.int(4) ? {} : { needs: { element: "Geo" } }),
+          })),
           ...(r.int(2) ? [pair()] : []),
         ].map((set) => (r.int(3) ? set : { ...set, fallback: true as const })),
       })),
@@ -785,8 +792,26 @@ it("Builds adds each guide set once, after the sims, with usable ones last", () 
         at,
       );
       // Usable only when nothing recommends it outright.
-      const outright = [...listed, ...good].some((o) => isSameSet(o, s));
-      assert.equal(!!s.fallback, !outright, at);
+      const kept = listed.some(
+        (o) =>
+          isSameSet(o, s) ||
+          (inside(o, s) && good.some((g) => isSameSet(g, s))),
+      );
+      const measured = ranked.find((row) =>
+        isSameSet(
+          { ...row, kind: "key" in row ? "single" : "pair" } as RecommendedSet,
+          s,
+        ),
+      );
+      // Well behind in our sims, and not for lack of a teammate.
+      const behind =
+        simmed &&
+        !!measured &&
+        measured.pct_vs_best[0]! < -8.5 &&
+        !setTeammate(s);
+      const outright = good.some((o) => isSameSet(o, s)) && !behind;
+      assert.equal(!!s.fallback, !kept && !outright, at);
+      if (behind && !kept && good.some((o) => isSameSet(o, s))) seen.behind++;
       if (s.fallback) seen.usable++;
       else if (wanted.some((o) => o.fallback && isSameSet(o, s)))
         seen.upgraded++;
@@ -814,6 +839,44 @@ it("Builds adds each guide set once, after the sims, with usable ones last", () 
     assert.deepEqual(setPicks(builds, undefined), listed, at);
   }
   for (const [what, n] of Object.entries(seen)) assert.ok(n > 50, what);
+});
+
+it("Builds moves guide sets our sims put well behind, and the audit doesn't", () => {
+  const row = (key: string, ...pct_vs_best: number[]) => ({
+    key,
+    count: 4,
+    teams: pct_vs_best.length,
+    pct_vs_best,
+  });
+  const citlali = (...tenacity: number[]) => ({
+    ...summary("Citlali", "ScrollOfTheHeroOfCinderCity", [], []),
+    set_ranking: [
+      row("ScrollOfTheHeroOfCinderCity", ...tenacity.map(() => 0)),
+      row("TenacityOfTheMillelith", ...tenacity),
+    ],
+  });
+  const find = (builds: CharacterIndex) =>
+    setPicks(builds, guide("Citlali")).find(
+      (s) => s.kind === "single" && s.key === "TenacityOfTheMillelith",
+    )!;
+  assert.equal(find(citlali(-8.63)).fallback, true);
+  assert.equal(find(citlali(-8.4)).fallback, undefined);
+  // As good as the best in one team.
+  assert.equal(find(citlali(-1, -13, -13)).fallback, undefined);
+  // The tooltip keeps the number.
+  assert.match(setStandingNote(find(citlali(-12.6)))!, /^-12\.6% team DPS/);
+
+  const mains = ["hp_", "hp_", "hp_"];
+  const audit = auditArtifacts({
+    view: rosterBuildViewFromOwned(
+      character("Citlali"),
+      [],
+      pieces("Citlali", "TenacityOfTheMillelith", mains),
+    ),
+    builds: citlali(-12.6),
+    guide: guide("Citlali"),
+  })!;
+  assert.deepEqual([audit.set.ok, audit.set.fallback], [true, undefined]);
 });
 
 it("a less recommended set passes as usable, with only better sets to pick", () => {

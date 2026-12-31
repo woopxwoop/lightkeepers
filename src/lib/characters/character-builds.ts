@@ -345,6 +345,9 @@ export const EQUAL_WITHIN_PCT = 3;
 /** A build this close to a team's best still counts as recommended. */
 export const SET_MAX_LOSS_PCT = 5;
 
+/** A guide's set this far behind in our sims, in whole %, is only "usable". */
+export const USABLE_LOSS_PCT = 9;
+
 export type RecommendedSet = (
   | { kind: "single"; key: string; count: number }
   | { kind: "pair"; halves: SetHalves }
@@ -357,7 +360,8 @@ export type RecommendedSet = (
   needsCharacter?: string;
   /** Here because the game recommends it, not because our sims do. */
   inGame?: true;
-  /** Our guide's pick that passes but is less recommended than the rest. */
+  /** Our guide's pick that is less recommended than the rest, or that did much
+   *  worse in our sims (Builds only). */
   fallback?: true;
   /** Where it was simmed against other sets. Absent when it never was. */
   standing?: {
@@ -457,6 +461,11 @@ function gameSets(
     )
     .filter((pick) => !ours.some((set) => isSameSet(set, pick)))
     .map((pick) => ({ ...withStanding(pick, builds), inGame: true }));
+}
+
+/** Well behind the best set in the typical team we simmed. */
+export function isWellBehind({ standing }: RecommendedSet): boolean {
+  return !!standing && Math.round(standing.pctVsBest) <= -USABLE_LOSS_PCT;
 }
 
 /** The set as our sims ranked it, or as given when they never compared it. */
