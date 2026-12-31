@@ -1,7 +1,14 @@
 import { gameDay, type Levels, type Need, type Section } from "./planner.ts";
 
 /** What the app sends: the materials left, by where the site says to get them. */
-export type Group = { kind: string; name: string; days: string[] | null; rows: Row[] };
+export type Group = {
+  kind: string;
+  name: string;
+  /** Boss or enemy portrait. Missing from an older app or site. */
+  icon?: string | null;
+  days: string[] | null;
+  rows: Row[];
+};
 
 type Row = Omit<Need, "icon"> & { id: string; icon: string | null };
 
@@ -89,7 +96,7 @@ const SECTIONS = [
 /** The groups as sections, with the domains open today first. */
 export function sections(groups: Group[], today: string): Section[] {
   const out = new Map<string, Section>(SECTIONS.map(({ kind, title }) => [kind, { title, cards: [] }]));
-  for (const { kind, name, days, rows } of groups) {
+  for (const { kind, name, icon, days, rows } of groups) {
     const open = !days || days.includes(today);
     const note = days ? (open ? "Open today" : days.join(", ")) : "";
     const needs = rows.map((row) => ({
@@ -97,7 +104,7 @@ export function sections(groups: Group[], today: string): Section[] {
       icon: iconOf(row.icon ?? (row.name === "Mora" ? MORA : null)),
     }));
     const section = out.get(kind) ?? out.get("other")!;
-    section.cards.push({ title: name, note, open, needs });
+    section.cards.push({ title: name, art: icon?.startsWith(HOST) ? icon : null, note, open, needs });
   }
   out.get("domain")!.cards.sort((a, b) => Number(b.open) - Number(a.open));
   return [...out.values()].filter(({ cards }) => cards.length);

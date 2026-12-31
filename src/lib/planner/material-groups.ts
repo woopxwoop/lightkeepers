@@ -12,6 +12,8 @@ const KINDS = ["domain", "weekly", "boss", "enemy", "other"] as const;
 export type MaterialGroup = {
   kind: (typeof KINDS)[number];
   name: string;
+  /** Boss or enemy portrait, as the catalog names it. */
+  icon?: string;
   days?: UpgradeMaterialWeekday[];
   /** Material ids: ranks of one material together, lowest first. */
   materials: string[];
@@ -35,6 +37,7 @@ export function groupMaterials(
   catalog: UpgradeCostsCatalog,
 ): MaterialGroup[] {
   // The catalog often names the enemy on just one rank, so ask the whole chain.
+  const portraits = new Map<string, string>();
   const sources = new Map<
     string,
     { source: UpgradeMaterialSource; meta: UpgradeMaterialMeta }
@@ -43,6 +46,8 @@ export function groupMaterials(
     const top = topRank(id, catalog);
     const source = meta.sources?.[0];
     if (source && !sources.has(top)) sources.set(top, { source, meta });
+    if (source?.icon && !portraits.has(source.name))
+      portraits.set(source.name, source.icon);
   }
 
   const rows = Object.entries(materials)
@@ -73,9 +78,11 @@ export function groupMaterials(
     const { source, meta } = found;
     const kind = farmPlaceKind(source, meta, catalog) ?? "enemy";
     const key = [kind, source.name, ...(source.days ?? [])].join(":");
+    const icon = kind === "domain" ? undefined : portraits.get(source.name);
     const group = groups.get(key) ?? {
       kind,
       name: source.name,
+      ...(icon ? { icon } : {}),
       ...(source.days?.length ? { days: source.days } : {}),
       materials: [],
     };
