@@ -84,6 +84,7 @@ export function gradeAuditRoster(input: {
             ? null
             : auditArtifacts({
                 view,
+                levelsKnown: known,
                 guide: input.guides?.get(summaryKey),
                 builds,
                 getSetName: input.resolvers.getSetName,

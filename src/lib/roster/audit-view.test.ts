@@ -207,7 +207,7 @@ describe("auditRowTags", () => {
 
   it("names a single artifact problem", () => {
     assert.deepEqual(auditRowTags(artifactsOnly), [
-      { text: "✗ CRIT", tone: "strong" },
+      { text: "CRIT 0 → 50%", tone: "strong" },
     ]);
   });
 

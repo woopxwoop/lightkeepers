@@ -135,7 +135,7 @@ function statGoal(
       kind: "stat",
       label,
       statKey,
-      current: Math.round(check.have),
+      current: statKey === "critRate_" ? check.have : Math.round(check.have),
       target: Math.round(check.target),
       reached: check.ok,
       ...mildIf(mild && !check.ok),
@@ -159,7 +159,7 @@ export function gearGoals(
       mild: true,
       total: !!audit?.recommendations,
     }),
-    ...statGoal("CRIT", "critRate_", audit?.crit),
+    ...statGoal("CRIT", "critRate_", audit?.crit, { total: true }),
   ];
 }
 
