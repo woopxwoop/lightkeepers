@@ -1,8 +1,11 @@
 import {
   fillHalves,
   isSameSet,
+  isWellBehind,
   mainStatOptions,
+  marksGamePicks,
   recommendedSets,
+  withStanding,
   type RecommendedSet,
   type SetHalves,
 } from "#lib/characters/character-builds.js";
@@ -18,7 +21,11 @@ type Slot = (typeof MAIN_SLOTS)[number];
 type Pair = { halves: SetHalves };
 export type Teammate =
   { character: string } | { element: string } | { reaction: Reaction };
-type GuideSet = (Pair | { key: string; count: number }) & { needs?: Teammate };
+type GuideSet = (Pair | { key: string; count: number }) & {
+  needs?: Teammate;
+  /** Passes, but shown as less recommended. */
+  fallback?: true;
+};
 export type GuideBuild = Record<Slot, string[]> & {
   name: string;
   sets: GuideSet[];
@@ -82,6 +89,72 @@ export function labelTeammateSets(
   });
 }
 
+const uniqueSets = <T extends RecommendedSet>(sets: readonly T[]) =>
+  sets.filter((s, i) => sets.findIndex((o) => isSameSet(s, o)) === i);
+
+function guideSet(set: GuideSet): RecommendedSet & GuideSet {
+  return "key" in set ? { ...set, kind: "single" } : { ...set, kind: "pair" };
+}
+
+/** Every combination of the narrow pair is also in the wide one. */
+function coversPair(wide: RecommendedSet, narrow: RecommendedSet): boolean {
+  if (wide.kind !== "pair" || narrow.kind !== "pair") return false;
+  const [a, b] = wide.halves;
+  const [c, d] = narrow.halves;
+  const within = (part: string[], all: string[]) =>
+    part.every((key) => all.includes(key));
+  return (within(c, a) && within(d, b)) || (within(c, b) && within(d, a));
+}
+
+/**
+ * The Builds tab's sets: recommended ones with the guide's added and labelled.
+ * With sims, the existing list stays as it is and comes first. Without, the
+ * guide's order leads. Less recommended sets are always last, with the guide's
+ * sets that our sims put well behind. They stay when they or the sims' best set
+ * need a teammate: outside that team the comparison doesn't apply. A listed
+ * 2pc + 2pc that the guide only widens becomes the guide's, so the same icons
+ * never show twice.
+ */
+export function setPicks(
+  builds: CharacterIndex,
+  guide: ArtifactGuide | undefined,
+): RecommendedSet[] {
+  const listed = recommendedSets(builds);
+  const picks = (guide?.builds ?? []).flatMap(({ sets }) => sets.map(guideSet));
+  const add = (from: typeof picks) =>
+    from.map(
+      ({ needs: _, ...pick }): RecommendedSet =>
+        listed.find((set) => isSameSet(set, pick)) ?? {
+          ...withStanding(pick, builds),
+          ...(pick.fallback ? { fallback: true } : {}),
+        },
+    );
+  const good = add(picks.filter((pick) => !pick.fallback));
+  const usable = add(picks.filter((pick) => pick.fallback));
+  const widened = listed.map(
+    (set) => good.find((pick) => coversPair(pick, set)) ?? set,
+  );
+  const best = marksGamePicks(builds)
+    ? [...widened, ...good]
+    : [...good, ...widened];
+  // Ranked sets come best first.
+  const simBest = labelTeammateSets(listed, guide).find((set) => set.standing);
+  const comparable = !simBest || !setTeammate(simBest);
+  const sets = labelTeammateSets(uniqueSets([...best, ...usable]), guide).map(
+    (set): RecommendedSet =>
+      comparable &&
+      isWellBehind(set) &&
+      !setTeammate(set) &&
+      !widened.some((kept) => isSameSet(kept, set))
+        ? { ...set, fallback: true }
+        : set,
+  );
+  return [
+    ...sets.filter((set) => !set.fallback),
+    ...sets.filter((set) => set.fallback),
+  ];
+}
+
 export function avoidedStats(
   build: GuideBuild,
   part: Slot | "substats",
@@ -127,17 +200,15 @@ export function guidedSets(
   const excluded = build.avoid.flatMap((rule) =>
     rule.part === "sets" ? rule.keys : [],
   );
+  const guideSets = build.sets.map(guideSet);
   const picks: (RecommendedSet & { needs?: Teammate })[] = [
-    ...build.sets.map((s) =>
-      "key" in s
-        ? { ...s, kind: "single" as const }
-        : { ...s, kind: "pair" as const },
-    ),
+    ...guideSets.filter((s) => !s.fallback),
     ...recommendedSets(summary),
+    ...guideSets.filter((s) => s.fallback),
   ];
   const bannedPairs = excluded.filter((s): s is Pair => typeof s !== "string");
-  const allowed = picks
-    .flatMap((pick): typeof picks => {
+  const allowed = uniqueSets(
+    picks.flatMap((pick): typeof picks => {
       if (pick.kind === "single") {
         if (excluded.includes(pick.key)) return [];
         return [pick.needs ? { ...pick, ...needsFields(pick.needs) } : pick];
@@ -165,8 +236,8 @@ export function guidedSets(
           ? [{ ...pick, halves: [[left[i]!], keys] as SetHalves }]
           : [],
       );
-    })
-    .filter((s, i, all) => all.findIndex((other) => isSameSet(s, other)) === i);
+    }),
+  );
   // Exclude the particular pair even if a broader sim group also fits.
   const bannedPair = excluded.some(
     (s) => typeof s !== "string" && wearsPair(s),

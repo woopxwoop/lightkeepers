@@ -32,13 +32,16 @@ import { loadAuditGrades } from "../app/audit-grades.ts";
 import { auditFilterCounts, splitIgnored } from "./audit-view.ts";
 import {
   labelTeammateSets,
+  setPicks,
   setTeammate,
   type ArtifactGuide,
   type GuideBuild,
   type Teammate,
 } from "./artifact-guides.ts";
 import {
+  isSameSet,
   recommendedSets,
+  setStandingNote,
   type RecommendedSet,
 } from "../characters/character-builds.ts";
 import { isReaction } from "../characters/reactions.ts";
@@ -110,10 +113,10 @@ function knownNeeds(needs: Teammate): boolean {
 }
 const rank = (grade?: string) =>
   ["poor", "fair", "good", "great"].indexOf(grade ?? "");
-it("validates all 24 builds against character, set and stat data", () => {
+it("validates all 29 builds against character, set and stat data", () => {
   const known = new Set(sets.map((s) => toGoodKey(s.name)));
-  assert.equal(guides.size, 21);
-  assert.equal([...guides.values()].flatMap((g) => g.builds).length, 24);
+  assert.equal(guides.size, 26);
+  assert.equal([...guides.values()].flatMap((g) => g.builds).length, 29);
   for (const [key, g] of guides) {
     assert.ok(Object.hasOwn(bases, key), key);
     for (const b of g.builds) {
@@ -130,6 +133,10 @@ it("validates all 24 builds against character, set and stat data", () => {
         if (s.needs)
           assert.ok(knownNeeds(s.needs), `${key} ${JSON.stringify(s.needs)}`);
       }
+      // The tile offers better sets, so there has to be one.
+      const usable = b.sets.map((s) => !!s.fallback);
+      assert.equal(usable[0], false, key);
+      assert.deepEqual(usable, [...usable].sort(), key);
       const keys = [
         ...b.sands,
         ...b.goblet,
@@ -679,7 +686,7 @@ it("labels change nothing but the label: same sets, same order, for any sims", (
         set,
     );
   const keys = [...Object.keys(SET_NEEDS), ...guides.keys(), "Amber"];
-  for (let i = 0; i < 600; i++) {
+  for (let i = 0; i < 1500; i++) {
     const key = keys[r.int(keys.length)]!;
     const own = [
       ...Object.keys(SET_NEEDS[key] ?? {}),
@@ -716,6 +723,253 @@ it("labels change nothing but the label: same sets, same order, for any sims", (
     }
   }
   assert.ok(seen.labelled > 50 && seen.kept > 50, JSON.stringify(seen));
+});
+
+it("Builds adds each guide set once, after the sims, with usable ones last", () => {
+  const r = prng(5150);
+  const names = [emblem, "NoblesseOblige", "GildedDreams", "ArchaicPetra"];
+  const some = () => names.filter(() => r.int(2));
+  const half = () => {
+    const keys = some();
+    return keys.length ? keys : [names[r.int(names.length)]!];
+  };
+  const pair = () => ({ halves: [half(), half()] as [string[], string[]] });
+  const inside = (narrow: RecommendedSet, wide: RecommendedSet) => {
+    if (narrow.kind !== "pair" || wide.kind !== "pair") return false;
+    const [[a, b], [c, d]] = [narrow.halves, wide.halves];
+    const has = (x: string[], y: string[]) => x.every((k) => y.includes(k));
+    return (has(a, c) && has(b, d)) || (has(a, d) && has(b, c));
+  };
+  const seen = {
+    added: 0,
+    usable: 0,
+    widened: 0,
+    upgraded: 0,
+    behind: 0,
+    geo: 0,
+  };
+  // A median of one team, in half percents. Below -8.5 rounds to -9.
+  const pct = () => [-r.int(60) / 2];
+  for (let i = 0; i < 8000; i++) {
+    const simmed = r.int(3) > 0;
+    const ranked = [
+      ...some().map((key) => ({ key, count: 4, pct_vs_best: pct() })),
+      ...(r.int(2) ? [{ ...pair(), pct_vs_best: r.int(3) ? [0] : pct() }] : []),
+    ];
+    // Losses are against the best set, so one of them has none.
+    const top = Math.max(...ranked.map((row) => row.pct_vs_best[0]!));
+    for (const row of ranked) row.pct_vs_best[0]! -= top;
+    const builds = {
+      key: "nobody",
+      weapons: [],
+      sets: simmed ? [{ key: emblem, count: 4, teams: 1 }] : [],
+      ...(simmed ? { set_ranking: ranked } : {}),
+      game_build: {
+        sets: some().map((key) => ({ key, count: 4 })),
+        main_stats: {},
+        substats: [],
+      },
+    } as unknown as CharacterIndex;
+    const random: ArtifactGuide = {
+      sources: [],
+      builds: Array.from({ length: 1 + r.int(2) }, () => ({
+        ...guide("Yelan").builds[0]!,
+        sets: [
+          ...some().map((key) => ({
+            key,
+            count: 4,
+            ...(r.int(2) ? {} : { needs: { element: "Geo" } }),
+          })),
+          ...(r.int(2) ? [pair()] : []),
+        ].map((set) => (r.int(3) ? set : { ...set, fallback: true as const })),
+      })),
+    };
+    const listed = recommendedSets(builds);
+    const picks = setPicks(builds, random);
+    const at = JSON.stringify({ listed, random: random.builds, picks });
+    const wanted = random.builds
+      .flatMap((b) => b.sets)
+      .map((s) => ({
+        ...s,
+        kind: "key" in s ? "single" : "pair",
+      })) as RecommendedSet[];
+    const good = wanted.filter((s) => !s.fallback);
+    // The guide only takes the sims' best set with a Geo teammate.
+    const won = ranked.find((row) => row.pct_vs_best[0] === 0);
+    const wonPicks = random.builds
+      .flatMap((b) => b.sets)
+      .filter((s) => won && "key" in won && "key" in s && s.key === won.key);
+    const geoOnly = wonPicks.length > 0 && wonPicks.every((s) => s.needs);
+
+    picks.forEach((s, n) => {
+      assert.equal(
+        picks.findIndex((o) => isSameSet(o, s)),
+        n,
+        at,
+      );
+      // Usable only when nothing recommends it outright.
+      const kept = listed.some(
+        (o) =>
+          isSameSet(o, s) ||
+          (inside(o, s) && good.some((g) => isSameSet(g, s))),
+      );
+      const measured = ranked.find((row) =>
+        isSameSet(
+          { ...row, kind: "key" in row ? "single" : "pair" } as RecommendedSet,
+          s,
+        ),
+      );
+      // Well behind in our sims, and not for lack of a teammate.
+      const far =
+        simmed &&
+        !!measured &&
+        measured.pct_vs_best[0]! < -8.5 &&
+        !setTeammate(s);
+      const behind = far && !geoOnly;
+      if (far && geoOnly && !kept && good.some((o) => isSameSet(o, s)))
+        seen.geo++;
+      const outright = good.some((o) => isSameSet(o, s)) && !behind;
+      assert.equal(!!s.fallback, !kept && !outright, at);
+      if (behind && !kept && good.some((o) => isSameSet(o, s))) seen.behind++;
+      if (s.fallback) seen.usable++;
+      else if (wanted.some((o) => o.fallback && isSameSet(o, s)))
+        seen.upgraded++;
+    });
+    const flags = picks.map((s) => !!s.fallback);
+    assert.deepEqual(flags, [...flags].sort(), at);
+    for (const s of wanted)
+      assert.ok(
+        picks.some((o) => isSameSet(o, s)),
+        at,
+      );
+    // Every listed set is still there, or inside a wider pair from the guide.
+    const homes = listed.map((s) => {
+      const wide = good.find((o) => inside(s, o)) ?? s;
+      if (!isSameSet(wide, s)) seen.widened++;
+      return picks.findIndex((o) => isSameSet(o, wide));
+    });
+    assert.ok(!homes.includes(-1), at);
+    if (simmed) {
+      // In the order they had, before anything the guide adds.
+      const order = [...new Set(homes)];
+      assert.deepEqual(order, [...order.keys()], at);
+      if (picks.length > order.length) seen.added++;
+    } else if (good.length > 0) assert.ok(isSameSet(picks[0]!, good[0]!), at);
+    assert.deepEqual(setPicks(builds, undefined), listed, at);
+  }
+  for (const [what, n] of Object.entries(seen)) assert.ok(n > 50, what);
+});
+
+it("Builds moves guide sets our sims put well behind, and the audit doesn't", () => {
+  const row = (key: string, ...pct_vs_best: number[]) => ({
+    key,
+    count: 4,
+    teams: pct_vs_best.length,
+    pct_vs_best,
+  });
+  const citlali = (...tenacity: number[]) => ({
+    ...summary("Citlali", "ScrollOfTheHeroOfCinderCity", [], []),
+    set_ranking: [
+      row("ScrollOfTheHeroOfCinderCity", ...tenacity.map(() => 0)),
+      row("TenacityOfTheMillelith", ...tenacity),
+    ],
+  });
+  const find = (builds: CharacterIndex) =>
+    setPicks(builds, guide("Citlali")).find(
+      (s) => s.kind === "single" && s.key === "TenacityOfTheMillelith",
+    )!;
+  assert.equal(find(citlali(-8.63)).fallback, true);
+  assert.equal(find(citlali(-8.4)).fallback, undefined);
+  // As good as the best in one team.
+  assert.equal(find(citlali(-1, -13, -13)).fallback, undefined);
+  // The tooltip keeps the number.
+  assert.match(setStandingNote(find(citlali(-12.6)))!, /^-12\.6% team DPS/);
+
+  // Sara's guide only takes the winner, Petra, with a Geo teammate. The same
+  // losses to a set any team can use do count.
+  const usable = (best: string) =>
+    setPicks(
+      {
+        ...summary("KujouSara", best, [], []),
+        set_ranking: [
+          row(best, 0),
+          row(emblem, -10.08),
+          row("NoblesseOblige", -8.63),
+        ],
+      },
+      guide("KujouSara"),
+    ).flatMap((s) => (s.kind === "single" && s.fallback ? s.key : []));
+  assert.deepEqual(usable("ArchaicPetra"), []);
+  assert.deepEqual(usable("TenacityOfTheMillelith"), [
+    emblem,
+    "NoblesseOblige",
+  ]);
+
+  const mains = ["hp_", "hp_", "hp_"];
+  const audit = auditArtifacts({
+    view: rosterBuildViewFromOwned(
+      character("Citlali"),
+      [],
+      pieces("Citlali", "TenacityOfTheMillelith", mains),
+    ),
+    builds: citlali(-12.6),
+    guide: guide("Citlali"),
+  })!;
+  assert.deepEqual([audit.set.ok, audit.set.fallback], [true, undefined]);
+});
+
+it("a less recommended set passes as usable, with only better sets to pick", () => {
+  let checked = 0;
+  for (const [key, g] of guides) {
+    for (const b of g.builds) {
+      for (const set of b.sets) {
+        if (!("key" in set) || !set.fallback) continue;
+        const mains = [b.sands[0]!, b.goblet[0]!, b.circlet[0]!];
+        // With other sims, and with none.
+        // No artifact importance, so only the set and mains can flag anyone.
+        for (const sims of [
+          summary(
+            key,
+            b.sets.flatMap((s) => ("key" in s ? s.key : []))[0]!,
+            mains,
+            [],
+          ),
+          {
+            ...summary(key, "", mains, []),
+            sets: [],
+            main_stats: { sands: [], goblet: [], circlet: [] },
+          },
+        ]) {
+          const builds = { ...sims, artifact_importance: undefined };
+          const grade = (setKey: string) => {
+            const view = rosterBuildViewFromOwned(
+              character(key),
+              [],
+              pieces(key, setKey, mains),
+            );
+            const audit = auditArtifacts({ view, builds, guide: g })!;
+            const goal = gearGoals(builds, audit).find(
+              (x) => x.kind === "set",
+            )!;
+            return { audit, goal };
+          };
+          const { audit, goal } = grade(set.key);
+          assert.equal(audit.set.ok, true, key);
+          assert.equal(audit.needsAttention, false, key);
+          assert.deepEqual([goal.reached, goal.mild], [false, true], key);
+          assert.deepEqual(goal.equipped, [set.key]);
+          assert.ok(!artifactChips(audit).some((c) => c.tone === "strong"));
+          const better = goal.approved.findIndex((s) => s.fallback);
+          assert.ok(better > 0, key);
+          assert.ok(goal.approved.slice(better).every((s) => s.fallback));
+          const best = grade((b.sets[0] as { key: string }).key).goal;
+          assert.deepEqual([best.reached, best.mild], [true, undefined], key);
+          checked++;
+        }
+      }
+    }
+  }
+  assert.equal(checked, 10);
 });
 
 it("shows the reaction label in the audit when the set is worn", () => {

@@ -61,3 +61,4 @@ page, and add it to the table.
 | [0047](0047-clips-in-patch-notes.md)                    | Patch notes can show clips                             | Proposed |
 | [0048](0048-talent-guides.md)                           | Talent guides raise targets, never lower them          | Proposed |
 | [0049](0049-companion-pull-history.md)                  | The companion can add pulls for one game UID           | Proposed |
+| [0050](0050-weapon-guides.md)                           | Weapon guides stay apart from simmed weapons           | Accepted |

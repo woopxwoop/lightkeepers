@@ -1,5 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
-import { installApiMocks } from "./helpers";
+import { installApiMocks, PRODUCTION_BUILD } from "./helpers";
 
 // Build Audit grades only what the roster has data for.
 
@@ -39,6 +39,7 @@ async function openAudit(page: Page, levels: Record<string, number>) {
           "Neuvillette",
           "Xingqiu",
           "Nahida",
+          "Vesna",
         ].map((name_id) => ({
           name_id,
           isOwned: owned.includes(name_id),
@@ -357,3 +358,95 @@ for (const element of ["Anemo", "Geo", "Pyro"]) {
     }
   });
 }
+
+/** Vesna alone, wearing four of one set with the main stats the guide wants. */
+async function openVesna(page: Page, setKey: string, list: RegExp) {
+  await installApiMocks(page);
+  const account = await signIn(page);
+  account.ignored = [];
+  // No guest roster, so sign-in has nothing to ask about.
+  await page.addInitScript(() => localStorage.removeItem("charactersOwned"));
+  await page.route("**/api/character-index", (route) =>
+    route.fulfill({
+      json: { characters: { Vesna: { ...summary("Vesna"), sets: [] } } },
+    }),
+  );
+  await page.route("**/api/roster", (route) =>
+    route.fulfill({
+      json: {
+        account: "u1",
+        rev: "r1",
+        roster: [
+          {
+            name_id: "Vesna",
+            isOwned: true,
+            progress: {
+              level: 90,
+              ascension: 6,
+              constellation: 0,
+              talents: { normal: 1, skill: 9, burst: 9 },
+              weapon: null,
+            },
+          },
+        ],
+      },
+    }),
+  );
+  await page.route("**/api/roster/artifacts", (route) =>
+    route.fulfill({
+      json: {
+        artifacts: [
+          ["flower", "hp"],
+          ["plume", "atk"],
+          ["sands", "atk_"],
+          ["goblet", "atk_"],
+          ["circlet", "critRate_"],
+        ].map(([slotKey, mainStatKey]) => ({
+          slotKey,
+          mainStatKey,
+          setKey,
+          rarity: 5,
+          level: 20,
+          location: "Vesna",
+          substats: [],
+          lock: false,
+        })),
+      },
+    }),
+  );
+  await page.goto("/tools/audit", { waitUntil: "domcontentloaded" });
+  await page
+    .getByRole("group", { name: "Show" })
+    .getByRole("button", { name: list })
+    .click();
+  await page
+    .getByRole("main")
+    .getByRole("button", { name: /Vesna/ })
+    .first()
+    .click();
+  return page.getByRole("listitem").filter({ hasText: "Artifact set" });
+}
+
+test("a less recommended set is usable, and lists only better ones", async ({
+  page,
+}) => {
+  test.skip(PRODUCTION_BUILD, "artifact checks are dev only");
+  const set = await openVesna(page, "GildedDreams", /^On track 1/);
+  await expect(set).toContainText("Usable");
+  await expect(set).not.toContainText("Not approved");
+  await set.getByRole("button", { name: "Better sets" }).click();
+  await expect(page.getByText("Viridescent Venerer")).toBeVisible();
+  await expect(page.getByText("A Day Carved From Rising Winds")).toHaveCount(0);
+  await expect(page.getByText("Also usable")).toHaveCount(0);
+});
+
+test("a wrong set lists the approved ones, then the usable ones", async ({
+  page,
+}) => {
+  test.skip(PRODUCTION_BUILD, "artifact checks are dev only");
+  const set = await openVesna(page, "OceanHuedClam", /^Artifacts 1/);
+  await expect(set).toContainText("Not approved");
+  await set.getByRole("button", { name: "Approved sets" }).click();
+  await expect(page.getByText("Also usable")).toBeVisible();
+  await expect(page.getByText("Gilded Dreams")).toBeVisible();
+});

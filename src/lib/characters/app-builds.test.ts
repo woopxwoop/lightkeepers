@@ -12,8 +12,10 @@ import { before, describe, it } from "node:test";
 import {
   artifactSetByKey,
   ensureEquipmentData,
+  loadArtifactGuides,
   weaponByKey,
 } from "../equipment/equipment-data.ts";
+import { gradedSummaries } from "../server/character-summary.ts";
 import { prng } from "../testing/prng.ts";
 import type { CharacterKit } from "../types/character-kit.ts";
 import type { CharacterIndex } from "../types/investment.ts";
@@ -329,6 +331,35 @@ describe("appBuilds", () => {
       assert.equal(result.builds, null);
       assert.equal(result.outdated, outdated);
     }
+  });
+
+  it("sends the guides' weapons and sets, usable ones marked and last", async () => {
+    const guides = await loadArtifactGuides();
+    const send = (key: string) =>
+      appBuilds(kit, gradedSummaries({})[key]!, guides.get(key)).builds!;
+    const vesna = send("Vesna");
+    assert.equal(vesna.weapons[0]!.name, "Beyond the Chrysalis");
+    assert.deepEqual(
+      vesna.weapons.filter((w) => "fallback" in w).map((w) => w.name),
+      ["Heretic's Molten Blade", "Finale of the Deep", "Silver Light"],
+    );
+    assert.deepEqual(
+      vesna.sets.map((s) => [s.name, !!s.fallback]),
+      [
+        ["Scarlet Proof", false],
+        ["Viridescent Venerer", false],
+        ["Gilded Dreams", true],
+        ["A Day Carved From Rising Winds", true],
+        ["Gladiator's Finale + Shimenawa's Reminiscence", true],
+      ],
+    );
+    const lohen = send("Lohen").sets;
+    assert.deepEqual(
+      lohen.flatMap((s) => s.teams ?? []),
+      ["Furina teams", "Hydro teams", "Dendro teams", "Electro teams"],
+    );
+    for (const { builds } of [appBuilds(kit, randomSummary(prng(9)))])
+      assert.ok(builds!.sets.every((s) => !s.fallback));
   });
 
   it("only sends allowed images and names every piece", () => {

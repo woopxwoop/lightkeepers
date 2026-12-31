@@ -38,6 +38,7 @@ type GearGoalBase = {
 export type GearGoal = GearGoalBase &
   (
     | {
+        /** `mild`: the worn set is usable, but others are recommended more. */
         kind: "set";
         /** Equipped sets that pass: one, two for 2pc + 2pc, or none. */
         equipped: string[];
@@ -81,13 +82,15 @@ function setGoal(
       set.kind === "single" && equipped.length === 1 && set.key === equipped[0],
   );
   const needs = worn && setTeammate(worn);
+  const fallback = !!audit?.set.fallback;
   return {
     kind: "set",
     label: "Set",
     equipped,
     approved,
     ...(needs ? { needs } : {}),
-    reached: audit ? audit.set.ok : null,
+    reached: audit ? audit.set.ok && !fallback : null,
+    ...mildIf(fallback),
   };
 }
 

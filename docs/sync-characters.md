@@ -44,8 +44,8 @@ from above as the ID, such as `Hutao` or `PlayerBoy-Pyro`.
 | `constellations`             | `name` and `icon` of all six, in order.                                                                 |
 | `outdated`                   | True when the character changed since our sims, so `builds` is null.                                    |
 | `builds`                     | Null when there are none. Any list in it can be empty.                                                  |
-| `builds.weapons`             | `name` and `icon`, best first.                                                                          |
-| `builds.sets`                | `name`, `icons` (two for a 2 + 2 build) and an optional `element` it needs.                             |
+| `builds.weapons`             | `name` and `icon`, best first. `fallback` is true for usable but less recommended ones, always last.    |
+| `builds.sets`                | `name`, `icons` (two for a 2 + 2 build), `fallback` as above, and optional `teams` it needs, such as `Furina teams`. `element` is for older apps. |
 | `builds.sets[].wants`        | The pieces the build takes: `count` of any one of the named `sets`. Compare with `progress.sets`.       |
 | `builds.mainStats`           | `slot`, `icon` and `stats`, best first.                                                                 |
 | `builds.substats`            | `name` and `icon`, best first.                                                                          |

@@ -30,7 +30,15 @@ const guides = await loadArtifactGuides();
 await ensureBaseStatData();
 
 /** Guided characters our sims don't have yet. */
-const UNSIMMED = ["Mitya", "Valeriy"];
+const UNSIMMED = [
+  "Mitya",
+  "Valeriy",
+  "Anastasya",
+  "Danica",
+  "Vesna",
+  "Lohen",
+  "Nefer",
+];
 const noSims = gradedSummaries({});
 
 const MAINS = {
@@ -95,8 +103,8 @@ describe("characters without sims", () => {
 
   it("pass exactly what the guide or the game recommends", () => {
     const random = prng(41);
-    const seen = { setOk: 0, setBad: 0, mainBad: 0, clean: 0 };
-    for (let run = 0; run < 3000; run++) {
+    const seen = { setOk: 0, setBad: 0, mainBad: 0, clean: 0, usable: 0 };
+    for (let run = 0; run < 6000; run++) {
       const key = UNSIMMED[random.int(UNSIMMED.length)]!;
       const builds = noSims[key]!;
       const [build] = guides.get(key)!.builds;
@@ -124,11 +132,13 @@ describe("characters without sims", () => {
       });
 
       const count = (k: string) => setBySlot.filter((s) => s === k).length;
-      const setOk = sets.some((s) =>
+      const worn = sets.filter((s) =>
         "halves" in s
           ? !!fillHalves(s.halves, (k) => count(k) >= 2)
           : count(s.key) >= s.count,
       );
+      const setOk = worn.length > 0;
+      const usable = setOk && worn.every((s) => s.fallback);
       const wrong = SLOTS.filter(
         (slot, i) => !allowed(slot).includes(mains[i]!),
       );
@@ -138,6 +148,8 @@ describe("characters without sims", () => {
       const at = `run ${run} ${key} ${setBySlot} ${mains}`;
       assert.equal(result.guideOnly, true, at);
       assert.equal(result.set.ok, setOk, at);
+      assert.equal(!!result.set.fallback, usable, at);
+      if (usable) seen.usable++;
       assert.deepEqual(
         result.mains.map((m) => m.slot),
         wrong,

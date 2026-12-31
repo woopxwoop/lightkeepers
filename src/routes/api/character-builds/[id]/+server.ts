@@ -7,7 +7,10 @@
 import { error } from "@sveltejs/kit";
 import type { RequestHandler } from "./$types";
 import { appBuilds } from "#lib/characters/app-builds.js";
-import { ensureEquipmentData } from "#lib/equipment/equipment-data.js";
+import {
+  ensureEquipmentData,
+  loadArtifactGuides,
+} from "#lib/equipment/equipment-data.js";
 import { getCharacterKit } from "#lib/server/character-kit.js";
 import { getCharacterSummary } from "#lib/server/character-summary.js";
 import {
@@ -34,11 +37,13 @@ export const GET: RequestHandler = async ({
     load: async () => {
       const kit = await getCharacterKit(id);
       if (!kit) return null;
-      const [summary] = await Promise.all([
-        getCharacterSummary(plannerSimKey(id, kit.name)),
+      const key = plannerSimKey(id, kit.name);
+      const [summary, guides] = await Promise.all([
+        getCharacterSummary(key),
+        loadArtifactGuides(),
         ensureEquipmentData(),
       ]);
-      return appBuilds(kit, summary);
+      return appBuilds(kit, summary, guides.get(key));
     },
   });
   if (!builds) error(404, "Unknown character");

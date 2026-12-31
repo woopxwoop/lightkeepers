@@ -14,6 +14,8 @@
     tileRem = 4.5,
     gapRem = 0.5,
     label,
+    more = 0,
+    open = $bindable(false),
   }: {
     items: readonly T[];
     tile: Snippet<[T]>;
@@ -21,6 +23,10 @@
     gapRem?: number;
     /** What the list holds, for the button's accessible name ("weapons"). */
     label: string;
+    /** Items the parent shows elsewhere, only while `open`. */
+    more?: number;
+    /** Every item is showing. Set by this list. */
+    open?: boolean;
   } = $props();
 
   let width = $state(0);
@@ -38,6 +44,9 @@
       : items.length,
   );
   let layout = $derived(oneRowLayout(items.length, perRow, expanded));
+  $effect(() => {
+    open = layout.hidden === 0;
+  });
 </script>
 
 <div
@@ -55,10 +64,12 @@
       aria-expanded={expanded}
       aria-label={expanded
         ? `Show fewer ${label}`
-        : `Show all ${items.length} ${label}`}
+        : `Show all ${items.length + more} ${label}`}
       onclick={() => (expanded = !expanded)}
     >
-      <span class="one-row-count">{expanded ? "−" : `+${layout.hidden}`}</span>
+      <span class="one-row-count"
+        >{expanded ? "−" : `+${layout.hidden + more}`}</span
+      >
       <span class="one-row-word">{expanded ? "Show less" : "Show all"}</span>
     </button>
   {/if}

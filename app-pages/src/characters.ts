@@ -75,8 +75,16 @@ export type Builds = {
   /** The character changed since these were worked out, so there are none. */
   outdated: boolean;
   builds: {
-    weapons: Item[];
-    sets: { name: string; icons: (string | null)[]; wants: Want[]; element?: string }[];
+    /** `fallback`: usable, but less recommended. Always last. */
+    weapons: (Item & { fallback?: boolean })[];
+    sets: {
+      name: string;
+      icons: (string | null)[];
+      wants: Want[];
+      /** What the set only works with, such as "Furina teams". */
+      teams?: string;
+      fallback?: boolean;
+    }[];
     mainStats: { slot: string; icon: string | null; stats: string[] }[];
     substats: Item[];
     talents?: {

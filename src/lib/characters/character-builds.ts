@@ -302,6 +302,37 @@ export function recommendedWeapons(
   );
 }
 
+/**
+ * The Builds tab's weapons with our guide's added, best first. Simmed weapons
+ * keep their order. A guide weapon they lack goes right after the nearest
+ * better guide weapon they have, or first without one. `usable` are the
+ * guide's less recommended ones.
+ */
+export function weaponPicks(
+  builds: Pick<
+    CharacterIndex,
+    "weapons" | "vertical_importance" | "guide_weapons"
+  >,
+  getStars: (key: string) => number,
+): { best: string[]; usable: string[] } {
+  const simmed = recommendedWeapons(builds, getStars).map(({ key }) => key);
+  const first: string[] = [];
+  const after = new Map<string, string[]>();
+  const usable: string[] = [];
+  let group = first;
+  for (const { key, fallback } of builds.guide_weapons ?? []) {
+    if (simmed.includes(key)) after.set(key, (group = []));
+    else (fallback ? usable : group).push(key);
+  }
+  return {
+    best: [
+      ...first,
+      ...simmed.flatMap((key) => [key, ...(after.get(key) ?? [])]),
+    ],
+    usable,
+  };
+}
+
 /** A 2pc + 2pc build: the interchangeable sets for each half. */
 export type SetHalves = [string[], string[]];
 
@@ -313,6 +344,9 @@ export const EQUAL_WITHIN_PCT = 3;
 
 /** A build this close to a team's best still counts as recommended. */
 export const SET_MAX_LOSS_PCT = 5;
+
+/** A guide's set this far behind in our sims, in whole %, is only "usable". */
+export const USABLE_LOSS_PCT = 9;
 
 export type RecommendedSet = (
   | { kind: "single"; key: string; count: number }
@@ -326,6 +360,9 @@ export type RecommendedSet = (
   needsCharacter?: string;
   /** Here because the game recommends it, not because our sims do. */
   inGame?: true;
+  /** Our guide's pick that is less recommended than the rest, or that did much
+   *  worse in our sims (Builds only). */
+  fallback?: true;
   /** Where it was simmed against other sets. Absent when it never was. */
   standing?: {
     teams: number;
@@ -416,7 +453,6 @@ function gameSets(
   builds: Pick<CharacterIndex, "set_ranking" | "game_build">,
   ours: readonly RecommendedSet[],
 ): RecommendedSet[] {
-  const simmed = (builds.set_ranking ?? []).map(rankedSet);
   return (builds.game_build?.sets ?? [])
     .map((pick): RecommendedSet =>
       "halves" in pick
@@ -424,10 +460,20 @@ function gameSets(
         : { kind: "single", key: pick.key, count: pick.count },
     )
     .filter((pick) => !ours.some((set) => isSameSet(set, pick)))
-    .map((pick) => ({
-      ...(simmed.find((set) => isSameSet(set, pick)) ?? pick),
-      inGame: true,
-    }));
+    .map((pick) => ({ ...withStanding(pick, builds), inGame: true }));
+}
+
+/** Well behind the best set in the typical team we simmed. */
+export function isWellBehind({ standing }: RecommendedSet): boolean {
+  return !!standing && Math.round(standing.pctVsBest) <= -USABLE_LOSS_PCT;
+}
+
+/** The set as our sims ranked it, or as given when they never compared it. */
+export function withStanding(
+  pick: RecommendedSet,
+  { set_ranking = [] }: Pick<CharacterIndex, "set_ranking">,
+): RecommendedSet {
+  return set_ranking.map(rankedSet).find((set) => isSameSet(set, pick)) ?? pick;
 }
 
 /**

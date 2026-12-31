@@ -2,7 +2,8 @@
   /**
    * Artifact set, main stat, ER and CRIT goals as the same tiles the levels
    * use. An unmet main stat shows what to equip instead; an unmet set lists the
-   * approved ones on tap, and one that needs a teammate says which. Renders list items; the
+   * approved ones on tap, a less recommended one the better sets, and one
+   * that needs a teammate says which. Renders list items; the
    * detail panel owns the grid.
    */
   import { useEquipmentData } from "#lib/equipment/equipment-data.svelte.js";
@@ -66,6 +67,19 @@
   </span>
 {/snippet}
 
+{#snippet setList(sets: RecommendedSet[])}
+  {#each sets as set, i (i)}
+    {#if set.fallback && !sets[i - 1]?.fallback}
+      <span class="usable">Also usable</span>
+    {/if}
+    {#if set.kind === "single"}
+      {@render approvedSet(set)}
+    {:else}
+      <SetPairHalves halves={set.halves} />
+    {/if}
+  {/each}
+{/snippet}
+
 {#each goals as goal (goal.label)}
   {#if goal.kind === "set"}
     <AuditMeter
@@ -73,28 +87,30 @@
       label={goal.label}
       name="Artifact set"
       reached={goal.reached}
+      mild={goal.mild}
     >
       {#snippet value()}
         {#if goal.reached}<span class="sr-only">Approved</span
-          >{:else if goal.reached === false}<span aria-hidden="true">✗</span
+          >{:else if goal.mild}Usable{:else if goal.reached === false}<span
+            aria-hidden="true">✗</span
           ><span class="sr-only">Not approved</span>{/if}
       {/snippet}
       {#snippet detail()}
         {#if !goal.reached}
           <span class="detail">
-            <InfoPopover label="Approved sets" align="start">
+            <InfoPopover
+              label={goal.mild ? "Better sets" : "Approved sets"}
+              align="start"
+            >
               <span class="sets">
-                {#each goal.approved as set, i (i)}
-                  {#if set.kind === "single"}
-                    {@render approvedSet(set)}
-                  {:else}
-                    <SetPairHalves halves={set.halves} />
-                  {/if}
-                {/each}
+                {@render setList(
+                  goal.approved.filter((set) => !goal.mild || !set.fallback),
+                )}
               </span>
             </InfoPopover>
           </span>
-        {:else if goal.needs}
+        {/if}
+        {#if goal.needs}
           <span class="detail"><TeammateLabel needs={goal.needs} /></span>
         {/if}
       {/snippet}
@@ -188,6 +204,10 @@
     width: 1.5rem;
     height: 1.5rem;
     object-fit: contain;
+  }
+
+  .usable {
+    font-weight: 700;
   }
 
   .needs {

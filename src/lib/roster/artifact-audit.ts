@@ -137,7 +137,8 @@ export type ArtifactAudit = {
     mains: Record<(typeof MAIN_SLOTS)[number], string[]>;
   };
   mainsMild?: boolean;
-  set: ArtifactCheck & { needs?: Teammate };
+  /** `fallback`: passes on a set the guide calls less recommended. */
+  set: ArtifactCheck & { needs?: Teammate; fallback?: true };
   /** Main-stat problems by slot (only failing slots). */
   mains: Array<{ slot: (typeof MAIN_SLOTS)[number]; detail: string }>;
   er: ArtifactStatCheck | null;
@@ -411,6 +412,7 @@ export function auditArtifacts(input: AuditInput): ArtifactAudit | null {
       (a, b) =>
         Number(a.needsAttention) - Number(b.needsAttention) ||
         Number(b.set.ok) - Number(a.set.ok) ||
+        Number(!!a.set.fallback) - Number(!!b.set.fallback) ||
         a.mains.length - b.mains.length ||
         gradeRank(b.rolls) - gradeRank(a.rolls),
     )[0]!;
@@ -461,6 +463,7 @@ function gradeBuild(
     .join(" + ");
   const set: ArtifactAudit["set"] = {
     needs: sets?.needs,
+    ...(setOk && sets?.match?.fallback ? { fallback: true } : {}),
     ok: setOk,
     detail: setOk
       ? have || "Set bonus not required"
