@@ -1,8 +1,9 @@
 <script lang="ts">
   /** Each endgame mode's newest season, one result each. */
   import { modeCards } from "#lib/boards/battle-history.js";
+  import GetTheApp from "#lib/ui/components/GetTheApp.svelte";
   import LinkTabs from "#lib/ui/components/LinkTabs.svelte";
-  import { appPath, historyLinks } from "#lib/ui/nav-links.js";
+  import { historyLinks } from "#lib/ui/nav-links.js";
   import BattlesReady from "./battles-view/BattlesReady.svelte";
   import ModeCard from "./battles-view/ModeCard.svelte";
   import ServerSelect from "./battles-view/ServerSelect.svelte";
@@ -10,7 +11,9 @@
 
 <h1 class="sr-only">Battle history</h1>
 <div class="head">
-  <LinkTabs links={historyLinks} label="Kind of history" />
+  {#if historyLinks.length > 1}
+    <LinkTabs links={historyLinks} label="Kind of history" />
+  {/if}
   <ServerSelect />
 </div>
 
@@ -25,9 +28,8 @@
     </div>
     {#if blank}
       <div class="start">
-        <p>See how you did each season.</p>
-        <a class="control control-primary" href={appPath}>Get the desktop app</a
-        >
+        <p>The Lightkeepers Desktop App saves your wins as you play.</p>
+        <GetTheApp />
       </div>
     {/if}
   {/snippet}
@@ -40,6 +42,11 @@
     align-items: center;
     justify-content: space-between;
     gap: 0.6rem;
+  }
+
+  /* One server and no other history: nothing to pick. */
+  .head:empty {
+    display: none;
   }
 
   .cards {
@@ -63,5 +70,6 @@
     padding-block: 0.75rem;
     font-size: var(--text-lg);
     font-weight: 500;
+    text-align: center;
   }
 </style>

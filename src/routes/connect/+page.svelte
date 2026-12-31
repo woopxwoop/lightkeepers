@@ -1,5 +1,5 @@
 <script lang="ts">
-  /** The companion app opens this page to ask for access (ADR-0037). */
+  /** The desktop app opens this page to ask for access (ADR-0037). */
   import { page } from "$app/state";
   import {
     allowApp,
@@ -15,6 +15,8 @@
   import LoadingState from "#lib/ui/components/LoadingState.svelte";
   import PageShell from "#lib/ui/components/PageShell.svelte";
   import SignInButtons from "#lib/ui/components/SignInButtons.svelte";
+
+  import { appPath } from "#lib/ui/nav-links.js";
 
   const session = authClient.useSession();
   const request = $derived(connectRequest(page.url.searchParams));
@@ -51,7 +53,11 @@
   <div class="connect">
     <h1 class="page-title">Connect the app</h1>
     {#if !request}
-      <p>Press Connect in the Lightkeepers app to open this page.</p>
+      <p>
+        Press Connect in the
+        <a class="text-link" href={appPath}>Lightkeepers Desktop App</a> to open this
+        page.
+      </p>
     {:else if $session.isPending}
       <LoadingState message="Loading…" />
     {:else if !user}
@@ -68,8 +74,8 @@
         </Button>
       </div>
       <p>
-        The app can update your roster, materials, battle records and planner
-        goals. It can’t sign in as you.
+        The app can update your roster, materials, achievements, battles,
+        planner goals and ignored characters. It can’t sign in as you.
       </p>
       <form onsubmit={(event) => void allow(event)}>
         <label>

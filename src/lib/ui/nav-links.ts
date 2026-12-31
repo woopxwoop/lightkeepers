@@ -15,14 +15,21 @@ export const inventoryPath = resolve("inventory");
 const historyPath = resolve("history");
 export const pullHistoryPath = resolve("history/pulls");
 export const battlesPath = resolve("history/battles");
+/** What the Lightkeepers Desktop App is, and its download. */
 export const appPath = resolve("app");
-const achievementsPath = resolve("achievements");
+export const achievementsPath = resolve("achievements");
 export const settingsPath = resolve("settings");
 /** Where a GOOD file is imported. */
 export const importPath = `${settingsPath}#import`;
 /** Characters page in roster edit mode: where the roster is edited now. */
 export const rosterPath = resolve("characters?edit=1");
 export const patchNotesPath = resolve("patch-notes");
+
+/**
+ * Pull history isn't public yet, so only `vite dev` has it. Its pages, nav link
+ * and tabs all read this.
+ */
+export const pullHistoryShown: boolean = dev;
 
 export type NavLink = {
   label: string;
@@ -56,18 +63,15 @@ export const navSections: NavSection[] = [
   {
     id: "account",
     label: "Account",
-    hint: dev
-      ? "Characters, inventory and history"
-      : "Characters and inventory",
+    hint: "Characters, inventory, battles and achievements",
     links: [
       { label: "Characters", path: charactersPath },
       { label: "Inventory", path: inventoryPath },
-      // Dev only for now, like its page.
-      ...(dev
-        ? [{ label: "History", path: pullHistoryPath, within: historyPath }]
-        : []),
-      // Dev only until the companion app is released, like its page.
-      ...(dev ? [{ label: "Achievements", path: achievementsPath }] : []),
+      // Without pull history, Battles is all there is.
+      pullHistoryShown
+        ? { label: "History", path: pullHistoryPath, within: historyPath }
+        : { label: "Battles", path: battlesPath },
+      { label: "Achievements", path: achievementsPath },
     ],
   },
   {
@@ -83,10 +87,12 @@ export const navSections: NavSection[] = [
 ];
 
 /** What History holds, as tabs on each of its pages. */
-export const historyLinks: NavLink[] = [
-  { label: "Pulls", path: pullHistoryPath },
-  { label: "Battles", path: battlesPath },
-];
+export const historyLinks: [NavLink, ...NavLink[]] = pullHistoryShown
+  ? [
+      { label: "Pulls", path: pullHistoryPath },
+      { label: "Battles", path: battlesPath },
+    ]
+  : [{ label: "Battles", path: battlesPath }];
 
 /** Settings sections, for the avatar menu and the settings page's index. */
 export const settingsLinks = [

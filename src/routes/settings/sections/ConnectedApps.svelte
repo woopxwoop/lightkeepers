@@ -1,5 +1,5 @@
 <script lang="ts">
-  /** Computers connected through the companion app, each with Disconnect. */
+  /** Computers connected through the desktop app, each with Disconnect. */
   import { onMount } from "svelte";
   import {
     appKeyUse,
@@ -52,7 +52,7 @@
 </script>
 
 {#each apps as app (app.id)}
-  <SettingsRow label={app.name} hint="Companion app · {appKeyUse(app)}">
+  <SettingsRow label={app.name} hint="Desktop app · {appKeyUse(app)}">
     <Button
       disabled={busy}
       aria-label="Disconnect {app.name}"

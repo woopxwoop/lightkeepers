@@ -1,8 +1,6 @@
 import { test, expect, type Page } from "@playwright/test";
 import catalog from "../src/lib/data/achievements.json" with { type: "json" };
-import { installApiMocks, PRODUCTION_BUILD } from "./helpers";
-
-test.skip(PRODUCTION_BUILD, "dev only");
+import { installApiMocks } from "./helpers";
 
 /** Two of three tiers done, and halfway through the third. */
 const series = catalog.achievements.find((a) => a.tiers.length === 3)!;
@@ -110,11 +108,14 @@ test("a failed refresh keeps the list and offers a retry", async ({ page }) => {
   await expect(page.getByText("Could not refresh achievements.")).toBeHidden();
 });
 
-test("asks to sync when there are none, and to sign in when signed out", async ({
+test("points to the desktop app when there are none, signed in or out", async ({
   page,
 }) => {
   await openSignedIn(page, null);
-  await expect(page.getByRole("link", { name: "Set up sync" })).toBeVisible();
+  await expect(page.getByText("No achievements saved yet.")).toBeVisible();
+  await expect(
+    page.getByRole("link", { name: "Get the desktop app" }),
+  ).toHaveAttribute("href", "/app");
 
   await page.unroute("**/api/auth/get-session*");
   await page.route("**/api/auth/get-session*", (route) =>
@@ -124,4 +125,7 @@ test("asks to sync when there are none, and to sign in when signed out", async (
   await expect(
     page.getByText("Sign in to see your achievements."),
   ).toBeVisible();
+  await expect(
+    page.getByRole("link", { name: "Lightkeepers Desktop App" }),
+  ).toHaveAttribute("href", "/app");
 });

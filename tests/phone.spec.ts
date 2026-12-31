@@ -160,7 +160,10 @@ for (const path of [
   "/",
   "/characters",
   "/inventory",
-  ...(PRODUCTION_BUILD ? [] : ["/history/pulls", "/history/battles"]),
+  ...(PRODUCTION_BUILD ? [] : ["/history/pulls"]),
+  "/history/battles",
+  "/achievements",
+  "/app",
   "/tools/abyss",
   "/tools/stygian",
   "/tools/planner",
@@ -190,7 +193,7 @@ test("the Account tabs fit one row on the narrowest phone", async ({
         return { top, right, wraps: link.getClientRects().length > 1 };
       }),
     );
-  expect(boxes).toHaveLength(PRODUCTION_BUILD ? 2 : 4);
+  expect(boxes).toHaveLength(4);
   expect(new Set(boxes.map((box) => box.top)).size).toBe(1);
   expect(Math.max(...boxes.map((box) => box.right))).toBeLessThanOrEqual(320);
   expect(await sideways(page)).toEqual({ page: 0, cards: 0 });

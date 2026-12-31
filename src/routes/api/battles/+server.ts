@@ -1,5 +1,3 @@
-import { dev } from "$app/env";
-import { error } from "@sveltejs/kit";
 import type { RequestHandler } from "./$types";
 import { requireUser } from "#lib/server/validation/core.js";
 import { enforceApiRateLimit } from "#lib/server/rate-limit.js";
@@ -11,7 +9,6 @@ export const GET: RequestHandler = async ({
   request,
   getClientAddress,
 }) => {
-  if (!dev) error(404, "Not found");
   await enforceApiRateLimit({ request, getClientAddress });
   const user = requireUser(locals);
   const battles = await loadBattles(getPool(), user.id);

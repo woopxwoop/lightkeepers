@@ -10,8 +10,6 @@ import {
 } from "./battle-data";
 import { installApiMocks, PRODUCTION_BUILD, wrongText } from "./helpers";
 
-test.skip(PRODUCTION_BUILD, "dev only");
-
 const NOW = new Date("2026-12-30T12:00:00Z");
 const NOTHING: Battles = { wins: [], reads: [] };
 
@@ -80,7 +78,7 @@ test("partly saved seasons get a plus and no made-up time", async ({
 }) => {
   await page.setViewportSize({ width: 390, height: 800 });
   await open(page, PARTIAL);
-  await expect(card(page, "Stygian")).toContainText("No time yet");
+  await expect(card(page, "Stygian")).toContainText("No total time yet");
   await expect(card(page, "Abyss")).toContainText("6+ / 9");
   await expect(card(page, "Theater")).toContainText("7+ / 10 acts");
   await expect(card(page, "Theater")).toContainText("1+ / 2 Arcana");
@@ -100,7 +98,7 @@ test("a mode with nothing saved says so beside one that has", async ({
 
 test("nothing saved points to the desktop app", async ({ page }) => {
   await open(page, NOTHING);
-  await expect(page.getByText("See how you did each season.")).toBeVisible();
+  await expect(page.getByText("saves your wins as you play")).toBeVisible();
   await expect(
     page.getByRole("link", { name: "Get the desktop app" }),
   ).toHaveAttribute("href", "/app");
@@ -110,6 +108,9 @@ test("nothing saved points to the desktop app", async ({ page }) => {
 test("signed out asks to sign in", async ({ page }) => {
   await open(page, NOTHING, undefined, { user: null });
   await expect(page.getByText("Sign in to see your battles.")).toBeVisible();
+  await expect(
+    page.getByRole("link", { name: "Lightkeepers Desktop App" }),
+  ).toHaveAttribute("href", "/app");
 });
 
 test("a failed load can be tried again", async ({ page }) => {
@@ -135,6 +136,7 @@ test("another server's battles are kept apart", async ({ page }) => {
 });
 
 test("Pulls and Battles are tabs of History", async ({ page }) => {
+  test.skip(PRODUCTION_BUILD, "pull history is dev only");
   await open(page, COMPLETE, "/history/pulls");
   const kinds = page.getByRole("navigation", { name: "Kind of history" });
   await expect(kinds.locator("[aria-current]")).toHaveText("Pulls");
@@ -238,7 +240,7 @@ for (const mode of ["stygian", "abyss", "theater"]) {
     const row = page.locator(".seasons > section");
     await expect(row).toHaveCount(1);
     await expect(row).toContainText(
-      { stygian: "No time yet", abyss: "6+", theater: "7+" }[mode]!,
+      { stygian: "No total time yet", abyss: "6+", theater: "7+" }[mode]!,
     );
     const more = row.getByRole("button");
     if (await more.count()) await more.click();
@@ -268,10 +270,7 @@ test("a mode's page opens from its card and keeps the server", async ({
   await expect(page).toHaveURL(/\/history\/battles\/abyss\?server=os_asia$/);
   await expect(page.locator("h1")).toHaveText("Abyss history");
   await expect(season(page, "Dec 2026")).toContainText("3+");
-  await page
-    .getByRole("link", { name: "Battles", exact: false })
-    .first()
-    .click();
+  await page.getByRole("link", { name: "‹ Battles" }).first().click();
   await expect(page).toHaveURL(/\/history\/battles\?server=os_asia$/);
 });
 
