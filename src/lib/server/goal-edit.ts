@@ -5,6 +5,8 @@
  * No `$env` imports: `goal-edit-sources.ts` binds the tables, tests pass fakes.
  */
 import { isDeepStrictEqual } from "node:util";
+import { appendAuditSuggestions } from "#lib/planner/audit-planner-goals.js";
+import type { readAudit } from "#lib/server/sync-audit.js";
 import type { Character, InventoryWeapon } from "#lib/definitions.js";
 import {
   applyGoalEdit,
@@ -39,7 +41,10 @@ const WRITE_ATTEMPTS = 5;
 
 type Reader = Pick<GoalsTable, "read">;
 
+export type SyncGoalEdit = GoalEdit | { edit: "audit"; ids: string[] };
+
 export type GoalEditSources = {
+  audit: (userId: string) => ReturnType<typeof readAudit>;
   goals: GoalsTable;
   roster: Reader;
   catalog: () => Promise<UpgradeCostsCatalog>;
@@ -104,7 +109,7 @@ async function loadSuggestedTarget(
  */
 export async function saveGoalEdit(
   sources: GoalEditSources,
-  input: { userId: string; edit: GoalEdit },
+  input: { userId: string; edit: SyncGoalEdit },
 ): Promise<GoalEditResult | { status: "error"; error: unknown }> {
   const { userId, edit } = input;
   const context: GoalEditContext = {
@@ -128,20 +133,37 @@ export async function saveGoalEdit(
     if (current.error) return { status: "error", error: current.error };
     const stored = parseGoalsState({ goals: current.data });
     let rosterRev: string | null = null;
-    if (edit.edit === "add") {
-      const { owned, weapons, rev, error } = await readOwned(sources, userId);
-      if (error) return { status: "error", error };
-      Object.assign(context, { owned, weapons });
-      rosterRev = rev;
+    let result: GoalEditResult;
+    if (edit.edit === "audit") {
+      const audit = await sources.audit(userId);
+      if (!audit.data) return { status: "error", error: audit.error };
+      const { next, inventory } = audit.data;
+      rosterRev = inventory.rev;
+      const ids = new Set(edit.ids);
+      const rows = next.filter((row) => ids.has(row.nameId));
+      const { state } = appendAuditSuggestions(
+        stored,
+        context.catalog,
+        rows,
+        inventory,
+      );
+      result = { status: "ok", state };
+    } else {
+      if (edit.edit === "add") {
+        const { owned, weapons, rev, error } = await readOwned(sources, userId);
+        if (error) return { status: "error", error };
+        Object.assign(context, { owned, weapons });
+        rosterRev = rev;
+      }
+      result = applyGoalEdit(stored, edit, context);
     }
-    const result = applyGoalEdit(stored, edit, context);
     if (result.status !== "ok") return result;
     const { goals } = result.state;
     if (isDeepStrictEqual(goals, stored.goals)) return result;
 
     const written = await sources.goals.write(userId, { goals }, current.rev);
     if (written.status === "written") {
-      if (edit.edit === "add")
+      if (edit.edit === "add" || edit.edit === "audit")
         await catchUp(sources, userId, rosterRev, context.catalog);
       return result;
     }

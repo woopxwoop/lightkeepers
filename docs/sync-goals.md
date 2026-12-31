@@ -79,6 +79,7 @@ app key as for reading goals.
 | `{ "edit": "target", "id", "target" }`    | Sets the whole target, in the shape of `goals[].target`. It is raised where the start or its own levels need more. |
 | `{ "edit": "star", "id", "starred" }`     | Stars or unstars it.                                                                                               |
 | `{ "edit": "remove", "id" }`              | Removes it. Succeeds if it is already gone.                                                                        |
+| `{ "edit": "audit", "ids" }`              | Adds missing character and weapon goals for the selected [Build Audit](sync-audit.md) rows.                        |
 
 The change applies to the stored list, whatever the app last read, so read the
 goals again after it. Sending one again is safe.

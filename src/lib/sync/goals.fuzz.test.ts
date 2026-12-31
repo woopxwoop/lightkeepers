@@ -11,7 +11,7 @@
  *   on another device so it has its own storage;
  * - another device writing straight to the server;
  * - companion app uploads, which raise every goal's start on the server;
- * - goal changes made in the companion app (ADR-0037), one at a time.
+ * - single goal changes and batches added by the companion app.
  *
  * The fake server applies the route's rule (`goalsForClientWrite`).
  *
@@ -293,6 +293,13 @@ async function run(seed: number): Promise<void> {
       uploaded.clear();
       await actor.doc.resolve(choice);
       await actor.doc.idle();
+    } else if (roll >= 109) {
+      // One audit save can append several goals to the same revision.
+      const batch = Array.from({ length: 1 + rng.int(8) }, () =>
+        newGoal("audit"),
+      );
+      log.push(`audit adds ${batch.length} goals up to the limit`);
+      server.put([...server.goals(), ...batch].slice(0, MAX_CALCULATOR_GOALS));
     } else if (roll >= 100) {
       const goals = server.goals();
       const known = goals.length ? rng.pick(goals) : null;
