@@ -28,7 +28,7 @@
   let busy = $derived(audits.saving || loading || goals.outdated || failed || goals.offline);
   /** Editing is off until a retry works, so its button stays even beside a failed save. */
   let stale = $derived(failed || goals.offline);
-  let cannotAdd = $derived(busy || goals.busy || !goals.editable);
+  let cannotAdd = $derived(busy || !goals.editable);
   let empty = $derived(filter === "onTrack" ? "No one is fully on track yet." : data?.emptyMessage);
 
   function pick(id?: string) {
