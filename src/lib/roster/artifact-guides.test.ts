@@ -740,15 +740,25 @@ it("Builds adds each guide set once, after the sims, with usable ones last", () 
     const has = (x: string[], y: string[]) => x.every((k) => y.includes(k));
     return (has(a, c) && has(b, d)) || (has(a, d) && has(b, c));
   };
-  const seen = { added: 0, usable: 0, widened: 0, upgraded: 0, behind: 0 };
+  const seen = {
+    added: 0,
+    usable: 0,
+    widened: 0,
+    upgraded: 0,
+    behind: 0,
+    geo: 0,
+  };
   // A median of one team, in half percents. Below -8.5 rounds to -9.
-  const pct = () => [-r.int(30) / 2];
-  for (let i = 0; i < 3000; i++) {
+  const pct = () => [-r.int(60) / 2];
+  for (let i = 0; i < 8000; i++) {
     const simmed = r.int(3) > 0;
     const ranked = [
       ...some().map((key) => ({ key, count: 4, pct_vs_best: pct() })),
       ...(r.int(2) ? [{ ...pair(), pct_vs_best: r.int(3) ? [0] : pct() }] : []),
     ];
+    // Losses are against the best set, so one of them has none.
+    const top = Math.max(...ranked.map((row) => row.pct_vs_best[0]!));
+    for (const row of ranked) row.pct_vs_best[0]! -= top;
     const builds = {
       key: "nobody",
       weapons: [],
@@ -768,7 +778,7 @@ it("Builds adds each guide set once, after the sims, with usable ones last", () 
           ...some().map((key) => ({
             key,
             count: 4,
-            ...(r.int(4) ? {} : { needs: { element: "Geo" } }),
+            ...(r.int(2) ? {} : { needs: { element: "Geo" } }),
           })),
           ...(r.int(2) ? [pair()] : []),
         ].map((set) => (r.int(3) ? set : { ...set, fallback: true as const })),
@@ -784,6 +794,12 @@ it("Builds adds each guide set once, after the sims, with usable ones last", () 
         kind: "key" in s ? "single" : "pair",
       })) as RecommendedSet[];
     const good = wanted.filter((s) => !s.fallback);
+    // The guide only takes the sims' best set with a Geo teammate.
+    const won = ranked.find((row) => row.pct_vs_best[0] === 0);
+    const wonPicks = random.builds
+      .flatMap((b) => b.sets)
+      .filter((s) => won && "key" in won && "key" in s && s.key === won.key);
+    const geoOnly = wonPicks.length > 0 && wonPicks.every((s) => s.needs);
 
     picks.forEach((s, n) => {
       assert.equal(
@@ -804,11 +820,14 @@ it("Builds adds each guide set once, after the sims, with usable ones last", () 
         ),
       );
       // Well behind in our sims, and not for lack of a teammate.
-      const behind =
+      const far =
         simmed &&
         !!measured &&
         measured.pct_vs_best[0]! < -8.5 &&
         !setTeammate(s);
+      const behind = far && !geoOnly;
+      if (far && geoOnly && !kept && good.some((o) => isSameSet(o, s)))
+        seen.geo++;
       const outright = good.some((o) => isSameSet(o, s)) && !behind;
       assert.equal(!!s.fallback, !kept && !outright, at);
       if (behind && !kept && good.some((o) => isSameSet(o, s))) seen.behind++;
@@ -865,6 +884,26 @@ it("Builds moves guide sets our sims put well behind, and the audit doesn't", ()
   assert.equal(find(citlali(-1, -13, -13)).fallback, undefined);
   // The tooltip keeps the number.
   assert.match(setStandingNote(find(citlali(-12.6)))!, /^-12\.6% team DPS/);
+
+  // Sara's guide only takes the winner, Petra, with a Geo teammate. The same
+  // losses to a set any team can use do count.
+  const usable = (best: string) =>
+    setPicks(
+      {
+        ...summary("KujouSara", best, [], []),
+        set_ranking: [
+          row(best, 0),
+          row(emblem, -10.08),
+          row("NoblesseOblige", -8.63),
+        ],
+      },
+      guide("KujouSara"),
+    ).flatMap((s) => (s.kind === "single" && s.fallback ? s.key : []));
+  assert.deepEqual(usable("ArchaicPetra"), []);
+  assert.deepEqual(usable("TenacityOfTheMillelith"), [
+    emblem,
+    "NoblesseOblige",
+  ]);
 
   const mains = ["hp_", "hp_", "hp_"];
   const audit = auditArtifacts({
