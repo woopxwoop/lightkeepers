@@ -49,6 +49,7 @@ for (const path of [
   "/history/battles",
   "/history/battles/stygian",
   "/characters",
+  "/inventory",
   "/tools/pulls",
   "/settings",
 ]) {

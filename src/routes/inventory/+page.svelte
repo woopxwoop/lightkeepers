@@ -40,6 +40,7 @@
   import { artifactSlotIconUrl, buildGoodKeyMap } from "#lib/utils.js";
   import Button from "#lib/ui/components/Button.svelte";
   import EmptyState from "#lib/ui/components/EmptyState.svelte";
+  import GetTheApp from "#lib/ui/components/GetTheApp.svelte";
   import LoadingState from "#lib/ui/components/LoadingState.svelte";
   import ModalSheet from "#lib/ui/components/ModalSheet.svelte";
   import PageShell from "#lib/ui/components/PageShell.svelte";
@@ -239,10 +240,23 @@
       {/snippet}
     </EmptyState>
   {:else if empty}
-    <EmptyState message="No weapons or artifacts imported yet.">
+    <EmptyState>
+      <p>No weapons or artifacts imported yet.</p>
+      {#if $session.data}
+        <p>Log in to Genshin with the Lightkeepers Desktop App open.</p>
+      {:else}
+        <p>
+          Sign in here, then log in to Genshin with the Lightkeepers Desktop App
+          open.
+        </p>
+      {/if}
       {#snippet action()}
-        <a class="text-link" href={importPath}>Upload a GOOD file in Settings</a
-        >
+        <div class="empty-actions">
+          <GetTheApp />
+          <a class="text-link" href={importPath}
+            >Upload a GOOD file in Settings</a
+          >
+        </div>
       {/snippet}
     </EmptyState>
   {:else}
@@ -321,6 +335,13 @@
 {/if}
 
 <style>
+  .empty-actions {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--space-4);
+  }
+
   .page-head {
     display: flex;
     flex-wrap: wrap;

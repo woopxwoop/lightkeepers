@@ -339,7 +339,7 @@ test("deleting the account signs out and keeps this browser's roster", async ({
     body: { success: true, message: "User deleted" },
   });
   await expect(page.locator("#delete")).toContainText(
-    "but not your weapons, artifacts or materials",
+    "keeps only your characters, planner goals and ignored characters",
   );
   await confirmDelete(page);
 
