@@ -43,15 +43,15 @@ export const checked = (row: Row): row is Checked => "talents" in row;
 
 /** A level and its ascension share one tile and count as one gap. */
 export function behind(row: Checked) {
-  return [row.level, row.weapon, ...row.talents].filter(meter => meter && !meter.reached).length;
+  return [row.level, row.weapon, ...row.talents].filter((meter) => meter && !meter.reached).length;
 }
 
 /** A just-ignored character stays in the detail pane for undo, even after leaving the list. */
 export function selection(data: Audit, filter: Filter, picked?: string, held?: string): Row | undefined {
   if (held) {
-    const row = [...data.ignored, ...data.buildNext, ...data.onTrack].find(r => r.id === held);
+    const row = [...data.ignored, ...data.buildNext, ...data.onTrack].find((r) => r.id === held);
     if (row) return row;
   }
   const rows = data[filter];
-  return rows.find(row => row.id === picked) ?? rows[0];
+  return rows.find((row) => row.id === picked) ?? rows[0];
 }
