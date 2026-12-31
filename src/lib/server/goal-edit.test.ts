@@ -17,6 +17,11 @@ import {
   parseGoalsState,
   MAX_CALCULATOR_GOALS,
 } from "../planner/calculator-goals.ts";
+import {
+  appendAuditSuggestions,
+  auditRowPlannerState,
+  type AuditSuggestionRow,
+} from "../planner/audit-planner-goals.ts";
 import type { GoalEdit } from "../planner/goal-edit.ts";
 import { goalsAfterRoster } from "../planner/goals-from-roster.ts";
 import { parseRosterDoc, rosterOwnedFrom } from "../sync/roster-doc.ts";
@@ -526,3 +531,70 @@ describe("goalChoices", () => {
     assert.equal(s.goals().length, choices.length);
   });
 });
+
+for (const path of ["site", "app"])
+  it(`${path} Audit adds only the selected Traveler element, once`, async () => {
+    const elements = ["Anemo", "Geo", "Pyro"];
+    const costs = {
+      ...catalog,
+      characters: elements.map((element) => ({
+        ...character(`PlayerBoy-${element}`, "Traveler"),
+        element,
+      })),
+    };
+    const { int } = prng(254);
+    for (const nameId of ["PlayerBoy", "PlayerGirl"]) {
+      for (const element of elements) {
+        const steps = [{ kind: "level", current: 70, target: 90 }] as const;
+        const row = {
+          nameId,
+          kitId: `${nameId}-${element}`,
+          weaponKey: null,
+          builds: null,
+          grade: { adviceSteps: steps },
+        } as unknown as AuditSuggestionRow;
+        const other = elements.filter((e) => e !== element);
+        if (int(2)) other.reverse();
+        const goals = other.map((e) => createCharacterGoal(`PlayerBoy-${e}`));
+        const inventory = { owned: [], weapons: null, rev: "r" };
+        const original = structuredClone(goals);
+        const db = server(goals);
+        db.sources.catalog = async () => costs;
+        db.sources.audit = async () =>
+          ({
+            data: { inventory, next: [row] },
+            error: null,
+          }) as unknown as Awaited<ReturnType<GoalEditSources["audit"]>>;
+        let state = parseGoalsState({ goals });
+        for (const expected of ["add", "in_planner"]) {
+          if (path === "site") {
+            assert.equal(auditRowPlannerState(state, costs, row), expected);
+            state = appendAuditSuggestions(
+              state,
+              costs,
+              [row],
+              inventory,
+            ).state;
+          } else
+            assert.equal(
+              (
+                await saveGoalEdit(db.sources, {
+                  userId: "u",
+                  edit: { edit: "audit", ids: [nameId] },
+                })
+              ).status,
+              "ok",
+            );
+          const saved = path === "site" ? state.goals : db.goals();
+          assert.deepEqual(saved.slice(0, 2), original);
+          assert.equal(saved.length, 3);
+          const added = saved[2];
+          assert.equal(
+            added.kind === "character" && added.name_id,
+            `PlayerBoy-${element}`,
+          );
+        }
+        if (path === "app") assert.equal(db.writes(), 1);
+      }
+    }
+  });

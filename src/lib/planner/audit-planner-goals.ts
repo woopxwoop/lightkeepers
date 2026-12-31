@@ -56,6 +56,7 @@ const WEAPON_PROGRESS_KINDS = new Set<AccountBuildAdviceKind>([
 
 export type AuditSuggestionRow = {
   nameId: string;
+  kitId?: string;
   grade: AccountBuildGrade;
   weaponKey: string | null;
   /**
@@ -74,6 +75,19 @@ export type AppendAuditSuggestionsResult = {
   /** Character/weapon suggestions skipped because a matching goal already existed. */
   skipped: number;
 };
+
+/** Both Travelers share the Planner's PlayerBoy item for each element. */
+function auditCharacterId(
+  catalog: UpgradeCostsCatalog,
+  { nameId, kitId }: AuditSuggestionRow,
+) {
+  const item =
+    (nameId === "PlayerBoy" || nameId === "PlayerGirl") &&
+    kitId?.startsWith(nameId + "-")
+      ? "PlayerBoy" + kitId.slice(nameId.length)
+      : nameId;
+  return resolveCatalogCharacterId(catalog, item);
+}
 
 function hasCharacterProgressAdvice(grade: AccountBuildGrade): boolean {
   return grade.adviceSteps.some((s) => CHAR_PROGRESS_KINDS.has(s.kind));
@@ -116,7 +130,7 @@ export function auditRowCanAddToPlanner(
   row: AuditSuggestionRow,
 ): boolean {
   if (state.goals.length >= MAX_CALCULATOR_GOALS) return false;
-  const resolved = resolveCatalogCharacterId(catalog, row.nameId);
+  const resolved = auditCharacterId(catalog, row);
   if (
     resolved &&
     hasCharacterProgressAdvice(row.grade) &&
@@ -148,7 +162,7 @@ export function auditRowPlannerState(
   if (!state || !catalog) return "add";
   if (auditRowCanAddToPlanner(state, catalog, row)) return "add";
 
-  const resolved = resolveCatalogCharacterId(catalog, row.nameId);
+  const resolved = auditCharacterId(catalog, row);
   const weaponId = row.weaponKey
     ? catalogWeaponIdForKey(catalog, row.weaponKey)
     : null;
@@ -189,7 +203,7 @@ function buildCharacterGoal(
   },
 ): CharacterCalculatorGoal | null {
   if (!hasCharacterProgressAdvice(row.grade)) return null;
-  const resolved = resolveCatalogCharacterId(catalog, row.nameId);
+  const resolved = auditCharacterId(catalog, row);
   if (!resolved) return null;
   const catRow = catalog.characters.find((c) => c.name_id === resolved);
   if (!catRow) return null;
@@ -283,7 +297,7 @@ export function appendAuditSuggestions(
 
   for (const row of rows) {
     if (hasCharacterProgressAdvice(row.grade)) {
-      const resolved = resolveCatalogCharacterId(catalog, row.nameId);
+      const resolved = auditCharacterId(catalog, row);
       if (resolved && catalog.characters.some((c) => c.name_id === resolved)) {
         if (hasCharacterGoal(next, resolved)) {
           skipped += 1;
