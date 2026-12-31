@@ -109,7 +109,12 @@
 </div>
 
 <div class="body" style:--blue="{blue.now}%">
-  <div class="goals" role="group" aria-label="Goals">
+  <div class="goals">
+    <div class="goals-head">
+      <h2>Goals</h2>
+      {#if onadd}<button class="add" aria-pressed={!!picker} onclick={onadd}>Add a goal</button>{/if}
+    </div>
+    <div class="list" role="group" aria-label="Goals">
     <button class="all" aria-pressed={shown === "all"} onclick={() => onshow("all")}>
       All <span>{rows.length}</span>
     </button>
@@ -144,7 +149,7 @@
         {/if}
       </div>
     {/each}
-    {#if onadd}<button class="add" aria-pressed={!!picker} onclick={onadd}>Add a goal</button>{/if}
+    </div>
   </div>
 
   <div class="needs-list">
@@ -250,7 +255,7 @@
   .line-up :global(button:hover) {
     background: var(--control-fill-hover);
   }
-  .goals,
+  .list,
   .needs-list {
     min-height: 0;
     display: flex;
@@ -260,12 +265,30 @@
     scrollbar-color: var(--scrollbar-thumb) transparent;
   }
   .goals {
-    gap: 0.2857rem;
+    min-height: 0;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    gap: 0.4286rem;
     padding: 0.7143rem;
     border-radius: 1.1429rem;
     background: var(--surface-inset);
   }
-  .goals > * {
+  .goals-head {
+    flex: none;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 2.5714rem;
+    padding-left: 0.8571rem;
+  }
+  /* Out to the panel's edges, where its scrollbar goes. */
+  .list {
+    gap: 0.2857rem;
+    margin: 0 -0.7143rem -0.7143rem 0;
+    padding: 0 0.7143rem 0.7143rem 0;
+  }
+  .list > * {
     flex: none;
   }
   .all {
@@ -357,8 +380,8 @@
     background: var(--control-fill-hover);
   }
   .add {
-    height: 2.8571rem;
-    margin-top: 0.4286rem;
+    height: 2.5714rem;
+    padding: 0 1rem;
   }
   .needs-list {
     gap: 1.5714rem;
