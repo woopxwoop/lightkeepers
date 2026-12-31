@@ -12,7 +12,7 @@ import {
 import {
   kitConstellation,
   kitSkillIcon,
-  mainStatName,
+  mainPickName,
 } from "#lib/characters/character-builds-panel.js";
 import {
   formatGain,
@@ -174,9 +174,7 @@ export function appBuilds(
             mainStats: MAIN_STAT_SLOTS.map(({ key, label }) => ({
               slot: label,
               icon: artifactSlotIconUrl(key),
-              stats: mainPicks(summary, guide, key).map((s) =>
-                mainStatName(s.key),
-              ),
+              stats: mainPicks(summary, guide, key).map(mainPickName),
             })),
             substats: substatPicks(summary, guide).map(({ key }) => ({
               name: translateStatKey(key),

@@ -48,6 +48,7 @@ import {
   substatOptions,
   type RecommendedSet,
 } from "../characters/character-builds.ts";
+import { mainPickName } from "../characters/character-builds-panel.ts";
 import { isReaction } from "../characters/reactions.ts";
 import { SET_NEEDS } from "../characters/set-needs.ts";
 
@@ -864,21 +865,36 @@ it("Builds adds each guide set once, after the sims, with usable ones last", () 
   for (const [what, n] of Object.entries(seen)) assert.ok(n > 50, what);
 });
 
-it("Builds takes the guide's stats only where nothing else lists any", () => {
+it("Builds hides sim stats the guide excludes, then adds the guide's own", () => {
   const r = prng(6120);
   const slots = ["sands", "goblet", "circlet"] as const;
-  const seen = { filled: 0, kept: 0, subsFilled: 0, subsKept: 0 };
+  const labels = { sands: "Sands", goblet: "Goblet", circlet: "Circlet" };
+  const seen = {
+    filled: 0,
+    addedToSims: 0,
+    addedToGame: 0,
+    hidden: 0,
+    spared: 0,
+    favonius: 0,
+    subsFilled: 0,
+    subsAdded: 0,
+    subsDropped: 0,
+    subsUntagged: 0,
+    subsTagged: 0,
+  };
   const keys = [...guides.keys()];
-  for (let i = 0; i < 2000; i++) {
+  for (let i = 0; i < 10000; i++) {
     const key = keys[r.int(keys.length)]!;
     const g = guide(key);
+    const first = g.builds[0]!;
     const some = (list: string[]) => list.filter(() => r.int(5) === 0);
     const listing = () => ({
-      sands: some(["atk_", "enerRech_"]),
-      goblet: some(["atk_", "pyro_dmg_"]),
-      circlet: some(["critRate_", "heal_"]),
+      sands: some(["atk_", "enerRech_", "eleMas"]),
+      goblet: some(["atk_", "geo_dmg_", "cryo_dmg_"]),
+      circlet: some(["critRate_", "critDMG_", "heal_"]),
     });
     const sim = listing();
+    const weapon = r.int(2) ? "FavoniusLance" : "StaffOfHoma";
     const builds = {
       key,
       weapons: [],
@@ -886,6 +902,13 @@ it("Builds takes the guide's stats only where nothing else lists any", () => {
       main_stats: Object.fromEntries(
         slots.map((s) => [s, sim[s].map((k) => ({ key: k, teams: 1 }))]),
       ),
+      build_examples: sim.circlet.includes("critRate_")
+        ? [{ weapon: { key: weapon }, main_stats: { circlet: "critRate_" } }]
+        : [],
+      substat_rolls_liquid: {
+        teams: 1,
+        ranked: some(["critDMG_", "atk_"]).map((k) => ({ key: k, mean: 3 })),
+      },
       ...(r.int(2)
         ? {
             game_build: {
@@ -896,29 +919,124 @@ it("Builds takes the guide's stats only where nothing else lists any", () => {
           }
         : {}),
     } as unknown as CharacterIndex;
+    const shown = {} as Record<(typeof slots)[number], string[]>;
+    const gone = {} as Record<(typeof slots)[number], string[]>;
     for (const slot of slots) {
+      const at = `${key} ${slot} ${JSON.stringify(builds)}`;
       const listed = mainStatPicks(builds, slot);
       const picks = mainPicks(builds, g, slot);
-      if (listed.length > 0) assert.deepEqual(picks, listed);
-      else
-        assert.deepEqual(
-          picks.map((p) => p.key),
-          [
-            ...new Set([
-              ...g.builds.flatMap((b) => b[slot]),
-              ...(slot === "circlet"
-                ? g.builds.flatMap((b) => b.on_favonius?.circlet ?? [])
-                : []),
-            ]),
-          ],
-        );
-      seen[listed.length > 0 ? "kept" : "filled"]++;
+      const onFav = (bs: typeof g.builds) =>
+        slot === "circlet"
+          ? bs.flatMap((b) => b.on_favonius?.circlet ?? [])
+          : [];
+      const worn =
+        weapon === "FavoniusLance" && sim.circlet.includes("critRate_");
+      const excluded = (k: string) =>
+        first.avoid.some((a) => a.part === slot && a.keys.includes(k)) &&
+        !g.builds.some((b) => b[slot].includes(k)) &&
+        !(worn && onFav(g.builds).includes(k));
+      const out = listed.filter((p) => !p.inGame && excluded(p.key));
+      const kept = listed.filter((p) => !out.includes(p));
+      // Only the main role's. With nothing listed, every build's.
+      const from = listed.length > 0 ? [first] : g.builds;
+      const wanted = [
+        ...new Set([...from.flatMap((b) => b[slot]), ...onFav(from)]),
+      ].filter((k) => !kept.some((p) => p.key === k));
+      assert.ok(picks.length > 0, at);
+      assert.deepEqual(
+        picks.map((p) => [p.key, p.inGame, !!p.fromGuide]),
+        [
+          ...kept.map((p) => [p.key, p.inGame, false]),
+          ...wanted.map((k) => [k, false, listed.length > 0]),
+        ],
+        at,
+      );
+      for (const pick of picks) {
+        const simmed = kept.some((p) => p === pick || p.key === pick.key);
+        const only =
+          onFav(from).includes(pick.key) &&
+          !from.some((b) => b[slot].includes(pick.key));
+        // A sim that wears it with another weapon denies the label, unless
+        // the guide overruled that sim.
+        const denied =
+          !worn &&
+          sim.circlet.includes(pick.key) &&
+          !out.some((p) => p.key === pick.key);
+        assert.equal(!!pick.favonius, only && !denied, at);
+        if (pick.favonius) seen.favonius++;
+        if (simmed && first.avoid.some((a) => a.part === slot)) seen.spared++;
+      }
+      if (listed.length === 0) seen.filled++;
+      else if (wanted.length)
+        seen[listed.some((p) => !p.inGame) ? "addedToSims" : "addedToGame"]++;
+      seen.hidden += out.length;
       assert.deepEqual(mainPicks(builds, undefined, slot), listed);
+      shown[slot] = picks.map((p) => p.key);
+      gone[slot] = out
+        .map((p) => p.key)
+        .filter((k) => !shown[slot].includes(k));
     }
     const listed = substatOptions(builds);
     const picks = substatPicks(builds, g);
-    if (listed.length > 0) assert.deepEqual(picks, listed);
-    else {
+    if (listed.length > 0) {
+      // A substat listed only as a main stat we now hide goes with it.
+      const slotsOf = (row: (typeof listed)[number]) =>
+        slots
+          .filter(
+            (s) =>
+              row.mainSlots.includes(labels[s]) && !gone[s].includes(row.key),
+          )
+          .map((s) => labels[s]);
+      const kept = listed.filter(
+        (row) => row.source !== "main" || slotsOf(row).length > 0,
+      );
+      const own = picks.filter((p) => !p.fromGuide);
+      assert.deepEqual(
+        own.map((p) => p.key).sort(),
+        kept.map((p) => p.key).sort(),
+      );
+      for (const row of own) {
+        const before = kept.find((k) => k.key === row.key)!;
+        // The note names every slot whose main stats show it.
+        assert.deepEqual(
+          row.mainSlots,
+          slots.filter((s) => shown[s].includes(row.key)).map((s) => labels[s]),
+        );
+        assert.equal(row.matchesMain, row.mainSlots.length > 0);
+        assert.equal(row.mean, before.mean);
+        if (row.mainSlots.length < before.mainSlots.length) seen.subsUntagged++;
+        if (row.mainSlots.length > before.mainSlots.length) seen.subsTagged++;
+      }
+      // Where no main stat went, nothing moves.
+      if (slots.every((s) => gone[s].length === 0))
+        assert.deepEqual(
+          own.map((p) => p.key),
+          listed.map((p) => p.key),
+        );
+      // Ours, those still main stats first, then the game's.
+      const ranks = own.map((p) =>
+        p.source === "game"
+          ? 2
+          : slotsOf(kept.find((k) => k.key === p.key)!).length > 0
+            ? 0
+            : 1,
+      );
+      assert.deepEqual(ranks, [...ranks].sort());
+      const added = picks.slice(own.length);
+      assert.deepEqual(
+        added.map((p) => [p.key, p.fromGuide]),
+        first.must
+          .filter((k) => !kept.some((row) => row.key === k))
+          .map((k) => [k, true]),
+      );
+      seen.subsDropped += listed.length - kept.length;
+      seen.subsAdded += added.length;
+      for (const pick of added)
+        assert.equal(
+          pick.matchesMain,
+          slots.some((s) => shown[s].includes(pick.key)),
+        );
+    } else {
       const every = (part: "must" | "nice") => g.builds.flatMap((b) => b[part]);
       assert.deepEqual(
         picks.map((p) => p.key),
@@ -930,18 +1048,79 @@ it("Builds takes the guide's stats only where nothing else lists any", () => {
           ]),
         ],
       );
-      for (const pick of picks)
+      for (const pick of picks) {
+        assert.equal(pick.fromGuide, undefined);
         assert.equal(
           pick.matchesMain,
-          slots.some((s) =>
-            mainPicks(builds, g, s).some((m) => m.key === pick.key),
-          ),
+          slots.some((s) => shown[s].includes(pick.key)),
         );
+      }
+      seen.subsFilled++;
     }
-    seen[listed.length > 0 ? "subsKept" : "subsFilled"]++;
     assert.deepEqual(substatPicks(builds, undefined), listed);
   }
-  for (const [what, n] of Object.entries(seen)) assert.ok(n > 200, what);
+  for (const [what, n] of Object.entries(seen))
+    assert.ok(n > 50, `${what} ${n}`);
+});
+
+it("Builds keeps an excluded sim stat where the guide names none of its own", () => {
+  const builds = {
+    key: "Zhongli",
+    weapons: [],
+    sets: [],
+    main_stats: { sands: [{ key: "atk_", teams: 1 }], goblet: [], circlet: [] },
+  } as unknown as CharacterIndex;
+  const zhongli = guide("Zhongli");
+  const names = (g: ArtifactGuide) =>
+    mainPicks(builds, g, "sands").map(({ key }) => key);
+  assert.deepEqual(names(zhongli), ["hp_"]);
+  const silent = { ...zhongli.builds[0]!, sands: [] };
+  assert.deepEqual(names({ ...zhongli, builds: [silent] }), ["atk_"]);
+  // Another build that wants it keeps it.
+  const other = { ...zhongli.builds[0]!, sands: ["atk_"], avoid: [] };
+  const both = { ...zhongli, builds: [zhongli.builds[0]!, other] };
+  assert.deepEqual(names(both), ["atk_", "hp_"]);
+});
+
+it("Builds says when only a Favonius weapon wants a CRIT Rate circlet", () => {
+  const sims = (key: string, ...weapons: string[]) =>
+    ({
+      key,
+      weapons: [],
+      sets: [],
+      main_stats: {
+        sands: [],
+        goblet: [],
+        circlet: [{ key: "critRate_", teams: 1 }],
+      },
+      build_examples: weapons.map((weapon) => ({
+        weapon: { key: weapon },
+        main_stats: { circlet: "critRate_" },
+      })),
+    }) as unknown as CharacterIndex;
+  const names = (builds: CharacterIndex) =>
+    mainPicks(builds, guide(builds.key), "circlet").map(mainPickName);
+  const lance = "FavoniusLance";
+  assert.deepEqual(names(sims("Iansan", lance)), [
+    "CRIT Rate (Favonius)",
+    "ATK%",
+  ]);
+  // One simmed team wears it for its own sake.
+  assert.equal(names(sims("Iansan", lance, "StaffOfHoma"))[0], "CRIT Rate");
+  // Only Mizuki's other build takes it with any weapon.
+  const mizuki = sims("YumemizukiMizuki");
+  mizuki.main_stats.circlet = [{ key: "eleMas", teams: 1 }];
+  assert.deepEqual(names(mizuki), [
+    "Elemental Mastery",
+    "CRIT Rate (Favonius)",
+  ]);
+  // Old rows can have builds but no ranks: the build still counts.
+  const old = sims("Iansan", "CalamityQueller");
+  old.main_stats.circlet = [];
+  assert.ok(!names(old).includes("CRIT Rate (Favonius)"));
+  assert.ok(names(old).includes("CRIT Rate"));
+  // Venti's guide takes it with any weapon.
+  assert.equal(names(sims("Venti", "FavoniusWarbow"))[0], "CRIT Rate");
 });
 
 it("Builds moves guide sets our sims put well behind, and the audit doesn't", () => {

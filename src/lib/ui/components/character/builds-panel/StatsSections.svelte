@@ -8,6 +8,7 @@
   import {
     MAIN_STAT_SLOTS,
     marksGamePicks,
+    GUIDE_NOTE,
     IN_GAME_NOTE,
   } from "#lib/characters/character-builds.js";
   import {
@@ -16,7 +17,7 @@
     type ArtifactGuide,
   } from "#lib/roster/artifact-guides.js";
   import {
-    mainStatName,
+    mainPickName,
     substatUsageLabel,
   } from "#lib/characters/character-builds-panel.js";
   import type { CharacterIndex } from "#lib/types/investment.js";
@@ -55,23 +56,24 @@
           {#if stats.length === 0}
             —
           {:else}
-            {#each stats as { key, inGame }, i (key)}
+            {#each stats as pick, i (pick.key)}
               {#if i > 0}{" / "}{/if}
-              {#if inGame}
+              {@const name = mainPickName(pick)}
+              {#if pick.inGame || pick.fromGuide}
                 <button
                   type="button"
                   class="in-game group relative"
-                  class:marked
+                  class:marked={marked || pick.fromGuide}
                 >
-                  {mainStatName(key)}
-                  <HoverTooltip class="max-w-56" label={mainStatName(key)}>
+                  {name}
+                  <HoverTooltip class="max-w-56" label={name}>
                     <div class="tip-detail-text font-medium">
-                      {IN_GAME_NOTE}
+                      {pick.fromGuide ? GUIDE_NOTE : IN_GAME_NOTE}
                     </div>
                   </HoverTooltip>
                 </button>
               {:else}
-                {mainStatName(key)}
+                {name}
               {/if}
             {/each}
           {/if}
@@ -93,7 +95,8 @@
           type="button"
           class="stat-chip group relative flex items-center justify-center"
           class:is-main={roll.matchesMain}
-          class:game-pick={marked && roll.source === "game"}
+          class:marked-pick={roll.fromGuide ||
+            (marked && roll.source === "game")}
           style={roll.matchesMain ? `border-color: ${elColor}` : undefined}
           aria-label={translateStatKey(roll.key)}
         >
@@ -115,11 +118,11 @@
                 Also a main on {roll.mainSlots.join(" / ")}
               </div>
             {/if}
-            {#if roll.source === "game"}
+            {#if roll.fromGuide || roll.source === "game"}
               <div
                 class="tip-detail-text tip-detail-text--small mt-1 opacity-85"
               >
-                {IN_GAME_NOTE}
+                {roll.fromGuide ? GUIDE_NOTE : IN_GAME_NOTE}
               </div>
             {/if}
             {#if roll.mean > 0}
@@ -214,7 +217,7 @@
     border-width: 2px;
   }
 
-  .stat-chip.game-pick {
+  .stat-chip.marked-pick {
     border-style: dotted;
     border-color: var(--display-mid);
   }

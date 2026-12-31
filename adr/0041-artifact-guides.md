@@ -1,6 +1,6 @@
 # ADR-0041: Artifact guides add picks unless a build excludes them
 
-- **Status:** Proposed, except the 9% rule for Builds, Accepted (2026-12-31)
+- **Status:** Proposed, except two Builds rules, Accepted (2026-12-31): the 9% rule and guide stats on Builds
 - **Decider:** repo owner
 - **Enforced by:** review and artifact guide tests
 
@@ -50,12 +50,29 @@ it, or the best set in our sims, needs a teammate: outside that team the
 comparison doesn't apply. Sets the sims or the game recommend never move, and
 the audit doesn't use the number.
 
+**Guide stats on Builds (Accepted, owner, 2026-12-31).** The guide's main
+stats follow the sims' and the game's, which keep their order. They are
+marked and say "From our guide". Only the guide's first build, the
+character's main role, adds any: the others are for other teams. A CRIT Rate
+circlet that the guide wants only on a Favonius weapon says so, unless one of
+our example builds wears it with another weapon.
+
+A sim main stat that the first build excludes is hidden, unless another build
+wants it, or the guide wants it on a Favonius weapon and our examples wear it
+that way. It stays where the first build names no stat for that slot. A
+substat listed only because it was that main stat goes too.
+
+Substats the first build calls a `must` follow the listed ones, with the same
+mark. Missing `nice` ones are left out. "Also a main on" follows the main stats
+shown, the guide's included. The audit uses none of this.
+
 ## Consequences
 
 The audit loads the guides only when artifact checks are on. The Builds tab
 adds their sets too (owner's choice, 2026-12-31): after the sims' and the
-game's picks, or first when there are no sims. The guide's main stats and
-substats show there only where neither our sims nor the game list any. The
+game's picks, or first when there are no sims. Where neither our
+sims nor the game list any main stats or substats, those of all the guide's
+builds show. The
 character index never carries these guides. The public Builds response for the desktop app has
 only the merged list. The audit, roster card and
 companion use the same sheet total for ER, including two-piece bonuses.
