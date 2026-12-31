@@ -58,6 +58,7 @@ export async function start(
       for (const source of opened) if (source.state.failed) void source.load();
     }),
     tauri.event.listen<[Group[] | null, number | null, number | null, Chain[]?]>("groups", ({ payload }) => {
+      if (goals.keeps(payload[0])) return;
       // The third is for the shell.
       [props.groups, props.readAt, , props.chains = []] = payload;
     }),

@@ -1,7 +1,8 @@
-/**
+﻿/**
  * The app window or its stand-in in a browser, with a pretend app behind it. Add these to
  * the address: `?state=` with one of STATES, `&page=` with a header button's value,
- * such as `characters` or `stygian`, and `&game` for the view over the game.
+ * such as `characters` or `stygian`, `&game` for the view over the game, and `&slow=2000`
+ * for how long saving a goal takes.
  */
 import page from "@window/index.html?raw";
 import { sampleAudit } from "./audit.ts";
@@ -42,6 +43,10 @@ function tracking() {
     calls++;
     setTimeout(tracking, 200);
   }
+  // A removed goal can't stay open.
+  const { scope } = selection;
+  if (scope === "goal" && !goals.some(({ id }) => id === (selection as { goal: string }).goal))
+    selection = { scope: "starred" };
   emit("tracking", {
     goals: down ? null : goals,
     selection,
@@ -73,7 +78,12 @@ const commands: Record<string, (args: never) => unknown> = {
   view: () => ({ view, version: "0.0.0", dev_site: "preview", update: "idle", startup: false, can_start_up: true }),
   controls: () => emit("controls", ["Alt+L", true, "", true, false]),
   tracking: ({ selection: next }: { selection: Selection | null }) => {
-    selection = next ?? selection;
+    if (next && has_key) {
+      selection = next;
+      // The app forgets its materials until it has read the goals again.
+      emit("tracking", { goals: null, selection, note: "Loading goals...", offline: false, edits });
+      emit("groups", [hasRoster ? [] : null, null, null, []]);
+    }
     if (has_key) setTimeout(tracking, 50);
   },
   audit: async () => {
@@ -134,7 +144,7 @@ const commands: Record<string, (args: never) => unknown> = {
       goals.map(({ item }) => ({ kind: "character", item, name, owned, icon })),
     ),
   edit_goal: async ({ edit }: { edit: Edit }) => {
-    await wait(200);
+    await wait(Number(asked.get("slow") ?? 200));
     if (state === "edit-offline") {
       dropped = true;
       setTimeout(tracking, 100);

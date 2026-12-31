@@ -41,8 +41,11 @@
 
   async function add() {
     if (!choice) return;
-    const { item } = choice;
-    if (await goals.add("character", item)) editing = item;
+    const { item, suggested } = choice;
+    editing = item;
+    const look = { name: character.name, icon: character.icon, summary: suggested };
+    const saved = await goals.add("character", item, look).saved;
+    if (!saved && editing === item) editing = undefined;
   }
 
   function move(event: KeyboardEvent) {
@@ -146,11 +149,9 @@
               start={fromSite(goal.start)}
               target={fromSite(goal.target)}
               action="Save"
-              busy={goals.busy}
-              onsave={async (target) => {
-                const id = goal.id;
-                if (await goals.change({ edit: "target", id, target: toSite(target) }))
-                  editing = undefined;
+              onsave={(target) => {
+                void goals.change({ edit: "target", id: goal.id, target: toSite(target) });
+                editing = undefined;
               }}
               oncancel={() => {
                 editing = undefined;
@@ -206,15 +207,15 @@
         <span class="offline">{goals.outdated ? "Update the app to change goals." : "You can't change goals while offline."}</span>
       {:else if goal}
         <button
-          disabled={!goals.editable || goals.busy}
+          disabled={!goals.editable}
           onclick={() => goal && goals.change({ edit: "remove", id: goal.id })}>Remove</button
         >
         <button
-          disabled={!goals.editable || goals.busy || !goal.start || !goal.target}
+          disabled={!goals.editable || !(goals.busy || (goal.start && goal.target))}
           onclick={() => (editing = choice.item)}>Edit goal</button
         >
       {:else}
-        <button class={{ primary: change.length }} disabled={!goals.editable || goals.busy} onclick={add}>
+        <button class={{ primary: change.length }} disabled={!goals.editable} onclick={add}>
           Add to planner
         </button>
       {/if}
