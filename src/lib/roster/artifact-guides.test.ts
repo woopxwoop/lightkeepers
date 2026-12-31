@@ -32,16 +32,20 @@ import { loadAuditGrades } from "../app/audit-grades.ts";
 import { auditFilterCounts, splitIgnored } from "./audit-view.ts";
 import {
   labelTeammateSets,
+  mainPicks,
   setPicks,
   setTeammate,
+  substatPicks,
   type ArtifactGuide,
   type GuideBuild,
   type Teammate,
 } from "./artifact-guides.ts";
 import {
   isSameSet,
+  mainStatPicks,
   recommendedSets,
   setStandingNote,
+  substatOptions,
   type RecommendedSet,
 } from "../characters/character-builds.ts";
 import { isReaction } from "../characters/reactions.ts";
@@ -113,10 +117,10 @@ function knownNeeds(needs: Teammate): boolean {
 }
 const rank = (grade?: string) =>
   ["poor", "fair", "good", "great"].indexOf(grade ?? "");
-it("validates all 29 builds against character, set and stat data", () => {
+it("validates all 37 builds against character, set and stat data", () => {
   const known = new Set(sets.map((s) => toGoodKey(s.name)));
-  assert.equal(guides.size, 26);
-  assert.equal([...guides.values()].flatMap((g) => g.builds).length, 29);
+  assert.equal(guides.size, 31);
+  assert.equal([...guides.values()].flatMap((g) => g.builds).length, 37);
   for (const [key, g] of guides) {
     assert.ok(Object.hasOwn(bases, key), key);
     for (const b of g.builds) {
@@ -841,6 +845,73 @@ it("Builds adds each guide set once, after the sims, with usable ones last", () 
   for (const [what, n] of Object.entries(seen)) assert.ok(n > 50, what);
 });
 
+it("Builds takes the guide's stats only where nothing else lists any", () => {
+  const r = prng(6120);
+  const slots = ["sands", "goblet", "circlet"] as const;
+  const seen = { filled: 0, kept: 0, subsFilled: 0, subsKept: 0 };
+  const keys = [...guides.keys()];
+  for (let i = 0; i < 2000; i++) {
+    const key = keys[r.int(keys.length)]!;
+    const g = guide(key);
+    const some = (list: string[]) => list.filter(() => r.int(5) === 0);
+    const listing = () => ({
+      sands: some(["atk_", "enerRech_"]),
+      goblet: some(["atk_", "pyro_dmg_"]),
+      circlet: some(["critRate_", "heal_"]),
+    });
+    const sim = listing();
+    const builds = {
+      key,
+      weapons: [],
+      sets: [],
+      main_stats: Object.fromEntries(
+        slots.map((s) => [s, sim[s].map((k) => ({ key: k, teams: 1 }))]),
+      ),
+      ...(r.int(2)
+        ? {
+            game_build: {
+              sets: [],
+              main_stats: listing(),
+              substats: some(["critRate_", "atk_"]),
+            },
+          }
+        : {}),
+    } as unknown as CharacterIndex;
+    for (const slot of slots) {
+      const listed = mainStatPicks(builds, slot);
+      const picks = mainPicks(builds, g, slot);
+      if (listed.length > 0) assert.deepEqual(picks, listed);
+      else
+        assert.deepEqual(
+          picks.map((p) => p.key),
+          [...new Set(g.builds.flatMap((b) => b[slot]))],
+        );
+      seen[listed.length > 0 ? "kept" : "filled"]++;
+      assert.deepEqual(mainPicks(builds, undefined, slot), listed);
+    }
+    const listed = substatOptions(builds);
+    const picks = substatPicks(builds, g);
+    if (listed.length > 0) assert.deepEqual(picks, listed);
+    else {
+      const every = (part: "must" | "nice") => g.builds.flatMap((b) => b[part]);
+      assert.deepEqual(
+        picks.map((p) => p.key),
+        [...new Set([...every("must"), ...every("nice")])],
+      );
+      for (const pick of picks)
+        assert.equal(
+          pick.matchesMain,
+          slots.some((s) =>
+            mainPicks(builds, g, s).some((m) => m.key === pick.key),
+          ),
+        );
+    }
+    seen[listed.length > 0 ? "subsKept" : "subsFilled"]++;
+    assert.deepEqual(substatPicks(builds, undefined), listed);
+  }
+  for (const [what, n] of Object.entries(seen)) assert.ok(n > 200, what);
+});
+
 it("Builds moves guide sets our sims put well behind, and the audit doesn't", () => {
   const row = (key: string, ...pct_vs_best: number[]) => ({
     key,
@@ -881,6 +952,7 @@ it("Builds moves guide sets our sims put well behind, and the audit doesn't", ()
 
 it("a less recommended set passes as usable, with only better sets to pick", () => {
   let checked = 0;
+  let recommended = 0;
   for (const [key, g] of guides) {
     for (const b of g.builds) {
       for (const set of b.sets) {
@@ -902,6 +974,17 @@ it("a less recommended set passes as usable, with only better sets to pick", () 
           },
         ]) {
           const builds = { ...sims, artifact_importance: undefined };
+          // Another build may recommend it outright, if it takes these mains.
+          const usable: boolean = !g.builds.some(
+            (o): boolean =>
+              o.sets.some(
+                (s): boolean => "key" in s && s.key === set.key && !s.fallback,
+              ) &&
+              (sims.sets.length > 0 ||
+                (o.sands.includes(mains[0]!) &&
+                  o.goblet.includes(mains[1]!) &&
+                  o.circlet.includes(mains[2]!))),
+          );
           const grade = (setKey: string) => {
             const view = rosterBuildViewFromOwned(
               character(key),
@@ -917,9 +1000,14 @@ it("a less recommended set passes as usable, with only better sets to pick", () 
           const { audit, goal } = grade(set.key);
           assert.equal(audit.set.ok, true, key);
           assert.equal(audit.needsAttention, false, key);
-          assert.deepEqual([goal.reached, goal.mild], [false, true], key);
+          const want: (boolean | undefined)[] = usable
+            ? [false, true]
+            : [true, undefined];
+          if (!usable) recommended++;
+          assert.deepEqual([goal.reached, goal.mild], want, key);
           assert.deepEqual(goal.equipped, [set.key]);
           assert.ok(!artifactChips(audit).some((c) => c.tone === "strong"));
+          if (!usable) continue;
           const better = goal.approved.findIndex((s) => s.fallback);
           assert.ok(better > 0, key);
           assert.ok(goal.approved.slice(better).every((s) => s.fallback));
@@ -930,7 +1018,7 @@ it("a less recommended set passes as usable, with only better sets to pick", () 
       }
     }
   }
-  assert.equal(checked, 10);
+  assert.deepEqual([checked, recommended], [23, 1]);
 });
 
 it("shows the reaction label in the audit when the set is worn", () => {

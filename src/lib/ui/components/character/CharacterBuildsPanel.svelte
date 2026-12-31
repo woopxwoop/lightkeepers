@@ -5,6 +5,8 @@
   import StatsSections from "#lib/ui/components/character/builds-panel/StatsSections.svelte";
   import UpgradePriorities from "#lib/ui/components/character/builds-panel/UpgradePriorities.svelte";
   import StatGoalsSection from "#lib/ui/components/character/builds-panel/StatGoalsSection.svelte";
+  import { loadArtifactGuides } from "#lib/equipment/equipment-data.js";
+  import type { ArtifactGuide } from "#lib/roster/artifact-guides.js";
   import { loadRosterArtifacts } from "#lib/app/roster-inventory.js";
   import {
     CRIMSON_WITCH_FAVICON_URL,
@@ -34,8 +36,13 @@
     crimsonWitchLinks: CrimsonWitchLink[];
   } = $props();
 
+  let guides = $state.raw<ReadonlyMap<string, ArtifactGuide>>();
+  let guide = $derived(guides?.get(goodKey));
   onMount(() => {
     void loadRosterArtifacts().catch(() => {});
+    void loadArtifactGuides()
+      .then((loaded) => (guides = loaded))
+      .catch(() => {});
   });
 </script>
 
@@ -46,8 +53,8 @@
   tabindex="0"
 >
   {#if builds}
-    <EquipmentSections {builds} {elColor} {goodKey} />
-    <StatsSections {builds} {elColor} />
+    <EquipmentSections {builds} {guide} {elColor} />
+    <StatsSections {builds} {guide} {elColor} />
     <UpgradePriorities {kit} {builds} />
     <StatGoalsSection {kit} {builds} {goodKey} {goodKeyMap} />
 

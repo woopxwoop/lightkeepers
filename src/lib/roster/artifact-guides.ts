@@ -3,10 +3,14 @@ import {
   isSameSet,
   isWellBehind,
   mainStatOptions,
+  MAIN_STAT_SLOTS,
+  mainStatPicks,
   marksGamePicks,
   recommendedSets,
+  substatOptions,
   withStanding,
   type RecommendedSet,
+  type RecommendedSubstat,
   type SetHalves,
 } from "#lib/characters/character-builds.js";
 import {
@@ -14,6 +18,7 @@ import {
   type MAIN_SLOTS,
 } from "#lib/roster/account-build-grade.js";
 import type { Reaction } from "#lib/characters/reactions.js";
+import { isArtifactSubstatKey } from "#lib/equipment/build-stats.js";
 import type { CharacterIndex } from "#lib/types/investment.js";
 import type { RosterBuildView } from "#lib/roster/roster-build-card.js";
 
@@ -148,6 +153,53 @@ export function setPicks(
     ...sets.filter((set) => !set.fallback),
     ...sets.filter((set) => set.fallback),
   ];
+}
+
+const guideStats = (
+  guide: ArtifactGuide | undefined,
+  stats: (build: GuideBuild) => string[],
+) => [...new Set((guide?.builds ?? []).flatMap(stats))];
+
+/** The Builds tab's main stats. The guide's only where nothing else has any. */
+export function mainPicks(
+  builds: CharacterIndex,
+  guide: ArtifactGuide | undefined,
+  slot: Slot,
+): ReturnType<typeof mainStatPicks> {
+  const listed = mainStatPicks(builds, slot);
+  return listed.length > 0
+    ? listed
+    : guideStats(guide, (build) => build[slot]).map((key) => ({
+        key,
+        inGame: false,
+      }));
+}
+
+/** The Builds tab's substats. The guide's only where nothing else has any. */
+export function substatPicks(
+  builds: CharacterIndex,
+  guide: ArtifactGuide | undefined,
+): RecommendedSubstat[] {
+  const listed = substatOptions(builds);
+  if (listed.length > 0) return listed;
+  return guideStats(guide, (build) => build.must)
+    .concat(guideStats(guide, (build) => build.nice))
+    .filter((key, i, all) => all.indexOf(key) === i)
+    .filter(isArtifactSubstatKey)
+    .map((key) => {
+      const mainSlots = MAIN_STAT_SLOTS.filter((slot) =>
+        mainPicks(builds, guide, slot.key).some((main) => main.key === key),
+      ).map((slot) => slot.label);
+      return {
+        key,
+        mean: 0,
+        matchesMain: mainSlots.length > 0,
+        mainSlots,
+        isDelta: false,
+        source: "guide",
+        teams: 0,
+      };
+    });
 }
 
 export function avoidedStats(
