@@ -8,10 +8,13 @@
   import {
     MAIN_STAT_SLOTS,
     marksGamePicks,
-    mainStatPicks,
     IN_GAME_NOTE,
-    substatOptions,
   } from "#lib/characters/character-builds.js";
+  import {
+    mainPicks,
+    substatPicks,
+    type ArtifactGuide,
+  } from "#lib/roster/artifact-guides.js";
   import {
     mainStatName,
     substatUsageLabel,
@@ -20,13 +23,15 @@
 
   let {
     builds,
+    guide,
     elColor,
   }: {
     builds: CharacterIndex;
+    guide: ArtifactGuide | undefined;
     elColor: string;
   } = $props();
 
-  let recommendedSubstats = $derived(substatOptions(builds));
+  let recommendedSubstats = $derived(substatPicks(builds, guide));
   let marked = $derived(marksGamePicks(builds));
 </script>
 
@@ -35,7 +40,7 @@
   <!-- One card per piece: the slot, then its stats best-first on one line. -->
   <div class="main-stats">
     {#each MAIN_STAT_SLOTS as slot}
-      {@const stats = mainStatPicks(builds, slot.key)}
+      {@const stats = mainPicks(builds, guide, slot.key)}
       <div class="main-stat-card">
         <h3 class="slot-label">
           <img

@@ -1,14 +1,10 @@
 <script lang="ts">
-  import { onMount } from "svelte";
   import WeaponTooltip from "#lib/ui/components/WeaponTooltip.svelte";
   import WeaponIcon from "#lib/ui/components/WeaponIcon.svelte";
   import ArtifactTooltip from "#lib/ui/components/ArtifactTooltip.svelte";
   import ArtifactIcon from "#lib/ui/components/ArtifactIcon.svelte";
   import TeammateLabel from "#lib/ui/components/TeammateLabel.svelte";
-  import {
-    loadArtifactGuides,
-    weaponStars,
-  } from "#lib/equipment/equipment-data.js";
+  import { weaponStars } from "#lib/equipment/equipment-data.js";
   import {
     setPicks,
     setTeammate,
@@ -31,12 +27,13 @@
 
   let {
     builds,
+    guide,
     elColor,
-    goodKey,
   }: {
     builds: CharacterIndex;
+    /** Adds sets and teammate labels; without it the rest still show. */
+    guide: ArtifactGuide | undefined;
     elColor: string;
-    goodKey: string;
   } = $props();
 
   const equipment = useEquipmentData();
@@ -48,15 +45,7 @@
   /** Usable weapons wait until every recommended one shows. */
   let allWeapons = $state(false);
 
-  /** Adds sets and teammate labels; without them the rest still show. */
-  let guides = $state.raw<ReadonlyMap<string, ArtifactGuide>>();
-  onMount(() => {
-    void loadArtifactGuides()
-      .then((loaded) => (guides = loaded))
-      .catch(() => {});
-  });
-
-  let sets = $derived(setPicks(builds, guides?.get(goodKey)));
+  let sets = $derived(setPicks(builds, guide));
   let marked = $derived(marksGamePicks(builds));
   let anyTeamSets = $derived(
     sets.filter((s) => !setTeammate(s) && !s.fallback),

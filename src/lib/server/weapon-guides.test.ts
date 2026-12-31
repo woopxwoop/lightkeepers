@@ -35,6 +35,11 @@ const TYPES: Record<string, string> = {
   Nefer: "CATALYST",
   Mitya: "CATALYST",
   Valeriy: "SWORD_ONE_HAND",
+  Venti: "BOW",
+  Iansan: "POLE",
+  Cyno: "POLE",
+  Klee: "CATALYST",
+  YumemizukiMizuki: "CATALYST",
 };
 
 /** The rule read literally: place one weapon at a time. */

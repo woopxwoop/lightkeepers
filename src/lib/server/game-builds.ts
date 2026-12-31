@@ -12,17 +12,13 @@ const BUILDS = new Map(
   Object.entries(gameBuilds as unknown as Record<string, CharacterGameBuild>),
 );
 
-/** A summary with no sims behind it: only the game's picks. */
-function gameOnlySummary(
-  key: string,
-  game_build: CharacterGameBuild,
-): CharacterIndex {
+/** A summary with no sims behind it, for the game's picks or our guides. */
+export function emptySummary(key: string): CharacterIndex {
   return {
     key,
     weapons: [],
     sets: [],
     main_stats: { sands: [], goblet: [], circlet: [] },
-    game_build,
   };
 }
 
@@ -41,7 +37,5 @@ export function withGameBuild(
 ): CharacterIndex | null {
   const game_build = BUILDS.get(key);
   if (!game_build) return summary;
-  return summary
-    ? { ...summary, game_build }
-    : gameOnlySummary(key, game_build);
+  return { ...(summary ?? emptySummary(key)), game_build };
 }
