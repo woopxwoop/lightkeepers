@@ -376,7 +376,8 @@ it("labels and ER notes leave counts, row order and action chips alone, even wit
       };
       const rows = gradeAuditRoster({
         roster,
-        artifacts: off ? null : artifacts,
+        artifacts,
+        artifactChecks: !off,
         weapons: [],
         summaryFor,
         summaryError: false,
@@ -410,7 +411,8 @@ it("labels and ER notes leave counts, row order and action chips alone, even wit
       gradeAuditRoster({
         roster,
         weapons: [],
-        artifacts: null,
+        artifacts: [],
+        artifactChecks: false,
         summaryFor,
         summaryError: false,
         resolvers: {},

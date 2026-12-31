@@ -24,8 +24,8 @@ Object.assign(globalThis, {
 
 // The editor is a Svelte module, so compile it; its loaders are stand-ins.
 const stubs: Record<string, string> = {
-  "#lib/app/character-summary.js":
-    "export const loadCharacterSummary = globalThis.goalEditorSummary;",
+  "#lib/app/worn-summary.js":
+    "export const loadWornSummary = globalThis.goalEditorSummary;",
   "#lib/app/roster-inventory.js":
     "export const getRosterWeaponsCached = () => null; export const loadRosterWeapons = async () => [];",
   "#lib/stores/roster.js":

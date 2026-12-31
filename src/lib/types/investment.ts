@@ -262,7 +262,23 @@ export interface CharacterIndex {
   game_build?: CharacterGameBuild;
   /** Our weapon guide, best first. Apart from `weapons`, which are simmed. */
   guide_weapons?: GuideWeapon[];
+  /**
+   * Each build of a character with several, from that build's teams only
+   * (ADR-0051). Read one through `buildSummary()`. The fields above cover
+   * every team.
+   */
+  builds?: BuildSummary[];
 }
+
+/** One build's part of a summary. Without sims its lists are empty. */
+export type BuildSummary = Omit<
+  CharacterIndex,
+  "key" | "upToDate" | "impact_tiers" | "notes" | "game_build" | "builds"
+> & {
+  /** The id in `artifact-guides.json`. */
+  id: string;
+  name: string;
+};
 
 /** `fallback`: usable, but less recommended than the rest. */
 export type GuideWeapon = { key: string; fallback?: true };

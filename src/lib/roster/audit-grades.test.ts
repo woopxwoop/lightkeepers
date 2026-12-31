@@ -285,7 +285,7 @@ describe("audit-grades", () => {
       lock: false,
       substats: [],
     };
-    const graded = (artifacts: InventoryArtifact[] | null) =>
+    const graded = (artifactChecks: boolean) =>
       gradeAuditRoster({
         roster: [
           {
@@ -296,19 +296,20 @@ describe("audit-grades", () => {
           } as CharacterOwned,
         ],
         weapons: [],
-        artifacts,
+        artifacts: [offSet],
+        artifactChecks,
         summaryFor: () => builds,
         summaryError: false,
         resolvers: {},
       });
     const noUsage = new Map<string, number>();
 
-    const on = graded([offSet]);
+    const on = graded(true);
     assert.equal(on[0]?.artifacts?.set.ok, false);
     assert.equal(buildNextRows(on, noUsage).length, 1);
     assert.equal(onTrackRows(on).length, 0);
 
-    const off = graded(null);
+    const off = graded(false);
     assert.equal(off[0]?.artifacts, null);
     assert.equal(buildNextRows(off, noUsage).length, 0);
     assert.equal(onTrackRows(off).length, 1);

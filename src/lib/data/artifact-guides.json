@@ -6,6 +6,7 @@
     ],
     "builds": [
       {
+        "id": "hyperbloom",
         "name": "Hyperbloom",
         "sets": [
           {
@@ -80,6 +81,7 @@
         ]
       },
       {
+        "id": "burst",
         "name": "Burst damage",
         "sets": [
           {
@@ -263,6 +265,7 @@
     ],
     "builds": [
       {
+        "id": "support",
         "name": "Support",
         "sets": [
           {
@@ -286,6 +289,7 @@
         "avoid": []
       },
       {
+        "id": "on-field",
         "name": "On-field damage",
         "sets": [
           {
@@ -591,6 +595,7 @@
     ],
     "builds": [
       {
+        "id": "on-field",
         "name": "On-field damage",
         "sets": [
           {
@@ -614,6 +619,7 @@
         "avoid": []
       },
       {
+        "id": "off-field",
         "name": "Off-field support",
         "sets": [
           {
@@ -1781,6 +1787,7 @@
     ],
     "builds": [
       {
+        "id": "off-field",
         "name": "Off-field support",
         "sets": [
           {
@@ -1825,6 +1832,7 @@
         "avoid": []
       },
       {
+        "id": "on-field",
         "name": "On-field damage",
         "sets": [
           {
@@ -1950,7 +1958,8 @@
     ],
     "builds": [
       {
-        "name": "Quicken, Hyperbloom and Lunar-Charged",
+        "id": "dendro-lunar",
+        "name": "Dendro and Lunar",
         "sets": [
           {
             "key": "ThunderingFury",
@@ -2039,6 +2048,7 @@
         "avoid": []
       },
       {
+        "id": "stellar-conduct",
         "name": "Stellar-Conduct",
         "sets": [
           {
@@ -2233,6 +2243,7 @@
     ],
     "builds": [
       {
+        "id": "swirl",
         "name": "Swirl support",
         "sets": [
           {
@@ -2256,6 +2267,7 @@
         "avoid": []
       },
       {
+        "id": "stellar-swirl",
         "name": "Stellar Swirl damage",
         "sets": [
           {

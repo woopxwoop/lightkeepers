@@ -62,3 +62,4 @@ page, and add it to the table.
 | [0048](0048-talent-guides.md)                           | Talent guides raise targets, never lower them          | Proposed |
 | [0049](0049-companion-pull-history.md)                  | The companion can add pulls for one game UID           | Proposed |
 | [0050](0050-weapon-guides.md)                           | Weapon guides stay apart from simmed weapons           | Accepted |
+| [0051](0051-separate-builds.md)                         | A character with several builds gets numbers per build | Proposed |

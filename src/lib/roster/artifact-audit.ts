@@ -130,6 +130,7 @@ export type ArtifactRollAudit = {
 export type ArtifactAudit = {
   /** No sims: the guide alone decides, and rolls are never flagged. */
   guideOnly?: true;
+  buildId?: string;
   buildName?: string;
   recommendations?: {
     approved: ReturnType<typeof guidedSets>["approved"];
@@ -544,6 +545,7 @@ function gradeBuild(
 
   return {
     ...(guideOnly ? { guideOnly } : {}),
+    ...(build?.id ? { buildId: build.id } : {}),
     buildName: build?.name,
     recommendations:
       sets && wanted
