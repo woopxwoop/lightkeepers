@@ -1,6 +1,7 @@
 <script lang="ts">
   /** Redemption codes that work now (ADR-0046): a dialog, or a phone sheet. */
   import { MediaQuery } from "svelte/reactivity";
+  import { seeCodes } from "#lib/app/new-codes.js";
   import { loadRedemptionCodes } from "#lib/app/redemption-codes.js";
   import { codesOpen } from "#lib/codes/codes-open.js";
   import { sortedCodes, updatedLabel } from "#lib/codes/codes-view.js";
@@ -16,8 +17,10 @@
   let file = $state.raw<CodesFile | null>(null);
   let failed = $state(false);
   let now = $state(Date.now());
+  /** Codes that were new when this opening loaded them. */
+  let fresh = $state.raw<string[]>([]);
 
-  const codes = $derived(file ? sortedCodes(file, now) : []);
+  const codes = $derived(file ? sortedCodes(file, now, fresh) : []);
   /** Nothing to trust: the checks stopped, or this load failed with no codes left to show. */
   const broken = $derived(
     file ? isStale(file, now) || (failed && codes.length === 0) : failed,
@@ -26,7 +29,10 @@
   async function load() {
     failed = false;
     try {
-      file = await loadRedemptionCodes();
+      const loaded = await loadRedemptionCodes();
+      // Closed before they showed: still new.
+      if ($codesOpen) fresh = [...fresh, ...seeCodes(loaded, Date.now())];
+      file = loaded;
     } catch (err) {
       console.error("Couldn't load codes:", err);
       // An earlier answer stays; it goes stale by itself.
@@ -44,6 +50,7 @@
   $effect(() => {
     if (!$codesOpen) return;
     now = Date.now();
+    fresh = [];
     void load();
     const timer = setInterval(() => (now = Date.now()), 30_000);
     return () => clearInterval(timer);
@@ -78,7 +85,11 @@
     {#if codes.length > 0}
       <ul class="codes">
         {#each codes as code (code.codes.join())}
-          <CodeRow {code} {now} />
+          <CodeRow
+            {code}
+            {now}
+            fresh={code.codes.some((text) => fresh.includes(text))}
+          />
         {/each}
       </ul>
     {:else}

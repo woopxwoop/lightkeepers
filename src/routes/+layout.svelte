@@ -21,6 +21,7 @@
     rosterSync,
     watchRosterConflicts,
   } from "#lib/app/roster-sync.js";
+  import { checkNewCodesWhenIdle } from "#lib/app/new-codes.js";
   import { importProblem } from "#lib/app/import-problem.js";
   import { clearRosterInventory } from "#lib/app/roster-inventory.js";
   import {
@@ -147,6 +148,8 @@
       stopGoalsConflicts();
     };
   });
+
+  onMount(checkNewCodesWhenIdle);
 
   onMount(() => {
     const detachDebug = installDebugHitTest();

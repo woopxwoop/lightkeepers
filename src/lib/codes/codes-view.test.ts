@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { describe, it } from "node:test";
 import { prng } from "#lib/testing/prng.js";
 import {
@@ -68,6 +69,31 @@ describe("sortedCodes", () => {
       }
     }
     assert.ok(compared > 2000, `only ${compared} pairs`);
+  });
+});
+
+describe("sortedCodes with new codes", () => {
+  it("puts them first, each part in the usual order", () => {
+    const example = JSON.parse(
+      readFileSync(
+        new URL("./redemption-codes.example.json", import.meta.url),
+        "utf8",
+      ),
+    ) as CodesFile;
+    const usual = sortedCodes(example, NOW);
+    for (let seed = 1; seed <= 200; seed++) {
+      const { next } = prng(seed);
+      const fresh = usual.filter(() => next() < 0.4);
+      assert.deepEqual(
+        sortedCodes(
+          example,
+          NOW,
+          fresh.flatMap(({ codes }) => codes),
+        ),
+        [...fresh, ...usual.filter((code) => !fresh.includes(code))],
+        `seed ${seed}`,
+      );
+    }
   });
 });
 
