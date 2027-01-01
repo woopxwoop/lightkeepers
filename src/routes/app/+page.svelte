@@ -181,13 +181,6 @@
         </p>
       </div>
       <div>
-        <h3>It's still unofficial</h3>
-        <p>
-          HoYoverse's terms don't allow third-party tools, and that includes
-          read-only ones like this.
-        </p>
-      </div>
-      <div>
         <h3>Could I get banned?</h3>
         <p>
           We haven't heard of anyone being banned for using a tool like this,
@@ -504,6 +497,11 @@
 
     .columns {
       grid-template-columns: repeat(3, 1fr);
+    }
+
+    #safe .columns {
+      grid-template-columns: repeat(2, 1fr);
+      gap: 4rem;
     }
   }
 </style>

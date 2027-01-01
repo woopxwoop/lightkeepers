@@ -15,9 +15,10 @@ test("the desktop app page offers the download and says it's unofficial", async 
   await expect(downloads).toHaveCount(2);
   await expect(downloads.first()).toHaveAttribute("href", "/app/download");
 
+  await expect(page.getByText("Unofficial. It reads")).toBeVisible();
   await page.getByRole("link", { name: "Is it safe to use?" }).click();
   await expect(
-    page.getByText("terms don't allow third-party tools"),
+    page.getByRole("heading", { name: "Could I get banned?" }),
   ).toBeInViewport();
 });
 
@@ -113,6 +114,24 @@ test("with reduced motion the finished card stays until Play", async ({
 
   await play.click();
   await expect.poll(() => paused(page)).toBe(false);
+});
+
+test("the clip doesn't start by itself with Animations off in Settings", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.addInitScript(() =>
+    localStorage.setItem(
+      "displayPreferences",
+      JSON.stringify({ animationsEnabled: false }),
+    ),
+  );
+  const asked = await openWithVideo(page);
+  await expect(page.getByRole("button", { name: "Play video" })).toBeAttached();
+  await picture(page).scrollIntoViewIfNeeded();
+  await page.waitForTimeout(500);
+  await expect(page.locator("video")).toHaveCount(0);
+  expect(asked).toEqual([]);
 });
 
 test("the finished card stays when the video can't load", async ({ page }) => {

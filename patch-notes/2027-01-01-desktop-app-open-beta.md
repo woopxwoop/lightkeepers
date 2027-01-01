@@ -14,7 +14,7 @@ The [Lightkeepers Desktop App](https://lightkeepers.moe/app) for Windows is now 
 
 ## Before you install it
 
-The app is unofficial. It reads the data the game sends and receives, and never changes the game or plays for you. HoYoverse's terms don't allow third-party tools, including this one. We haven't heard of anyone being banned for using a tool like this, but we can't promise it won't happen.
+The app is unofficial. It reads the data the game sends and receives, and never changes the game or plays for you. We haven't heard of anyone being banned for using a tool like this, but we can't promise it won't happen.
 
 Windows asks for administrator access, which the app needs to read that data. Windows also says "Unknown publisher" when you install it.
 

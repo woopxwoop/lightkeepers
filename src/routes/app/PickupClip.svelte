@@ -2,12 +2,10 @@
   /**
    * The app's pickup card, silent and looping. The picture is the clip's first
    * frame, so the video takes over without a jump. It loads only once it's on
-   * screen. With reduced motion or data saving the picture stays until Play is
-   * pressed. If the video fails, it stays too.
+   * screen. With animations off, reduced motion or data saving the picture
+   * stays until Play is pressed. If the video fails, it stays too.
    */
-  import { MediaQuery } from "svelte/reactivity";
-
-  const calm = new MediaQuery("prefers-reduced-motion: reduce");
+  import { animationsEnabled } from "#lib/stores/preferences.js";
 
   let mounted = $state(false);
   let onScreen = $state(false);
@@ -22,7 +20,7 @@
   let failed = $state(false);
 
   const runs = $derived(
-    choice ? choice === "play" : !calm.current && !savesData && !refused,
+    choice ? choice === "play" : $animationsEnabled && !savesData && !refused,
   );
   const playing = $derived(onScreen && runs);
 
