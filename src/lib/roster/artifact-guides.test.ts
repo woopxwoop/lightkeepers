@@ -884,9 +884,10 @@ it("Builds hides sim stats the guide excludes, then adds the guide's own", () =>
     subsTagged: 0,
     subsExcluded: 0,
     subsFavonius: 0,
+    subsFavoniusAdded: 0,
   };
   const keys = [...guides.keys()];
-  for (let i = 0; i < 10000; i++) {
+  for (let i = 0; i < 20000; i++) {
     const key = keys[r.int(keys.length)]!;
     const g = guide(key);
     const first = g.builds[0]!;
@@ -1006,8 +1007,9 @@ it("Builds hides sim stats the guide excludes, then adds the guide's own", () =>
     assert.deepEqual(all, [...plain, ...favs]);
     const picks = [
       ...plain.filter((p) => !p.fromGuide),
-      ...favs,
+      ...favs.filter((p) => !p.fromGuide),
       ...plain.filter((p) => p.fromGuide),
+      ...favs.filter((p) => p.fromGuide),
     ];
     if (listed.length > 0) {
       // A substat listed only as a main stat we now hide goes with it.
@@ -1047,12 +1049,16 @@ it("Builds hides sim stats the guide excludes, then adds the guide's own", () =>
         kept.map((p) => p.key).filter((k) => !favs.some((p) => p.key === k)),
       );
       const added = picks.slice(own.length);
+      // With no sims to say who wears Favonius, the guide's CRIT Rate joins.
+      const gameOnly = listed.every((row) => row.source === "game");
+      const fav = gameOnly ? (first.on_favonius?.must ?? []) : [];
       assert.deepEqual(
         added.map((p) => [p.key, p.fromGuide]),
-        first.must
+        [...new Set([...first.must, ...fav])]
           .filter((k) => !kept.some((row) => row.key === k))
           .map((k) => [k, true]),
       );
+      if (added.some((p) => p.favonius)) seen.subsFavoniusAdded++;
       seen.subsDropped += allowed.length - kept.length;
       seen.subsAdded += added.length;
       for (const pick of added)
