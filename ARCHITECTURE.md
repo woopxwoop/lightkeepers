@@ -76,6 +76,8 @@ A page keeps what it last read, only in memory, and reads again on each visit
 without redrawing what is equal (`src/newest.ts`). Anything of the player's is read
 through `session.read()` (`src/session.ts`), which forgets it when the key or game
 UID changes and waits until the new account's roster is uploaded.
+Characters is read once ahead of its first visit, after the first page is drawn
+(`session.ahead()`).
 
 Colors come from `src/lib/ui/tokens.css`, which the site loads too, so a new
 color goes there and not in a page. Sizes stay with each: 1rem is 14px in the

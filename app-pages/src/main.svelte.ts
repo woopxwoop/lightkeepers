@@ -1,10 +1,11 @@
-import { mount, unmount } from "svelte";
+import { mount, unmount, untrack } from "svelte";
 import Achievements from "./Achievements.svelte";
 import Audit from "./Audit.svelte";
 import { audits } from "./audit.svelte.ts";
 import Characters from "./Characters.svelte";
 import Codes from "./Codes.svelte";
 import { teams } from "./endgame/endgame.svelte.ts";
+import { whenDrawn } from "./drawn.ts";
 import Endgame from "./endgame/Endgame.svelte";
 import { TAB_NAMES, type EndgameTab } from "./endgame/tabs.ts";
 import { feats } from "./feats.svelte.ts";
@@ -38,13 +39,20 @@ export async function start(
     chains: [] as Chain[],
     uid: null as number | null,
   });
+  /** The goals have arrived, so the planner is there. */
+  let planned = $state(false);
+  let onScreen = $state(!document.hidden);
+  /** Changes with what the shell knows. */
+  let seen = $state.raw<View>();
+
   await Promise.all([
     tauri.event.listen<Tracking>("tracking", ({ payload }) => {
       goals.hear(payload);
       // The site is back.
       if (!payload.goals || payload.offline) return;
+      planned = true;
       session.retry();
-      people.retry();
+      if (session.watches(people)) people.retry();
     }),
     tauri.event.listen<[Group[] | null, number | null, number | null, Chain[]?]>("groups", ({ payload }) => {
       if (goals.keeps(payload[0])) return;
@@ -69,8 +77,24 @@ export async function start(
   const teamsShown = $state<{ tab: EndgameTab }>({ tab: "abyss" });
   mount(Endgame, { target: endgame, props: teamsShown });
 
+  // Characters takes two reads, one after the other. Do them before anyone goes
+  // there, but after the page they are on, and never for the window over the game.
+  const game = tauri.window?.getCurrentWindow().label === "focus";
+  document.addEventListener("visibilitychange", () => (onScreen = !document.hidden));
+  $effect.root(() => {
+    $effect(() => {
+      void seen;
+      const busy = [people, feats, teams, audits].some(({ state }) => state.loading);
+      if (game || !planned || !onScreen || busy) return;
+      // The open character's builds follow by themselves.
+      return whenDrawn(() => untrack(() => session.ahead(people)));
+    });
+  });
+
   return {
     see(view: View) {
+      seen = view;
+      if (!view.has_key) planned = false;
       props.uid = view.uid;
       goals.connected = view.has_key;
       goals.outdated = view.outdated ?? false;
