@@ -94,7 +94,7 @@ export async function installApiMocks(
   const nearMissPairs = options.nearMissPairs ?? [];
   const tierList = options.tierList ?? e2eTierListPayload();
 
-  // Abyss/Stygian hide the board behind "Configure roster" until a roster is
+  // Stygian hides the board behind "Configure roster" until a roster is
   // saved (same gate as the home nudge). A saved guest roster with one entry
   // counts; every other character keeps its default (owned) flag. Seeded via
   // the pre-slot key so a spec's own `charactersOwned` init script (which runs

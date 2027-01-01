@@ -15,7 +15,7 @@ Read this before changing anything a player sees. Colors live in
 - Shared text utilities in `app.css`: `.section-title`, `.section-lede`, `.meta-name`, `.meta-build`, `.meta-sub` — do not redeclare these in component `<style>` blocks.
 - Page chrome also global: `.page-title`, `.page-meta`, `.page-meta-sep`, `.page-head-text`, `.back-link`. Only `.page-head` layout is per-page (column vs. space-between row, `pulls` adds a rule). Pages needing a meta _row_ add just `display: flex` + gap on top of `.page-meta`. The mixed-case character hero uses `.hero-title`, not `.page-title`.
 - Text links on dark surfaces use the shared `.text-link` class (resting underline) instead of gold. `.board-section` (padded panel section, with `.board-section .section-title` spacing) is shared chrome in `app.css` — don't redeclare it.
-- Abyss: both halves in the DOM (stack mobile, side-by-side desktop).
+- Abyss: both halves in the DOM (stack mobile, side-by-side desktop). Without a saved roster it shows the most used teams, with `BoardHead`'s `newcomer` button and `OwnerShare` in place of the half's usage.
 - Stygian: all three fields in the DOM; CSS grid stacks on small viewports. Primary actions on `pointerdown`; keyboard `click` only when `event.detail === 0`.
 - Counts that a switch changes: `Count.svelte` with a `CountMotion` (`ui/count-motion.svelte.ts`) counts to the new number, and `moving()` keeps bars and colors on the same clock. Call `start()` only in the switch, so loading, another goal or a pickup shows at once. The desktop planner (`app-pages/src/Need.svelte`) and the Planner page (`MissingAmount.svelte`) use it.
 - Preload: `app.html` defaults to `tap`; Abyss/Stygian links use `hover` via `navSections`.
