@@ -36,7 +36,7 @@ export function assignmentKeyFor(
 
 /** Stable fingerprint for memoizing solver runs. */
 export function rosterFingerprint(
-  characters: { name_id: string; isOwned: boolean }[],
+  characters: readonly { name_id: string; isOwned: boolean }[],
 ): string {
   return characters
     .filter((c) => c.isOwned)

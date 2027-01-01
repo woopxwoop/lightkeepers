@@ -1,9 +1,12 @@
-import { test, expect } from "@playwright/test";
+import { test, expect, type Page } from "@playwright/test";
 import {
   ABYSS_TEAM_BOTTOM,
   ABYSS_TEAM_TOP,
   emptyAbyssEnemies,
+  expectOwnerShare,
   installApiMocks,
+  startWithoutRoster,
+  trackApiPaths,
 } from "./helpers";
 import { attachBrowserDebug } from "./debug";
 
@@ -13,6 +16,30 @@ test.beforeEach(async ({ page }) => {
   attachBrowserDebug(page);
   await installApiMocks(page);
 });
+
+/** A new Abyss that has no usage data yet. */
+async function mockForecast(page: Page) {
+  await page.route("**/api/static", async (route) => {
+    await route.fulfill({
+      json: {
+        latestAbyssVersion: { version_number: 1 },
+        latestStygianVersion: { version_number: 1 },
+        allTeamsAbyss: [],
+        allTeamsStygian: [],
+        abyssForecast: {
+          afterVersion: 1,
+          closeTime: "2099-01-01T00:00:00Z",
+          enemies: {
+            ...emptyAbyssEnemies,
+            buffName: "Test Moon",
+            openTime: "2026-01-01T00:00:00Z",
+          },
+          teams: [ABYSS_TEAM_TOP, ABYSS_TEAM_BOTTOM],
+        },
+      },
+    });
+  });
+}
 
 test("Abyss fills both slots and toggles enemies", async ({ page }) => {
   const teamsRes = page.waitForResponse(
@@ -41,26 +68,7 @@ test("Abyss fills both slots and toggles enemies", async ({ page }) => {
 test("a new Abyss without data shows predicted teams, not usage", async ({
   page,
 }) => {
-  await page.route("**/api/static", async (route) => {
-    await route.fulfill({
-      json: {
-        latestAbyssVersion: { version_number: 1 },
-        latestStygianVersion: { version_number: 1 },
-        allTeamsAbyss: [],
-        allTeamsStygian: [],
-        abyssForecast: {
-          afterVersion: 1,
-          closeTime: "2099-01-01T00:00:00Z",
-          enemies: {
-            ...emptyAbyssEnemies,
-            buffName: "Test Moon",
-            openTime: "2026-01-01T00:00:00Z",
-          },
-          teams: [ABYSS_TEAM_TOP, ABYSS_TEAM_BOTTOM],
-        },
-      },
-    });
-  });
+  await mockForecast(page);
   // The forecast must not depend on the measured-team request.
   await page.route("**/api/teams", (route) => route.fulfill({ status: 500 }));
   await page.goto("/tools/abyss");
@@ -72,4 +80,38 @@ test("a new Abyss without data shows predicted teams, not usage", async ({
   await expect(page.getByText("Test Moon")).toBeVisible();
   await expect(page.getByRole("img", { name: "Hu Tao" }).first()).toBeVisible();
   await expect(page.getByText(/usage in\s+this half/)).toHaveCount(0);
+});
+
+test("without a roster, the most used teams show first", async ({ page }) => {
+  await startWithoutRoster(page);
+  const teamRequests = trackApiPaths(page, ["/api/teams"]);
+  await page.goto("/tools/abyss");
+
+  await expect(page.getByText("Most used teams")).toBeVisible({
+    timeout: 15_000,
+  });
+  await expect(page.getByRole("img", { name: "Hu Tao" }).first()).toBeVisible();
+  await expectOwnerShare(page, 2, "46%");
+  await expect(page.getByText(/usage in\s+this half/)).toHaveCount(0);
+  // A roster holder's heading and controls stay out of it.
+  await expect(page.getByText("Best board")).toHaveCount(0);
+  expect(teamRequests).toEqual([]);
+
+  await page.getByRole("link", { name: "Find my teams" }).click();
+  await expect(page).toHaveURL(/\/characters$/);
+  await expect(page.getByText("or import from GOOD")).toBeVisible();
+});
+
+test("without a roster and without data, teams are predicted", async ({
+  page,
+}) => {
+  await startWithoutRoster(page);
+  await mockForecast(page);
+  await page.goto("/tools/abyss");
+
+  await expect(page.getByText("Predicted board")).toBeVisible({
+    timeout: 15_000,
+  });
+  await expect(page.getByRole("link", { name: "Find my teams" })).toBeVisible();
+  await expect(page.getByText(/of players who have this team/)).toHaveCount(0);
 });

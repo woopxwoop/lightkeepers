@@ -1,10 +1,11 @@
-import { mount, unmount } from "svelte";
+import { mount, unmount, untrack } from "svelte";
 import Achievements from "./Achievements.svelte";
 import Audit from "./Audit.svelte";
 import { audits } from "./audit.svelte.ts";
 import Characters from "./Characters.svelte";
 import Codes from "./Codes.svelte";
 import { teams } from "./endgame/endgame.svelte.ts";
+import { whenDrawn } from "./drawn.ts";
 import Endgame from "./endgame/Endgame.svelte";
 import { TAB_NAMES, type EndgameTab } from "./endgame/tabs.ts";
 import { feats } from "./feats.svelte.ts";
@@ -13,19 +14,12 @@ import type { Chain } from "#lib/planner/crafting.js";
 import type { Group } from "./live.ts";
 import { people } from "./people.svelte.ts";
 import Planner from "./Planner.svelte";
+import { session, type View } from "./session.ts";
 import { tauri } from "./tauri.ts";
 import "#lib/ui/tokens.css";
 import "./panels.css";
 import "./primary.css";
 import "./tint.css";
-
-/** What the shell knows of the account. It gives this to `see`. */
-export type View = {
-  has_key: boolean;
-  outdated?: boolean;
-  uid: number | null;
-  roster: { synced_at: number | null } | null;
-};
 
 /**
  * Starts the pages in their elements. The shell shows one at a time, and says
@@ -45,17 +39,20 @@ export async function start(
     chains: [] as Chain[],
     uid: null as number | null,
   });
-  /** The account and upload that `opened` was read for. */
-  let read = "";
-  /** What the pages opened so far show from the site. */
-  const opened = new Set<typeof people | typeof feats | typeof teams | typeof audits>();
+  /** The goals have arrived, so the planner is there. */
+  let planned = $state(false);
+  let onScreen = $state(!document.hidden);
+  /** Changes with what the shell knows. */
+  let seen = $state.raw<View>();
 
   await Promise.all([
     tauri.event.listen<Tracking>("tracking", ({ payload }) => {
       goals.hear(payload);
       // The site is back.
       if (!payload.goals || payload.offline) return;
-      for (const source of opened) if (source.state.failed) void source.load();
+      planned = true;
+      session.retry();
+      if (session.watches(people)) people.retry();
     }),
     tauri.event.listen<[Group[] | null, number | null, number | null, Chain[]?]>("groups", ({ payload }) => {
       if (goals.keeps(payload[0])) return;
@@ -80,31 +77,37 @@ export async function start(
   const teamsShown = $state<{ tab: EndgameTab }>({ tab: "abyss" });
   mount(Endgame, { target: endgame, props: teamsShown });
 
+  // Characters takes two reads, one after the other. Do them before anyone goes
+  // there, but after the page they are on, and never for the window over the game.
+  const game = tauri.window?.getCurrentWindow().label === "focus";
+  document.addEventListener("visibilitychange", () => (onScreen = !document.hidden));
+  $effect.root(() => {
+    $effect(() => {
+      void seen;
+      const busy = [people, feats, teams, audits].some(({ state }) => state.loading);
+      if (game || !planned || !onScreen || busy) return;
+      // The open character's builds follow by themselves.
+      return whenDrawn(() => untrack(() => session.ahead(people)));
+    });
+  });
+
   return {
-    see({ has_key, outdated = false, uid, roster }: View) {
-      props.uid = uid;
-      goals.connected = has_key;
-      goals.outdated = outdated;
-      const next = has_key ? `synced ${roster?.synced_at ?? "never"}` : "";
-      if (next === read) return;
-      read = next;
-      for (const source of opened) {
-        if (has_key) void source.load();
-        else source.clear();
-      }
+    see(view: View) {
+      seen = view;
+      if (!view.has_key) planned = false;
+      props.uid = view.uid;
+      goals.connected = view.has_key;
+      goals.outdated = view.outdated ?? false;
+      session.see(view);
     },
     /** A page came into view. For `endgame`, `tab` says which of its three. */
     look(page: string, tab?: string) {
       if (tab && tab in TAB_NAMES) teamsShown.tab = tab as EndgameTab;
       const source = { characters: people, achievements: feats, endgame: teams, audit: audits }[page];
       if (!source) return;
-      opened.add(source);
+      session.look(source);
       // Audit reads the Traveler's element from the characters.
-      if (source === audits) opened.add(people);
-      if (!goals.connected) return;
-      // Reading the teams again would drop the player's picks.
-      if (source === teams) teams.open();
-      else void source.load();
+      if (source === audits) session.add(people);
     },
     audit: !!audit,
   };

@@ -3,6 +3,7 @@
    * Abyss build-your-board (ADR-0014): opens on the best board; each half
    * offers other teams that keep the other half complete. Until a new Abyss
    * has usage data, the same board runs on predicted teams (ADR-0024).
+   * Without a saved roster it shows the most used teams instead.
    */
   import { untrack, type Snippet } from "svelte";
   import {
@@ -47,6 +48,7 @@
     buildEndgameBoard,
     type EndgameBoardView,
   } from "#lib/boards/endgame-board.js";
+  import { everyCharacterIn } from "#lib/boards/no-roster.js";
   import { hasPins, pinTeam, pinsKey } from "#lib/boards/board-pins.js";
   import { ownedNameIds } from "#lib/utils.js";
   import LoadingState from "#lib/ui/components/LoadingState.svelte";
@@ -56,6 +58,7 @@
   import BoardHead from "#lib/ui/components/endgame-board/BoardHead.svelte";
   import SlotOffers from "#lib/ui/components/endgame-board/SlotOffers.svelte";
   import SlotCard from "#lib/ui/components/endgame-board/SlotCard.svelte";
+  import OwnerShare from "#lib/ui/components/endgame-board/OwnerShare.svelte";
   import HalfColumn from "#lib/ui/components/abyss-solution-board/HalfColumn.svelte";
   import IconChevronDown from "#lib/ui/icons/IconChevronDown.svelte";
   import { handleKeyboardClick, handlePointerAction } from "#lib/ui/pointer.js";
@@ -78,10 +81,13 @@
   } = $props();
 
   let forecast = $derived($abyssForecastBoard);
+  let newcomer = $derived($showRosterSetup);
   let abyssEnemies = $derived(forecast?.enemies ?? $abyssEnemiesBoard);
   let allTeams = $derived(forecast?.teams ?? $allTeamsAbyss);
   /** The solver drops teams the roster can't build, so a forecast needs no fetch. */
-  let ownedTeams = $derived(forecast?.teams ?? $teamsOwned);
+  let ownedTeams = $derived(
+    forecast?.teams ?? (newcomer ? $allTeamsAbyss : $teamsOwned),
+  );
 
   // Meta boards + owned subset — warmed from bootstrap when possible.
   // Child effects can run before the layout seeds the roster. Fetching then
@@ -93,7 +99,7 @@
     void $staticBoardsPhase;
     if (!$charactersHydrated) return;
     if (abyssVersionNumber < 0 || stygianVersionNumber < 0) return;
-    if (forecast) return;
+    if (forecast || newcomer) return;
     ensureTeamsOwned($charactersOwned).catch(console.error);
   });
 
@@ -122,12 +128,13 @@
   );
 
   /** A forecast is matched to the roster here, so `/api/teams` can't hold it up. */
-  let needsOwnedTeams = $derived(hasOwnedCharacters && !forecast);
+  let needsOwnedTeams = $derived(hasOwnedCharacters && !forecast && !newcomer);
 
   let solveKey = $derived(
     [
       SOLVER_REVISION,
       rosterFingerprint($charactersOwned),
+      newcomer ? "newcomer" : "roster",
       forecast ? `forecast-${forecast.afterVersion}` : "measured",
       teamsFingerprint(ownedTeams),
       teamsFingerprint(allTeams),
@@ -151,7 +158,9 @@
       buildEndgameBoard(
         abyssEndgameSolver({
           ...teams,
-          ownedNames: ownedNameIds(owned),
+          ownedNames: newcomer
+            ? everyCharacterIn(allTeams)
+            : ownedNameIds(owned),
         }),
         pinned,
       ),
@@ -176,7 +185,6 @@
       boards.kind !== "empty-error" &&
       !waitingForOwned &&
       !ownedTeamsFailed &&
-      !$showRosterSetup &&
       Boolean(solution),
   );
 
@@ -220,7 +228,7 @@
       <Button variant="secondary" onclick={retryTeamsOwned}>Try again</Button>
     {/snippet}
   </EmptyState>
-{:else if $showRosterSetup}
+{:else if newcomer && !solution}
   <EmptyState
     message="Set up your roster to find Abyss clears that match what you own."
   >
@@ -237,8 +245,13 @@
 {:else}
   <div class="solution-board">
     <BoardHead
-      title={forecast ? "Predicted board" : "Best board"}
+      title={forecast
+        ? "Predicted board"
+        : newcomer
+          ? "Most used teams"
+          : "Best board"}
       {changed}
+      {newcomer}
       onreset={() => (pins = {})}
       {meta}
       note={forecast ? forecastNote : undefined}
@@ -283,7 +296,9 @@
             onuse={(teamKey) => useTeam(slot, teamKey)}
           >
             {#snippet lead()}
-              {#if assignment && !forecast}
+              {#if assignment && newcomer && !forecast}
+                <OwnerShare team={assignment.team} />
+              {:else if assignment && !forecast}
                 <span
                   >{boardSlotRate(assignment.team, slot).toFixed(0)}% usage in
                   this half</span

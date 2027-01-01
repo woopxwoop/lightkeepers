@@ -72,6 +72,13 @@ They can't reach stores, `app`, `api`, `server`, routes, sign-in or SvelteKit,
 not even through another file; a test follows the imports. Most of `ui/` still
 uses stores, so a component has to take its data as props before it is shared.
 
+A page keeps what it last read, only in memory, and reads again on each visit
+without redrawing what is equal (`src/newest.ts`). Anything of the player's is read
+through `session.read()` (`src/session.ts`), which forgets it when the key or game
+UID changes and waits until the new account's roster is uploaded.
+Characters is read once ahead of its first visit, after the first page is drawn
+(`session.ahead()`).
+
 Colors come from `src/lib/ui/tokens.css`, which the site loads too, so a new
 color goes there and not in a page. Sizes stay with each: 1rem is 14px in the
 app's window and about 20px over the game.
@@ -291,7 +298,7 @@ Solver (client-side; pages memoize with `createMemo` + fingerprints):
 1. Force each of top `CANDIDATE_DEPTH=20` as first pick
 2. Slot-aware fill: best unused team × open slot by `usage × affinity` (`MIN_SLOT_RATE` = 10% hard floor — never seat below)
 3. Pairwise preferred-slot swaps; score `0.6×min + 0.4×mean` (recomputed after swaps). If no first pick filled every slot, `findFullBoard` (`full-board.ts`) searches every seating, so a full board is never missed. The top board's score can still be below the best possible
-4. Fallback: owned-only, then missing budget 0→4. Incomplete boards are hidden except in Stygian Video clears (ADR-0040); pages CTA to Pulls instead
+4. Fallback: owned-only, then missing budget 0→4. Incomplete boards are hidden except in Stygian Video clears (ADR-0040); pages CTA to Pulls instead. Without a saved roster, Abyss and every Stygian mode solve over every team as if the player owned everyone (`no-roster.ts`) and skip `/api/teams`; Stygian still asks for clears, with every character
 5. Pins (ADR-0014, Proposed): every entry point takes optional `SlotPins` (slot → team_key), seated first and never moved by the swap pass. Pages show one board, not a pager: `buildEndgameBoard` (`endgame-board.ts`) turns a mode's `EndgameSolver` (`abyssEndgameSolver`, `stygianEndgameSolver`) plus pins into the current board, per-slot offers and "Your pick" / "Adjusted" marks. A team is offered only if pinning it still yields a complete board with no more missing characters than the best board (`board-pins.ts`)
 
 Live Stygian (ADR-0040) uses the same cheap-clears lane with a schedule ID. Boss IDs match videos across cycles. Video clears shows partial boards in measured cycles too, still requiring usage there; `stygianClearedBosses` says which bosses anyone has cleared. Without usage, a Fearless clear at baseline makes a seat eligible. If the full solver fails, search every pair of fields, then single fields, minimizing total time at the best coverage. Offers must keep that coverage. Check each boss's clears independently of the roster so the board can distinguish missing videos from unavailable teams.
@@ -351,7 +358,7 @@ Before writing a route or page, name the lane and use its single entry point:
 - **Live Stygian** (ADR-0040) → `liveStygianBoard` from `/api/static` only on `/tools/stygian`. The game schedule can lead usage. All measured stores and the desktop endgame route keep the latest YSHelper version.
 - **Predicted Abyss teams** (ADR-0024, Proposed) → `abyssForecastBoard`, filled from `/api/static` while a new Abyss has no usage data. Only the Abyss page and `syncEndgame()` read it.
 - **Weapon / artifact data in UI** → `useWeapon()` / `useEquipmentData()`. Pages don't touch `weaponByKey` or `equipmentVersion`; "is an icon displayable" is `weaponIconSrc`.
-- **Redemption codes** (ADR-0046) → `/api/codes` for the file, `shownCodes()` (`codes/redemption-codes.ts`) for what to show now. The file is cached, so never show its list unfiltered. `CodesSheet.svelte` is the only place that shows them. The scripts repo finds the codes; the site never calls their sources.
+- **Redemption codes** (ADR-0046) → `/api/codes` for the file, `shownCodes()` (`codes/redemption-codes.ts`) for what to show now. The file is cached, so never show its list unfiltered. `CodesSheet.svelte` is the only place that shows them. `app/new-codes.ts` asks once per page load, when idle, and marks the Codes button when a code is new to this browser (`codes/codes-seen.ts`). The scripts repo finds the codes; the site never calls their sources.
 - **Roster-keyed DB read** → `require*` validation, then `cachedRosterRpc`.
 - **Public CDN JSON** (investment, character index/kit/summary, TCG cards, emotes, upgrade costs, Theater seasons, redemption codes) → fetch (through `server/cdn-file.ts`) + L1/Valkey in a `#lib/server/*` loader, then `loadFromCdn` in the route. No route-file fetching or hand-rolled error mapping; a 404 for a missing entry stays in the handler.
 - **Auth-scoped DB access** → `requireUser` + `assertNoDbError`; rows stay scoped to that id.

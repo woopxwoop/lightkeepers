@@ -2,10 +2,13 @@
   /** Phone nav: the sections, the farming and codes sheets, and site links. */
   import { page } from "$app/state";
   import { authClient } from "#lib/auth-client.js";
+  import { newCodes } from "#lib/app/new-codes.js";
   import { codesOpen } from "#lib/codes/codes-open.js";
+  import { newCodesLabel } from "#lib/codes/codes-seen.js";
   import { plannerItineraryOpen } from "#lib/planner/planner-itinerary-open.js";
   import { DISCORD_INVITE_URL } from "#lib/site.js";
   import ModalSheet from "#lib/ui/components/ModalSheet.svelte";
+  import NewCodesMark from "#lib/ui/components/NewCodesMark.svelte";
   import ProfileAvatar from "#lib/ui/components/ProfileAvatar.svelte";
   import IconCalendarWeek from "#lib/ui/icons/IconCalendarWeek.svelte";
   import IconGift from "#lib/ui/icons/IconGift.svelte";
@@ -91,9 +94,10 @@
     type="button"
     class="drawer-farm drawer-enter"
     style:--i={navSections.length + 2}
+    aria-label={newCodesLabel("Codes", $newCodes)}
     onclick={openCodes}
   >
-    <IconGift size={16} />
+    <span class="drawer-gift"><IconGift size={16} /><NewCodesMark /></span>
     Codes
   </button>
 
@@ -210,6 +214,10 @@
     background: var(--control-fill);
     font-size: var(--text-base);
     cursor: pointer;
+  }
+
+  .drawer-gift {
+    position: relative;
   }
 
   .drawer-foot {

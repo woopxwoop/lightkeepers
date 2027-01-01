@@ -6,7 +6,7 @@
 
 import type {
   Character,
-  CharacterOwned,
+  CharacterOwnership,
   StygianCheapClearRow,
   StygianClearVideo,
   StygianClearVideoPair,
@@ -19,7 +19,7 @@ import {
   slotCandidates,
   solveStygian,
   solveStygianCheapClears,
-  solveStygianHybrid,
+  prepareStygianHybrid,
   solveStygianWithFallback,
   SOLVER_REVISION,
   type Solution,
@@ -81,7 +81,7 @@ export function cheapClearsRequestKey(input: {
   difficulty: string;
   fetchMaxCost: number;
   board: BoardEnemies;
-  owned: CharacterOwned[];
+  owned: readonly CharacterOwnership[];
   attempt: number;
 }): string {
   const ids = stygianBossIds(input.board);
@@ -100,7 +100,7 @@ type SolveInput = {
   liveScheduleId?: number;
   solverMode: StygianSolverMode;
   maxCost: number;
-  owned: CharacterOwned[];
+  owned: readonly CharacterOwnership[];
   ownedTeams: StygianTeam[];
   allTeams: StygianTeam[];
   mapping: Map<string, Character>;
@@ -155,19 +155,15 @@ export function stygianEndgameSolver(
       return null;
     }
     const c0r0Pairs = c0r0ClearPairKeys(settledRows ?? [], mapping);
+    const solve = prepareStygianHybrid(
+      ownedTeams,
+      allTeams,
+      ownedNames,
+      slotEnemies,
+      c0r0Pairs,
+    );
     const run = (pins: SlotPins, ownedOnly: boolean) =>
-      firstCompleteBoard(
-        solveStygianHybrid(
-          ownedTeams,
-          allTeams,
-          ownedNames,
-          slotEnemies,
-          c0r0Pairs,
-          1,
-          pins,
-          ownedOnly,
-        ),
-      );
+      firstCompleteBoard(solve(1, pins, ownedOnly));
     return {
       slots,
       solve: (pins) => run(pins, false),

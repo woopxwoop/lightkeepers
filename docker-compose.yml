@@ -10,6 +10,8 @@ services:
       - .env
     environment:
       VALKEY_URL: ${VALKEY_URL:-redis://valkey:6379}
+    volumes:
+      - ./data/immutable:/app/data/immutable:ro
     restart: unless-stopped
     # Optional host bind for curl/debug. Bound to loopback so the public
     # internet cannot bypass Cloudflare Tunnel (rate limits, /metrics, etc.).

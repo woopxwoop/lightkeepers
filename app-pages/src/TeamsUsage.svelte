@@ -19,7 +19,6 @@
   ] as const;
   let read = $derived(people.analytics[mode]);
   let state = $derived(read.states[id]);
-  $effect(() => read.want(id));
 
   let data = $derived(state?.data?.value);
   let headline = $derived(usageHeadline(data?.usage ?? []));

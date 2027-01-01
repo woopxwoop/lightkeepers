@@ -1,0 +1,10 @@
+# yaml-language-server: $schema=https://coderabbit.ai/integrations/schema.v2.json
+# Everything else, and the other filters, come from the settings on coderabbit.ai.
+# Without this line, this file would replace them.
+inheritance: true
+reviews:
+  path_filters:
+    - "app-pages/**"
+    - "!app-pages/dist/**"
+    # Saved sample answers from the site.
+    - "!app-pages/preview/*.json"

@@ -1,4 +1,8 @@
 <script lang="ts">
+  /**
+   * Stygian build-your-board (ADR-0014). Without a saved roster, every mode
+   * runs as if the player owned everyone.
+   */
   import {
     liveFieldMessage,
     type LiveStygian,
@@ -33,16 +37,13 @@
     stygianVersionNumber,
     abyssVersionNumber,
   } from "#lib/stores/versions.js";
-  import {
-    assignmentKeyFor,
-    boardSlotRate,
-    createMemo,
-  } from "#lib/boards/board-solutions.js";
+  import { assignmentKeyFor, createMemo } from "#lib/boards/board-solutions.js";
   import {
     ENDGAME_MODES,
     buildEndgameBoard,
     type EndgameBoardView,
   } from "#lib/boards/endgame-board.js";
+  import { everyoneOwned } from "#lib/boards/no-roster.js";
   import { hasPins, pinTeam, pinsKey } from "#lib/boards/board-pins.js";
   import type { SlotPins } from "#lib/boards/solver.js";
   import {
@@ -71,7 +72,7 @@
   import PullsCta from "#lib/ui/components/stygian-solution-board/PullsCta.svelte";
   import SlotOffers from "#lib/ui/components/endgame-board/SlotOffers.svelte";
   import SlotCard from "#lib/ui/components/endgame-board/SlotCard.svelte";
-  import ClearVideos from "#lib/ui/components/stygian-solution-board/ClearVideos.svelte";
+  import FieldLead from "#lib/ui/components/stygian-solution-board/FieldLead.svelte";
   import {
     STYGIAN_CHEAP_CLEARS_DEFAULT_MAX_COST,
     STYGIAN_CHEAP_CLEARS_DIFFICULTY,
@@ -119,6 +120,12 @@
     meta?: Snippet;
   } = $props();
 
+  let newcomer = $derived($showRosterSetup);
+  let owned = $derived(
+    newcomer
+      ? everyoneOwned($charactersOwned, $allTeamsStygian)
+      : $charactersOwned,
+  );
   let enemies = $derived(live?.enemies ?? $stygianEnemiesBoard);
   let storedSolverMode = $derived($displayPreferences.stygianSolverMode);
   let solverMode = $derived(
@@ -143,7 +150,7 @@
     // Re-subscribe when boards settle so we retry after setVersionNumbers.
     // Wait for roster seed too: an empty character list is the all-teams sentinel.
     void $staticBoardsPhase;
-    if (!$charactersHydrated || live) return;
+    if (!$charactersHydrated || live || newcomer) return;
     if (abyssVersionNumber < 0 || stygianVersionNumber < 0) return;
     ensureTeamsOwned($charactersOwned).catch(console.error);
   });
@@ -178,7 +185,7 @@
   let cheapClearsRequest = 0;
 
   let hasOwnedCharacters = $derived(
-    $charactersOwned.some((character) => character.isOwned),
+    owned.some((character) => character.isOwned),
   );
 
   let cheapBoardVersion = $derived.by(() => {
@@ -194,7 +201,7 @@
       difficulty: clearDifficulty,
       fetchMaxCost: cheapClearsFetchMaxCost,
       board: enemies,
-      owned: $charactersOwned,
+      owned,
       attempt: cheapClearsAttempt,
     });
   });
@@ -229,7 +236,7 @@
       hasOwnedCharacters &&
       boards.kind === "board" &&
       stygianVersionNumber >= 0;
-    const owned = $charactersOwned;
+    const roster = owned;
     const ids = stygianBossIds(enemies);
     const key = cheapRequestKey;
     // Version ints update when boards apply — phase is the reactive hook.
@@ -242,7 +249,7 @@
     const id = ++cheapClearsRequest;
     cheapClearsFetch = { phase: "loading", key };
     ensureCheapClears({
-      owned,
+      owned: roster,
       stygianVersion: cheapBoardVersion,
       scheduleId: live?.scheduleId,
       enemyIds: ids,
@@ -259,22 +266,20 @@
       });
   });
 
-  let solveInput = $derived.by(() => {
-    const needsOwnedTeams =
-      solverMode === "yshelper" || solverMode === "hybrid";
-    if (
-      needsOwnedTeams &&
+  let needsOwnedTeams = $derived(
+    (solverMode === "yshelper" || solverMode === "hybrid") &&
       hasOwnedCharacters &&
-      $teamsOwnedStatus !== "ready"
-    ) {
-      return null;
-    }
+      !newcomer,
+  );
+
+  let solveInput = $derived.by(() => {
+    if (needsOwnedTeams && $teamsOwnedStatus !== "ready") return null;
     return {
       liveScheduleId: live?.scheduleId,
       solverMode,
       maxCost,
-      owned: $charactersOwned,
-      ownedTeams: $teamsOwnedStygian,
+      owned,
+      ownedTeams: newcomer ? $allTeamsStygian : $teamsOwnedStygian,
       allTeams: $allTeamsStygian,
       mapping,
       slotEnemies: stygianSlotEnemies(enemies),
@@ -342,24 +347,26 @@
   });
 
   let loading = $derived(!$charactersHydrated || boards.kind === "loading");
-  let showsBoard = $derived(
-    !$rosterLoadFailed &&
-      !loading &&
-      boards.kind !== "empty-error" &&
-      (!$showRosterSetup || !!live),
+  /** Nothing to show a new player: not even the season's most used teams. */
+  let noTeams = $derived(newcomer && !live && $allTeamsStygian.length === 0);
+  let title = $derived(
+    !newcomer
+      ? "Best board"
+      : videoClearsMode
+        ? "Fastest clears"
+        : solverMode === "hybrid"
+          ? "Popular teams"
+          : "Most used teams",
   );
-  let ownedRosterPending = $derived(
-    hasOwnedCharacters &&
-      ($teamsOwnedStatus === "idle" || $teamsOwnedStatus === "loading"),
+  let showsBoard = $derived(
+    !$rosterLoadFailed && !loading && boards.kind !== "empty-error" && !noTeams,
   );
   let waitingForOwned = $derived(
-    (solverMode === "yshelper" || solverMode === "hybrid") &&
-      ownedRosterPending,
+    needsOwnedTeams &&
+      ($teamsOwnedStatus === "idle" || $teamsOwnedStatus === "loading"),
   );
   let ownedTeamsFailed = $derived(
-    (solverMode === "yshelper" || solverMode === "hybrid") &&
-      hasOwnedCharacters &&
-      $teamsOwnedStatus === "error",
+    needsOwnedTeams && $teamsOwnedStatus === "error",
   );
   let boardStatus = $derived(
     stygianBoardStatus({
@@ -430,7 +437,7 @@
       <Button variant="secondary" onclick={retryStaticBoards}>Try again</Button>
     {/snippet}
   </EmptyState>
-{:else if $showRosterSetup && !live}
+{:else if noTeams}
   <EmptyState
     message="Set up your roster to find Stygian clears that match what you own."
   >
@@ -441,8 +448,9 @@
 {:else}
   <div class="solution-board">
     <BoardHead
-      title="Best board"
+      {title}
       {changed}
+      {newcomer}
       onreset={() => (pins = {})}
       {meta}
       note={live ? liveNote : undefined}
@@ -467,14 +475,12 @@
       {/snippet}
     </BoardHead>
 
-    {#if live && $showRosterSetup}
-      <PullsCta href={rosterPath}>Configure roster</PullsCta>
-    {/if}
     {#if boardStatus !== "board" && !(live && boardStatus === "none")}
       <Surface flush>
         <BoardStatus
           status={boardStatus}
           {solverMode}
+          {newcomer}
           onretryteams={retryTeamsOwned}
           onretryclears={retryCheapClears}
         />
@@ -508,21 +514,15 @@
               onuse={(teamKey) => useTeam(slot, teamKey)}
             >
               {#snippet lead()}
-                {#if time != null}
-                  <span>{time}s</span>
-                {/if}
-                {#if clears.length > 0}
-                  <ClearVideos
-                    {clears}
-                    limit={clearsShownLimit(slot)}
-                    onshowmore={() => showMoreClears(slot)}
-                  />
-                {/if}
-                {#if assignment && !live}
-                  <span
-                    >{boardSlotRate(assignment.team, slot).toFixed(0)}% usage</span
-                  >
-                {/if}
+                <FieldLead
+                  slotKey={slot}
+                  team={live ? undefined : assignment?.team}
+                  {time}
+                  {clears}
+                  limit={clearsShownLimit(slot)}
+                  {newcomer}
+                  onshowmore={() => showMoreClears(slot)}
+                />
               {/snippet}
             </SlotOffers>
           </SlotCard>

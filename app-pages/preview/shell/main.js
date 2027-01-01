@@ -9,6 +9,7 @@ const pages = await start(get("planner"), get("characters"), get("achievements")
 const { invoke } = window.__TAURI__.core;
 const { view } = await invoke("view");
 pages.see(view);
+await window.__TAURI__.event.listen("changed", ({ payload }) => pages.see(payload));
 function open(section, page) {
   for (const button of sections) button.setAttribute("aria-current", button.value === section);
   for (const group of groups) {
