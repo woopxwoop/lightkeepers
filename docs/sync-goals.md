@@ -12,6 +12,9 @@ No body, game UID or login session is needed.
 | `?scope=all`               | Every saved goal.                              |
 | `?scope=goal&goal=goal-1`  | Only the goal with that ID. URL-encode the ID. |
 
+Add `needs=1` to also get what each goal needs by itself. With `scope=all`, the app
+can then total any selection while the site can't be reached. An older site ignores it.
+
 ## Response fields
 
 The [example response](sync-goals.example.json) uses illustrative values.
@@ -47,6 +50,7 @@ site [separately](sync-materials.md).
 | `exp[].amount`                    | EXP points required.                                                                                 |
 | `exp[].items`                     | Array of items that supply this kind of EXP.                                                         |
 | `exp[].items[].value`             | EXP points supplied by one item.                                                                     |
+| `needs`                           | Only with `needs=1`. What each goal needs, by goal ID, in any scope. See below.                      |
 
 Each material and EXP item has an English `name`. Their optional `icon`, like a
 group's, is an absolute URL on `https://api.lightkeepers.moe`. Match names to GOOD keys by
@@ -65,6 +69,23 @@ the highest rank needed. For example, a goal that needs only Philosophies of Jus
   ]
 ]
 ```
+
+Each entry in `needs` covers one goal:
+
+```json
+"needs": {
+  "goal-1": {
+    "mora": 1673100,
+    "materials": { "100058": 168 },
+    "exp": { "character": 7000000, "weapon": 0 }
+  }
+}
+```
+
+To total a selection, add up its entries. Names, groups and crafting come from the
+`scope=all` answer: drop the materials the selection doesn't need, then the empty
+groups, and cut each crafting list after the highest rank still needed. An `other`
+group takes the name of its last remaining material.
 
 If no goals match, including when a selected goal was deleted, `mora` is 0
 and `materials`, `groups`, `crafting` and `exp` are empty. The full `goals` list is still returned.
