@@ -15,6 +15,14 @@ test.beforeEach(async ({ page }) => {
   await installApiMocks(page);
 });
 
+/** Works whether this or the helper's roster seed runs first. */
+async function startWithoutRoster(page: Page) {
+  await page.addInitScript(() => {
+    localStorage.removeItem("charactersOwned");
+    localStorage.setItem("lk:roster:guest", "{}");
+  });
+}
+
 /** A new Abyss that has no usage data yet. */
 async function mockForecast(page: Page) {
   await page.route("**/api/static", async (route) => {
@@ -81,8 +89,7 @@ test("a new Abyss without data shows predicted teams, not usage", async ({
 });
 
 test("without a roster, the most used teams show first", async ({ page }) => {
-  // Runs after the helper's seed, so this player has no saved roster.
-  await page.addInitScript(() => localStorage.removeItem("charactersOwned"));
+  await startWithoutRoster(page);
   const teamRequests = trackApiPaths(page, ["/api/teams"]);
   await page.goto("/tools/abyss");
 
@@ -106,7 +113,7 @@ test("without a roster, the most used teams show first", async ({ page }) => {
 test("without a roster and without data, teams are predicted", async ({
   page,
 }) => {
-  await page.addInitScript(() => localStorage.removeItem("charactersOwned"));
+  await startWithoutRoster(page);
   await mockForecast(page);
   await page.goto("/tools/abyss");
 
