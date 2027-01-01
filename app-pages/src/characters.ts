@@ -54,7 +54,13 @@ export type Character = {
   /** Null when no levels are saved. */
   progress: Progress | null;
   /** What a goal can be added for: one, or one per element for the Traveler. */
-  goals: { item: string; element: string; suggested: string | null }[];
+  goals: {
+    item: string;
+    element: string;
+    suggested: string | null;
+    /** The id in `separateBuilds` they wear. Older sites leave it out, as for anyone with one build or no gear. */
+    build?: string;
+  }[];
 };
 
 export type Characters = {
@@ -148,15 +154,17 @@ export function opening<Goal extends { item: string; element: string }>(
 }
 
 /**
- * The build to show: the one `picked`, else the first. All of it is that
- * build's own, so what it lacks stays missing. Anyone with one build, and an
+ * The build to show: the one `picked`, else the one `worn`, else the first. All
+ * of it is that build's own, so what it lacks stays missing. Anyone with one build, and an
  * answer from an older site, has only `builds`.
  */
 export function shownBuild(
   { builds, separateBuilds }: Pick<Builds, "builds" | "separateBuilds">,
   picked?: string,
+  worn?: string,
 ): { build: Build | null; id?: string } {
-  const build = separateBuilds?.find(({ id }) => id === picked) ?? separateBuilds?.[0];
+  const find = (wanted?: string) => separateBuilds?.find(({ id }) => id === wanted);
+  const build = find(picked) ?? find(worn) ?? separateBuilds?.[0];
   return build ? { build, id: build.id } : { build: builds };
 }
 

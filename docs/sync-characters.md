@@ -27,6 +27,7 @@ The [example response](sync-characters.example.json) uses illustrative values.
 | `characters[].goals`                             | What a goal can be added for. The Traveler has one per element; an empty list means none.                                                                       |
 | `characters[].goals[].item`                      | The `item` to send in an [`add`](sync-goals.md#changing-goals).                                                                                                 |
 | `characters[].goals[].suggested`                 | What that goal would raise, worded as on the planner. Null when Builds suggests nothing, or nothing above the player's levels.                                  |
+| `characters[].goals[].build`                     | Only for an owned character with several builds who wears artifacts: the `id` in `separateBuilds` that the gear fits best.                                      |
 
 Every stat is a `name`, an `icon` and ready-made `text`, such as `46.6%`.
 
@@ -58,7 +59,8 @@ from above as the ID, such as `Hutao` or `PlayerBoy-Pyro`.
 
 `builds` mixes all of a character's builds, for older apps. When `separateBuilds`
 is there, show a switch with each `name` and take everything from the picked one.
-Its lists can be empty: never fill them from `builds`. `id` stays the same when a
+Its lists can be empty: never fill them from `builds`. Open the switch on the
+player's `goals[].build`, else on the first. `id` stays the same when a
 name changes, so save that if you remember the pick.
 
 The app skips the Talents card in `builds.invest` when it has `builds.talents`.
