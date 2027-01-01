@@ -14,3 +14,14 @@ pnpm exec tsx patch-notes/recorder/render.ts planner-craft 5.6
 `5.6` is the second that shows the result, for people who turned animations off. Set `FFMPEG` if ffmpeg isn't on your PATH.
 
 The files land in `patch-notes/clips/`. Keep a clip near 8 seconds and 600 KB, and look at it before you commit it.
+
+## The pickup card on `/app`
+
+`pickup.ts` films the desktop app's own pickup card, with example numbers. Export the app's files from the companion repo to a folder outside both repos, then draw the clip:
+
+```bash
+git -C <companion> archive origin/develop app/ui | tar -x -C <folder>
+APP_UI=<folder>/app/ui pnpm exec tsx patch-notes/recorder/pickup.ts
+```
+
+It writes `static/desktop-app/pickup.mp4` and its picture, `pickup.webp`. Run it again when the app's card changes.

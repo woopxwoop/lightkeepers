@@ -4,7 +4,7 @@
   import PageShell from "#lib/ui/components/PageShell.svelte";
   import { achievementsPath, battlesPath } from "#lib/ui/nav-links.js";
   import { getSiteBackgroundUrl } from "#lib/utils.js";
-  import PickupDemo from "./PickupDemo.svelte";
+  import PickupClip from "./PickupClip.svelte";
 
   const downloadPath = resolve("app/download");
 
@@ -99,7 +99,15 @@
     alt="The app's Characters page, with Furina's recommended builds open"
   />
 
-  <PickupDemo />
+  <section class="feature">
+    <div>
+      <h2>See your progress as you farm</h2>
+      <p class="quiet">
+        Pick up something you need and the count shows over the game.
+      </p>
+    </div>
+    <PickupClip />
+  </section>
 
   <section>
     <h2>See what's left to farm without leaving the game</h2>
@@ -475,7 +483,6 @@
   }
 
   @media (min-width: 800px) {
-    /* The same columns as the pickup demo. */
     .feature {
       grid-template-columns: 1fr 1.35fr;
       gap: 4rem;

@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect, type Page } from "@playwright/test";
 import { DISCORD_INVITE_URL } from "../src/lib/site";
 import { installApiMocks } from "./helpers";
 
@@ -56,17 +56,73 @@ test("it says what stays on the PC, and that materials don't", async ({
   await expect(answer).not.toContainText("material");
 });
 
-test("the pickup counter counts up to the goal", async ({ page }) => {
+/** Serves a small stand-in video and lists what was asked for. */
+async function openWithVideo(page: Page, broken = false): Promise<string[]> {
+  const asked: string[] = [];
   await installApiMocks(page);
+  await page.route("**/desktop-app/*.mp4", (route) => {
+    asked.push(route.request().url());
+    return broken
+      ? route.fulfill({ status: 404 })
+      : route.fulfill({ path: "tests/fixtures/clip.webm" });
+  });
   await page.goto("/app");
+  return asked;
+}
+const picture = (page: Page) =>
+  page.getByRole("img", { name: "The app's pickup card" });
+const paused = (page: Page) =>
+  page.locator("video").evaluate((v: HTMLVideoElement) => v.paused);
 
-  const pick = page.getByRole("button", { name: "Pick up a Qingxin" });
-  const card = page.getByRole("status").filter({ hasText: "Qingxin" });
-  await expect(async () => {
-    if (await pick.isVisible()) await pick.click({ timeout: 500 });
-    await expect(card).toContainText("Reached", { timeout: 100 });
-  }).toPass();
-  await expect(card).toContainText("168 / 168");
+test("the pickup video plays once it's on screen and can be paused", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  const asked = await openWithVideo(page);
+  await expect(
+    page.getByRole("button", { name: "Pause video" }),
+  ).toBeAttached();
+  expect(asked).toEqual([]);
+
+  await picture(page).scrollIntoViewIfNeeded();
+  await expect(page.locator("video.ready")).toBeVisible();
+  await expect.poll(() => paused(page)).toBe(false);
+
+  // Off screen it stops, and it goes on when it's back.
+  await page.evaluate(() => scrollTo(0, document.body.scrollHeight));
+  await expect.poll(() => paused(page)).toBe(true);
+  await picture(page).scrollIntoViewIfNeeded();
+  await expect.poll(() => paused(page)).toBe(false);
+
+  await page.getByRole("button", { name: "Pause video" }).click();
+  await expect.poll(() => paused(page)).toBe(true);
+  await page.getByRole("button", { name: "Play video" }).click();
+  await expect.poll(() => paused(page)).toBe(false);
+});
+
+test("with reduced motion the finished card stays until Play", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  const asked = await openWithVideo(page);
+  await picture(page).scrollIntoViewIfNeeded();
+  const play = page.getByRole("button", { name: "Play video" });
+  await expect(play).toBeVisible();
+  await expect(page.locator("video")).toHaveCount(0);
+  expect(asked).toEqual([]);
+
+  await play.click();
+  await expect.poll(() => paused(page)).toBe(false);
+});
+
+test("the finished card stays when the video can't load", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  const asked = await openWithVideo(page, true);
+  await picture(page).scrollIntoViewIfNeeded();
+  await expect.poll(() => asked.length).toBeGreaterThan(0);
+  await expect(page.locator("video")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: /video$/ })).toHaveCount(0);
+  await expect(picture(page)).toBeVisible();
 });
 
 test("the download goes to our releases", async ({ page }) => {
