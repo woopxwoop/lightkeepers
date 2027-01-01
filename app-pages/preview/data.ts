@@ -27,6 +27,7 @@ const PEOPLE: [string, string, Element | null, string, number, string, number][]
   ["Sucrose", "Sucrose", "Anemo", K, 4, "e4012", 80],
   ["Ayaka", "Kamisato Ayaka", "Cryo", S, 5, "e29012", 80],
   ["Ganyu", "Ganyu", "Cryo", B, 5, "e4006", 80],
+  ["Cyno", "Cyno", "Electro", P, 5, "e24014", 80],
   ["Mavuika", "Mavuika", "Pyro", C, 5, "e36010", 80],
   ["Citlali", "Citlali", "Cryo", K, 5, "e36005", 80],
   ["Xilonen", "Xilonen", "Geo", S, 5, "e36003", 80],
