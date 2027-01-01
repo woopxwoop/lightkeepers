@@ -1,18 +1,15 @@
 <script lang="ts">
   import type { Snippet } from "svelte";
   import { getUiAssetUrl } from "#lib/utils.js";
-  import { wears, type Builds, type Progress } from "./characters.ts";
+  import { wears, type Build, type Progress } from "./characters.ts";
   import { fallback } from "./image.ts";
   import { iconOf } from "./live.ts";
   import Tip from "./Tip.svelte";
 
-  let {
-    builds,
-    progress,
-  }: { builds: NonNullable<Builds["builds"]>; progress: Progress | null } = $props();
+  let { builds, progress }: { builds: Build; progress: Progress | null } = $props();
 
-  type Weapon = NonNullable<Builds["builds"]>["weapons"][number];
-  type ArtifactSet = NonNullable<Builds["builds"]>["sets"][number];
+  type Weapon = Build["weapons"][number];
+  type ArtifactSet = Build["sets"][number];
 
   let talents = $derived(builds.talents);
   let cards = $derived(builds.invest.filter((card) => !talents || card.title !== "Talents"));
