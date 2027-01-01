@@ -274,6 +274,17 @@ test("a page that was opened already isn't read ahead", async () => {
   assert.equal(it.asks.length, 0);
 });
 
+test("a visit that failed keeps its message until the player tries again", async () => {
+  const it = world();
+  it.connect(1);
+  it.session.look(it.source);
+  it.asks.pop()!.settle(false);
+  await settled();
+  it.session.ahead(it.source);
+  assert.equal(it.asks.length, 0);
+  assert.deepEqual(it.page.state, { data: null, loading: false, failed: true });
+});
+
 test("a failed read ahead stays quiet, and the visit reads again", async () => {
   const it = world();
   it.connect(1);

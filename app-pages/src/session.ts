@@ -89,7 +89,9 @@ export class Session {
 
   /** Reads it before its page is opened, once for each account. A visit takes over from there. */
   ahead(source: Source) {
-    if (this.#ahead || this.#waits || this.#replacing || source.state.data) return;
+    if (this.#ahead || this.#waits || this.#replacing) return;
+    // A visit came first. If it failed, its message stays until the player tries again.
+    if (source.state.data || source.state.failed) return;
     this.#ahead = source;
     source.visit();
   }
