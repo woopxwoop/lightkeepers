@@ -6,7 +6,7 @@
   import { dismiss } from "./escape.ts";
   import GoalEditor from "./GoalEditor.svelte";
   import GoalPicker from "./GoalPicker.svelte";
-  import { goals } from "./goals.svelte.ts";
+  import { goals, UNREACHED } from "./goals.svelte.ts";
   import {
     fromSite,
     iconOf,
@@ -19,6 +19,7 @@
   } from "./live.ts";
   import { unfinished } from "./planner.ts";
   import PlannerView from "./PlannerView.svelte";
+  import { clock } from "./reach.ts";
   import { tauri } from "./tauri.ts";
 
   let {
@@ -66,6 +67,23 @@
       : "";
     return [read, goals.note].filter(Boolean).join(" / ");
   });
+
+  /** An outdated app is refused, so trying again wouldn't help it. */
+  let unreached = $derived(goals.offline && !goals.outdated);
+  let bar = $derived(
+    unreached && {
+      title: UNREACHED,
+      // A lost change says why, unless the title does.
+      problem: goals.problem === `${UNREACHED}.` ? "" : goals.problem,
+      note: goals.readAt ? `Goals from ${clock(goals.readAt, now)}` : "",
+      busy: goals.refreshing,
+      again: () => goals.refresh(),
+    },
+  );
+  /** What there is without the site may be out of date or cleared, so an empty list says nothing. */
+  let empty = $derived(
+    list.length || goals.offline || goals.outdated ? "" : goals.note || "You have everything these goals need.",
+  );
 
   let left = $derived(goals.note || !list.length ? undefined : unfinished(list));
 
@@ -126,14 +144,26 @@
 
 <svelte:window onstorage={follow} />
 
+{#if !goals.all.length && (goals.offline || goals.outdated)}
+  <div class="alone">
+    {#if unreached}
+      <h1>{UNREACHED}</h1>
+      <p>Check your internet connection, or try again in a minute.</p>
+      <button class="primary" disabled={goals.refreshing} onclick={() => goals.refresh()}>Try again</button>
+    {:else}
+      <h1>{goals.offlineMessage}</h1>
+    {/if}
+  </div>
+{:else}
 <PlannerView
   {rows}
   {shown}
   sections={list}
   {status}
+  {bar}
   {left}
   problem={goals.problem}
-  empty={list.length ? "" : goals.note || "You have everything these goals need."}
+  {empty}
   {crafting}
   {motion}
   oncraft={list.length && chains.length ? setCraft : undefined}
@@ -144,6 +174,7 @@
   editor={editable && editing && one?.start && one.target ? editor : false}
   picker={editable && open === "picker" ? picker : false}
 />
+{/if}
 
 {#snippet actions()}
   {#if one}
@@ -184,3 +215,31 @@
     oncancel={() => (open = null)}
   />
 {/snippet}
+
+<style>
+  .alone {
+    margin: auto;
+    display: grid;
+    justify-items: center;
+    gap: 1rem;
+    text-align: center;
+  }
+  h1 {
+    font-size: 1.8571rem;
+    color: var(--display-color);
+  }
+  .alone p {
+    color: var(--foreground-quiet);
+  }
+  .alone button {
+    height: 3.1429rem;
+    margin-top: 0.4286rem;
+    padding: 0 1.4286rem;
+    border-radius: 0.7143rem;
+    font-size: 1rem;
+  }
+  .alone button:disabled {
+    opacity: 0.5;
+    cursor: default;
+  }
+</style>
