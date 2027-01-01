@@ -22,6 +22,7 @@
     shown,
     sections,
     status,
+    bar = false,
     left,
     empty,
     crafting = false,
@@ -40,6 +41,8 @@
     shown: string;
     sections: Section[];
     status: string;
+    /** In place of the status while the site can't be reached. */
+    bar?: false | { title: string; problem: string; note: string; busy: boolean; again: () => void };
     /** How many materials are left, said after the status. */
     left?: number;
     /** Said when there is nothing to list. */
@@ -83,7 +86,13 @@
 
 <div class="head">
   <h1 class="sr-only">Planner</h1>
-  {#if problem}<p role="alert" class="problem">{problem}</p>{:else}
+  {#if bar}
+    <div class="bar" role="status">
+      <strong>{bar.title}</strong>
+      {#if bar.problem}<p class="problem">{bar.problem}</p>{:else}<p>{bar.note}</p>{/if}
+      <button disabled={bar.busy} onclick={bar.again}>Try again</button>
+    </div>
+  {:else if problem}<p role="alert" class="problem">{problem}</p>{:else}
     <p role="status">
       {status}{#if left !== undefined}{status && " / "}<Count
           value={left}
@@ -210,6 +219,40 @@
   }
   .head .problem {
     color: var(--fix-strong);
+  }
+  .head:has(> .bar) {
+    gap: 0.8571rem;
+  }
+  .bar {
+    flex: 1;
+    min-width: 0;
+    min-height: 2.5714rem;
+    display: flex;
+    align-items: center;
+    gap: 0.8571rem;
+    padding: 0.2857rem 0.2857rem 0.2857rem 1rem;
+    border-radius: 0.7143rem;
+    background: var(--surface-selected);
+  }
+  .bar strong {
+    flex: none;
+    font-weight: 600;
+  }
+  .bar p {
+    flex: 1;
+    min-width: 0;
+  }
+  .bar button {
+    flex: none;
+    margin-left: auto;
+    height: 2rem;
+    padding: 0 0.8571rem;
+    border-radius: 0.5rem;
+    background: var(--control-fill-hover);
+    font-size: 0.9286rem;
+  }
+  .bar button:hover:enabled {
+    background: rgb(255 255 255 / 0.18);
   }
   .craft {
     display: flex;

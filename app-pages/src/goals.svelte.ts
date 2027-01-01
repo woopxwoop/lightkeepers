@@ -1,10 +1,14 @@
 import { GoalQueue, type Heard, type Look } from "./goal-queue.ts";
 import type { Edit, LiveGoal, Selection } from "./live.ts";
+import { answers, reach, UNTRIED } from "./reach.ts";
 import { tauri } from "./tauri.ts";
 
 const { invoke } = tauri.core;
 
-export type Tracking = Heard & { note: string };
+/** `read_at` is when the site last answered with goals. Older apps leave it out. */
+export type Tracking = Heard & { note: string; read_at?: number | null };
+
+export const UNREACHED = "Couldn't reach Lightkeepers";
 
 /** The account's goals, and the only way to change them. Both pages use it, so they agree. */
 class Goals {
@@ -29,9 +33,14 @@ class Goals {
   offlineMessage = $derived(this.outdated ? "Update the app to see the latest." : "Offline. This may be out of date.");
   note = $derived(this.outdated ? this.offlineMessage : this.#note);
   #connected = $state(false);
+  #reach = $state.raw(UNTRIED);
   /** Whether the site answered last time. */
-  online = $state(false);
-  offline = $state(false);
+  online = $derived(this.#reach.online);
+  offline = $derived(this.#reach.offline);
+  /** When the goals were read, in Unix seconds, if the app says. */
+  readAt = $derived(this.#reach.readAt);
+  /** `refresh` was asked, and the site hasn't answered yet. */
+  refreshing = $state(false);
   editable = $derived(this.#connected && this.online);
   problem = $state("");
 
@@ -43,20 +52,22 @@ class Goals {
     if (this.#connected && !on) {
       this.#queue.clear();
       this.problem = "";
+      this.#reach = UNTRIED;
+      this.refreshing = false;
     }
     this.#connected = on;
   }
 
   hear(tracking: Tracking) {
-    const { goals, note, offline } = tracking;
+    const { note } = tracking;
     this.#queue.hear(tracking);
     // After a change, what was there stays until the goals arrive.
     if (!this.#queue.moving) this.#note = note;
-    // Null without being offline means they are still loading.
-    if (goals || offline) {
-      this.online = !offline;
-      this.offline = offline;
-    }
+    if (!answers(tracking)) return;
+    // It is reached again, so that is no longer what's wrong.
+    if (this.offline && !tracking.offline && this.problem === `${UNREACHED}.`) this.problem = "";
+    this.#reach = reach(this.#reach, tracking);
+    this.refreshing = false;
   }
 
   /** Whether the app's materials are only empty because a change made it read the goals again. */
@@ -88,7 +99,8 @@ class Goals {
 
   /** Reads the goals again now. */
   refresh() {
-    void invoke("tracking", { selection: null });
+    this.refreshing = true;
+    invoke("tracking", { selection: null }).catch(() => (this.refreshing = false));
   }
 }
 export const goals = new Goals();

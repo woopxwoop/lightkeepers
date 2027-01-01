@@ -37,6 +37,8 @@ const ignored = new Set(["Noel", "Diona"]);
 let selection: Selection = { scope: "starred" };
 let edits = 0;
 let calls = 0;
+/** As the app keeps it: when the site last answered with goals. */
+let read_at: number | null = null;
 const losesSite = state === "offline" || state === "outdated";
 let dropped = false;
 const offline = () => dropped || (losesSite && calls > 0);
@@ -51,12 +53,14 @@ function tracking() {
   const { scope } = selection;
   if (scope === "goal" && !goals.some(({ id }) => id === (selection as { goal: string }).goal))
     selection = { scope: "starred" };
+  if (!down) read_at = Math.floor(Date.now() / 1000);
   emit("tracking", {
     goals: down ? null : goals,
     selection,
     note: down ? "Couldn't load goals." : "",
     offline: down,
     edits,
+    read_at,
   });
   emit("groups", [!has_key || !hasRoster ? null : state === "offline-empty" ? [] : GROUPS, null, null, CHAINS]);
 }
@@ -82,10 +86,10 @@ const commands: Record<string, (args: never) => unknown> = {
   view: () => ({ view, version: "0.0.0", dev_site: "preview", update: "idle", startup: false, can_start_up: true }),
   controls: () => emit("controls", ["Alt+L", true, "", true, false]),
   tracking: ({ selection: next }: { selection: Selection | null }) => {
+    if (next) selection = next;
+    if (has_key) emit("tracking", { goals: null, selection, note: "Loading goals...", offline: false, edits, read_at });
     if (next && has_key) {
-      selection = next;
       // The app forgets its materials until it has read the goals again.
-      emit("tracking", { goals: null, selection, note: "Loading goals...", offline: false, edits });
       emit("groups", [hasRoster ? [] : null, null, null, []]);
     }
     if (has_key) setTimeout(tracking, 50);
