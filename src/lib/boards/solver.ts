@@ -755,12 +755,33 @@ function c0r0SeatCoverage(
   return covered;
 }
 
-/**
- * Slot fill: prefer a C0R0 clear for that boss, then usage × affinity.
- * Forced-first still walks the usage peak so meta boards stay in the pool.
- */
+type HybridSeat = {
+  team: StygianTeam;
+  slot: StygianSlot;
+  cover: number;
+  usage: number;
+};
+
+function hybridRank(
+  team: StygianTeam,
+  slot: StygianSlot,
+  slotEnemies: Record<StygianSlot, number>,
+  c0r0Pairs: ReadonlySet<string>,
+): HybridSeat {
+  return {
+    team,
+    slot,
+    cover: Number(hasC0r0Clear(team.team_key, slotEnemies[slot], c0r0Pairs)),
+    usage: placementScore(team, slot),
+  };
+}
+
+function compareHybridSeats(a: HybridSeat, b: HybridSeat): number {
+  return b.cover - a.cover || b.usage - a.usage;
+}
+
 function greedyHybridPass(
-  teams: StygianTeam[],
+  ranked: readonly HybridSeat[],
   slotEnemies: Record<StygianSlot, number>,
   c0r0Pairs: ReadonlySet<string>,
   forcedFirst?: StygianTeam,
@@ -771,46 +792,8 @@ function greedyHybridPass(
   );
   for (const seat of pinned) placement.commit(seat.team, seat.slot);
 
-  const pairRank = (
-    team: StygianTeam,
-    slot: StygianSlot,
-  ): { cover: number; usage: number } => {
-    if (!isSlotViable(team, slot)) {
-      return { cover: -1, usage: Number.NEGATIVE_INFINITY };
-    }
-    return {
-      cover: hasC0r0Clear(team.team_key, slotEnemies[slot], c0r0Pairs) ? 1 : 0,
-      usage: placementScore(team, slot),
-    };
-  };
-
-  const better = (
-    a: { cover: number; usage: number },
-    b: { cover: number; usage: number },
-  ): boolean => a.cover > b.cover || (a.cover === b.cover && a.usage > b.usage);
-
-  const pickBest = (): boolean => {
-    let bestTeam: StygianTeam | null = null;
-    let bestSlot: StygianSlot | null = null;
-    let best = { cover: -1, usage: Number.NEGATIVE_INFINITY };
-
-    for (const team of teams) {
-      if (!placement.canUseTeam(team)) continue;
-      for (const slot of STYGIAN_SLOT_ORDER) {
-        if (placement.isSlotFilled(slot)) continue;
-        const rank = pairRank(team, slot);
-        if (better(rank, best)) {
-          best = rank;
-          bestTeam = team;
-          bestSlot = slot;
-        }
-      }
-    }
-
-    if (bestTeam == null || bestSlot == null || best.cover < 0) return false;
-    placement.commit(bestTeam, bestSlot);
-    return true;
-  };
+  const pairRank = (team: StygianTeam, slot: StygianSlot) =>
+    hybridRank(team, slot, slotEnemies, c0r0Pairs);
 
   if (forcedFirst && placement.canUseTeam(forcedFirst)) {
     const open = STYGIAN_SLOT_ORDER.filter(
@@ -821,7 +804,10 @@ function greedyHybridPass(
       const slot = open.includes(preferred)
         ? preferred
         : open.reduce((bestSlot, slot) =>
-            better(pairRank(forcedFirst, slot), pairRank(forcedFirst, bestSlot))
+            compareHybridSeats(
+              pairRank(forcedFirst, slot),
+              pairRank(forcedFirst, bestSlot),
+            ) < 0
               ? slot
               : bestSlot,
           );
@@ -829,8 +815,11 @@ function greedyHybridPass(
     }
   }
 
-  while (!placement.isComplete) {
-    if (!pickBest()) break;
+  // Filling a seat can only remove options. A skipped seat stays blocked.
+  for (const { team, slot } of ranked) {
+    if (placement.isComplete) break;
+    if (!placement.isSlotFilled(slot) && placement.canUseTeam(team))
+      placement.commit(team, slot);
   }
 
   // Do not run usage-only slot swaps — they undo C0R0 seat coverage.
@@ -868,97 +857,130 @@ export function solveStygianHybrid(
   /** Skip the missing-character fallback (per-slot offer lists). */
   ownedOnly = false,
 ): Solution<StygianAssignment>[] {
+  return prepareStygianHybrid(
+    ownedTeams,
+    allTeams,
+    ownedNames,
+    slotEnemies,
+    c0r0Pairs,
+  )(count, pins, ownedOnly);
+}
+
+/** One ranking per board, shared by its pinned alternatives and no other roster. */
+export function prepareStygianHybrid(
+  ownedTeams: StygianTeam[],
+  allTeams: StygianTeam[],
+  ownedNames: Set<string>,
+  slotEnemies: Record<StygianSlot, number>,
+  c0r0Pairs: ReadonlySet<string>,
+) {
   const validOwned = byUsageDesc(
     fullyOwnedTeams(ownedTeams, ownedNames).filter(isRecommendableTeam),
   );
-  const candidates = validOwned.slice(0, CANDIDATE_DEPTH);
-  const pinned = resolvePins(
-    validOwned,
-    STYGIAN_SLOT_ORDER,
-    pins,
-    isSlotViable,
-  );
-
-  // A C0R0 clear outweighs any usage score, which is at most 100 a seat.
-  const hybridSeatValue = (team: StygianTeam, slot: StygianSlot) => {
-    const score = seatScore(team, slot);
-    if (score == null) return null;
-    const covered = hasC0r0Clear(team.team_key, slotEnemies[slot], c0r0Pairs);
-    return score + (covered ? 1000 : 0);
-  };
-
-  const ownedSolutions = deduplicateSolutions(
-    pinned == null
-      ? []
-      : withFullBoard(
-          candidates.map((forcedFirst) =>
-            greedyHybridPass(
-              validOwned,
-              slotEnemies,
-              c0r0Pairs,
-              forcedFirst,
-              pinned,
-            ),
-          ),
-          STYGIAN_SLOT_ORDER,
-          () =>
-            findFullBoard(
-              validOwned,
-              STYGIAN_SLOT_ORDER,
-              pinned,
-              hybridSeatValue,
-              sum,
-            ),
-          scoreAssignments,
-        ),
-  )
-    .map((solution) => ({ ...solution, isFallback: false }))
-    .filter((solution) => solution.unfilled.length === 0);
-
-  let pool = ownedSolutions;
-  if (ownedOnly) {
-    // Fall through to ranking with whatever fully owned boards exist.
-  } else if (pool.length === 0) {
-    pool = buildMinMissingStygianSolutions(
-      allTeams,
-      ownedNames,
-      HYBRID_POOL,
-      pins,
-    );
-  } else if (pool.length < count) {
-    const seen = new Set(pool.map((solution) => solutionTeamKey(solution)));
-    const supplemental = buildMinMissingStygianSolutions(
-      allTeams,
-      ownedNames,
-      HYBRID_POOL,
-      pins,
-    ).filter((solution) => {
-      if (solution.unfilled.length > 0) return false;
-      const key = solutionTeamKey(solution);
-      if (seen.has(key)) return false;
-      seen.add(key);
-      return true;
-    });
-    pool = [...pool, ...supplemental];
+  const ranked: HybridSeat[] = [];
+  for (const team of validOwned) {
+    for (const slot of STYGIAN_SLOT_ORDER) {
+      if (isSlotViable(team, slot))
+        ranked.push(hybridRank(team, slot, slotEnemies, c0r0Pairs));
+    }
   }
+  // Stable sort preserves the original team-first, then slot-order tie break.
+  ranked.sort(compareHybridSeats);
+  const candidates = validOwned.slice(0, CANDIDATE_DEPTH);
+  return (
+    count: number,
+    pins?: SlotPins,
+    ownedOnly = false,
+  ): Solution<StygianAssignment>[] => {
+    const pinned = resolvePins(
+      validOwned,
+      STYGIAN_SLOT_ORDER,
+      pins,
+      isSlotViable,
+    );
 
-  return [...pool]
-    .sort((a, b) => {
-      if (a.isFallback !== b.isFallback) {
-        return Number(a.isFallback) - Number(b.isFallback);
-      }
-      const missingDiff = a.neededCharacters.length - b.neededCharacters.length;
-      if (missingDiff !== 0) return missingDiff;
-      if (a.unfilled.length !== b.unfilled.length) {
-        return a.unfilled.length - b.unfilled.length;
-      }
-      const coverDiff =
-        c0r0SeatCoverage(b, slotEnemies, c0r0Pairs) -
-        c0r0SeatCoverage(a, slotEnemies, c0r0Pairs);
-      if (coverDiff !== 0) return coverDiff;
-      return b.score - a.score;
-    })
-    .slice(0, count);
+    // A C0R0 clear outweighs any usage score, which is at most 100 a seat.
+    const hybridSeatValue = (team: StygianTeam, slot: StygianSlot) => {
+      const score = seatScore(team, slot);
+      if (score == null) return null;
+      const covered = hasC0r0Clear(team.team_key, slotEnemies[slot], c0r0Pairs);
+      return score + (covered ? 1000 : 0);
+    };
+
+    const ownedSolutions = deduplicateSolutions(
+      pinned == null
+        ? []
+        : withFullBoard(
+            candidates.map((forcedFirst) =>
+              greedyHybridPass(
+                ranked,
+                slotEnemies,
+                c0r0Pairs,
+                forcedFirst,
+                pinned,
+              ),
+            ),
+            STYGIAN_SLOT_ORDER,
+            () =>
+              findFullBoard(
+                validOwned,
+                STYGIAN_SLOT_ORDER,
+                pinned,
+                hybridSeatValue,
+                sum,
+              ),
+            scoreAssignments,
+          ),
+    )
+      .map((solution) => ({ ...solution, isFallback: false }))
+      .filter((solution) => solution.unfilled.length === 0);
+
+    let pool = ownedSolutions;
+    if (ownedOnly) {
+      // Fall through to ranking with whatever fully owned boards exist.
+    } else if (pool.length === 0) {
+      pool = buildMinMissingStygianSolutions(
+        allTeams,
+        ownedNames,
+        HYBRID_POOL,
+        pins,
+      );
+    } else if (pool.length < count) {
+      const seen = new Set(pool.map((solution) => solutionTeamKey(solution)));
+      const supplemental = buildMinMissingStygianSolutions(
+        allTeams,
+        ownedNames,
+        HYBRID_POOL,
+        pins,
+      ).filter((solution) => {
+        if (solution.unfilled.length > 0) return false;
+        const key = solutionTeamKey(solution);
+        if (seen.has(key)) return false;
+        seen.add(key);
+        return true;
+      });
+      pool = [...pool, ...supplemental];
+    }
+
+    return [...pool]
+      .sort((a, b) => {
+        if (a.isFallback !== b.isFallback) {
+          return Number(a.isFallback) - Number(b.isFallback);
+        }
+        const missingDiff =
+          a.neededCharacters.length - b.neededCharacters.length;
+        if (missingDiff !== 0) return missingDiff;
+        if (a.unfilled.length !== b.unfilled.length) {
+          return a.unfilled.length - b.unfilled.length;
+        }
+        const coverDiff =
+          c0r0SeatCoverage(b, slotEnemies, c0r0Pairs) -
+          c0r0SeatCoverage(a, slotEnemies, c0r0Pairs);
+        if (coverDiff !== 0) return coverDiff;
+        return b.score - a.score;
+      })
+      .slice(0, count);
+  };
 }
 
 /**
