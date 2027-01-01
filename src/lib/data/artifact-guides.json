@@ -2265,11 +2265,11 @@
         ],
         "sands": ["enerRech_", "def_"],
         "goblet": ["geo_dmg_", "def_"],
-        "circlet": ["critRate_"],
+        "circlet": ["def_"],
         "must": ["enerRech_"],
         "nice": [],
         "on_favonius": {
-          "circlet": [],
+          "circlet": ["critRate_"],
           "must": ["critRate_"]
         },
         "er": {
