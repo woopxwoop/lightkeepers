@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { tick, untrack } from "svelte";
   import type { CharacterAnalyticsMode } from "#lib/definitions.js";
   import CharacterPanel from "./CharacterPanel.svelte";
   import { ELEMENTS, list, shortName, step, type Character, type Element, type Tab } from "./characters.ts";
@@ -26,7 +27,7 @@
   let stop = $derived(Math.max(0, shown.findIndex(({ id }) => id === selected?.id)));
   let row = $derived(tab === "Kit" || tab === "Teams & usage" || (tab === "You" && !!selected?.progress));
   let note = $derived.by(() => {
-    if (failed || goals.offline || goals.outdated) return goals.offlineMessage;
+    if (people.stale || goals.offline || goals.outdated) return goals.offlineMessage;
     const owned = everyone.filter((character) => character.owned).length;
     const out = everyone.filter((character) => character.owned || !character.beta).length;
     return data?.hasRoster ? `${owned} of ${out} owned` : "";
@@ -43,9 +44,29 @@
       .filter(Boolean)
       .join(", ");
 
+  // Another account starts on its strongest. After that a refresh can't swap the open character.
+  $effect.pre(() => {
+    const first = strongest?.id;
+    untrack(() => (picked = first && (picked ?? first)));
+  });
+
+  // A tile that a refresh moves would lose the focus.
+  $effect.pre(() => {
+    void shown;
+    const tile = document.activeElement as HTMLElement | null;
+    if (!tile || !untrack(() => grid)?.contains(tile)) return;
+    void tick().then(() => {
+      if (tile.isConnected && document.activeElement === document.body) tile.focus({ preventScroll: true });
+    });
+  });
+
+  // Follows the player, and stays put when a refresh moves the tiles.
+  let open = $derived(selected?.id);
   $effect(() => {
-    void row;
-    if (selected) grid?.children[stop]?.scrollIntoView({ block: "nearest", inline: "center" });
+    void [row, open, search, elements, grid];
+    untrack(() => {
+      if (open) grid?.children[stop]?.scrollIntoView({ block: "nearest", inline: "center" });
+    });
   });
 
   function pick(id: string | undefined) {
@@ -254,6 +275,8 @@
     color: var(--foreground-color);
   }
   .scroll {
+    /* Else the page follows an item that a refresh moved. */
+    overflow-anchor: none;
     min-height: 0;
     /* Room for the selected tile's ring and the scrollbar. */
     margin: -0.2857rem -0.8571rem 0 -0.2857rem;

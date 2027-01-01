@@ -38,8 +38,10 @@
   let shown = $derived(known && shownBuild(known, picked?.id === id ? picked.build : undefined, choice?.build));
   let options = $derived(known?.separateBuilds?.map(({ id, name }) => ({ value: id, label: name })) ?? []);
   $effect(() => {
-    if (tab === "Kit") people.kit.want(id);
-    else if (tab !== "Teams & usage") people.builds.want(id);
+    if (tab === "Kit") people.show(people.kit, id);
+    // Both Travelers share goal items by element. Usage belongs to the roster character.
+    else if (tab === "Teams & usage") people.show(people.analytics[mode], character.id);
+    else people.show(people.builds, id);
   });
 
   /** The item whose goal is being edited. It opens once a new goal has arrived. */
@@ -194,7 +196,6 @@
           <p class="none" role="status">Loading kit...</p>
         {/if}
       {:else if tab === "Teams & usage"}
-        <!-- Both Travelers share goal items by element. Usage belongs to the roster character. -->
         <TeamsUsage id={character.id} name={character.name} bind:mode />
       {:else if shown?.build}
         {#if options.length > 1}
