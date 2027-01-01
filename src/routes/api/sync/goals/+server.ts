@@ -21,6 +21,7 @@ import {
 } from "#lib/server/validation/core.js";
 import {
   requireGoalEdit,
+  requireSyncGoalNeeds,
   requireSyncGoalScope,
 } from "#lib/server/validation/goals.js";
 
@@ -35,9 +36,12 @@ export const GET: RequestHandler = async ({
   requireFormatVersion(url, 1);
   const userId = await requireAppKeyUser(request);
   const scope = requireSyncGoalScope(url.searchParams);
+  const needs = requireSyncGoalNeeds(url.searchParams);
   const { data, error: err } = await goalsDoc.read(userId, "goals");
   assertNoDbError("GET /api/sync/goals", err);
-  return Response.json(await syncGoals(data, getUpgradeCostsCatalog, scope));
+  return Response.json(
+    await syncGoals(data, getUpgradeCostsCatalog, scope, { needs }),
+  );
 };
 
 export const POST: RequestHandler = async ({

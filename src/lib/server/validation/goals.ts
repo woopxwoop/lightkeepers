@@ -237,6 +237,13 @@ export function requireGoalEdit(body: Record<string, unknown>): SyncGoalEdit {
 export type SyncGoalScope =
   { scope: "starred" | "all" } | { scope: "goal"; goal: string };
 
+/** Whether the app asked for what each goal needs (docs/sync-goals.md). */
+export function requireSyncGoalNeeds(params: URLSearchParams): boolean {
+  const needs = params.get("needs");
+  if (needs !== null && needs !== "1") throw error(400, "Invalid needs");
+  return needs === "1";
+}
+
 export function requireSyncGoalScope(params: URLSearchParams): SyncGoalScope {
   const scope = params.get("scope") ?? "starred";
   if (scope === "all" || scope === "starred") return { scope };
