@@ -31,3 +31,4 @@ Both pages are under Account and get their data from the app.
 
 - Build guides for Anastasya, Danica, Vesna, Lohen, Nefer, Venti, Iansan, Cyno, Klee and Mizuki.
 - Builds now shows weapons and artifact sets that are weaker but still usable.
+- Raiden, Mavuika, Cyno and Mizuki now have separate builds you can switch between.
