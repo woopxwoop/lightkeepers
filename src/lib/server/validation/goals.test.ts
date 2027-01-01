@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import {
   requireGoalEdit,
+  requireSyncGoalNeeds,
   requireSyncGoalScope,
   requireCalculatorGoals,
   requireClientGoalLimit,
@@ -214,6 +215,15 @@ it("validates the companion goal scope and preserves opaque ids", () => {
       isBadRequest,
     );
   }
+});
+
+it("sends what each goal needs only when asked", () => {
+  const needs = (query: string) =>
+    requireSyncGoalNeeds(new URLSearchParams(query));
+  assert.equal(needs("scope=all"), false);
+  assert.equal(needs("scope=all&needs=1"), true);
+  for (const query of ["needs=", "needs=0", "needs=true"])
+    assert.throws(() => needs(query), isBadRequest);
 });
 
 describe("requireGoalEdit", () => {

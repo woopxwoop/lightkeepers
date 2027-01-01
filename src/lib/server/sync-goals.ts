@@ -7,15 +7,20 @@ import { assetUrl } from "#lib/asset-urls.js";
 import { craftChainsFromCatalog } from "#lib/planner/upgrade-costs.js";
 import {
   aggregateGoalCosts,
+  costsForGoal,
   parseGoalsState,
 } from "#lib/planner/calculator-goals.js";
 import type { UpgradeCostsCatalog } from "#lib/types/upgrade-costs.js";
 
-/** List every saved goal, but total only the requested scope. */
+/**
+ * List every saved goal, but total only the requested scope. `needs` adds what
+ * each goal needs by itself, so the app can total any of them without the site.
+ */
 export async function syncGoals(
   data: unknown,
   load: () => Promise<UpgradeCostsCatalog>,
   selection: SyncGoalScope = { scope: "starred" },
+  { needs = false } = {},
 ) {
   const { goals } = parseGoalsState({ goals: data });
   if (!goals.length)
@@ -26,6 +31,7 @@ export async function syncGoals(
       groups: [],
       crafting: [],
       exp: [],
+      ...(needs ? { needs: {} } : {}),
     };
 
   // Companion clients use the upload error contract even for CDN failures.
@@ -105,5 +111,19 @@ export async function syncGoals(
           value: exp,
         })),
       })),
+    ...(needs
+      ? {
+          needs: Object.fromEntries(
+            goals.map((goal) => {
+              const { mora, materials, characterExp, weaponExp } = costsForGoal(
+                goal,
+                catalog,
+              );
+              const exp = { character: characterExp, weapon: weaponExp };
+              return [goal.id, { mora, materials, exp }];
+            }),
+          ),
+        }
+      : {}),
   };
 }

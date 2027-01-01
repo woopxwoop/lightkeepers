@@ -8,6 +8,12 @@
 
 **2026-12-23:** The owner removed pasted keys. Rule 4 no longer applies.
 
+**2027-01-01:** The owner decided that the app saves the site's last goals answer, and
+when it was read, in its data folder. Goals and materials then still show when the site
+can't be reached, also after a restart. The file never holds the key and is only for the
+connected account: the app deletes it when the player disconnects, when the site refuses
+the key and when the key changes. Goals are still never logged, and rule 10 still holds.
+
 ## Context
 
 The companion shows planner goals but can't change them

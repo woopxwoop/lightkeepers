@@ -6,6 +6,7 @@ import {
   createWeaponGoal,
 } from "#lib/planner/calculator-goals.js";
 import type { UpgradeCostsCatalog } from "#lib/types/upgrade-costs.js";
+import { prng } from "#lib/testing/prng.js";
 import { syncGoals } from "./sync-goals.ts";
 
 const track = { proudSkillGroupId: 1, levels: [] };
@@ -312,4 +313,122 @@ it("keeps goals without catalog rows selectable", async () => {
     ["test", "Weapon 1"],
   );
   assert.equal(result.mora, 0);
+});
+
+/** The totals of a scope, from the answer for all goals and each one's needs. */
+function pick(
+  all: Totals,
+  included: (goal: Totals["goals"][number]) => boolean,
+) {
+  const needs = all.goals.filter(included).map((goal) => all.needs![goal.id]!);
+  const sum = (amount: (need: (typeof needs)[number]) => number) =>
+    needs.reduce((total, need) => total + amount(need), 0);
+  const materials = all.materials
+    .map((m) => ({ ...m, amount: sum((n) => n.materials[m.id] ?? 0) }))
+    .filter((m) => m.amount > 0);
+  const names = new Map(materials.map((m) => [m.id, m.name]));
+  return {
+    goals: all.goals,
+    mora: sum((n) => n.mora),
+    materials,
+    groups: all.groups
+      .map((group) => {
+        const ids = group.materials.filter((id) => names.has(id));
+        // Nothing but its highest rank names a group without a place.
+        const name = group.kind === "other" && names.get(ids.at(-1) ?? "");
+        return { ...group, ...(name ? { name } : {}), materials: ids };
+      })
+      .filter((group) => group.materials.length),
+    crafting: all.crafting
+      .map((chain) =>
+        chain.slice(0, 1 + chain.findLastIndex(({ id }) => names.has(id))),
+      )
+      .filter((chain) => chain.length > 1),
+    exp: all.exp
+      .map((e) => ({ ...e, amount: sum((n) => n.exp[e.kind]) }))
+      .filter((e) => e.amount > 0),
+  };
+}
+type Totals = Awaited<ReturnType<typeof syncGoals>>;
+
+/**
+ * For any goals and any scope, adding up `needs` gives the totals the site
+ * sends for that scope: EXP, groups and crafting too.
+ */
+it("lets the app total any scope from one answer", async () => {
+  const { int } = prng(37);
+  const flower = catalog.materials["100058"]!;
+  // Chains of three ranks, each with an enemy, a domain day or no place. As in
+  // the game, no two places share a name and day, and ranks share a first word.
+  const ranks = Array.from({ length: 24 }, (_, i) => {
+    const chain = Math.floor(i / 3);
+    const day = ["Mon", "Tue", "Wed"][Math.floor(chain / 3)];
+    const sources = [
+      [{ kind: "common", name: `Enemy ${chain % 2}` }],
+      [{ kind: "domain", name: "Domain", days: [day] }],
+      undefined,
+    ][chain % 3];
+    return {
+      ...flower,
+      id: i + 1,
+      name: `Chain${chain} ${i % 3}`,
+      rankLevel: (i % 3) + 1,
+      ...(i % 3 < 2 ? { craftIntoId: i + 2 } : {}),
+      ...(sources ? { sources } : {}),
+    };
+  });
+  let crafted = 0;
+  for (let run = 0; run < 300; run++) {
+    const row = () => [
+      {
+        ...promotes[0]!,
+        mora: int(3) * 1000,
+        items: Array.from({ length: 1 + int(4) }, () => ({
+          id: 1 + int(ranks.length),
+          count: 1 + int(5),
+        })),
+      },
+    ];
+    const source = {
+      ...catalog,
+      materials: {
+        ...catalog.materials,
+        ...Object.fromEntries(ranks.map((rank) => [String(rank.id), rank])),
+      },
+      characters: [0, 1, 2].map((i) => ({
+        ...catalog.characters[0]!,
+        name_id: `c${i}`,
+        promotes: row(),
+      })),
+      weapons: [1, 2, 3].map((id) => ({
+        ...catalog.weapons[0]!,
+        id,
+        promotes: row(),
+      })),
+    } as UpgradeCostsCatalog;
+    const goals = Array.from({ length: int(6) }, (_, i) => {
+      const starred = int(2) ? ({ starred: true } as const) : {};
+      const options = { id: `goal-${i}`, ...starred };
+      // One the catalog lacks needs nothing.
+      return int(2)
+        ? createCharacterGoal(`c${int(4)}`, options)
+        : createWeaponGoal(1 + int(4), options);
+    });
+    const load = async () => source;
+    const all = await syncGoals(goals, load, { scope: "all" }, { needs: true });
+    const same = async (
+      scope: Parameters<typeof syncGoals>[2],
+      included: Parameters<typeof pick>[1],
+    ) => {
+      const sent = await syncGoals(goals, load, scope);
+      assert.ok(!("needs" in sent));
+      assert.deepEqual(pick(all, included), sent, `run ${run}`);
+      crafted += sent.crafting.length;
+    };
+    await same({ scope: "all" }, () => true);
+    await same({ scope: "starred" }, (goal) => goal.starred);
+    for (const { id } of goals)
+      await same({ scope: "goal", goal: id }, (goal) => goal.id === id);
+  }
+  assert.ok(crafted > 500);
 });
