@@ -265,7 +265,7 @@ for (const [what, change] of [
     {
       uid: 600000002,
       status: { kind: "uploading" },
-      roster: { uid: 600000002, synced_at: null },
+      roster: { uid: 600000002, characters: 1, weapons: 1, artifacts: 1, synced_at: null },
     },
   ],
 ]) {
@@ -299,7 +299,7 @@ for (const [what, change] of [
         has_key: true,
         uid: 600000002,
         status: { kind: "done" },
-        roster: { uid: 600000002, synced_at: 9 },
+        roster: { uid: 600000002, characters: 1, weapons: 1, artifacts: 1, synced_at: 9 },
       });
     });
     await page.locator("#characters .tile").first().waitFor();
@@ -373,7 +373,7 @@ test("a failed read ahead says nothing, and the visit reads again", async (t) =>
 test("another game UID during the read ahead keeps the old account out", async (t) => {
   const page = await start(t, { hold: true });
   await page.waitForFunction(() => site.held.length === 1);
-  const next = { uid: 600000002, roster: { uid: 600000002, synced_at: null }, status: { kind: "uploading" } };
+  const next = { uid: 600000002, roster: { uid: 600000002, characters: 1, weapons: 1, artifacts: 1, synced_at: null }, status: { kind: "uploading" } };
   await page.evaluate((next) => {
     site.see(next);
     site.release();
