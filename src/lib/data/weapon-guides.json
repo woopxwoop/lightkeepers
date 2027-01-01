@@ -83,14 +83,6 @@
       {
         "key": "BlazingLionfang",
         "fallback": true
-      },
-      {
-        "key": "BeaconOfTheReedSea",
-        "fallback": true
-      },
-      {
-        "key": "MailedFlower",
-        "fallback": true
       }
     ]
   },
@@ -182,9 +174,6 @@
         "key": "CalamityQueller"
       },
       {
-        "key": "VortexVanquisher"
-      },
-      {
         "key": "Deathmatch"
       },
       {
@@ -194,21 +183,7 @@
         "key": "BalladOfTheFjords"
       },
       {
-        "key": "BlackcliffPole"
-      },
-      {
-        "key": "MissiveWindspear"
-      },
-      {
         "key": "WhiteTassel"
-      },
-      {
-        "key": "TamayurateiNoOhanashi",
-        "fallback": true
-      },
-      {
-        "key": "PrototypeStarglitter",
-        "fallback": true
       },
       {
         "key": "FavoniusLance",
@@ -354,18 +329,6 @@
         "key": "SapwoodBlade"
       },
       {
-        "key": "MistsplitterReforged",
-        "fallback": true
-      },
-      {
-        "key": "Absolution",
-        "fallback": true
-      },
-      {
-        "key": "SilverLight",
-        "fallback": true
-      },
-      {
         "key": "FavoniusSword",
         "fallback": true
       }
@@ -420,18 +383,6 @@
         "key": "SongOfStillness"
       },
       {
-        "key": "ChainBreaker",
-        "fallback": true
-      },
-      {
-        "key": "WindblumeOde",
-        "fallback": true
-      },
-      {
-        "key": "Cloudforged",
-        "fallback": true
-      },
-      {
         "key": "RavenBow",
         "fallback": true
       }
@@ -462,12 +413,6 @@
         "key": "SkywardSpine"
       },
       {
-        "key": "VortexVanquisher"
-      },
-      {
-        "key": "MissiveWindspear"
-      },
-      {
         "key": "TheCatch"
       },
       {
@@ -475,31 +420,7 @@
         "fallback": true
       },
       {
-        "key": "StaffOfHoma",
-        "fallback": true
-      },
-      {
-        "key": "LumidouceElegy",
-        "fallback": true
-      },
-      {
         "key": "KitainCrossSpear",
-        "fallback": true
-      },
-      {
-        "key": "ProspectorsDrill",
-        "fallback": true
-      },
-      {
-        "key": "WavebreakersFin",
-        "fallback": true
-      },
-      {
-        "key": "LithicSpear",
-        "fallback": true
-      },
-      {
-        "key": "SacrificersStaff",
         "fallback": true
       }
     ]
@@ -552,30 +473,7 @@
         "key": "WhiteTassel"
       },
       {
-        "key": "MissiveWindspear"
-      },
-      {
-        "key": "CrimsonMoonsSemblance",
-        "fallback": true
-      },
-      {
-        "key": "BloodsoakedRuins",
-        "fallback": true
-      },
-      {
-        "key": "VortexVanquisher",
-        "fallback": true
-      },
-      {
-        "key": "SkywardSpine",
-        "fallback": true
-      },
-      {
         "key": "KitainCrossSpear",
-        "fallback": true
-      },
-      {
-        "key": "SacrificersStaff",
         "fallback": true
       },
       {
@@ -619,26 +517,7 @@
           "key": "WhiteTassel"
         },
         {
-          "key": "MissiveWindspear"
-        },
-        {
-          "key": "CrimsonMoonsSemblance",
-          "fallback": true
-        },
-        {
-          "key": "BloodsoakedRuins",
-          "fallback": true
-        },
-        {
-          "key": "SkywardSpine",
-          "fallback": true
-        },
-        {
           "key": "KitainCrossSpear",
-          "fallback": true
-        },
-        {
-          "key": "SacrificersStaff",
           "fallback": true
         },
         {
@@ -681,26 +560,7 @@
           "key": "SongOfTheVigil"
         },
         {
-          "key": "MissiveWindspear"
-        },
-        {
-          "key": "CrimsonMoonsSemblance",
-          "fallback": true
-        },
-        {
-          "key": "VortexVanquisher",
-          "fallback": true
-        },
-        {
-          "key": "SkywardSpine",
-          "fallback": true
-        },
-        {
           "key": "KitainCrossSpear",
-          "fallback": true
-        },
-        {
-          "key": "SacrificersStaff",
           "fallback": true
         },
         {
@@ -733,19 +593,10 @@
         "key": "VividNotions"
       },
       {
-        "key": "SurfsUp"
-      },
-      {
-        "key": "NocturnesCurtainCall"
-      },
-      {
         "key": "TomeOfTheEternalFlow"
       },
       {
         "key": "CashflowSupervision"
-      },
-      {
-        "key": "TulaytullahsRemembrance"
       },
       {
         "key": "TheWidsith"
@@ -760,24 +611,13 @@
         "key": "ClashOfKings"
       },
       {
-        "key": "AngelosHeptades"
-      },
-      {
         "key": "DodocoTales"
       },
       {
         "key": "FlowingPurity"
       },
       {
-        "key": "SacrificialJade",
-        "fallback": true
-      },
-      {
         "key": "DawningFrost",
-        "fallback": true
-      },
-      {
-        "key": "MappaMare",
         "fallback": true
       }
     ]
@@ -805,22 +645,10 @@
         "key": "ReliquaryOfTruth"
       },
       {
-        "key": "NocturnesCurtainCall"
-      },
-      {
-        "key": "TomeOfTheEternalFlow"
-      },
-      {
         "key": "NightweaversLookingGlass"
       },
       {
         "key": "TheWidsith"
-      },
-      {
-        "key": "KagurasVerity"
-      },
-      {
-        "key": "LostPrayerToTheSacredWinds"
       },
       {
         "key": "SacrificialFragments"
@@ -858,15 +686,7 @@
         "fallback": true
       },
       {
-        "key": "WanderingEvenstar",
-        "fallback": true
-      },
-      {
         "key": "EchoesOfTheHeart",
-        "fallback": true
-      },
-      {
-        "key": "MagicGuide",
         "fallback": true
       }
     ],
@@ -906,14 +726,6 @@
         {
           "key": "PrototypeAmber",
           "fallback": true
-        },
-        {
-          "key": "WanderingEvenstar",
-          "fallback": true
-        },
-        {
-          "key": "MagicGuide",
-          "fallback": true
         }
       ],
       "stellar-swirl": [
@@ -933,22 +745,10 @@
           "key": "ReliquaryOfTruth"
         },
         {
-          "key": "NocturnesCurtainCall"
-        },
-        {
-          "key": "TomeOfTheEternalFlow"
-        },
-        {
           "key": "NightweaversLookingGlass"
         },
         {
           "key": "TheWidsith"
-        },
-        {
-          "key": "KagurasVerity"
-        },
-        {
-          "key": "LostPrayerToTheSacredWinds"
         },
         {
           "key": "SacrificialFragments"
@@ -969,15 +769,7 @@
           "key": "BlackmarrowLantern"
         },
         {
-          "key": "WanderingEvenstar",
-          "fallback": true
-        },
-        {
           "key": "EchoesOfTheHeart",
-          "fallback": true
-        },
-        {
-          "key": "MagicGuide",
           "fallback": true
         }
       ]

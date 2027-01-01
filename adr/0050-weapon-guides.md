@@ -22,6 +22,9 @@ one.
 **Usable stays usable (Accepted, owner, 2026-12-31).** A weapon the guide
 marks `fallback` goes under "Also usable" even when we simmed it.
 
+**List length (Accepted, owner, 2026-12-31).** Aim for about 10 weapons for
+supports and 15 for damage dealers.
+
 ## Consequences
 
 Builds and the desktop app show weapons for characters without sims. The
