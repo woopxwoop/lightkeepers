@@ -231,6 +231,10 @@
         The app's key is kept in Windows Credential Manager and sent only to
         Lightkeepers.
       </p>
+      <p>
+        The app also saves your goals and the materials they need, so you can
+        see them offline. Disconnecting deletes that copy.
+      </p>
     </details>
     <details>
       <summary>Why does Windows warn me about the installer?</summary>
