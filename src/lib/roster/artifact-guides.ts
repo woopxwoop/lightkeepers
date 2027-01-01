@@ -330,7 +330,12 @@ export function substatPicks(
     const kept = withoutHiddenMains(listed, mains)
       .filter(({ key }) => !excluded.includes(key) || wantedOnFavonius(key))
       .map(tagged);
-    const added = (guide.builds[0]?.must ?? [])
+    const { must = [], on_favonius } = guide.builds[0] ?? {};
+    // With no sims to show who wears Favonius, its CRIT Rate is added as well.
+    const gameOnly = listed.every(({ source }) => source === "game");
+    const added = [
+      ...new Set([...must, ...((gameOnly && on_favonius?.must) || [])]),
+    ]
       .filter(isArtifactSubstatKey)
       .filter((key) => !kept.some((row) => row.key === key))
       .map((key) => ({ ...guideRow(key), fromGuide: true as const }));
