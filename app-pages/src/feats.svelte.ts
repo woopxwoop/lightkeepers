@@ -1,5 +1,6 @@
 import type { Achievements } from "./achievements.ts";
 import { Newest, type State } from "./newest.ts";
+import { session } from "./session.ts";
 import { tauri } from "./tauri.ts";
 
 /** What the site has. Null achievements when none were ever uploaded. */
@@ -9,12 +10,15 @@ type Answer = { achievements: Achievements | null };
 class Feats {
   state = $state.raw<State<Answer>>({ data: null, loading: false, failed: false });
   #newest = new Newest(
-    () => tauri.core.invoke<Answer>("achievements"),
+    () => session.read(() => tauri.core.invoke<Answer>("achievements")),
     (state) => (this.state = state),
   );
 
   load() {
     return this.#newest.load();
+  }
+  visit() {
+    void this.#newest.want(0);
   }
   /** Another account, or none. */
   clear() {

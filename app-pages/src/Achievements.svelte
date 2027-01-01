@@ -346,6 +346,8 @@
     background: var(--display-color);
   }
   .rows {
+    /* Else the page follows an item that a refresh moved. */
+    overflow-anchor: none;
     padding-right: 0.8571rem;
   }
   .row {

@@ -1,6 +1,7 @@
 import type { Audit } from "./audit.ts";
 import { goals } from "./goals.svelte.ts";
 import { Newest, type State } from "./newest.ts";
+import { session } from "./session.ts";
 import { tauri } from "./tauri.ts";
 
 class Audits {
@@ -9,12 +10,17 @@ class Audits {
   problem = $state("");
   #account = 0;
   #read = new Newest(
-    () => tauri.core.invoke<Audit>("audit"),
+    () => session.read(() => tauri.core.invoke<Audit>("audit")),
     (state) => (this.state = state),
   );
 
   load() {
     return this.#read.load();
+  }
+
+  /** Goals changed on another page count here, so a read from before them won't do. */
+  visit() {
+    void this.load();
   }
 
   clear() {
