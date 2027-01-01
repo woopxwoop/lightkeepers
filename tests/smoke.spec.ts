@@ -73,6 +73,13 @@ for (const route of routes) {
   });
 }
 
+test("the home page links to the desktop app", async ({ page }) => {
+  await page.goto("/");
+  const link = page.getByRole("link", { name: /^Desktop app/ });
+  await expect(link).toContainText("open beta for Windows");
+  await expect(link).toHaveAttribute("href", "/app");
+});
+
 test("the home page starts a new visitor on Characters, in edit mode", async ({
   page,
 }) => {

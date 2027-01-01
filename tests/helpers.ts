@@ -121,6 +121,10 @@ export async function installApiMocks(
     await route.fulfill({ status: 401, body: "Unauthorized" });
   });
 
+  // Every page asks for these when it is idle; an empty file marks nothing.
+  await page.route("**/api/codes", (route: Route) =>
+    route.fulfill({ json: { format: 1, updatedAt: null, codes: [] } }),
+  );
   await page.route("**/api/teams", async (route: Route) => {
     if (process.env.PLAYWRIGHT_DEBUG_NET === "1" || process.env.CI) {
       // eslint-disable-next-line no-console

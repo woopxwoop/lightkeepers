@@ -1,9 +1,10 @@
 <script lang="ts">
-  import { rosterPath } from "#lib/ui/nav-links.js";
+  import { appPath, rosterPath } from "#lib/ui/nav-links.js";
   import { resolve } from "$app/paths";
   import { showRosterSetup } from "#lib/stores/roster.js";
   import PageShell from "#lib/ui/components/PageShell.svelte";
   import IconDiscord from "#lib/ui/icons/IconDiscord.svelte";
+  import IconMonitor from "#lib/ui/icons/IconMonitor.svelte";
   import { DISCORD_INVITE_URL } from "#lib/site.js";
   import { siteAssetUrl } from "#lib/utils.js";
 
@@ -93,14 +94,19 @@
       <span class="hook-accent">teams, builds, and pulls.</span>
     </h1>
     <a
-      class="discord-cta"
+      class="hero-link"
       href={DISCORD_INVITE_URL}
       target="_blank"
       rel="noopener noreferrer"
     >
       <IconDiscord size={18} />
       <span>Join the Discord</span>
-      <span class="discord-cta-hint">support, feedback, & updates</span>
+      <span class="hero-link-hint">support, feedback, & updates</span>
+    </a>
+    <a class="hero-link app-link" href={appPath}>
+      <IconMonitor size={18} />
+      <span>Desktop app</span>
+      <span class="hero-link-hint">open beta for Windows</span>
     </a>
   </header>
 
@@ -165,7 +171,7 @@
     color: var(--accent-2);
   }
 
-  .discord-cta {
+  .hero-link {
     display: inline-flex;
     align-items: center;
     gap: 0.5rem;
@@ -179,19 +185,23 @@
     transition: color var(--control-duration) var(--control-ease);
   }
 
-  .discord-cta:hover {
+  .hero-link:hover {
     color: var(--accent-2);
   }
 
-  .discord-cta-hint {
+  .hero-link-hint {
     font-family: var(--font-body);
     font-size: var(--text-sm);
     font-weight: 400;
     color: var(--foreground-mid);
   }
 
-  .discord-cta:hover .discord-cta-hint {
+  .hero-link:hover .hero-link-hint {
     color: inherit;
+  }
+
+  .app-link {
+    margin-top: calc(-1 * var(--space-2));
   }
 
   .feature-grid {

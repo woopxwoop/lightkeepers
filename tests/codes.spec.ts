@@ -286,3 +286,131 @@ test("text follows the size rule", async ({ page }) => {
   });
   expect(wrong).toEqual([]);
 });
+
+const only = (...names: string[]) => ({
+  ...example,
+  codes: example.codes.filter(({ codes }) => names.includes(codes[0])),
+});
+const without = (...names: string[]) => ({
+  ...example,
+  codes: example.codes.filter(({ codes }) => !names.includes(codes[0])),
+});
+/** The idle check of a first visit has stored its codes. */
+const firstCheck = (page: Page) =>
+  page.waitForFunction(() => localStorage.getItem("knownRedemptionCodes"));
+const codesButton = (page: Page) =>
+  page.locator(".nav-end").getByRole("button", { name: /^Codes/ });
+
+test("a first visit marks nothing, a later code does until it is seen", async ({
+  page,
+}) => {
+  let answer: Answer = without("BDDXLL2RKD9S", "ANASTASYA");
+  await visit(page, () => answer);
+  await firstCheck(page);
+  const button = codesButton(page);
+  await expect(button).toHaveAccessibleName("Codes");
+  await expect(button.locator(".mark")).toHaveCount(0);
+
+  // Never opened the sheet: the codes of the first visit are the start.
+  answer = without("BDDXLL2RKD9S");
+  await page.reload();
+  await expect(button).toHaveAccessibleName("Codes, new code");
+  await expect(button.locator("span.mark")).toBeVisible();
+
+  const width = (await button.boundingBox())!.width;
+  answer = example;
+  await page.reload();
+  await expect(button).toHaveAccessibleName(
+    "Codes, 2 new codes, Primogems included",
+  );
+  await expect(button.locator("img.mark")).toBeVisible();
+  expect((await button.boundingBox())!.width).toBe(width);
+
+  // A sheet that couldn't load showed nothing, so the mark stays.
+  answer = 502;
+  await button.click();
+  await expect(sheet(page).getByRole("alert")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(button.locator("img.mark")).toBeVisible();
+
+  answer = example;
+  await button.click();
+  await expect(copyButtons(page).nth(0)).toHaveText("BDDXLL2RKD9S");
+  await expect(copyButtons(page).nth(1)).toHaveText("ANASTASYA");
+  await expect(sheet(page).getByText("New", { exact: true })).toHaveCount(2);
+  await page.keyboard.press("Escape");
+  await expect(button).toHaveAccessibleName("Codes");
+  await expect(button.locator(".mark")).toHaveCount(0);
+
+  // Another tab, since closing the sheet still steps back in this one.
+  const later = await page.context().newPage();
+  const checked = later.waitForResponse("**/api/codes");
+  await visit(later);
+  await checked;
+  await expect(codesButton(later)).toHaveAccessibleName("Codes");
+  await codesButton(later).click();
+  await expect(copyButtons(later)).toHaveCount(9);
+  await expect(sheet(later).getByText("New", { exact: true })).toHaveCount(0);
+});
+
+test("on a phone the menu button and its Codes row carry the mark", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  let answer: Answer = without("BDDXLL2RKD9S");
+  await visit(page, () => answer);
+  await firstCheck(page);
+  const menu = page.getByRole("button", { name: /^Open menu/ });
+  await expect(menu).toHaveAccessibleName("Open menu");
+  answer = example;
+  await page.reload();
+  await expect(menu).toHaveAccessibleName(
+    "Open menu, new code, Primogems included",
+  );
+  await expect(menu.locator("img.mark")).toBeVisible();
+  await menu.click();
+  const row = page
+    .getByRole("dialog", { name: "Navigation menu" })
+    .getByRole("button", { name: "Codes, new code, Primogems included" });
+  await expect(row.locator("img.mark")).toBeVisible();
+  await row.click();
+  await expect(copyButtons(page)).toHaveCount(9);
+  await page.keyboard.press("Escape");
+  await expect(menu).toHaveAccessibleName("Open menu");
+});
+
+test("an icon that won't load becomes the dot", async ({ page }) => {
+  let answer: Answer = only("ANASTASYA");
+  await visit(page, () => answer, ["UI_ItemIcon_201"]);
+  await firstCheck(page);
+  answer = only("ANASTASYA", "BDDXLL2RKD9S");
+  await page.reload();
+  await expect(codesButton(page).locator("span.mark")).toBeVisible();
+});
+
+test("the page loads before it asks for codes, and its HTML has no mark", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    window.addEventListener("load", () => {
+      (window as unknown as { loaded: boolean }).loaded = true;
+    });
+    const fetch = window.fetch;
+    window.fetch = (...args) => {
+      if (String(args[0]).includes("/api/codes"))
+        (window as unknown as { first: boolean }).first = !!(
+          window as unknown as { loaded?: boolean }
+        ).loaded;
+      return fetch(...args);
+    };
+  });
+  await visit(page);
+  await firstCheck(page);
+  const loadedFirst = await page.evaluate(
+    () => (window as unknown as { first: boolean }).first,
+  );
+  expect(loadedFirst).toBe(true);
+  const html = await (await page.request.get("/")).text();
+  expect(html).toContain('aria-label="Codes"');
+  expect(html).not.toMatch(/new code|class="mark/);
+});

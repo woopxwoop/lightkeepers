@@ -9,14 +9,28 @@ const MINUTE = 60_000;
 const DAY = 24 * 60 * MINUTE;
 const PRIMOGEM_ID = 201;
 
-/** Codes that work now: Primogems first, then the ones that end soonest. */
-export function sortedCodes(file: CodesFile, now: number): RedemptionCode[] {
-  const primogems = (code: RedemptionCode) =>
-    code.rewards?.some(({ id }) => id === PRIMOGEM_ID) ? 0 : 1;
+/** Unknown rewards never count. */
+export function hasPrimogems(code: RedemptionCode): boolean {
+  return code.rewards?.some(({ id }) => id === PRIMOGEM_ID) ?? false;
+}
+
+/**
+ * Codes that work now: the `fresh` ones (new to this player) first, then
+ * Primogems, then the ones that end soonest.
+ */
+export function sortedCodes(
+  file: CodesFile,
+  now: number,
+  fresh: readonly string[] = [],
+): RedemptionCode[] {
+  const isFresh = ({ codes }: RedemptionCode) =>
+    codes.some((code) => fresh.includes(code)) ? 0 : 1;
+  const primogems = (code: RedemptionCode) => (hasPrimogems(code) ? 0 : 1);
   const end = ({ endsAt }: RedemptionCode) =>
     endsAt === null ? Number.MAX_VALUE : Date.parse(endsAt);
   return [...shownCodes(file, now)].sort(
-    (a, b) => primogems(a) - primogems(b) || end(a) - end(b),
+    (a, b) =>
+      isFresh(a) - isFresh(b) || primogems(a) - primogems(b) || end(a) - end(b),
   );
 }
 

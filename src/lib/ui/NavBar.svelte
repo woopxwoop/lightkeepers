@@ -4,7 +4,9 @@
    * the profile menu; a drawer under 1024px.
    */
   import { page } from "$app/state";
+  import { newCodes } from "#lib/app/new-codes.js";
   import { codesOpen } from "#lib/codes/codes-open.js";
+  import { newCodesLabel } from "#lib/codes/codes-seen.js";
   import { plannerItineraryOpen } from "#lib/planner/planner-itinerary-open.js";
   import {
     backgroundVisible,
@@ -13,6 +15,7 @@
   import NavMobileDrawer from "#lib/ui/components/NavMobileDrawer.svelte";
   import NavProfileMenu from "#lib/ui/components/NavProfileMenu.svelte";
   import NavSectionLinks from "#lib/ui/components/NavSectionLinks.svelte";
+  import NewCodesMark from "#lib/ui/components/NewCodesMark.svelte";
   import SectionTabs from "#lib/ui/components/SectionTabs.svelte";
   import IconCalendarWeek from "#lib/ui/icons/IconCalendarWeek.svelte";
   import IconGift from "#lib/ui/icons/IconGift.svelte";
@@ -72,9 +75,10 @@
       class="control nav-farm"
       aria-haspopup="dialog"
       aria-expanded={$codesOpen}
+      aria-label={newCodesLabel("Codes", $newCodes)}
       onclick={() => codesOpen.set(true)}
     >
-      <IconGift size={16} />
+      <span class="nav-gift"><IconGift size={16} /><NewCodesMark /></span>
       Codes
     </button>
     <button
@@ -93,14 +97,17 @@
   <button
     type="button"
     class="hamburger"
-    aria-label="Open menu"
+    aria-label={newCodesLabel("Open menu", $newCodes)}
     aria-haspopup="dialog"
     aria-expanded={drawerOpen}
     onclick={() => (drawerOpen = true)}
   >
-    <span class="bar"></span>
-    <span class="bar"></span>
-    <span class="bar"></span>
+    <span class="bars">
+      <span class="bar"></span>
+      <span class="bar"></span>
+      <span class="bar"></span>
+      <NewCodesMark />
+    </span>
   </button>
 </header>
 
@@ -195,13 +202,14 @@
     font-size: var(--text-sm);
   }
 
+  .nav-gift {
+    position: relative;
+  }
+
   .hamburger {
     grid-column: 3;
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    align-items: center;
-    gap: 5px;
+    display: grid;
+    place-items: center;
     width: 2.75rem;
     height: 2.75rem;
     margin-left: auto;
@@ -214,6 +222,12 @@
 
   .hamburger:hover {
     background: var(--control-fill);
+  }
+
+  .bars {
+    position: relative;
+    display: grid;
+    gap: 5px;
   }
 
   .bar {
