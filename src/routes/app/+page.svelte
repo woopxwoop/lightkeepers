@@ -46,7 +46,7 @@
     },
     {
       name: "Battles",
-      what: "The teams you win with in Abyss, Stygian and Theater, if you say yes.",
+      what: "The teams you win with in Abyss, Stygian and Theater. You can turn this off in the app's Settings.",
       href: battlesPath,
     },
     { name: "Resin", what: "On your desktop only. It's never uploaded." },

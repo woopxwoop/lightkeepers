@@ -25,7 +25,7 @@ Each upload replaces the roster and materials you have on the site. The app asks
 Both pages are under Account and get their data from the app.
 
 - [Achievements](https://lightkeepers.moe/achievements) shows what you've finished, what's left and how many Primogems you can still get.
-- [Battles](https://lightkeepers.moe/history/battles) shows how each Abyss, Stygian and Theater season went, with your teams and times. The app asks before it saves these.
+- [Battles](https://lightkeepers.moe/history/battles) shows how each Abyss, Stygian and Theater season went, with your teams and times. The app tells you before its first upload, and you can turn off battle teams in its Settings.
 
 ## Also new
 
