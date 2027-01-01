@@ -54,7 +54,13 @@ export type Character = {
   /** Null when no levels are saved. */
   progress: Progress | null;
   /** What a goal can be added for: one, or one per element for the Traveler. */
-  goals: { item: string; element: string; suggested: string | null }[];
+  goals: {
+    item: string;
+    element: string;
+    suggested: string | null;
+    /** The id in `separateBuilds` they wear. Older sites leave it out, as for anyone with one build or no gear. */
+    build?: string;
+  }[];
 };
 
 export type Characters = {
@@ -67,6 +73,44 @@ export type Characters = {
 export type Want = { sets: string[]; count: number };
 
 /** What the site's Builds tab shows, best first. */
+export type Build = {
+  /** `fallback`: usable, but less recommended. Always last. */
+  weapons: (Item & { fallback?: boolean })[];
+  sets: {
+    name: string;
+    icons: (string | null)[];
+    wants: Want[];
+    /** What the set only works with, such as "Furina teams". */
+    teams?: string;
+    fallback?: boolean;
+  }[];
+  mainStats: { slot: string; icon: string | null; stats: string[] }[];
+  substats: Item[];
+  talents?: {
+    targets: (Item & { level: number; crown: boolean; tip: string[] })[];
+    lowPriority: {
+      ranked: boolean;
+      rows: (Item & { rank: number; tied: boolean; conditional?: boolean })[];
+    } | null;
+  };
+  invest: {
+    title: string;
+    subtitle?: string;
+    fromGuide: boolean;
+    rows: (Item & {
+      rank: string | null;
+      gain: string | null;
+      tier: string | null;
+      /** Percent of the card's largest gain. */
+      bar: number;
+      tone: "strong" | "mild" | "flat";
+      crown: string | null;
+      /** What the gain measures, then its range across teams. */
+      tip: string[];
+    })[];
+  }[];
+};
+
 export type Builds = {
   title: string;
   skills: { normal: string | null; skill: string | null; burst: string | null };
@@ -74,43 +118,10 @@ export type Builds = {
   constellations: Item[];
   /** The character changed since these were worked out, so there are none. */
   outdated: boolean;
-  builds: {
-    /** `fallback`: usable, but less recommended. Always last. */
-    weapons: (Item & { fallback?: boolean })[];
-    sets: {
-      name: string;
-      icons: (string | null)[];
-      wants: Want[];
-      /** What the set only works with, such as "Furina teams". */
-      teams?: string;
-      fallback?: boolean;
-    }[];
-    mainStats: { slot: string; icon: string | null; stats: string[] }[];
-    substats: Item[];
-    talents?: {
-      targets: (Item & { level: number; crown: boolean; tip: string[] })[];
-      lowPriority: {
-        ranked: boolean;
-        rows: (Item & { rank: number; tied: boolean; conditional?: boolean })[];
-      } | null;
-    };
-    invest: {
-      title: string;
-      subtitle?: string;
-      fromGuide: boolean;
-      rows: (Item & {
-        rank: string | null;
-        gain: string | null;
-        tier: string | null;
-        /** Percent of the card's largest gain. */
-        bar: number;
-        tone: "strong" | "mild" | "flat";
-        crown: string | null;
-        /** What the gain measures, then its range across teams. */
-        tip: string[];
-      })[];
-    }[];
-  } | null;
+  /** For a character with several builds, a mix of them all. */
+  builds: Build | null;
+  /** Each build of a character with several, in the site's order. Older sites leave it out. */
+  separateBuilds?: (Build & { id: string; name: string })[];
 };
 
 export type Filter = { search: string; elements: readonly Element[] };
@@ -140,6 +151,21 @@ export function opening<Goal extends { item: string; element: string }>(
     goals.find(({ item }) => planned(item)) ??
     goals[0]
   );
+}
+
+/**
+ * The build to show: the one `picked`, else the one `worn`, else the first. All
+ * of it is that build's own, so what it lacks stays missing. Anyone with one build, and an
+ * answer from an older site, has only `builds`.
+ */
+export function shownBuild(
+  { builds, separateBuilds }: Pick<Builds, "builds" | "separateBuilds">,
+  picked?: string,
+  worn?: string,
+): { build: Build | null; id?: string } {
+  const find = (wanted?: string) => separateBuilds?.find(({ id }) => id === wanted);
+  const build = find(picked) ?? find(worn) ?? separateBuilds?.[0];
+  return build ? { build, id: build.id } : { build: builds };
 }
 
 /** Lower case, without accents or punctuation: "yae-miko" finds "Yae Miko". */

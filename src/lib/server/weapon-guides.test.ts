@@ -17,15 +17,23 @@ import {
 } from "../characters/character-builds.ts";
 import characterBases from "../data/character-bases.json" with { type: "json" };
 import {
+  ensureBaseStatData,
   ensureEquipmentData,
+  loadArtifactGuides,
   weaponByKey,
 } from "../equipment/equipment-data.ts";
+import { plannerTargetFromBuilds } from "../planner/planner-targets.ts";
+import { buildNextRows, gradeAuditRoster } from "../roster/audit-grades.ts";
+import { INVENTORY_ARTIFACT_SLOTS } from "../roster/roster-build-card.ts";
 import { prng } from "../testing/prng.ts";
+import type { CharacterOwned } from "../definitions.ts";
 import type { CharacterIndex, GuideWeapon } from "../types/investment.ts";
-import { gradedSummaries } from "./character-summary.ts";
+import { getCharacterSummary, gradedSummaries } from "./character-summary.ts";
+import { emptySummary } from "./game-builds.ts";
+import { TALENT_GUIDES } from "./talent-guides.ts";
 import { WEAPON_GUIDES, withWeaponGuide } from "./weapon-guides.ts";
 
-await ensureEquipmentData();
+await Promise.all([ensureEquipmentData(), ensureBaseStatData()]);
 const noStars = () => 0;
 
 const TYPES: Record<string, string> = {
@@ -41,6 +49,7 @@ const TYPES: Record<string, string> = {
   Cyno: "POLE",
   Klee: "CATALYST",
   YumemizukiMizuki: "CATALYST",
+  Kachina: "POLE",
 };
 
 /** The rule read literally: place one weapon at a time. */
@@ -133,7 +142,7 @@ describe("weapon guides", () => {
   it("stay out of the simmed list", () => {
     const summaries = gradedSummaries({});
     for (const [key, { weapons }] of WEAPON_GUIDES) {
-      const summary = summaries[key]!;
+      const summary = summaries[key] ?? withWeaponGuide(key, emptySummary(key));
       assert.deepEqual(summary.weapons, [], key);
       assert.deepEqual(summary.guide_weapons, weapons, key);
       const simmed = {
@@ -145,5 +154,85 @@ describe("weapon guides", () => {
     const other = { key: "Yelan" } as CharacterIndex;
     assert.equal(withWeaponGuide("Yelan", other), other);
     assert.equal(withWeaponGuide("Vesna", null), null);
+  });
+
+  // Kachina: gear advice only, nobody is told to level her.
+  it("alone give a Builds page, but no audit row and no level advice", async (t) => {
+    t.mock.method(
+      globalThis,
+      "fetch",
+      async () => new Response(null, { status: 404 }),
+    );
+    const graded = gradedSummaries({});
+    const alone = [...WEAPON_GUIDES.keys()].filter(
+      (k) => !TALENT_GUIDES.has(k),
+    );
+    assert.deepEqual(alone, ["Kachina"]);
+    const promotes = [20, 40, 50, 60, 70, 80, 90].map(
+      (unlockMaxLevel, promoteLevel) => ({
+        promoteLevel,
+        unlockMaxLevel,
+        mora: 0,
+        items: [],
+      }),
+    );
+    for (const key of alone) {
+      assert.equal(graded[key], undefined);
+      const summary = await getCharacterSummary(key);
+      assert.deepEqual(summary?.guide_weapons, WEAPON_GUIDES.get(key)!.weapons);
+      const target = plannerTargetFromBuilds(summary, promotes);
+      assert.deepEqual(target, plannerTargetFromBuilds(null, promotes));
+      assert.deepEqual(target, {
+        level: 70,
+        ascension: 4,
+        talents: { normal: 1, skill: 1, burst: 1 },
+      });
+    }
+    assert.equal(await getCharacterSummary("Nobody"), null);
+  });
+
+  it("never grade Kachina in the audit, whatever her levels and artifacts", async () => {
+    const guides = await loadArtifactGuides();
+    const graded = gradedSummaries({});
+    const random = prng(51);
+    const mains = ["hp_", "atk_", "def_", "eleMas", "enerRech_", "critDMG_"];
+    const sets = ["ArchaicPetra", "GoldenTroupe", "Berserker"];
+    for (let run = 0; run < 300; run++) {
+      const level = () => 1 + random.int(10);
+      const owned = {
+        name_id: "Kachina",
+        name: "Kachina",
+        isOwned: true,
+        progress: {
+          level: 20 + random.int(71),
+          ascension: 6,
+          constellation: 0,
+          talents: { normal: level(), skill: level(), burst: level() },
+          weapon: null,
+        },
+      } as unknown as CharacterOwned;
+      const artifacts = INVENTORY_ARTIFACT_SLOTS.map((slotKey) => ({
+        location: "Kachina",
+        setKey: sets[random.int(sets.length)]!,
+        slotKey,
+        mainStatKey: mains[random.int(mains.length)]!,
+        level: 20,
+        rarity: 5,
+        lock: false,
+        substats: [],
+      }));
+      const rows = gradeAuditRoster({
+        roster: [owned],
+        weapons: [],
+        artifacts,
+        guides,
+        summaryFor: (key) => graded[key] ?? null,
+        summaryError: false,
+        resolvers: {},
+      });
+      assert.equal(rows[0]!.grade.bucket, "ungraded");
+      assert.equal(rows[0]!.artifacts, null);
+      assert.deepEqual(buildNextRows(rows, new Map()), []);
+    }
   });
 });

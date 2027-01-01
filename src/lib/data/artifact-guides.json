@@ -2236,5 +2236,48 @@
         "avoid": []
       }
     ]
+  },
+  "Kachina": {
+    "sources": [
+      "https://genshin-impact-helper-team.github.io/genshin-builds/en/kachina",
+      "https://keqingmains.com/q/kachina-quickguide/"
+    ],
+    "builds": [
+      {
+        "name": "Off-field support",
+        "sets": [
+          {
+            "key": "ScrollOfTheHeroOfCinderCity",
+            "count": 4
+          },
+          {
+            "key": "ArchaicPetra",
+            "count": 4
+          },
+          {
+            "key": "NoblesseOblige",
+            "count": 4
+          },
+          {
+            "key": "TenacityOfTheMillelith",
+            "count": 4
+          }
+        ],
+        "sands": ["enerRech_", "def_"],
+        "goblet": ["geo_dmg_", "def_"],
+        "circlet": ["def_"],
+        "must": ["enerRech_"],
+        "nice": [],
+        "on_favonius": {
+          "circlet": ["critRate_"],
+          "must": ["critRate_"]
+        },
+        "er": {
+          "note_below": null,
+          "count_until": 280
+        },
+        "avoid": []
+      }
+    ]
   }
 }

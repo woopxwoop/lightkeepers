@@ -4,7 +4,7 @@
   import PageShell from "#lib/ui/components/PageShell.svelte";
   import { achievementsPath, battlesPath } from "#lib/ui/nav-links.js";
   import { getSiteBackgroundUrl } from "#lib/utils.js";
-  import PickupDemo from "./PickupDemo.svelte";
+  import PickupClip from "./PickupClip.svelte";
 
   const downloadPath = resolve("app/download");
 
@@ -99,7 +99,15 @@
     alt="The app's Characters page, with Furina's recommended builds open"
   />
 
-  <PickupDemo />
+  <section class="feature">
+    <div>
+      <h2>See your progress as you farm</h2>
+      <p class="quiet">
+        Pick up something you need and the count shows over the game.
+      </p>
+    </div>
+    <PickupClip />
+  </section>
 
   <section>
     <h2>See what's left to farm without leaving the game</h2>
@@ -170,13 +178,6 @@
         <p>
           It listens to data the game sends and receives. It never touches its
           files or memory, or plays for you.
-        </p>
-      </div>
-      <div>
-        <h3>It's still unofficial</h3>
-        <p>
-          HoYoverse's terms don't allow third-party tools, and that includes
-          read-only ones like this.
         </p>
       </div>
       <div>
@@ -475,7 +476,6 @@
   }
 
   @media (min-width: 800px) {
-    /* The same columns as the pickup demo. */
     .feature {
       grid-template-columns: 1fr 1.35fr;
       gap: 4rem;
@@ -497,6 +497,11 @@
 
     .columns {
       grid-template-columns: repeat(3, 1fr);
+    }
+
+    #safe .columns {
+      grid-template-columns: repeat(2, 1fr);
+      gap: 4rem;
     }
   }
 </style>

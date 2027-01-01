@@ -118,10 +118,10 @@ function knownNeeds(needs: Teammate): boolean {
 }
 const rank = (grade?: string) =>
   ["poor", "fair", "good", "great"].indexOf(grade ?? "");
-it("validates all 35 builds against character, set and stat data", () => {
+it("validates all 36 builds against character, set and stat data", () => {
   const known = new Set(sets.map((s) => toGoodKey(s.name)));
-  assert.equal(guides.size, 31);
-  assert.equal([...guides.values()].flatMap((g) => g.builds).length, 35);
+  assert.equal(guides.size, 32);
+  assert.equal([...guides.values()].flatMap((g) => g.builds).length, 36);
   for (const [key, g] of guides) {
     assert.ok(Object.hasOwn(bases, key), key);
     for (const b of g.builds) {

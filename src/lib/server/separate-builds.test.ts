@@ -415,13 +415,103 @@ describe("separate builds", () => {
         { ...sources, summaries: async () => () => summary },
         "u",
       );
-      const suggested = list.data!.characters[0]!.goals[0]!.suggested ?? "";
+      const listed = list.data!.characters[0]!.goals[0]!;
+      assert.equal(listed.build, audit?.buildId);
+      assert.equal("build" in listed, artifacts.length > 0);
+      const suggested = listed.suggested ?? "";
       if (target.talents.skill > 1)
         assert.match(suggested, new RegExp(`${target.talents.skill}`));
     }
     // Every build is reachable from gear, or the switch would be the only way.
     const every = [...SEPARATE_BUILDS.values()].flat();
     assert.equal(picked.size, every.length, JSON.stringify([...picked]));
+  });
+
+  it("tell the app the worn build only for owned characters with several", async () => {
+    const random = prng(57);
+    const seen = { build: 0, bare: 0, notOwned: 0, single: 0 };
+    const all = [...KEYS, "Nahida", "Xilonen"];
+    const rows = all.map(
+      (key) =>
+        ({
+          name_id: nameId(key),
+          name: NAMES[key] ?? key,
+          released_at: "2020-09-28",
+        }) as unknown as Character,
+    );
+    for (let run = 0; run < 100; run++) {
+      const summaries = gradedSummaries(
+        Object.fromEntries(all.map((key) => [key, cdn(random, key)])),
+      );
+      // Every fourth player owns none of the characters with several builds.
+      const owns = (key: string) =>
+        KEYS.includes(key) ? run % 4 > 0 && random.int(3) > 0 : true;
+      const roster = rows.flatMap(({ name_id }, i) =>
+        owns(all[i]!)
+          ? [
+              {
+                name_id,
+                isOwned: true,
+                progress: {
+                  level: 20,
+                  ascension: 1,
+                  constellation: 0,
+                  talents: { normal: 1, skill: 1, burst: 1 },
+                  weapon: null,
+                },
+              },
+            ]
+          : [],
+      );
+      // Gear can be on someone the roster lacks: that still says nothing.
+      const artifacts = all.flatMap((key) =>
+        random.int(3)
+          ? wear(random, key, pick(random, guides.get(key)!.builds))
+          : [],
+      );
+      const reads: string[] = [];
+      const { data } = await syncCharacters(
+        {
+          roster: {
+            read: async (_user, column) => {
+              reads.push(column);
+              return {
+                data: { roster, artifacts }[column as string] ?? [],
+                rev: "r",
+                error: null,
+              };
+            },
+          },
+          catalog: async () =>
+            ({
+              characters: rows.map((row) => ({ ...row, promotes })),
+              weapons: [],
+            }) as unknown as UpgradeCostsCatalog,
+          characters: async () => rows,
+          summaries: async () => (key) => summaries[key] ?? null,
+        },
+        "u",
+      );
+      assert.deepEqual(reads.sort(), ["artifacts", "roster", "weapons"]);
+      for (const [i, key] of all.entries()) {
+        const goal = data!.characters.find((c) => c.id === rows[i]!.name_id)!
+          .goals[0]!;
+        const owned = roster.some((r) => r.name_id === rows[i]!.name_id);
+        const geared = artifacts.some((piece) => piece.location === key);
+        const at = `run ${run}, ${key}`;
+        if (KEYS.includes(key) && owned && geared) {
+          assert.ok(
+            SEPARATE_BUILDS.get(key)!.some(({ id }) => id === goal.build),
+            at,
+          );
+          seen.build++;
+        } else {
+          assert.ok(!("build" in goal), at);
+          seen[!KEYS.includes(key) ? "single" : owned ? "bare" : "notOwned"]++;
+        }
+      }
+    }
+    for (const [name, n] of Object.entries(seen)) assert.ok(n > 50, name);
   });
 
   it("send the app each build beside the mix it already reads", () => {

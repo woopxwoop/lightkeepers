@@ -6,8 +6,10 @@ import {
   list,
   opening,
   shortName,
+  shownBuild,
   step,
   wears,
+  type Build,
   type Character,
   type Element,
   type Progress,
@@ -206,4 +208,46 @@ test("opens on the chosen element, then the synced one, then a planned one", () 
     assert.equal(opening({ goals, progress }, undefined, none)?.element, "Pyro");
   }
   assert.equal(opening({ goals: [], progress: synced }, undefined, planned), undefined);
+});
+
+test("shows only the picked build, else the worn one, else the first, and the mix when there is no list", () => {
+  const names = ["A", "B", "C"];
+  const seen = { picked: 0, worn: 0, first: 0, old: 0 };
+  for (let seed = 0; seed < 3000; seed++) {
+    const pick = random(seed);
+    // Any list can be empty: a build without sims has no numbers.
+    const own = (from: string): Build => ({
+      weapons: pick(2) ? [{ name: from + " weapon", icon: null }] : [],
+      sets: [],
+      mainStats: [],
+      substats: pick(2) ? [{ name: from + " stat", icon: null }] : [],
+      invest: pick(2) ? [{ title: from, fromGuide: false, rows: [] }] : [],
+    });
+    const builds = pick(5) ? own("mix") : null;
+    const separate = names.filter(() => pick(2)).map((id) => ({ ...own(id), id, name: "Build " + id }));
+    // An older site leaves the list out.
+    const answer = pick(3) ? { builds, separateBuilds: separate } : { builds };
+    const before = structuredClone(answer);
+    const picked = [undefined, "gone", ...names][pick(5)];
+    // An older site doesn't say what they wear.
+    const worn = [undefined, "gone", ...names][pick(5)];
+    const shown = shownBuild(answer, picked, worn);
+
+    if (!answer.separateBuilds?.length) {
+      assert.deepEqual(shown, { build: builds }, `seed ${seed}`);
+      seen.old++;
+    } else {
+      const ids = separate.map(({ id }) => id);
+      const wanted = [picked, worn].filter((id) => id && ids.includes(id));
+      const id = wanted[0] ?? ids[0]!;
+      assert.equal(shown.id, id, `seed ${seed}`);
+      assert.deepEqual(shown.build, separate[ids.indexOf(id)], `seed ${seed}`);
+      assert.doesNotMatch(JSON.stringify(shown), /mix/, `seed ${seed}: filled from the mix`);
+      if (id === picked) seen.picked++;
+      else if (id === worn) seen.worn++;
+      else seen.first++;
+    }
+    assert.deepEqual(answer, before, `seed ${seed}: changed its input`);
+  }
+  assert.ok(Object.values(seen).every((count) => count > 200));
 });

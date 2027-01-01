@@ -1,9 +1,10 @@
 <script lang="ts">
   import type { CharacterAnalyticsMode } from "#lib/definitions.js";
+  import SegmentedControl from "#lib/ui/components/SegmentedControl.svelte";
   import Kit from "./Kit.svelte";
   import TeamsUsage from "./TeamsUsage.svelte";
   import Builds from "./Builds.svelte";
-  import { TABS, type Tab, opening, type Character, type Element } from "./characters.ts";
+  import { TABS, type Tab, opening, shownBuild, type Character, type Element } from "./characters.ts";
   import { dismiss, escape } from "./escape.ts";
   import GoalEditor from "./GoalEditor.svelte";
   import { goals } from "./goals.svelte.ts";
@@ -32,6 +33,10 @@
   let builds = $derived(people.builds.states[id]);
   let known = $derived(builds?.data?.value);
   let kit = $derived(people.kit.states[id]);
+  /** The build picked for `id`. */
+  let picked = $state.raw<{ id: string; build: string }>();
+  let shown = $derived(known && shownBuild(known, picked?.id === id ? picked.build : undefined, choice?.build));
+  let options = $derived(known?.separateBuilds?.map(({ id, name }) => ({ value: id, label: name })) ?? []);
   $effect(() => {
     if (tab === "Kit") people.kit.want(id);
     else if (tab !== "Teams & usage") people.builds.want(id);
@@ -191,8 +196,21 @@
       {:else if tab === "Teams & usage"}
         <!-- Both Travelers share goal items by element. Usage belongs to the roster character. -->
         <TeamsUsage id={character.id} name={character.name} bind:mode />
-      {:else if known?.builds}
-        <Builds builds={known.builds} progress={character.progress} />
+      {:else if shown?.build}
+        {#if options.length > 1}
+          <div class="build">
+            <SegmentedControl
+              {options}
+              bind:value={() => shown.id ?? "", (build) => (picked = { id, build })}
+              fill
+              aria-label="Build"
+            />
+          </div>
+        {/if}
+        <!-- A tooltip must not outlast its build. -->
+        {#key shown.id}
+          <Builds builds={shown.build} progress={character.progress} />
+        {/key}
       {:else if known?.outdated}
         <p class="none">{character.name} changed recently. New builds are on the way.</p>
       {:else if builds?.data}
@@ -412,6 +430,20 @@
   }
   .body > :global(:not(.stage, .kit)) {
     flex: none;
+  }
+  /* The sizes the site's control takes from its page. */
+  .build {
+    --radius-md: 0.7143rem;
+    --control-height: 2.7143rem;
+    --control-transition: background-color 0.18s ease;
+    --text-sm: 1rem;
+  }
+  /* Without the window's own button look. */
+  .build :global(button) {
+    height: auto;
+  }
+  .build :global(button:not(.segment-active, :hover)) {
+    background: none;
   }
   h2 {
     color: var(--display-color);

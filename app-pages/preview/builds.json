@@ -115,7 +115,8 @@
               ],
               "count": 4
             }
-          ]
+          ],
+          "teams": "Lunar teams"
         }
       ],
       "mainStats": [
@@ -209,28 +210,28 @@
               "name": "Burst",
               "icon": "https://api.lightkeepers.moe/genshin/ui/UI_SkillIcon_Skill_E_Furina_01.webp",
               "rank": null,
-              "gain": "+11.6%",
+              "gain": "+11.7%",
               "tier": "Solid",
               "bar": 100,
               "tone": "strong",
               "crown": "+1.5%",
               "tip": [
                 "Talent level 1 → 9",
-                "+4.6% to +18.6% DPS across 7 teams"
+                "+3.7% to +15.8% DPS across 38 teams"
               ]
             },
             {
               "name": "Skill",
               "icon": "https://api.lightkeepers.moe/genshin/ui/UI_SkillIcon_Skill_S_Furina_01.webp",
               "rank": null,
-              "gain": "+7.6%",
+              "gain": "+7.5%",
               "tier": "Modest",
-              "bar": 66,
+              "bar": 64,
               "tone": "mild",
               "crown": "+1.1%",
               "tip": [
                 "Talent level 1 → 9",
-                "+3.0% to +12.2% DPS across 7 teams"
+                "+3.3% to +12.5% DPS across 38 teams"
               ]
             },
             {
@@ -244,7 +245,7 @@
               "crown": "+0.0%",
               "tip": [
                 "Talent level 1 → 9",
-                "+0.0% to +0.0% DPS across 7 teams"
+                "0.0% to +0.2% DPS across 38 teams"
               ]
             }
           ]
@@ -264,7 +265,7 @@
               "crown": null,
               "tip": [
                 "Level 80 → 90",
-                "+0.7% to +2.9% DPS across 7 teams"
+                "+0.8% to +3.0% DPS across 38 teams"
               ]
             },
             {
@@ -278,7 +279,7 @@
               "crown": null,
               "tip": [
                 "Level 80/80 → 80/90",
-                "+0.6% to +2.2% DPS across 7 teams"
+                "+0.6% to +2.5% DPS across 38 teams"
               ]
             }
           ]
@@ -299,7 +300,7 @@
               "crown": null,
               "tip": [
                 "C0 → C1",
-                "+3.6% to +14.6% DPS across 7 teams"
+                "+5.9% to +13.3% DPS across 19 teams"
               ]
             },
             {
@@ -313,7 +314,7 @@
               "crown": null,
               "tip": [
                 "C1 → C2",
-                "+3.9% to +15.7% DPS across 7 teams"
+                "+5.4% to +11.6% DPS across 19 teams"
               ]
             }
           ]
@@ -469,7 +470,7 @@
               "crown": "+0.1%",
               "tip": [
                 "Talent level 1 → 9",
-                "+0.1% to +0.5% DPS across 7 teams"
+                "+0.3% to +0.3% DPS across 1 team"
               ]
             },
             {
@@ -483,7 +484,7 @@
               "crown": "+0.1%",
               "tip": [
                 "Talent level 1 → 9",
-                "+0.0% to +0.2% DPS across 7 teams"
+                "+0.1% to +0.1% DPS across 1 team"
               ]
             },
             {
@@ -497,7 +498,7 @@
               "crown": "+0.2%",
               "tip": [
                 "Talent level 1 → 9",
-                "+0.0% to +0.0% DPS across 7 teams"
+                "0.0% to 0.0% DPS across 1 team"
               ]
             }
           ]
@@ -517,7 +518,7 @@
               "crown": null,
               "tip": [
                 "Level 80 → 90",
-                "+0.0% to +0.0% DPS across 7 teams"
+                "0.0% to 0.0% DPS across 1 team"
               ]
             },
             {
@@ -531,12 +532,2216 @@
               "crown": null,
               "tip": [
                 "Level 80/80 → 80/90",
-                "+0.0% to +0.0% DPS across 7 teams"
+                "+0.0% to +0.0% DPS across 1 team"
               ]
             }
           ]
         }
       ]
     }
+  },
+  "Shougun": {
+    "title": "Plane of Euthymia",
+    "skills": {
+      "normal": "https://api.lightkeepers.moe/genshin/ui/UI_SkillIcon_Skill_A_03.webp",
+      "skill": "https://api.lightkeepers.moe/genshin/ui/UI_SkillIcon_Skill_S_Shougun_01.webp",
+      "burst": "https://api.lightkeepers.moe/genshin/ui/UI_SkillIcon_Skill_E_Shougun_01.webp"
+    },
+    "constellations": [
+      {
+        "name": "Ominous Inscription",
+        "icon": "https://api.lightkeepers.moe/genshin/ui/UI_Talent_S_Shougun_01.webp"
+      },
+      {
+        "name": "Steelbreaker",
+        "icon": "https://api.lightkeepers.moe/genshin/ui/UI_Talent_S_Shougun_03.webp"
+      },
+      {
+        "name": "Shinkage Bygones",
+        "icon": "https://api.lightkeepers.moe/genshin/ui/UI_Talent_U_Shougun_02.webp"
+      },
+      {
+        "name": "Pledge of Propriety",
+        "icon": "https://api.lightkeepers.moe/genshin/ui/UI_Talent_S_Shougun_02.webp"
+      },
+      {
+        "name": "Shogun's Descent",
+        "icon": "https://api.lightkeepers.moe/genshin/ui/UI_Talent_U_Shougun_01.webp"
+      },
+      {
+        "name": "Wishbearer",
+        "icon": "https://api.lightkeepers.moe/genshin/ui/UI_Talent_S_Shougun_04.webp"
+      }
+    ],
+    "outdated": false,
+    "builds": {
+      "weapons": [
+        {
+          "name": "Engulfing Lightning",
+          "icon": "https://api.lightkeepers.moe/genshin/ui/UI_EquipIcon_Pole_Narukami_Awaken.webp"
+        },
+        {
+          "name": "Favonius Lance",
+          "icon": "https://api.lightkeepers.moe/genshin/ui/UI_EquipIcon_Pole_Zephyrus_Awaken.webp"
+        },
+        {
+          "name": "Dragon's Bane",
+          "icon": "https://api.lightkeepers.moe/genshin/ui/UI_EquipIcon_Pole_Stardust_Awaken.webp"
+        },
+        {
+          "name": "Deathmatch",
+          "icon": "https://api.lightkeepers.moe/genshin/ui/UI_EquipIcon_Pole_Gladiator_Awaken.webp"
+        },
+        {
+          "name": "\"The Catch\"",
+          "icon": "https://api.lightkeepers.moe/genshin/ui/UI_EquipIcon_Pole_Mori_Awaken.webp"
+        }
+      ],
+      "sets": [
+        {
+          "name": "Flower of Paradise Lost",
+          "icons": [
+            "https://api.lightkeepers.moe/genshin/ui/UI_RelicIcon_15028_4.webp"
+          ],
+          "wants": [
+            {
+              "sets": [
+                "Flower of Paradise Lost"
+              ],
+              "count": 4
+            }
+          ]
+        },
+        {
+          "name": "Tenacity of the Millelith",
+          "icons": [
+            "https://api.lightkeepers.moe/genshin/ui/UI_RelicIcon_15017_4.webp"
+          ],
+          "wants": [
+            {
+              "sets": [
+                "Tenacity of the Millelith"
+              ],
+              "count": 4
+            }
+          ]
+        },
+        {
+          "name": "Gilded Dreams",
+          "icons": [
+            "https://api.lightkeepers.moe/genshin/ui/UI_RelicIcon_15026_4.webp"
+          ],
+          "wants": [
+            {
+              "sets": [
+                "Gilded Dreams"
+              ],
+              "count": 4
+            }
+          ]
+        },
+        {
+          "name": "Noblesse Oblige + Thundering Fury",
+          "icons": [
+            "https://api.lightkeepers.moe/genshin/ui/UI_RelicIcon_15007_4.webp",
+            "https://api.lightkeepers.moe/genshin/ui/UI_RelicIcon_15005_4.webp"
+          ],
+          "wants": [
+            {
+              "sets": [
+                "Noblesse Oblige"
+              ],
+              "count": 2
+            },
+            {
+              "sets": [
+                "Thundering Fury"
+              ],
+              "count": 2
+            }
+          ]
+        },
+        {
+          "name": "Emblem of Severed Fate",
+          "icons": [
+            "https://api.lightkeepers.moe/genshin/ui/UI_RelicIcon_15020_4.webp"
+          ],
+          "wants": [
+            {
+              "sets": [
+                "Emblem of Severed Fate"
+              ],
+              "count": 4
+            }
+          ]
+        },
+        {
+          "name": "Wanderer's Troupe + Gilded Dreams",
+          "icons": [
+            "https://api.lightkeepers.moe/genshin/ui/UI_RelicIcon_15003_4.webp",
+            "https://api.lightkeepers.moe/genshin/ui/UI_RelicIcon_15026_4.webp"
+          ],
+          "wants": [
+            {
+              "sets": [
+                "Wanderer's Troupe",
+                "Gilded Dreams",
+                "Flower of Paradise Lost",
+                "Night of the Sky's Unveiling",
+                "Aubade of Morningstar and Moon"
+              ],
+              "count": 2
+            },
+            {
+              "sets": [
+                "Wanderer's Troupe",
+                "Gilded Dreams",
+                "Flower of Paradise Lost",
+                "Night of the Sky's Unveiling",
+                "Aubade of Morningstar and Moon"
+              ],
+              "count": 2
+            }
+          ]
+        },
+        {
+          "name": "Marechaussee Hunter",
+          "icons": [
+            "https://api.lightkeepers.moe/genshin/ui/UI_RelicIcon_15031_4.webp"
+          ],
+          "wants": [
+            {
+              "sets": [
+                "Marechaussee Hunter"
+              ],
+              "count": 4
+            }
+          ],
+          "teams": "Furina teams"
+        }
+      ],
+      "mainStats": [
+        {
+          "slot": "Sands",
+          "icon": "https://api.lightkeepers.moe/genshin/ui/Icon_Sands_of_Eon.webp",
+          "stats": [
+            "Elemental Mastery",
+            "Energy Recharge"
+          ]
+        },
+        {
+          "slot": "Goblet",
+          "icon": "https://api.lightkeepers.moe/genshin/ui/Icon_Goblet_of_Eonothem.webp",
+          "stats": [
+            "Elemental Mastery",
+            "Electro DMG"
+          ]
+        },
+        {
+          "slot": "Circlet",
+          "icon": "https://api.lightkeepers.moe/genshin/ui/Icon_Circlet_of_Logos.webp",
+          "stats": [
+            "CRIT DMG",
+            "CRIT Rate",
+            "Elemental Mastery"
+          ]
+        }
+      ],
+      "substats": [
+        {
+          "name": "CRIT Rate",
+          "icon": "https://api.lightkeepers.moe/genshin/ui/critrate.webp"
+        },
+        {
+          "name": "CRIT DMG",
+          "icon": "https://api.lightkeepers.moe/genshin/ui/critdmg.webp"
+        },
+        {
+          "name": "Elemental Mastery",
+          "icon": "https://api.lightkeepers.moe/genshin/ui/em.webp"
+        },
+        {
+          "name": "Energy Recharge",
+          "icon": "https://api.lightkeepers.moe/genshin/ui/er.webp"
+        }
+      ],
+      "talents": {
+        "targets": [
+          {
+            "name": "Burst",
+            "icon": "https://api.lightkeepers.moe/genshin/ui/UI_SkillIcon_Skill_E_Shougun_01.webp",
+            "level": 8,
+            "crown": false,
+            "tip": [
+              "Talent level 1 → 9 · +6.5% DPS",
+              "+0.0% to +14.4% DPS across 4 teams",
+              "Lv 9 → 10 · +1.0% DPS"
+            ]
+          },
+          {
+            "name": "Skill",
+            "icon": "https://api.lightkeepers.moe/genshin/ui/UI_SkillIcon_Skill_S_Shougun_01.webp",
+            "level": 6,
+            "crown": false,
+            "tip": [
+              "Talent level 1 → 9 · +2.4% DPS",
+              "+0.7% to +4.8% DPS across 4 teams",
+              "Lv 9 → 10 · +0.2% DPS"
+            ]
+          },
+          {
+            "name": "Normal",
+            "icon": "https://api.lightkeepers.moe/genshin/ui/UI_SkillIcon_Skill_A_03.webp",
+            "level": 1,
+            "crown": false,
+            "tip": [
+              "Talent level 1 → 9 · +0.0% DPS",
+              "0.0% to +0.1% DPS across 4 teams",
+              "Lv 9 → 10 · +0.0% DPS"
+            ]
+          }
+        ],
+        "lowPriority": null
+      },
+      "invest": [
+        {
+          "title": "Talents",
+          "fromGuide": false,
+          "rows": [
+            {
+              "name": "Burst",
+              "icon": "https://api.lightkeepers.moe/genshin/ui/UI_SkillIcon_Skill_E_Shougun_01.webp",
+              "rank": null,
+              "gain": "+6.5%",
+              "tier": "Modest",
+              "bar": 100,
+              "tone": "mild",
+              "crown": "+1.0%",
+              "tip": [
+                "Talent level 1 → 9",
+                "+0.0% to +14.4% DPS across 4 teams"
+              ]
+            },
+            {
+              "name": "Skill",
+              "icon": "https://api.lightkeepers.moe/genshin/ui/UI_SkillIcon_Skill_S_Shougun_01.webp",
+              "rank": null,
+              "gain": "+2.4%",
+              "tier": "Negligible",
+              "bar": 37,
+              "tone": "flat",
+              "crown": "+0.2%",
+              "tip": [
+                "Talent level 1 → 9",
+                "+0.7% to +4.8% DPS across 4 teams"
+              ]
+            },
+            {
+              "name": "Normal",
+              "icon": "https://api.lightkeepers.moe/genshin/ui/UI_SkillIcon_Skill_A_03.webp",
+              "rank": null,
+              "gain": "+0.0%",
+              "tier": "Negligible",
+              "bar": 2,
+              "tone": "flat",
+              "crown": "+0.0%",
+              "tip": [
+                "Talent level 1 → 9",
+                "0.0% to +0.1% DPS across 4 teams"
+              ]
+            }
+          ]
+        },
+        {
+          "title": "Level",
+          "fromGuide": false,
+          "rows": [
+            {
+              "name": "Level 90",
+              "icon": "https://api.lightkeepers.moe/genshin/ui/UI_ItemIcon_104003.webp",
+              "rank": null,
+              "gain": "+8.9%",
+              "tier": "Essential",
+              "bar": 100,
+              "tone": "strong",
+              "crown": null,
+              "tip": [
+                "Level 80 → 90",
+                "+1.5% to +15.7% DPS across 4 teams"
+              ]
+            },
+            {
+              "name": "Ascension 6",
+              "icon": "https://api.lightkeepers.moe/genshin/ui/UI_ItemIcon_104104.webp",
+              "rank": null,
+              "gain": "+0.7%",
+              "tier": "Negligible",
+              "bar": 7,
+              "tone": "flat",
+              "crown": null,
+              "tip": [
+                "Level 80/80 → 80/90",
+                "+0.0% to +1.0% DPS across 4 teams"
+              ]
+            }
+          ]
+        },
+        {
+          "title": "Constellations",
+          "subtitle": "Team damage",
+          "fromGuide": false,
+          "rows": [
+            {
+              "name": "Ominous Inscription",
+              "icon": "https://api.lightkeepers.moe/genshin/ui/UI_Talent_S_Shougun_01.webp",
+              "rank": "C1",
+              "gain": "+1.4%",
+              "tier": "Negligible",
+              "bar": 11,
+              "tone": "flat",
+              "crown": null,
+              "tip": [
+                "C0 → C1",
+                "+0.8% to +2.0% DPS across 2 teams"
+              ]
+            },
+            {
+              "name": "Steelbreaker",
+              "icon": "https://api.lightkeepers.moe/genshin/ui/UI_Talent_S_Shougun_03.webp",
+              "rank": "C2",
+              "gain": "+13.1%",
+              "tier": "Solid",
+              "bar": 100,
+              "tone": "strong",
+              "crown": null,
+              "tip": [
+                "C1 → C2",
+                "+8.0% to +18.1% DPS across 2 teams"
+              ]
+            }
+          ]
+        },
+        {
+          "title": "Signature weapon",
+          "fromGuide": false,
+          "rows": [
+            {
+              "name": "Engulfing Lightning",
+              "icon": "https://api.lightkeepers.moe/genshin/ui/UI_EquipIcon_Pole_Narukami_Awaken.webp",
+              "rank": null,
+              "gain": "+7.5%",
+              "tier": "Modest",
+              "bar": 100,
+              "tone": "mild",
+              "crown": null,
+              "tip": [
+                "Signature weapon vs. free options",
+                "+7.1% to +7.8% DPS across 2 teams"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "separateBuilds": [
+      {
+        "id": "hyperbloom",
+        "name": "Hyperbloom",
+        "weapons": [
+          {
+            "name": "Dragon's Bane",
+            "icon": "https://api.lightkeepers.moe/genshin/ui/UI_EquipIcon_Pole_Stardust_Awaken.webp"
+          }
+        ],
+        "sets": [
+          {
+            "name": "Flower of Paradise Lost",
+            "icons": [
+              "https://api.lightkeepers.moe/genshin/ui/UI_RelicIcon_15028_4.webp"
+            ],
+            "wants": [
+              {
+                "sets": [
+                  "Flower of Paradise Lost"
+                ],
+                "count": 4
+              }
+            ]
+          },
+          {
+            "name": "Gilded Dreams",
+            "icons": [
+              "https://api.lightkeepers.moe/genshin/ui/UI_RelicIcon_15026_4.webp"
+            ],
+            "wants": [
+              {
+                "sets": [
+                  "Gilded Dreams"
+                ],
+                "count": 4
+              }
+            ]
+          },
+          {
+            "name": "Wanderer's Troupe + Gilded Dreams",
+            "icons": [
+              "https://api.lightkeepers.moe/genshin/ui/UI_RelicIcon_15003_4.webp",
+              "https://api.lightkeepers.moe/genshin/ui/UI_RelicIcon_15026_4.webp"
+            ],
+            "wants": [
+              {
+                "sets": [
+                  "Wanderer's Troupe",
+                  "Gilded Dreams",
+                  "Flower of Paradise Lost",
+                  "Night of the Sky's Unveiling",
+                  "Aubade of Morningstar and Moon"
+                ],
+                "count": 2
+              },
+              {
+                "sets": [
+                  "Wanderer's Troupe",
+                  "Gilded Dreams",
+                  "Flower of Paradise Lost",
+                  "Night of the Sky's Unveiling",
+                  "Aubade of Morningstar and Moon"
+                ],
+                "count": 2
+              }
+            ]
+          }
+        ],
+        "mainStats": [
+          {
+            "slot": "Sands",
+            "icon": "https://api.lightkeepers.moe/genshin/ui/Icon_Sands_of_Eon.webp",
+            "stats": [
+              "Elemental Mastery"
+            ]
+          },
+          {
+            "slot": "Goblet",
+            "icon": "https://api.lightkeepers.moe/genshin/ui/Icon_Goblet_of_Eonothem.webp",
+            "stats": [
+              "Elemental Mastery"
+            ]
+          },
+          {
+            "slot": "Circlet",
+            "icon": "https://api.lightkeepers.moe/genshin/ui/Icon_Circlet_of_Logos.webp",
+            "stats": [
+              "Elemental Mastery"
+            ]
+          }
+        ],
+        "substats": [
+          {
+            "name": "Elemental Mastery",
+            "icon": "https://api.lightkeepers.moe/genshin/ui/em.webp"
+          },
+          {
+            "name": "Energy Recharge",
+            "icon": "https://api.lightkeepers.moe/genshin/ui/er.webp"
+          }
+        ],
+        "talents": {
+          "targets": [
+            {
+              "name": "Skill",
+              "icon": "https://api.lightkeepers.moe/genshin/ui/UI_SkillIcon_Skill_S_Shougun_01.webp",
+              "level": 6,
+              "crown": false,
+              "tip": [
+                "Talent level 1 → 9 · +0.7% DPS",
+                "+0.7% to +0.8% DPS across 2 teams",
+                "Lv 9 → 10 · +0.0% DPS"
+              ]
+            },
+            {
+              "name": "Burst",
+              "icon": "https://api.lightkeepers.moe/genshin/ui/UI_SkillIcon_Skill_E_Shougun_01.webp",
+              "level": 1,
+              "crown": false,
+              "tip": [
+                "Talent level 1 → 9 · +1.2% DPS",
+                "+0.0% to +2.4% DPS across 2 teams",
+                "Lv 9 → 10 · +0.2% DPS"
+              ]
+            },
+            {
+              "name": "Normal",
+              "icon": "https://api.lightkeepers.moe/genshin/ui/UI_SkillIcon_Skill_A_03.webp",
+              "level": 1,
+              "crown": false,
+              "tip": [
+                "Talent level 1 → 9 · +0.0% DPS",
+                "0.0% to +0.1% DPS across 2 teams",
+                "Lv 9 → 10 · +0.0% DPS"
+              ]
+            }
+          ],
+          "lowPriority": null
+        },
+        "invest": [
+          {
+            "title": "Talents",
+            "fromGuide": false,
+            "rows": [
+              {
+                "name": "Burst",
+                "icon": "https://api.lightkeepers.moe/genshin/ui/UI_SkillIcon_Skill_E_Shougun_01.webp",
+                "rank": null,
+                "gain": "+1.2%",
+                "tier": "Negligible",
+                "bar": 100,
+                "tone": "flat",
+                "crown": "+0.2%",
+                "tip": [
+                  "Talent level 1 → 9",
+                  "+0.0% to +2.4% DPS across 2 teams"
+                ]
+              },
+              {
+                "name": "Skill",
+                "icon": "https://api.lightkeepers.moe/genshin/ui/UI_SkillIcon_Skill_S_Shougun_01.webp",
+                "rank": null,
+                "gain": "+0.7%",
+                "tier": "Negligible",
+                "bar": 60,
+                "tone": "flat",
+                "crown": "+0.0%",
+                "tip": [
+                  "Talent level 1 → 9",
+                  "+0.7% to +0.8% DPS across 2 teams"
+                ]
+              },
+              {
+                "name": "Normal",
+                "icon": "https://api.lightkeepers.moe/genshin/ui/UI_SkillIcon_Skill_A_03.webp",
+                "rank": null,
+                "gain": "+0.0%",
+                "tier": "Negligible",
+                "bar": 3,
+                "tone": "flat",
+                "crown": "+0.0%",
+                "tip": [
+                  "Talent level 1 → 9",
+                  "0.0% to +0.1% DPS across 2 teams"
+                ]
+              }
+            ]
+          },
+          {
+            "title": "Level",
+            "fromGuide": false,
+            "rows": [
+              {
+                "name": "Level 90",
+                "icon": "https://api.lightkeepers.moe/genshin/ui/UI_ItemIcon_104003.webp",
+                "rank": null,
+                "gain": "+15.6%",
+                "tier": "Essential",
+                "bar": 100,
+                "tone": "strong",
+                "crown": null,
+                "tip": [
+                  "Level 80 → 90",
+                  "+15.5% to +15.7% DPS across 2 teams"
+                ]
+              },
+              {
+                "name": "Ascension 6",
+                "icon": "https://api.lightkeepers.moe/genshin/ui/UI_ItemIcon_104104.webp",
+                "rank": null,
+                "gain": "+0.4%",
+                "tier": "Negligible",
+                "bar": 3,
+                "tone": "flat",
+                "crown": null,
+                "tip": [
+                  "Level 80/80 → 80/90",
+                  "+0.0% to +0.7% DPS across 2 teams"
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "burst",
+        "name": "Burst damage",
+        "weapons": [
+          {
+            "name": "Engulfing Lightning",
+            "icon": "https://api.lightkeepers.moe/genshin/ui/UI_EquipIcon_Pole_Narukami_Awaken.webp"
+          },
+          {
+            "name": "Favonius Lance",
+            "icon": "https://api.lightkeepers.moe/genshin/ui/UI_EquipIcon_Pole_Zephyrus_Awaken.webp"
+          },
+          {
+            "name": "Deathmatch",
+            "icon": "https://api.lightkeepers.moe/genshin/ui/UI_EquipIcon_Pole_Gladiator_Awaken.webp"
+          },
+          {
+            "name": "\"The Catch\"",
+            "icon": "https://api.lightkeepers.moe/genshin/ui/UI_EquipIcon_Pole_Mori_Awaken.webp"
+          }
+        ],
+        "sets": [
+          {
+            "name": "Tenacity of the Millelith",
+            "icons": [
+              "https://api.lightkeepers.moe/genshin/ui/UI_RelicIcon_15017_4.webp"
+            ],
+            "wants": [
+              {
+                "sets": [
+                  "Tenacity of the Millelith"
+                ],
+                "count": 4
+              }
+            ]
+          },
+          {
+            "name": "Noblesse Oblige + Thundering Fury",
+            "icons": [
+              "https://api.lightkeepers.moe/genshin/ui/UI_RelicIcon_15007_4.webp",
+              "https://api.lightkeepers.moe/genshin/ui/UI_RelicIcon_15005_4.webp"
+            ],
+            "wants": [
+              {
+                "sets": [
+                  "Noblesse Oblige"
+                ],
+                "count": 2
+              },
+              {
+                "sets": [
+                  "Thundering Fury"
+                ],
+                "count": 2
+              }
+            ]
+          },
+          {
+            "name": "Emblem of Severed Fate",
+            "icons": [
+              "https://api.lightkeepers.moe/genshin/ui/UI_RelicIcon_15020_4.webp"
+            ],
+            "wants": [
+              {
+                "sets": [
+                  "Emblem of Severed Fate"
+                ],
+                "count": 4
+              }
+            ]
+          },
+          {
+            "name": "Marechaussee Hunter",
+            "icons": [
+              "https://api.lightkeepers.moe/genshin/ui/UI_RelicIcon_15031_4.webp"
+            ],
+            "wants": [
+              {
+                "sets": [
+                  "Marechaussee Hunter"
+                ],
+                "count": 4
+              }
+            ],
+            "teams": "Furina teams"
+          }
+        ],
+        "mainStats": [
+          {
+            "slot": "Sands",
+            "icon": "https://api.lightkeepers.moe/genshin/ui/Icon_Sands_of_Eon.webp",
+            "stats": [
+              "Energy Recharge",
+              "ATK%"
+            ]
+          },
+          {
+            "slot": "Goblet",
+            "icon": "https://api.lightkeepers.moe/genshin/ui/Icon_Goblet_of_Eonothem.webp",
+            "stats": [
+              "Electro DMG",
+              "ATK%"
+            ]
+          },
+          {
+            "slot": "Circlet",
+            "icon": "https://api.lightkeepers.moe/genshin/ui/Icon_Circlet_of_Logos.webp",
+            "stats": [
+              "CRIT DMG",
+              "CRIT Rate"
+            ]
+          }
+        ],
+        "substats": [
+          {
+            "name": "CRIT DMG",
+            "icon": "https://api.lightkeepers.moe/genshin/ui/critdmg.webp"
+          },
+          {
+            "name": "CRIT Rate",
+            "icon": "https://api.lightkeepers.moe/genshin/ui/critrate.webp"
+          },
+          {
+            "name": "Energy Recharge",
+            "icon": "https://api.lightkeepers.moe/genshin/ui/er.webp"
+          }
+        ],
+        "talents": {
+          "targets": [
+            {
+              "name": "Burst",
+              "icon": "https://api.lightkeepers.moe/genshin/ui/UI_SkillIcon_Skill_E_Shougun_01.webp",
+              "level": 9,
+              "crown": false,
+              "tip": [
+                "Talent level 1 → 9 · +11.8% DPS",
+                "+9.1% to +14.4% DPS across 2 teams",
+                "Lv 9 → 10 · +1.9% DPS"
+              ]
+            },
+            {
+              "name": "Skill",
+              "icon": "https://api.lightkeepers.moe/genshin/ui/UI_SkillIcon_Skill_S_Shougun_01.webp",
+              "level": 8,
+              "crown": false,
+              "tip": [
+                "Talent level 1 → 9 · +4.1% DPS",
+                "+3.5% to +4.8% DPS across 2 teams",
+                "Lv 9 → 10 · +0.3% DPS"
+              ]
+            },
+            {
+              "name": "Normal",
+              "icon": "https://api.lightkeepers.moe/genshin/ui/UI_SkillIcon_Skill_A_03.webp",
+              "level": 1,
+              "crown": false,
+              "tip": [
+                "Talent level 1 → 9 · 0.0% DPS",
+                "0.0% to 0.0% DPS across 2 teams",
+                "Lv 9 → 10 · +0.1% DPS"
+              ]
+            }
+          ],
+          "lowPriority": null
+        },
+        "invest": [
+          {
+            "title": "Talents",
+            "fromGuide": false,
+            "rows": [
+              {
+                "name": "Burst",
+                "icon": "https://api.lightkeepers.moe/genshin/ui/UI_SkillIcon_Skill_E_Shougun_01.webp",
+                "rank": null,
+                "gain": "+11.8%",
+                "tier": "Solid",
+                "bar": 100,
+                "tone": "strong",
+                "crown": "+1.9%",
+                "tip": [
+                  "Talent level 1 → 9",
+                  "+9.1% to +14.4% DPS across 2 teams"
+                ]
+              },
+              {
+                "name": "Skill",
+                "icon": "https://api.lightkeepers.moe/genshin/ui/UI_SkillIcon_Skill_S_Shougun_01.webp",
+                "rank": null,
+                "gain": "+4.1%",
+                "tier": "Modest",
+                "bar": 35,
+                "tone": "mild",
+                "crown": "+0.3%",
+                "tip": [
+                  "Talent level 1 → 9",
+                  "+3.5% to +4.8% DPS across 2 teams"
+                ]
+              },
+              {
+                "name": "Normal",
+                "icon": "https://api.lightkeepers.moe/genshin/ui/UI_SkillIcon_Skill_A_03.webp",
+                "rank": null,
+                "gain": "0.0%",
+                "tier": "Negligible",
+                "bar": 2,
+                "tone": "flat",
+                "crown": "+0.1%",
+                "tip": [
+                  "Talent level 1 → 9",
+                  "0.0% to 0.0% DPS across 2 teams"
+                ]
+              }
+            ]
+          },
+          {
+            "title": "Level",
+            "fromGuide": false,
+            "rows": [
+              {
+                "name": "Level 90",
+                "icon": "https://api.lightkeepers.moe/genshin/ui/UI_ItemIcon_104003.webp",
+                "rank": null,
+                "gain": "+1.9%",
+                "tier": "Negligible",
+                "bar": 100,
+                "tone": "flat",
+                "crown": null,
+                "tip": [
+                  "Level 80 → 90",
+                  "+1.5% to +2.3% DPS across 2 teams"
+                ]
+              },
+              {
+                "name": "Ascension 6",
+                "icon": "https://api.lightkeepers.moe/genshin/ui/UI_ItemIcon_104104.webp",
+                "rank": null,
+                "gain": "+0.8%",
+                "tier": "Negligible",
+                "bar": 43,
+                "tone": "flat",
+                "crown": null,
+                "tip": [
+                  "Level 80/80 → 80/90",
+                  "+0.6% to +1.0% DPS across 2 teams"
+                ]
+              }
+            ]
+          },
+          {
+            "title": "Constellations",
+            "subtitle": "Team damage",
+            "fromGuide": false,
+            "rows": [
+              {
+                "name": "Ominous Inscription",
+                "icon": "https://api.lightkeepers.moe/genshin/ui/UI_Talent_S_Shougun_01.webp",
+                "rank": "C1",
+                "gain": "+1.4%",
+                "tier": "Negligible",
+                "bar": 11,
+                "tone": "flat",
+                "crown": null,
+                "tip": [
+                  "C0 → C1",
+                  "+0.8% to +2.0% DPS across 2 teams"
+                ]
+              },
+              {
+                "name": "Steelbreaker",
+                "icon": "https://api.lightkeepers.moe/genshin/ui/UI_Talent_S_Shougun_03.webp",
+                "rank": "C2",
+                "gain": "+13.1%",
+                "tier": "Solid",
+                "bar": 100,
+                "tone": "strong",
+                "crown": null,
+                "tip": [
+                  "C1 → C2",
+                  "+8.0% to +18.1% DPS across 2 teams"
+                ]
+              }
+            ]
+          },
+          {
+            "title": "Signature weapon",
+            "fromGuide": false,
+            "rows": [
+              {
+                "name": "Engulfing Lightning",
+                "icon": "https://api.lightkeepers.moe/genshin/ui/UI_EquipIcon_Pole_Narukami_Awaken.webp",
+                "rank": null,
+                "gain": "+7.5%",
+                "tier": "Modest",
+                "bar": 100,
+                "tone": "mild",
+                "crown": null,
+                "tip": [
+                  "Signature weapon vs. free options",
+                  "+7.1% to +7.8% DPS across 2 teams"
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "Cyno": {
+    "title": "Judicator of Secrets",
+    "skills": {
+      "normal": "https://api.lightkeepers.moe/genshin/ui/UI_SkillIcon_Skill_A_03.webp",
+      "skill": "https://api.lightkeepers.moe/genshin/ui/UI_SkillIcon_Skill_S_Cyno_01.webp",
+      "burst": "https://api.lightkeepers.moe/genshin/ui/UI_SkillIcon_Skill_E_Cyno_01.webp"
+    },
+    "constellations": [
+      {
+        "name": "Ordinance: Unceasing Vigil",
+        "icon": "https://api.lightkeepers.moe/genshin/ui/UI_Talent_S_Cyno_01.webp"
+      },
+      {
+        "name": "Ceremony: Homecoming of Spirits",
+        "icon": "https://api.lightkeepers.moe/genshin/ui/UI_Talent_S_Cyno_02.webp"
+      },
+      {
+        "name": "Precept: Lawful Enforcer",
+        "icon": "https://api.lightkeepers.moe/genshin/ui/UI_Talent_U_Cyno_01.webp"
+      },
+      {
+        "name": "Austerity: Forbidding Guard",
+        "icon": "https://api.lightkeepers.moe/genshin/ui/UI_Talent_S_Cyno_03.webp"
+      },
+      {
+        "name": "Funerary Rite: The Passing of Starlight",
+        "icon": "https://api.lightkeepers.moe/genshin/ui/UI_Talent_U_Cyno_02.webp"
+      },
+      {
+        "name": "Raiment: Just Scales",
+        "icon": "https://api.lightkeepers.moe/genshin/ui/UI_Talent_S_Cyno_04.webp"
+      }
+    ],
+    "outdated": false,
+    "builds": {
+      "weapons": [
+        {
+          "name": "Staff of the Scarlet Sands",
+          "icon": "https://api.lightkeepers.moe/genshin/ui/UI_EquipIcon_Pole_Deshret_Awaken.webp"
+        },
+        {
+          "name": "Primordial Jade Winged-Spear",
+          "icon": "https://api.lightkeepers.moe/genshin/ui/UI_EquipIcon_Pole_Morax_Awaken.webp"
+        },
+        {
+          "name": "Disaster and Remorse",
+          "icon": "https://api.lightkeepers.moe/genshin/ui/UI_EquipIcon_Pole_Carbine_Awaken.webp"
+        },
+        {
+          "name": "Lumidouce Elegy",
+          "icon": "https://api.lightkeepers.moe/genshin/ui/UI_EquipIcon_Pole_Muguet_Awaken.webp"
+        },
+        {
+          "name": "Fractured Halo",
+          "icon": "https://api.lightkeepers.moe/genshin/ui/UI_EquipIcon_Pole_Perdix_Awaken.webp"
+        },
+        {
+          "name": "Staff of Homa",
+          "icon": "https://api.lightkeepers.moe/genshin/ui/UI_EquipIcon_Pole_Homa_Awaken.webp"
+        },
+        {
+          "name": "Symphonist of Scents",
+          "icon": "https://api.lightkeepers.moe/genshin/ui/UI_EquipIcon_Pole_Trident_Awaken.webp"
+        },
+        {
+          "name": "Ballad of the Fjords",
+          "icon": "https://api.lightkeepers.moe/genshin/ui/UI_EquipIcon_Pole_Shanty_Awaken.webp"
+        },
+        {
+          "name": "Deathmatch",
+          "icon": "https://api.lightkeepers.moe/genshin/ui/UI_EquipIcon_Pole_Gladiator_Awaken.webp"
+        },
+        {
+          "name": "Calamity Queller",
+          "icon": "https://api.lightkeepers.moe/genshin/ui/UI_EquipIcon_Pole_Santika_Awaken.webp"
+        },
+        {
+          "name": "Dragon's Bane",
+          "icon": "https://api.lightkeepers.moe/genshin/ui/UI_EquipIcon_Pole_Stardust_Awaken.webp"
+        },
+        {
+          "name": "Song of the Vigil",
+          "icon": "https://api.lightkeepers.moe/genshin/ui/UI_EquipIcon_Pole_GlintstonePolearm_Awaken.webp"
+        },
+        {
+          "name": "White Tassel",
+          "icon": "https://api.lightkeepers.moe/genshin/ui/UI_EquipIcon_Pole_Ruby_Awaken.webp"
+        },
+        {
+          "name": "Kitain Cross Spear",
+          "icon": "https://api.lightkeepers.moe/genshin/ui/UI_EquipIcon_Pole_Bakufu_Awaken.webp",
+          "fallback": true
+        },
+        {
+          "name": "Favonius Lance",
+          "icon": "https://api.lightkeepers.moe/genshin/ui/UI_EquipIcon_Pole_Zephyrus_Awaken.webp",
+          "fallback": true
+        }
+      ],
+      "sets": [
+        {
+          "name": "Thundering Fury",
+          "icons": [
+            "https://api.lightkeepers.moe/genshin/ui/UI_RelicIcon_15005_4.webp"
+          ],
+          "wants": [
+            {
+              "sets": [
+                "Thundering Fury"
+              ],
+              "count": 4
+            }
+          ]
+        },
+        {
+          "name": "Gilded Dreams",
+          "icons": [
+            "https://api.lightkeepers.moe/genshin/ui/UI_RelicIcon_15026_4.webp"
+          ],
+          "wants": [
+            {
+              "sets": [
+                "Gilded Dreams"
+              ],
+              "count": 4
+            }
+          ]
+        },
+        {
+          "name": "Gladiator's Finale",
+          "icons": [
+            "https://api.lightkeepers.moe/genshin/ui/UI_RelicIcon_15001_4.webp"
+          ],
+          "wants": [
+            {
+              "sets": [
+                "Gladiator's Finale"
+              ],
+              "count": 4
+            }
+          ]
+        },
+        {
+          "name": "Night of the Sky's Unveiling",
+          "icons": [
+            "https://api.lightkeepers.moe/genshin/ui/UI_RelicIcon_15041_4.webp"
+          ],
+          "wants": [
+            {
+              "sets": [
+                "Night of the Sky's Unveiling"
+              ],
+              "count": 4
+            }
+          ],
+          "teams": "Lunar-Charged teams"
+        },
+        {
+          "name": "Thundering Fury + Wanderer's Troupe",
+          "icons": [
+            "https://api.lightkeepers.moe/genshin/ui/UI_RelicIcon_15005_4.webp",
+            "https://api.lightkeepers.moe/genshin/ui/UI_RelicIcon_15003_4.webp"
+          ],
+          "wants": [
+            {
+              "sets": [
+                "Thundering Fury"
+              ],
+              "count": 2
+            },
+            {
+              "sets": [
+                "Wanderer's Troupe",
+                "Gilded Dreams",
+                "Flower of Paradise Lost",
+                "Night of the Sky's Unveiling",
+                "Aubade of Morningstar and Moon",
+                "Gladiator's Finale",
+                "Shimenawa's Reminiscence",
+                "Vermillion Hereafter",
+                "Echoes of an Offering",
+                "Nighttime Whispers in the Echoing Woods",
+                "Fragment of Harmonic Whimsy",
+                "Unfinished Reverie",
+                "A Day Carved From Rising Winds",
+                "Disenchantment in Deep Shadow",
+                "Scarlet Proof",
+                "Heart of the Furnace",
+                "Emblem of Severed Fate",
+                "Silken Moon's Serenade",
+                "Celestial Gift"
+              ],
+              "count": 2
+            }
+          ]
+        },
+        {
+          "name": "Wanderer's Troupe + Gladiator's Finale",
+          "icons": [
+            "https://api.lightkeepers.moe/genshin/ui/UI_RelicIcon_15003_4.webp",
+            "https://api.lightkeepers.moe/genshin/ui/UI_RelicIcon_15001_4.webp"
+          ],
+          "wants": [
+            {
+              "sets": [
+                "Wanderer's Troupe",
+                "Gilded Dreams",
+                "Flower of Paradise Lost",
+                "Night of the Sky's Unveiling",
+                "Aubade of Morningstar and Moon"
+              ],
+              "count": 2
+            },
+            {
+              "sets": [
+                "Gladiator's Finale",
+                "Shimenawa's Reminiscence",
+                "Vermillion Hereafter",
+                "Echoes of an Offering",
+                "Nighttime Whispers in the Echoing Woods",
+                "Fragment of Harmonic Whimsy",
+                "Unfinished Reverie",
+                "A Day Carved From Rising Winds",
+                "Disenchantment in Deep Shadow",
+                "Scarlet Proof",
+                "Heart of the Furnace"
+              ],
+              "count": 2
+            }
+          ]
+        },
+        {
+          "name": "Disenchantment in Deep Shadow",
+          "icons": [
+            "https://api.lightkeepers.moe/genshin/ui/UI_RelicIcon_15046_4.webp"
+          ],
+          "wants": [
+            {
+              "sets": [
+                "Disenchantment in Deep Shadow"
+              ],
+              "count": 4
+            }
+          ],
+          "teams": "Stellar-Conduct teams"
+        },
+        {
+          "name": "A Day Carved From Rising Winds",
+          "icons": [
+            "https://api.lightkeepers.moe/genshin/ui/UI_RelicIcon_15044_4.webp"
+          ],
+          "wants": [
+            {
+              "sets": [
+                "A Day Carved From Rising Winds"
+              ],
+              "count": 4
+            }
+          ]
+        },
+        {
+          "name": "Gladiator's Finale + Shimenawa's Reminiscence",
+          "icons": [
+            "https://api.lightkeepers.moe/genshin/ui/UI_RelicIcon_15001_4.webp",
+            "https://api.lightkeepers.moe/genshin/ui/UI_RelicIcon_15019_4.webp"
+          ],
+          "wants": [
+            {
+              "sets": [
+                "Gladiator's Finale",
+                "Shimenawa's Reminiscence",
+                "Vermillion Hereafter",
+                "Echoes of an Offering",
+                "Nighttime Whispers in the Echoing Woods",
+                "Fragment of Harmonic Whimsy",
+                "Unfinished Reverie",
+                "A Day Carved From Rising Winds",
+                "Disenchantment in Deep Shadow",
+                "Scarlet Proof",
+                "Heart of the Furnace",
+                "Wanderer's Troupe",
+                "Gilded Dreams",
+                "Flower of Paradise Lost",
+                "Night of the Sky's Unveiling",
+                "Aubade of Morningstar and Moon"
+              ],
+              "count": 2
+            },
+            {
+              "sets": [
+                "Gladiator's Finale",
+                "Shimenawa's Reminiscence",
+                "Vermillion Hereafter",
+                "Echoes of an Offering",
+                "Nighttime Whispers in the Echoing Woods",
+                "Fragment of Harmonic Whimsy",
+                "Unfinished Reverie",
+                "A Day Carved From Rising Winds",
+                "Disenchantment in Deep Shadow",
+                "Scarlet Proof",
+                "Heart of the Furnace",
+                "Wanderer's Troupe",
+                "Gilded Dreams",
+                "Flower of Paradise Lost",
+                "Night of the Sky's Unveiling",
+                "Aubade of Morningstar and Moon"
+              ],
+              "count": 2
+            }
+          ]
+        },
+        {
+          "name": "Flower of Paradise Lost",
+          "icons": [
+            "https://api.lightkeepers.moe/genshin/ui/UI_RelicIcon_15028_4.webp"
+          ],
+          "wants": [
+            {
+              "sets": [
+                "Flower of Paradise Lost"
+              ],
+              "count": 4
+            }
+          ],
+          "fallback": true
+        }
+      ],
+      "mainStats": [
+        {
+          "slot": "Sands",
+          "icon": "https://api.lightkeepers.moe/genshin/ui/Icon_Sands_of_Eon.webp",
+          "stats": [
+            "Elemental Mastery",
+            "ATK%"
+          ]
+        },
+        {
+          "slot": "Goblet",
+          "icon": "https://api.lightkeepers.moe/genshin/ui/Icon_Goblet_of_Eonothem.webp",
+          "stats": [
+            "Electro DMG",
+            "Elemental Mastery"
+          ]
+        },
+        {
+          "slot": "Circlet",
+          "icon": "https://api.lightkeepers.moe/genshin/ui/Icon_Circlet_of_Logos.webp",
+          "stats": [
+            "CRIT DMG",
+            "CRIT Rate",
+            "Elemental Mastery"
+          ]
+        }
+      ],
+      "substats": [
+        {
+          "name": "Elemental Mastery",
+          "icon": "https://api.lightkeepers.moe/genshin/ui/em.webp"
+        },
+        {
+          "name": "CRIT Rate",
+          "icon": "https://api.lightkeepers.moe/genshin/ui/critrate.webp"
+        },
+        {
+          "name": "CRIT DMG",
+          "icon": "https://api.lightkeepers.moe/genshin/ui/critdmg.webp"
+        }
+      ],
+      "talents": {
+        "targets": [
+          {
+            "name": "Burst",
+            "icon": "https://api.lightkeepers.moe/genshin/ui/UI_SkillIcon_Skill_E_Cyno_01.webp",
+            "level": 8,
+            "crown": false,
+            "tip": [
+              "Talent level 1 → 9 · +2.0% DPS",
+              "+2.0% to +2.0% DPS across 1 team",
+              "Lv 9 → 10 · +0.3% DPS"
+            ]
+          },
+          {
+            "name": "Skill",
+            "icon": "https://api.lightkeepers.moe/genshin/ui/UI_SkillIcon_Skill_S_Cyno_01.webp",
+            "level": 6,
+            "crown": false,
+            "tip": [
+              "Talent level 1 → 9 · +1.0% DPS",
+              "+1.0% to +1.0% DPS across 1 team",
+              "Lv 9 → 10 · +0.0% DPS"
+            ]
+          },
+          {
+            "name": "Normal",
+            "icon": "https://api.lightkeepers.moe/genshin/ui/UI_SkillIcon_Skill_A_03.webp",
+            "level": 1,
+            "crown": false,
+            "tip": [
+              "Talent level 1 → 9 · +0.0% DPS",
+              "+0.0% to +0.0% DPS across 1 team",
+              "Lv 9 → 10 · +0.0% DPS"
+            ]
+          }
+        ],
+        "lowPriority": null
+      },
+      "invest": [
+        {
+          "title": "Talents",
+          "fromGuide": false,
+          "rows": [
+            {
+              "name": "Burst",
+              "icon": "https://api.lightkeepers.moe/genshin/ui/UI_SkillIcon_Skill_E_Cyno_01.webp",
+              "rank": null,
+              "gain": "+2.0%",
+              "tier": "Negligible",
+              "bar": 100,
+              "tone": "flat",
+              "crown": "+0.3%",
+              "tip": [
+                "Talent level 1 → 9",
+                "+2.0% to +2.0% DPS across 1 team"
+              ]
+            },
+            {
+              "name": "Skill",
+              "icon": "https://api.lightkeepers.moe/genshin/ui/UI_SkillIcon_Skill_S_Cyno_01.webp",
+              "rank": null,
+              "gain": "+1.0%",
+              "tier": "Negligible",
+              "bar": 48,
+              "tone": "flat",
+              "crown": "+0.0%",
+              "tip": [
+                "Talent level 1 → 9",
+                "+1.0% to +1.0% DPS across 1 team"
+              ]
+            },
+            {
+              "name": "Normal",
+              "icon": "https://api.lightkeepers.moe/genshin/ui/UI_SkillIcon_Skill_A_03.webp",
+              "rank": null,
+              "gain": "+0.0%",
+              "tier": "Negligible",
+              "bar": 2,
+              "tone": "flat",
+              "crown": "+0.0%",
+              "tip": [
+                "Talent level 1 → 9",
+                "+0.0% to +0.0% DPS across 1 team"
+              ]
+            }
+          ]
+        },
+        {
+          "title": "Level",
+          "fromGuide": false,
+          "rows": [
+            {
+              "name": "Level 90",
+              "icon": "https://api.lightkeepers.moe/genshin/ui/UI_ItemIcon_104003.webp",
+              "rank": null,
+              "gain": "+10.9%",
+              "tier": "Essential",
+              "bar": 100,
+              "tone": "strong",
+              "crown": null,
+              "tip": [
+                "Level 80 → 90",
+                "+10.9% to +10.9% DPS across 1 team"
+              ]
+            },
+            {
+              "name": "Ascension 6",
+              "icon": "https://api.lightkeepers.moe/genshin/ui/UI_ItemIcon_104104.webp",
+              "rank": null,
+              "gain": "+0.7%",
+              "tier": "Negligible",
+              "bar": 6,
+              "tone": "flat",
+              "crown": null,
+              "tip": [
+                "Level 80/80 → 80/90",
+                "+0.7% to +0.7% DPS across 1 team"
+              ]
+            }
+          ]
+        },
+        {
+          "title": "Constellations",
+          "subtitle": "Team damage",
+          "fromGuide": false,
+          "rows": [
+            {
+              "name": "Ordinance: Unceasing Vigil",
+              "icon": "https://api.lightkeepers.moe/genshin/ui/UI_Talent_S_Cyno_01.webp",
+              "rank": "C1",
+              "gain": "+3.7%",
+              "tier": "Negligible",
+              "bar": 89,
+              "tone": "flat",
+              "crown": null,
+              "tip": [
+                "C0 → C1",
+                "+3.7% DPS in 1 team"
+              ]
+            },
+            {
+              "name": "Ceremony: Homecoming of Spirits",
+              "icon": "https://api.lightkeepers.moe/genshin/ui/UI_Talent_S_Cyno_02.webp",
+              "rank": "C2",
+              "gain": "+4.2%",
+              "tier": "Negligible",
+              "bar": 100,
+              "tone": "flat",
+              "crown": null,
+              "tip": [
+                "C1 → C2",
+                "+4.2% DPS in 1 team"
+              ]
+            },
+            {
+              "name": "Precept: Lawful Enforcer",
+              "icon": "https://api.lightkeepers.moe/genshin/ui/UI_Talent_U_Cyno_01.webp",
+              "rank": "C3",
+              "gain": "+1.2%",
+              "tier": "Negligible",
+              "bar": 27,
+              "tone": "flat",
+              "crown": null,
+              "tip": [
+                "C2 → C3",
+                "+1.2% DPS in 1 team"
+              ]
+            }
+          ]
+        },
+        {
+          "title": "Signature weapon",
+          "fromGuide": false,
+          "rows": [
+            {
+              "name": "Staff of the Scarlet Sands",
+              "icon": "https://api.lightkeepers.moe/genshin/ui/UI_EquipIcon_Pole_Deshret_Awaken.webp",
+              "rank": null,
+              "gain": "+3.7%",
+              "tier": "Negligible",
+              "bar": 100,
+              "tone": "flat",
+              "crown": null,
+              "tip": [
+                "Signature weapon vs. free options",
+                "+3.7% to +3.7% DPS across 1 team"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "separateBuilds": [
+      {
+        "id": "dendro-lunar",
+        "name": "Dendro and Lunar",
+        "weapons": [
+          {
+            "name": "Staff of the Scarlet Sands",
+            "icon": "https://api.lightkeepers.moe/genshin/ui/UI_EquipIcon_Pole_Deshret_Awaken.webp"
+          },
+          {
+            "name": "Primordial Jade Winged-Spear",
+            "icon": "https://api.lightkeepers.moe/genshin/ui/UI_EquipIcon_Pole_Morax_Awaken.webp"
+          },
+          {
+            "name": "Disaster and Remorse",
+            "icon": "https://api.lightkeepers.moe/genshin/ui/UI_EquipIcon_Pole_Carbine_Awaken.webp"
+          },
+          {
+            "name": "Lumidouce Elegy",
+            "icon": "https://api.lightkeepers.moe/genshin/ui/UI_EquipIcon_Pole_Muguet_Awaken.webp"
+          },
+          {
+            "name": "Fractured Halo",
+            "icon": "https://api.lightkeepers.moe/genshin/ui/UI_EquipIcon_Pole_Perdix_Awaken.webp"
+          },
+          {
+            "name": "Staff of Homa",
+            "icon": "https://api.lightkeepers.moe/genshin/ui/UI_EquipIcon_Pole_Homa_Awaken.webp"
+          },
+          {
+            "name": "Symphonist of Scents",
+            "icon": "https://api.lightkeepers.moe/genshin/ui/UI_EquipIcon_Pole_Trident_Awaken.webp"
+          },
+          {
+            "name": "Ballad of the Fjords",
+            "icon": "https://api.lightkeepers.moe/genshin/ui/UI_EquipIcon_Pole_Shanty_Awaken.webp"
+          },
+          {
+            "name": "Deathmatch",
+            "icon": "https://api.lightkeepers.moe/genshin/ui/UI_EquipIcon_Pole_Gladiator_Awaken.webp"
+          },
+          {
+            "name": "Dragon's Bane",
+            "icon": "https://api.lightkeepers.moe/genshin/ui/UI_EquipIcon_Pole_Stardust_Awaken.webp"
+          },
+          {
+            "name": "White Tassel",
+            "icon": "https://api.lightkeepers.moe/genshin/ui/UI_EquipIcon_Pole_Ruby_Awaken.webp"
+          },
+          {
+            "name": "Kitain Cross Spear",
+            "icon": "https://api.lightkeepers.moe/genshin/ui/UI_EquipIcon_Pole_Bakufu_Awaken.webp",
+            "fallback": true
+          },
+          {
+            "name": "Favonius Lance",
+            "icon": "https://api.lightkeepers.moe/genshin/ui/UI_EquipIcon_Pole_Zephyrus_Awaken.webp",
+            "fallback": true
+          }
+        ],
+        "sets": [
+          {
+            "name": "Thundering Fury",
+            "icons": [
+              "https://api.lightkeepers.moe/genshin/ui/UI_RelicIcon_15005_4.webp"
+            ],
+            "wants": [
+              {
+                "sets": [
+                  "Thundering Fury"
+                ],
+                "count": 4
+              }
+            ]
+          },
+          {
+            "name": "Gilded Dreams",
+            "icons": [
+              "https://api.lightkeepers.moe/genshin/ui/UI_RelicIcon_15026_4.webp"
+            ],
+            "wants": [
+              {
+                "sets": [
+                  "Gilded Dreams"
+                ],
+                "count": 4
+              }
+            ]
+          },
+          {
+            "name": "Gladiator's Finale",
+            "icons": [
+              "https://api.lightkeepers.moe/genshin/ui/UI_RelicIcon_15001_4.webp"
+            ],
+            "wants": [
+              {
+                "sets": [
+                  "Gladiator's Finale"
+                ],
+                "count": 4
+              }
+            ]
+          },
+          {
+            "name": "Night of the Sky's Unveiling",
+            "icons": [
+              "https://api.lightkeepers.moe/genshin/ui/UI_RelicIcon_15041_4.webp"
+            ],
+            "wants": [
+              {
+                "sets": [
+                  "Night of the Sky's Unveiling"
+                ],
+                "count": 4
+              }
+            ],
+            "teams": "Lunar-Charged teams"
+          },
+          {
+            "name": "Thundering Fury + Wanderer's Troupe",
+            "icons": [
+              "https://api.lightkeepers.moe/genshin/ui/UI_RelicIcon_15005_4.webp",
+              "https://api.lightkeepers.moe/genshin/ui/UI_RelicIcon_15003_4.webp"
+            ],
+            "wants": [
+              {
+                "sets": [
+                  "Thundering Fury"
+                ],
+                "count": 2
+              },
+              {
+                "sets": [
+                  "Wanderer's Troupe",
+                  "Gilded Dreams",
+                  "Flower of Paradise Lost",
+                  "Night of the Sky's Unveiling",
+                  "Aubade of Morningstar and Moon",
+                  "Gladiator's Finale",
+                  "Shimenawa's Reminiscence",
+                  "Vermillion Hereafter",
+                  "Echoes of an Offering",
+                  "Nighttime Whispers in the Echoing Woods",
+                  "Fragment of Harmonic Whimsy",
+                  "Unfinished Reverie",
+                  "A Day Carved From Rising Winds",
+                  "Disenchantment in Deep Shadow",
+                  "Scarlet Proof",
+                  "Heart of the Furnace",
+                  "Emblem of Severed Fate",
+                  "Silken Moon's Serenade",
+                  "Celestial Gift"
+                ],
+                "count": 2
+              }
+            ]
+          },
+          {
+            "name": "Wanderer's Troupe + Gladiator's Finale",
+            "icons": [
+              "https://api.lightkeepers.moe/genshin/ui/UI_RelicIcon_15003_4.webp",
+              "https://api.lightkeepers.moe/genshin/ui/UI_RelicIcon_15001_4.webp"
+            ],
+            "wants": [
+              {
+                "sets": [
+                  "Wanderer's Troupe",
+                  "Gilded Dreams",
+                  "Flower of Paradise Lost",
+                  "Night of the Sky's Unveiling",
+                  "Aubade of Morningstar and Moon"
+                ],
+                "count": 2
+              },
+              {
+                "sets": [
+                  "Gladiator's Finale",
+                  "Shimenawa's Reminiscence",
+                  "Vermillion Hereafter",
+                  "Echoes of an Offering",
+                  "Nighttime Whispers in the Echoing Woods",
+                  "Fragment of Harmonic Whimsy",
+                  "Unfinished Reverie",
+                  "A Day Carved From Rising Winds",
+                  "Disenchantment in Deep Shadow",
+                  "Scarlet Proof",
+                  "Heart of the Furnace"
+                ],
+                "count": 2
+              }
+            ]
+          },
+          {
+            "name": "Flower of Paradise Lost",
+            "icons": [
+              "https://api.lightkeepers.moe/genshin/ui/UI_RelicIcon_15028_4.webp"
+            ],
+            "wants": [
+              {
+                "sets": [
+                  "Flower of Paradise Lost"
+                ],
+                "count": 4
+              }
+            ],
+            "fallback": true
+          }
+        ],
+        "mainStats": [
+          {
+            "slot": "Sands",
+            "icon": "https://api.lightkeepers.moe/genshin/ui/Icon_Sands_of_Eon.webp",
+            "stats": [
+              "Elemental Mastery",
+              "ATK%"
+            ]
+          },
+          {
+            "slot": "Goblet",
+            "icon": "https://api.lightkeepers.moe/genshin/ui/Icon_Goblet_of_Eonothem.webp",
+            "stats": [
+              "Electro DMG",
+              "Elemental Mastery"
+            ]
+          },
+          {
+            "slot": "Circlet",
+            "icon": "https://api.lightkeepers.moe/genshin/ui/Icon_Circlet_of_Logos.webp",
+            "stats": [
+              "CRIT DMG",
+              "CRIT Rate",
+              "Elemental Mastery"
+            ]
+          }
+        ],
+        "substats": [
+          {
+            "name": "Elemental Mastery",
+            "icon": "https://api.lightkeepers.moe/genshin/ui/em.webp"
+          },
+          {
+            "name": "CRIT Rate",
+            "icon": "https://api.lightkeepers.moe/genshin/ui/critrate.webp"
+          },
+          {
+            "name": "CRIT DMG",
+            "icon": "https://api.lightkeepers.moe/genshin/ui/critdmg.webp"
+          }
+        ],
+        "talents": {
+          "targets": [
+            {
+              "name": "Burst",
+              "icon": "https://api.lightkeepers.moe/genshin/ui/UI_SkillIcon_Skill_E_Cyno_01.webp",
+              "level": 8,
+              "crown": false,
+              "tip": [
+                "Talent level 1 → 9 · +2.0% DPS",
+                "+2.0% to +2.0% DPS across 1 team",
+                "Lv 9 → 10 · +0.3% DPS"
+              ]
+            },
+            {
+              "name": "Skill",
+              "icon": "https://api.lightkeepers.moe/genshin/ui/UI_SkillIcon_Skill_S_Cyno_01.webp",
+              "level": 6,
+              "crown": false,
+              "tip": [
+                "Talent level 1 → 9 · +1.0% DPS",
+                "+1.0% to +1.0% DPS across 1 team",
+                "Lv 9 → 10 · +0.0% DPS"
+              ]
+            },
+            {
+              "name": "Normal",
+              "icon": "https://api.lightkeepers.moe/genshin/ui/UI_SkillIcon_Skill_A_03.webp",
+              "level": 1,
+              "crown": false,
+              "tip": [
+                "Talent level 1 → 9 · +0.0% DPS",
+                "+0.0% to +0.0% DPS across 1 team",
+                "Lv 9 → 10 · +0.0% DPS"
+              ]
+            }
+          ],
+          "lowPriority": null
+        },
+        "invest": [
+          {
+            "title": "Talents",
+            "fromGuide": false,
+            "rows": [
+              {
+                "name": "Burst",
+                "icon": "https://api.lightkeepers.moe/genshin/ui/UI_SkillIcon_Skill_E_Cyno_01.webp",
+                "rank": null,
+                "gain": "+2.0%",
+                "tier": "Negligible",
+                "bar": 100,
+                "tone": "flat",
+                "crown": "+0.3%",
+                "tip": [
+                  "Talent level 1 → 9",
+                  "+2.0% to +2.0% DPS across 1 team"
+                ]
+              },
+              {
+                "name": "Skill",
+                "icon": "https://api.lightkeepers.moe/genshin/ui/UI_SkillIcon_Skill_S_Cyno_01.webp",
+                "rank": null,
+                "gain": "+1.0%",
+                "tier": "Negligible",
+                "bar": 48,
+                "tone": "flat",
+                "crown": "+0.0%",
+                "tip": [
+                  "Talent level 1 → 9",
+                  "+1.0% to +1.0% DPS across 1 team"
+                ]
+              },
+              {
+                "name": "Normal",
+                "icon": "https://api.lightkeepers.moe/genshin/ui/UI_SkillIcon_Skill_A_03.webp",
+                "rank": null,
+                "gain": "+0.0%",
+                "tier": "Negligible",
+                "bar": 2,
+                "tone": "flat",
+                "crown": "+0.0%",
+                "tip": [
+                  "Talent level 1 → 9",
+                  "+0.0% to +0.0% DPS across 1 team"
+                ]
+              }
+            ]
+          },
+          {
+            "title": "Level",
+            "fromGuide": false,
+            "rows": [
+              {
+                "name": "Level 90",
+                "icon": "https://api.lightkeepers.moe/genshin/ui/UI_ItemIcon_104003.webp",
+                "rank": null,
+                "gain": "+10.9%",
+                "tier": "Essential",
+                "bar": 100,
+                "tone": "strong",
+                "crown": null,
+                "tip": [
+                  "Level 80 → 90",
+                  "+10.9% to +10.9% DPS across 1 team"
+                ]
+              },
+              {
+                "name": "Ascension 6",
+                "icon": "https://api.lightkeepers.moe/genshin/ui/UI_ItemIcon_104104.webp",
+                "rank": null,
+                "gain": "+0.7%",
+                "tier": "Negligible",
+                "bar": 6,
+                "tone": "flat",
+                "crown": null,
+                "tip": [
+                  "Level 80/80 → 80/90",
+                  "+0.7% to +0.7% DPS across 1 team"
+                ]
+              }
+            ]
+          },
+          {
+            "title": "Constellations",
+            "subtitle": "Team damage",
+            "fromGuide": false,
+            "rows": [
+              {
+                "name": "Ordinance: Unceasing Vigil",
+                "icon": "https://api.lightkeepers.moe/genshin/ui/UI_Talent_S_Cyno_01.webp",
+                "rank": "C1",
+                "gain": "+3.7%",
+                "tier": "Negligible",
+                "bar": 89,
+                "tone": "flat",
+                "crown": null,
+                "tip": [
+                  "C0 → C1",
+                  "+3.7% DPS in 1 team"
+                ]
+              },
+              {
+                "name": "Ceremony: Homecoming of Spirits",
+                "icon": "https://api.lightkeepers.moe/genshin/ui/UI_Talent_S_Cyno_02.webp",
+                "rank": "C2",
+                "gain": "+4.2%",
+                "tier": "Negligible",
+                "bar": 100,
+                "tone": "flat",
+                "crown": null,
+                "tip": [
+                  "C1 → C2",
+                  "+4.2% DPS in 1 team"
+                ]
+              },
+              {
+                "name": "Precept: Lawful Enforcer",
+                "icon": "https://api.lightkeepers.moe/genshin/ui/UI_Talent_U_Cyno_01.webp",
+                "rank": "C3",
+                "gain": "+1.2%",
+                "tier": "Negligible",
+                "bar": 27,
+                "tone": "flat",
+                "crown": null,
+                "tip": [
+                  "C2 → C3",
+                  "+1.2% DPS in 1 team"
+                ]
+              }
+            ]
+          },
+          {
+            "title": "Signature weapon",
+            "fromGuide": false,
+            "rows": [
+              {
+                "name": "Staff of the Scarlet Sands",
+                "icon": "https://api.lightkeepers.moe/genshin/ui/UI_EquipIcon_Pole_Deshret_Awaken.webp",
+                "rank": null,
+                "gain": "+3.7%",
+                "tier": "Negligible",
+                "bar": 100,
+                "tone": "flat",
+                "crown": null,
+                "tip": [
+                  "Signature weapon vs. free options",
+                  "+3.7% to +3.7% DPS across 1 team"
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "stellar-conduct",
+        "name": "Stellar-Conduct",
+        "weapons": [
+          {
+            "name": "Staff of the Scarlet Sands",
+            "icon": "https://api.lightkeepers.moe/genshin/ui/UI_EquipIcon_Pole_Deshret_Awaken.webp"
+          },
+          {
+            "name": "Fractured Halo",
+            "icon": "https://api.lightkeepers.moe/genshin/ui/UI_EquipIcon_Pole_Perdix_Awaken.webp"
+          },
+          {
+            "name": "Primordial Jade Winged-Spear",
+            "icon": "https://api.lightkeepers.moe/genshin/ui/UI_EquipIcon_Pole_Morax_Awaken.webp"
+          },
+          {
+            "name": "Disaster and Remorse",
+            "icon": "https://api.lightkeepers.moe/genshin/ui/UI_EquipIcon_Pole_Carbine_Awaken.webp"
+          },
+          {
+            "name": "Lumidouce Elegy",
+            "icon": "https://api.lightkeepers.moe/genshin/ui/UI_EquipIcon_Pole_Muguet_Awaken.webp"
+          },
+          {
+            "name": "Staff of Homa",
+            "icon": "https://api.lightkeepers.moe/genshin/ui/UI_EquipIcon_Pole_Homa_Awaken.webp"
+          },
+          {
+            "name": "Symphonist of Scents",
+            "icon": "https://api.lightkeepers.moe/genshin/ui/UI_EquipIcon_Pole_Trident_Awaken.webp"
+          },
+          {
+            "name": "Ballad of the Fjords",
+            "icon": "https://api.lightkeepers.moe/genshin/ui/UI_EquipIcon_Pole_Shanty_Awaken.webp"
+          },
+          {
+            "name": "Deathmatch",
+            "icon": "https://api.lightkeepers.moe/genshin/ui/UI_EquipIcon_Pole_Gladiator_Awaken.webp"
+          },
+          {
+            "name": "Calamity Queller",
+            "icon": "https://api.lightkeepers.moe/genshin/ui/UI_EquipIcon_Pole_Santika_Awaken.webp"
+          },
+          {
+            "name": "Song of the Vigil",
+            "icon": "https://api.lightkeepers.moe/genshin/ui/UI_EquipIcon_Pole_GlintstonePolearm_Awaken.webp"
+          },
+          {
+            "name": "Kitain Cross Spear",
+            "icon": "https://api.lightkeepers.moe/genshin/ui/UI_EquipIcon_Pole_Bakufu_Awaken.webp",
+            "fallback": true
+          },
+          {
+            "name": "Favonius Lance",
+            "icon": "https://api.lightkeepers.moe/genshin/ui/UI_EquipIcon_Pole_Zephyrus_Awaken.webp",
+            "fallback": true
+          }
+        ],
+        "sets": [
+          {
+            "name": "Disenchantment in Deep Shadow",
+            "icons": [
+              "https://api.lightkeepers.moe/genshin/ui/UI_RelicIcon_15046_4.webp"
+            ],
+            "wants": [
+              {
+                "sets": [
+                  "Disenchantment in Deep Shadow"
+                ],
+                "count": 4
+              }
+            ],
+            "teams": "Stellar-Conduct teams"
+          },
+          {
+            "name": "Gilded Dreams",
+            "icons": [
+              "https://api.lightkeepers.moe/genshin/ui/UI_RelicIcon_15026_4.webp"
+            ],
+            "wants": [
+              {
+                "sets": [
+                  "Gilded Dreams"
+                ],
+                "count": 4
+              }
+            ]
+          },
+          {
+            "name": "A Day Carved From Rising Winds",
+            "icons": [
+              "https://api.lightkeepers.moe/genshin/ui/UI_RelicIcon_15044_4.webp"
+            ],
+            "wants": [
+              {
+                "sets": [
+                  "A Day Carved From Rising Winds"
+                ],
+                "count": 4
+              }
+            ]
+          },
+          {
+            "name": "Gladiator's Finale + Shimenawa's Reminiscence",
+            "icons": [
+              "https://api.lightkeepers.moe/genshin/ui/UI_RelicIcon_15001_4.webp",
+              "https://api.lightkeepers.moe/genshin/ui/UI_RelicIcon_15019_4.webp"
+            ],
+            "wants": [
+              {
+                "sets": [
+                  "Gladiator's Finale",
+                  "Shimenawa's Reminiscence",
+                  "Vermillion Hereafter",
+                  "Echoes of an Offering",
+                  "Nighttime Whispers in the Echoing Woods",
+                  "Fragment of Harmonic Whimsy",
+                  "Unfinished Reverie",
+                  "A Day Carved From Rising Winds",
+                  "Disenchantment in Deep Shadow",
+                  "Scarlet Proof",
+                  "Heart of the Furnace",
+                  "Wanderer's Troupe",
+                  "Gilded Dreams",
+                  "Flower of Paradise Lost",
+                  "Night of the Sky's Unveiling",
+                  "Aubade of Morningstar and Moon"
+                ],
+                "count": 2
+              },
+              {
+                "sets": [
+                  "Gladiator's Finale",
+                  "Shimenawa's Reminiscence",
+                  "Vermillion Hereafter",
+                  "Echoes of an Offering",
+                  "Nighttime Whispers in the Echoing Woods",
+                  "Fragment of Harmonic Whimsy",
+                  "Unfinished Reverie",
+                  "A Day Carved From Rising Winds",
+                  "Disenchantment in Deep Shadow",
+                  "Scarlet Proof",
+                  "Heart of the Furnace",
+                  "Wanderer's Troupe",
+                  "Gilded Dreams",
+                  "Flower of Paradise Lost",
+                  "Night of the Sky's Unveiling",
+                  "Aubade of Morningstar and Moon"
+                ],
+                "count": 2
+              }
+            ]
+          }
+        ],
+        "mainStats": [
+          {
+            "slot": "Sands",
+            "icon": "https://api.lightkeepers.moe/genshin/ui/Icon_Sands_of_Eon.webp",
+            "stats": [
+              "Elemental Mastery",
+              "ATK%"
+            ]
+          },
+          {
+            "slot": "Goblet",
+            "icon": "https://api.lightkeepers.moe/genshin/ui/Icon_Goblet_of_Eonothem.webp",
+            "stats": [
+              "Elemental Mastery",
+              "ATK%"
+            ]
+          },
+          {
+            "slot": "Circlet",
+            "icon": "https://api.lightkeepers.moe/genshin/ui/Icon_Circlet_of_Logos.webp",
+            "stats": [
+              "CRIT Rate",
+              "CRIT DMG"
+            ]
+          }
+        ],
+        "substats": [
+          {
+            "name": "CRIT Rate",
+            "icon": "https://api.lightkeepers.moe/genshin/ui/critrate.webp"
+          },
+          {
+            "name": "CRIT DMG",
+            "icon": "https://api.lightkeepers.moe/genshin/ui/critdmg.webp"
+          },
+          {
+            "name": "Elemental Mastery",
+            "icon": "https://api.lightkeepers.moe/genshin/ui/em.webp"
+          },
+          {
+            "name": "ATK%",
+            "icon": "https://api.lightkeepers.moe/genshin/ui/atk.webp"
+          },
+          {
+            "name": "Energy Recharge",
+            "icon": "https://api.lightkeepers.moe/genshin/ui/er.webp"
+          }
+        ],
+        "talents": {
+          "targets": [
+            {
+              "name": "Burst",
+              "icon": "https://api.lightkeepers.moe/genshin/ui/UI_SkillIcon_Skill_E_Cyno_01.webp",
+              "level": 8,
+              "crown": false,
+              "tip": []
+            },
+            {
+              "name": "Skill",
+              "icon": "https://api.lightkeepers.moe/genshin/ui/UI_SkillIcon_Skill_S_Cyno_01.webp",
+              "level": 6,
+              "crown": false,
+              "tip": []
+            },
+            {
+              "name": "Normal",
+              "icon": "https://api.lightkeepers.moe/genshin/ui/UI_SkillIcon_Skill_A_03.webp",
+              "level": 1,
+              "crown": false,
+              "tip": []
+            }
+          ],
+          "lowPriority": null
+        },
+        "invest": [
+          {
+            "title": "Talents",
+            "fromGuide": true,
+            "rows": [
+              {
+                "name": "Burst",
+                "icon": "https://api.lightkeepers.moe/genshin/ui/UI_SkillIcon_Skill_E_Cyno_01.webp",
+                "rank": "1",
+                "gain": null,
+                "tier": null,
+                "bar": 0,
+                "tone": "flat",
+                "crown": null,
+                "tip": [
+                  "Talent level 1 → 9",
+                  "From the build guide, not simulated."
+                ]
+              },
+              {
+                "name": "Skill",
+                "icon": "https://api.lightkeepers.moe/genshin/ui/UI_SkillIcon_Skill_S_Cyno_01.webp",
+                "rank": "2",
+                "gain": null,
+                "tier": null,
+                "bar": 0,
+                "tone": "flat",
+                "crown": null,
+                "tip": [
+                  "Talent level 1 → 9",
+                  "From the build guide, not simulated."
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    ]
   }
 }

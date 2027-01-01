@@ -13,7 +13,8 @@ import type {
   InventoryArtifact,
   RosterProgress,
 } from "#lib/definitions.js";
-import { wornSummary } from "#lib/roster/worn-build.js";
+import { buildSummary } from "#lib/characters/build-summary.js";
+import { wornBuildId } from "#lib/roster/worn-build.js";
 import {
   artifactMainStatText,
   sheetStatRows,
@@ -59,7 +60,10 @@ import {
   type GoalEditSources,
 } from "#lib/server/goal-edit.js";
 import type { CharacterIndex } from "#lib/types/investment.js";
-import type { UpgradeCostsCatalog } from "#lib/types/upgrade-costs.js";
+import type {
+  CharacterUpgradeCosts,
+  UpgradeCostsCatalog,
+} from "#lib/types/upgrade-costs.js";
 import {
   getCharacterCoop,
   getCharacterGachaSplash,
@@ -263,6 +267,26 @@ export async function syncCharacters(
     saved.filter((entry) => entry.isOwned).map((entry) => entry.name_id),
   );
   const known = levelsKnownIn(saved);
+  const gear = { roster: owned, weapons, ...worn.gear };
+  /** What a goal can be added for, and the build worn of a character with several. */
+  const goalFor = (
+    { name_id: item, element }: CharacterUpgradeCosts,
+    has: boolean,
+  ) => {
+    const summary = summaryOf(simKeyForCatalogCharacter(catalog, item));
+    const build = wornBuildId(summary, item, gear);
+    return {
+      item,
+      element,
+      suggested: suggestedGoal(
+        item,
+        summary && buildSummary(summary, build),
+        context,
+      ),
+      // An add counts anyone the save leaves out as owned; the list doesn't.
+      ...(has && build ? { build } : {}),
+    };
+  };
 
   return {
     data: {
@@ -292,19 +316,7 @@ export async function syncCharacters(
                 artifacts,
               )
             : null,
-          goals: planned(catalog, character).map((row) => ({
-            item: row.name_id,
-            element: row.element,
-            suggested: suggestedGoal(
-              row.name_id,
-              wornSummary(
-                summaryOf(simKeyForCatalogCharacter(catalog, row.name_id)),
-                row.name_id,
-                { roster: owned, weapons, ...worn.gear },
-              ),
-              context,
-            ),
-          })),
+          goals: planned(catalog, character).map((row) => goalFor(row, has)),
         };
       }),
     },
