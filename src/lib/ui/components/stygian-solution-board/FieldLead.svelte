@@ -21,47 +21,20 @@
     time: number | null;
     clears: StygianClearVideo[];
     limit: number;
-    /** No saved roster: usage is the longer `OwnerShare` line, on its own row. */
+    /** No saved roster: usage is `OwnerShare`, among players who have the team. */
     newcomer: boolean;
     onshowmore: () => void;
   } = $props();
 </script>
 
-{#snippet clearInfo()}
-  {#if time != null}
-    <span>{time}s</span>
-  {/if}
-  {#if clears.length > 0}
-    <ClearVideos {clears} {limit} {onshowmore} />
-  {/if}
-{/snippet}
-
-{#if team && newcomer}
-  <div class="newcomer-lead">
-    {#if time != null || clears.length > 0}
-      <div class="clear-info">{@render clearInfo()}</div>
-    {/if}
-    <OwnerShare {team} />
-  </div>
-{:else}
-  {@render clearInfo()}
-  {#if team}
-    <span>{boardSlotRate(team, slotKey).toFixed(0)}% usage</span>
-  {/if}
+{#if time != null}
+  <span>{time}s</span>
 {/if}
-
-<style>
-  /* Always two lines of usage, so the cards stay the same height. */
-  .newcomer-lead {
-    display: grid;
-    gap: 0.25rem;
-    max-width: 13rem;
-    text-wrap: balance;
-  }
-
-  .clear-info {
-    display: flex;
-    align-items: center;
-    gap: 0.6rem;
-  }
-</style>
+{#if clears.length > 0}
+  <ClearVideos {clears} {limit} {onshowmore} />
+{/if}
+{#if team && newcomer}
+  <OwnerShare {team} />
+{:else if team}
+  <span>{boardSlotRate(team, slotKey).toFixed(0)}% usage</span>
+{/if}

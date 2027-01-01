@@ -167,10 +167,12 @@
     box-sizing: border-box;
   }
 
+  /* Wraps when time, videos and usage don't fit beside the button. */
   .slot-lead {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
-    gap: 0.6rem;
+    gap: 0.15rem 0.6rem;
     min-width: 0;
     white-space: nowrap;
     font-size: var(--text-xs);
