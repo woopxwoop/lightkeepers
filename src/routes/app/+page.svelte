@@ -233,8 +233,9 @@
       </p>
       <p>
         The app also saves your goals and the materials they need, so you can
-        see them offline. Disconnecting deletes that copy.
+        see them offline.
       </p>
+      <p>Disconnecting deletes that copy.</p>
     </details>
     <details>
       <summary>Why does Windows warn me about the installer?</summary>
