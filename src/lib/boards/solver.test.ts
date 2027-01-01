@@ -5,6 +5,7 @@
  */
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
+import { prng } from "../testing/prng.ts";
 import type {
   AbyssTeam,
   StygianCheapClearRow,
@@ -979,6 +980,76 @@ describe("solveStygianCheapClears", () => {
 
 describe("solveStygianHybrid", () => {
   const slotEnemies = { top: 1, middle: 2, bottom: 3 } as const;
+
+  it("fills around pins exactly like a fresh team-first scan, including ties", () => {
+    for (let seed = 1; seed <= 100; seed++) {
+      const rng = prng(seed);
+      const teams = Array.from({ length: 60 }, (_, i) => {
+        // Block all 20 forced first picks with the pin so the scan fills both seats.
+        const members = new Set<string>();
+        if (i < 20) members.add("pin");
+        while (members.size < 4) members.add("c" + rng.int(35));
+        return stygianTeam({
+          team_key: String(i),
+          members: [...members],
+          usage_rate: i < 20 ? 10 : 1 + rng.int(3),
+          field_1_rate: 20,
+          field_2_rate: 10 * rng.int(5),
+          field_3_rate: 10 * rng.int(5),
+        });
+      });
+      const owned = new Set(teams.flatMap((t) => t.members!));
+      const clears = new Set<string>();
+      for (const t of teams)
+        for (const id of [2, 3]) {
+          if (rng.int(3) === 0) clears.add(t.team_key + "|" + id);
+        }
+      const expected = new Map([["top", teams[0]]]);
+      const used = new Set(teams[0].members!);
+      const sorted = [...teams].sort((a, b) => b.usage_rate! - a.usage_rate!);
+      while (expected.size < 3) {
+        let best:
+          | { team: StygianTeam; slot: string; cover: number; score: number }
+          | undefined;
+        for (const team of sorted) {
+          if (team.members!.some((id) => used.has(id))) continue;
+          for (const slot of ["middle", "bottom"] as const) {
+            const rate =
+              slot === "middle" ? team.field_3_rate! : team.field_2_rate!;
+            if (expected.has(slot) || rate < 10) continue;
+            const cover = Number(
+              clears.has(team.team_key + "|" + slotEnemies[slot]),
+            );
+            const score = team.usage_rate! * slotAffinityRate(team, slot);
+            if (
+              !best ||
+              cover > best.cover ||
+              (cover === best.cover && score > best.score)
+            ) {
+              best = { team, slot, cover, score };
+            }
+          }
+        }
+        assert.ok(best);
+        expected.set(best.slot, best.team);
+        best.team.members!.forEach((id) => used.add(id));
+      }
+      const [board] = solveStygianHybrid(
+        teams,
+        teams,
+        owned,
+        slotEnemies,
+        clears,
+        1,
+        { top: "0" },
+      );
+      assert.deepEqual(
+        new Map(board.assignments.map((a) => [a.slot, a.team])),
+        expected,
+        "seed " + seed,
+      );
+    }
+  });
 
   it("prefers boards with more C0R0-covered seats over higher usage", () => {
     const highTop = stygianTeam({
