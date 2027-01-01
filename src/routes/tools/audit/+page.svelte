@@ -106,16 +106,7 @@
   let usageByNameId = $derived(stygianUsageByNameId($tierList));
   let buildNext = $derived(grades ? buildNextRows(grades, usageByNameId) : []);
   /** Passed the audit, most-used first. */
-  let onTrack = $derived(
-    grades
-      ? onTrackRows(grades).sort(
-          (a, b) =>
-            (usageByNameId.get(b.nameId) ?? 0) -
-              (usageByNameId.get(a.nameId) ?? 0) ||
-            a.sortName.localeCompare(b.sortName),
-        )
-      : [],
-  );
+  let onTrack = $derived(grades ? onTrackRows(grades, usageByNameId) : []);
   /** Only marked as owned: nothing to compare with Builds. */
   let skipped = $derived(grades ? skippedRows(grades).length : 0);
   /** From one grading pass, so a roster change can't mix old and new counts. */

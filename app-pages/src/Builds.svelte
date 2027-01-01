@@ -1,4 +1,6 @@
 <script lang="ts">
+  import type { Snippet } from "svelte";
+  import { getUiAssetUrl } from "#lib/utils.js";
   import { wears, type Builds, type Progress } from "./characters.ts";
   import { fallback } from "./image.ts";
   import { iconOf } from "./live.ts";
@@ -8,6 +10,13 @@
     builds,
     progress,
   }: { builds: NonNullable<Builds["builds"]>; progress: Progress | null } = $props();
+
+  type Weapon = NonNullable<Builds["builds"]>["weapons"][number];
+  type ArtifactSet = NonNullable<Builds["builds"]>["sets"][number];
+
+  let talents = $derived(builds.talents);
+  let cards = $derived(builds.invest.filter((card) => !talents || card.title !== "Talents"));
+  let low = $derived(talents?.lowPriority);
 
   /** The row whose tooltip shows. */
   let shown = $state.raw<{ row: HTMLElement; name: string; tip: string[] }>();
@@ -22,9 +31,9 @@
     [name, pieces, yours && "yours"].filter(Boolean).join(", ");
 </script>
 
-{#snippet tile(name: string, icons: (string | null)[], pieces: string, yours: boolean)}
+{#snippet tile(name: string, icons: (string | null)[], pieces: string, yours: boolean, usable?: boolean)}
   <span
-    class={["tile", { yours }]}
+    class={["tile", { yours, usable }]}
     role="img"
     title={label(name, pieces, yours)}
     aria-label={label(name, pieces, yours)}
@@ -40,15 +49,38 @@
   </span>
 {/snippet}
 
+{#snippet weaponTile({ name, icon, fallback: usable }: Weapon)}
+  {@render tile(name, [icon], "", progress?.weapon?.name === name, usable)}
+{/snippet}
+
+{#snippet setTile({ name, icons, wants, teams, fallback: usable }: ArtifactSet)}
+  {@render tile(
+    teams ? `${name} (${teams})` : name,
+    icons,
+    wants.length > 1 ? "2 + 2" : `${wants[0]?.count ?? 4}pc`,
+    wears(progress?.sets ?? [], wants),
+    usable,
+  )}
+{/snippet}
+
+{#snippet tiles<T extends { fallback?: boolean }>(all: T[], one: Snippet<[T]>)}
+  {@const usable = all.filter((item) => item.fallback)}
+  <div class="tiles">
+    {#each all.filter((item) => !item.fallback) as item, i (i)}{@render one(item)}{/each}
+  </div>
+  {#if usable.length}
+    <h4 class="also">Also usable</h4>
+    <div class="tiles">
+      {#each usable as item, i (i)}{@render one(item)}{/each}
+    </div>
+  {/if}
+{/snippet}
+
 <div class="pair">
   <section>
     <h3>Weapons</h3>
     {#if builds.weapons.length}
-      <div class="tiles">
-        {#each builds.weapons as { name, icon } (name)}
-          {@render tile(name, [icon], "", progress?.weapon?.name === name)}
-        {/each}
-      </div>
+      {@render tiles(builds.weapons, weaponTile)}
     {:else}
       <p>None yet.</p>
     {/if}
@@ -56,16 +88,7 @@
   <section>
     <h3>Artifact sets</h3>
     {#if builds.sets.length}
-      <div class="tiles">
-        {#each builds.sets as { name, icons, wants, element }, i (i)}
-          {@render tile(
-            element ? `${name} (${element})` : name,
-            icons,
-            wants.length > 1 ? "2 + 2" : `${wants[0]?.count ?? 4}pc`,
-            wears(progress?.sets ?? [], wants),
-          )}
-        {/each}
-      </div>
+      {@render tiles(builds.sets, setTile)}
     {:else}
       <p>None yet.</p>
     {/if}
@@ -97,11 +120,56 @@
   </section>
 {/if}
 
-{#if builds.invest.length}
+{#if cards.length || talents?.targets.length || low}
   <section>
     <h3>What to invest in</h3>
     <div class="invest">
-      {#each builds.invest as { title, subtitle, fromGuide, rows } (title)}
+      {#if low || talents?.targets.length}
+        <div class="box">
+          <h4>Talents</h4>
+          {#if low}
+            <strong class="low">Low priority</strong>
+            {#if low.ranked}<span>For damage:</span>{/if}
+            <div role="list">
+              {#each low.rows as row (row.name)}
+                <div class="talent" role="listitem">
+                  {#if low.ranked}
+                    <span class="rank"><span class="sr-only">{row.tied ? "Tied for rank" : "Rank"} </span>{row.rank}</span>
+                  {/if}
+                  {#if row.icon}<img class:dim={!low.ranked} src={row.icon} alt="" draggable="false" onerror={fallback} />{/if}
+                  {row.name}
+                  {#if row.conditional}<span class="condition">if you use it</span>{/if}
+                </div>
+              {/each}
+            </div>
+          {:else if talents}
+            <ol>
+              {#each talents.targets as { name, level, crown, tip, icon } (name)}
+                <li class="talent">
+                  {#if icon}<img class:dim={level === 1} src={icon} alt="" draggable="false" onerror={fallback} />{/if}
+                  {name}
+                  <b>
+                    {#if crown}<img src={getUiAssetUrl("UI_ItemIcon_104319")} alt="Crown" draggable="false" />{/if}
+                    {#if tip.length}
+                      <button
+                        aria-label="{name} Lv {level}"
+                        aria-describedby={shown?.tip === tip ? "gain-tip" : undefined}
+                        onmouseenter={(event) => show(event, name, tip)}
+                        onmouseleave={hide}
+                        onfocus={(event) => show(event, name, tip)}
+                        onblur={hide}
+                      >Lv {level}</button>
+                    {:else}
+                      Lv {level}
+                    {/if}
+                  </b>
+                </li>
+              {/each}
+            </ol>
+          {/if}
+        </div>
+      {/if}
+      {#each cards as { title, subtitle, fromGuide, rows } (title)}
         <div class="box">
           <h4>
             {title}
@@ -194,6 +262,12 @@
     background: var(--control-fill);
     overflow: hidden;
   }
+  .also {
+    margin: 0.7143rem 0 0.5rem;
+  }
+  .usable img {
+    opacity: 0.55;
+  }
   .tile img {
     display: block;
     width: 100%;
@@ -282,6 +356,28 @@
   .invest {
     display: grid;
     gap: 0.5714rem;
+  }
+  ol { margin: 0; gap: 0; }
+  .talent {
+    display: flex;
+    align-items: center;
+    gap: 0.86rem;
+    margin-top: 0.5rem;
+    font-weight: 600;
+    color: var(--foreground-color);
+  }
+  .talent img { width: 2.75rem; }
+  .dim { opacity: 0.4; }
+  .low { display: block; margin: 0.5rem 0 0.25rem; font-size: 1.14rem; }
+  .condition { margin-left: auto; color: var(--foreground-quiet); font-weight: 400; }
+  .talent b { margin-left: auto; display: flex; align-items: center; gap: 0.35rem; font-size: 1.14rem; }
+  .talent b img { width: 1.3rem; }
+  .talent button {
+    background: none;
+    padding: 0;
+    font: inherit;
+    text-decoration: underline dotted 1px;
+    text-underline-offset: 4px;
   }
   .gainrow {
     --gain: var(--foreground-quiet);

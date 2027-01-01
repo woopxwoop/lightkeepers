@@ -1,21 +1,23 @@
 <script lang="ts">
+  import type { CharacterAnalyticsMode } from "#lib/definitions.js";
+  import Kit from "./Kit.svelte";
+  import TeamsUsage from "./TeamsUsage.svelte";
   import Builds from "./Builds.svelte";
-  import { opening, type Character, type Element } from "./characters.ts";
+  import { TABS, type Tab, opening, type Character, type Element } from "./characters.ts";
   import { dismiss, escape } from "./escape.ts";
   import GoalEditor from "./GoalEditor.svelte";
   import { goals } from "./goals.svelte.ts";
-  import { fromSite, iconOf, toSite } from "./live.ts";
+  import { fromSite, toSite } from "./live.ts";
   import { people } from "./people.svelte.ts";
   import You from "./You.svelte";
-
-  const TABS = ["You", "Builds"] as const;
-  type Tab = (typeof TABS)[number];
 
   let {
     character,
     hasRoster,
+    wide,
+    mode = $bindable(),
     tab = $bindable(),
-  }: { character: Character; hasRoster: boolean; tab: Tab } = $props();
+  }: { character: Character; hasRoster: boolean; wide: boolean; mode: CharacterAnalyticsMode; tab: Tab } = $props();
 
   /** The Traveler has builds and a goal for each element. */
   let chosen = $state<string>();
@@ -26,29 +28,37 @@
   /** "Lv 80/90 → 90/90" and "1/8/7 → 1/9/9", in the site's words. */
   let change = $derived((goal ? goal.summary : choice?.suggested)?.split(", ") ?? []);
 
-  let builds = $derived(people.builds[choice?.item ?? character.id]);
-  let known = $derived(builds?.data?.builds);
-  $effect(() => people.want(choice?.item ?? character.id));
+  let id = $derived(choice?.item ?? character.id);
+  let builds = $derived(people.builds.states[id]);
+  let known = $derived(builds?.data?.value);
+  let kit = $derived(people.kit.states[id]);
+  $effect(() => {
+    if (tab === "Kit") people.kit.want(id);
+    else if (tab !== "Teams & usage") people.builds.want(id);
+  });
 
   /** The item whose goal is being edited. It opens once a new goal has arrived. */
   let editing = $state<string>();
   let editor = $derived(goals.editable && editing === choice?.item && goal?.start && goal.target);
-  /** The build card needs the page's whole width. */
-  let wide = $derived(tab === "You" && character.progress !== null);
   let art = $derived([character.splash, character.art].filter((url) => url !== null));
   let artFailed = $state(0);
   let list = $state<HTMLElement>();
 
   async function add() {
     if (!choice) return;
-    const { item } = choice;
-    if (await goals.add("character", item)) editing = item;
+    const { item, suggested } = choice;
+    editing = item;
+    const look = { name: character.name, icon: character.icon, summary: suggested };
+    const saved = await goals.add("character", item, look).saved;
+    if (!saved && editing === item) editing = undefined;
   }
 
   function move(event: KeyboardEvent) {
     if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
     event.preventDefault();
-    tab = tab === "You" ? "Builds" : "You";
+    const delta = event.key === "ArrowLeft" ? -1 : 1;
+    tab = TABS[(TABS.indexOf(tab) + delta + TABS.length) % TABS.length]!;
+    editing = undefined;
     (list?.children[TABS.indexOf(tab)] as HTMLElement).focus();
   }
 </script>
@@ -115,11 +125,11 @@
       {@render switcher()}
     </div>
     {/if}
-    <div class="tabs" role="tablist" aria-label="Character sections" bind:this={list}>
+    <div class="sections" role="tablist" aria-label="Character sections" bind:this={list}>
       {#each TABS as name (name)}
         <button
           role="tab"
-          id="tab-{name}"
+          id="tab-{TABS.indexOf(name)}"
           aria-selected={tab === name}
           aria-controls="character-tab"
           tabindex={tab === name ? 0 : -1}
@@ -131,11 +141,11 @@
         >
       {/each}
     </div>
-    {#if wide}{@render switcher()}{/if}
+    {#if wide}{@render switcher()}{@render goalBar()}{/if}
   </div>
 
   {#key tab + (choice?.item ?? "")}
-    <div class="body" id="character-tab" role="tabpanel" aria-labelledby="tab-{tab}">
+    <div class="body" id="character-tab" role="tabpanel" aria-labelledby="tab-{TABS.indexOf(tab)}">
       {#if editor && goal?.start && goal.target}
         <h3>Edit goal</h3>
         {#if goals.problem}<p class="problem" role="alert">{goals.problem}</p>{/if}
@@ -146,11 +156,9 @@
               start={fromSite(goal.start)}
               target={fromSite(goal.target)}
               action="Save"
-              busy={goals.busy}
-              onsave={async (target) => {
-                const id = goal.id;
-                if (await goals.change({ edit: "target", id, target: toSite(target) }))
-                  editing = undefined;
+              onsave={(target) => {
+                void goals.change({ edit: "target", id: goal.id, target: toSite(target) });
+                editing = undefined;
               }}
               oncancel={() => {
                 editing = undefined;
@@ -169,6 +177,20 @@
         {:else}
           <p class="none">Your levels show here after you log in to Genshin.</p>
         {/if}
+      {:else if tab === "Kit"}
+        {#if kit?.data}
+          <Kit {character} kit={kit.data.value} />
+        {:else if kit?.failed && !kit.loading}
+          <div class="none">
+            <p>Couldn't load kit.</p>
+            <button onclick={() => people.kit.want(id)}>Try again</button>
+          </div>
+        {:else}
+          <p class="none" role="status">Loading kit...</p>
+        {/if}
+      {:else if tab === "Teams & usage"}
+        <!-- Both Travelers share goal items by element. Usage belongs to the roster character. -->
+        <TeamsUsage id={character.id} name={character.name} bind:mode />
       {:else if known?.builds}
         <Builds builds={known.builds} progress={character.progress} />
       {:else if known?.outdated}
@@ -178,7 +200,7 @@
       {:else if builds?.failed && !builds.loading}
         <div class="none">
           <p>{goals.outdated ? goals.offlineMessage : "Couldn't load builds."}</p>
-          <button onclick={() => people.want(choice?.item ?? character.id)}>Try again</button>
+          <button onclick={() => people.builds.want(id)}>Try again</button>
         </div>
       {:else}
         <p class="none">Loading builds...</p>
@@ -186,6 +208,10 @@
     </div>
   {/key}
 
+  {#if !wide}{@render goalBar()}{/if}
+</section>
+
+{#snippet goalBar()}
   {#if choice && !editor}
     <div class="goal">
       <div class="what">
@@ -194,7 +220,7 @@
         {:else}
           <span class={{ added: goal }}>
             {#if goal}
-              In planner
+              In Goals
             {:else}
               {change.length ? "Suggested" : "No suggested"} {several ? `${choice.element} goal` : "goal"}
             {/if}
@@ -206,21 +232,21 @@
         <span class="offline">{goals.outdated ? "Update the app to change goals." : "You can't change goals while offline."}</span>
       {:else if goal}
         <button
-          disabled={!goals.editable || goals.busy}
+          disabled={!goals.editable}
           onclick={() => goal && goals.change({ edit: "remove", id: goal.id })}>Remove</button
         >
         <button
-          disabled={!goals.editable || goals.busy || !goal.start || !goal.target}
+          disabled={!goals.editable || !(goals.busy || (goal.start && goal.target))}
           onclick={() => (editing = choice.item)}>Edit goal</button
         >
       {:else}
-        <button class={{ primary: change.length }} disabled={!goals.editable || goals.busy} onclick={add}>
-          Add to planner
+        <button class={{ primary: change.length }} disabled={!goals.editable} onclick={add}>
+          Add to Goals
         </button>
       {/if}
     </div>
   {/if}
-</section>
+{/snippet}
 
 <style>
   .panel {
@@ -240,7 +266,8 @@
     flex-direction: row;
     align-items: center;
     justify-content: flex-start;
-    gap: 1.4286rem;
+    flex-wrap: wrap;
+    gap: 0 0.5rem;
   }
   .wide .elements {
     margin: 0;
@@ -252,7 +279,7 @@
   .wide .body:has(> :global(.stage)) {
     overflow: auto hidden;
   }
-  .wide .body > :global(:not(.stage)) {
+  .wide .body > :global(:not(.stage, .kit, .usage)) {
     width: min(100%, 34.2857rem);
     margin: 0 auto;
   }
@@ -350,12 +377,12 @@
     height: 1.4286rem;
     filter: invert(1);
   }
-  .tabs {
+  .sections {
     position: relative;
     display: flex;
     padding: 0 0.5714rem;
   }
-  .tabs button {
+  .sections button {
     height: 2.8571rem;
     padding: 0 0.8571rem;
     border-radius: 0;
@@ -365,10 +392,10 @@
     font-weight: 600;
     color: var(--foreground-quiet);
   }
-  .tabs button:hover {
+  .sections button:hover {
     color: var(--foreground-color);
   }
-  .tabs [aria-selected="true"] {
+  .sections [aria-selected="true"] {
     box-shadow: inset 0 -0.1429rem rgb(var(--tint, 255 255 255));
     color: var(--foreground-color);
   }
@@ -383,7 +410,7 @@
     scrollbar-width: thin;
     scrollbar-color: var(--scrollbar-thumb) transparent;
   }
-  .body > :global(:not(.stage)) {
+  .body > :global(:not(.stage, .kit)) {
     flex: none;
   }
   h2 {
@@ -451,9 +478,8 @@
   }
   /* Beside the tabs, to leave the card its height. */
   .wide .goal {
-    position: absolute;
-    top: 0;
-    right: 0;
+    margin-left: auto;
+    max-width: 100%;
     height: 2.8571rem;
     min-height: 0;
     padding: 0 0.4286rem;
@@ -461,8 +487,8 @@
   }
   .wide .what {
     display: flex;
-    gap: 0.7143rem;
-    white-space: nowrap;
+    flex-wrap: wrap;
+    gap: 0 0.7143rem;
   }
   .wide .offline {
     max-width: none;
@@ -471,6 +497,10 @@
     height: 2.1429rem;
     padding: 0 0.7857rem;
     font-size: 0.9286rem;
+  }
+  @media (max-width: 640px) {
+    .sections button { padding: 0 0.55rem; }
+    .wide .goal { height: auto; padding-bottom: 0.4rem; }
   }
   @media (max-width: 860px) {
     .panel:not(.wide) {

@@ -12,14 +12,20 @@ import { before, describe, it } from "node:test";
 import {
   artifactSetByKey,
   ensureEquipmentData,
+  loadArtifactGuides,
   weaponByKey,
 } from "../equipment/equipment-data.ts";
+import { gradedSummaries } from "../server/character-summary.ts";
 import { prng } from "../testing/prng.ts";
 import type { CharacterKit } from "../types/character-kit.ts";
 import type { CharacterIndex } from "../types/investment.ts";
 import { appBuilds } from "./app-builds.ts";
 import { investTip } from "./invest-cards.ts";
-import { investSections } from "./invest-sections.ts";
+import {
+  investSections,
+  lowPriorityTalents,
+  talentTargets,
+} from "./invest-sections.ts";
 
 const kit = {
   rarity: 5,
@@ -201,6 +207,67 @@ describe("appBuilds", () => {
     }
   });
 
+  it("adds the site's targets without changing the published app's talent rows", () => {
+    let low = 0;
+    for (let seed = 1; seed <= 200; seed++) {
+      const { int } = prng(seed);
+      const summary = randomSummary(prng(seed));
+      const small = int(3) === 0;
+      const drop = (n = small ? 0 : int(18)) => ({
+        mean_pct_drop: n,
+        median_pct_drop: n,
+        min_pct_drop: n,
+        max_pct_drop: n,
+      });
+      if (int(4))
+        summary.talent_importance = {
+          teams: 2,
+          auto: drop(),
+          skill: drop(),
+          burst: drop(),
+          priority: ["skill", "burst", "auto"],
+        };
+      if (!small)
+        summary.guide_priority = {
+          override: !!int(2),
+          talent_priority: ["burst", "skill"],
+          talent_min: { skill: 6 + int(4) },
+        };
+      if (int(2))
+        summary.talent_damage_order = {
+          order: ["burst", "skill", "auto"],
+          tied: ["skill", "auto"],
+          conditional: ["auto"],
+        };
+      const { talents, invest } = appBuilds(kit, summary).builds!;
+      const targets = talentTargets(kit, summary);
+      const priority = lowPriorityTalents(targets, summary);
+      if (priority) low++;
+      assert.deepEqual(talents.lowPriority, priority, `seed ${seed}`);
+      assert.deepEqual(
+        talents.targets.map(({ name, level }) => [name, level]),
+        priority ? [] : targets.map(({ name, level }) => [name, level]),
+        `seed ${seed}`,
+      );
+      const old = investSections(kit, summary).find(
+        ({ kind }) => kind === "talent",
+      );
+      assert.deepEqual(
+        invest
+          .find(({ title }) => title === "Talents")
+          ?.rows.map(({ name, rank, bar, tip }) => [name, rank, bar, tip]),
+        old?.rows.map((row) => [
+          row.name,
+          row.rank ?? null,
+          Math.round(row.bar),
+          investTip("talent", row),
+        ]),
+        `seed ${seed}`,
+      );
+    }
+    assert.ok(low > 20 && low < 100);
+  });
+
   it("explains every row to invest in, as the site's tooltip does", () => {
     let measured = 0;
     let guided = 0;
@@ -264,6 +331,52 @@ describe("appBuilds", () => {
       assert.equal(result.builds, null);
       assert.equal(result.outdated, outdated);
     }
+  });
+
+  it("sends the guides' weapons and sets, usable ones marked and last", async () => {
+    const guides = await loadArtifactGuides();
+    const send = (key: string) =>
+      appBuilds(kit, gradedSummaries({})[key]!, guides.get(key)).builds!;
+    const vesna = send("Vesna");
+    assert.equal(vesna.weapons[0]!.name, "Beyond the Chrysalis");
+    assert.deepEqual(
+      vesna.weapons.filter((w) => "fallback" in w).map((w) => w.name),
+      ["Heretic's Molten Blade", "Finale of the Deep", "Silver Light"],
+    );
+    assert.deepEqual(
+      vesna.sets.map((s) => [s.name, !!s.fallback]),
+      [
+        ["Scarlet Proof", false],
+        ["Viridescent Venerer", false],
+        ["Gilded Dreams", true],
+        ["A Day Carved From Rising Winds", true],
+        ["Gladiator's Finale + Shimenawa's Reminiscence", true],
+      ],
+    );
+    const lohen = send("Lohen").sets;
+    assert.deepEqual(
+      lohen.flatMap((s) => s.teams ?? []),
+      ["Furina teams", "Hydro teams", "Dendro teams", "Electro teams"],
+    );
+    // No sims and nothing from the game: the guides fill the whole tab.
+    const venti = send("Venti");
+    assert.equal(venti.weapons[0]!.name, "The Daybreak Chronicles");
+    assert.equal(venti.sets[0]!.name, "Viridescent Venerer");
+    assert.ok(venti.mainStats.every(({ stats }) => stats.length > 0));
+    assert.ok(venti.substats.length > 0);
+    assert.deepEqual(
+      venti.talents.targets.map(({ level }) => level),
+      [8, 6, 1],
+    );
+    // Her CRIT Rate is only for a Favonius weapon, which is among her picks.
+    const iansan = send("Iansan");
+    assert.deepEqual(iansan.mainStats[2]!.stats, [
+      "ATK%",
+      "CRIT Rate (Favonius)",
+    ]);
+    assert.equal(iansan.substats.at(-1)!.name, "CRIT Rate (Favonius)");
+    for (const { builds } of [appBuilds(kit, randomSummary(prng(9)))])
+      assert.ok(builds!.sets.every((s) => !s.fallback));
   });
 
   it("only sends allowed images and names every piece", () => {

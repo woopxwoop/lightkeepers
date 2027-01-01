@@ -1,7 +1,6 @@
 import { test, expect } from "@playwright/test";
-import { installApiMocks, PRODUCTION_BUILD } from "./helpers";
-
-test.skip(PRODUCTION_BUILD, "dev only");
+import { DISCORD_INVITE_URL } from "../src/lib/site";
+import { installApiMocks } from "./helpers";
 
 test("the desktop app page offers the download and says it's unofficial", async ({
   page,
@@ -22,6 +21,23 @@ test("the desktop app page offers the download and says it's unofficial", async 
   ).toBeInViewport();
 });
 
+test("it says it's an open beta and where to report problems", async ({
+  page,
+}) => {
+  await installApiMocks(page);
+  await page.goto("/app");
+
+  await expect(page.getByText("It's in open beta")).toBeVisible();
+  await expect(page.getByRole("link", { name: "on Discord" })).toHaveAttribute(
+    "href",
+    DISCORD_INVITE_URL,
+  );
+  for (const name of ["Endgame", "Audit", "codes", "Goals"])
+    await expect(
+      page.getByRole("img", { name: new RegExp(name, "i") }),
+    ).toHaveCount(1);
+});
+
 test("it says what stays on the PC, and that materials don't", async ({
   page,
 }) => {
@@ -31,7 +47,7 @@ test("it says what stays on the PC, and that materials don't", async ({
   await expect(
     page.getByText("What you have for upgrades, and Mora"),
   ).toBeVisible();
-  const answer = page.getByText("Your resin, Primogems");
+  const answer = page.getByText("Your UID, resin, Primogems");
   await expect(async () => {
     if (!(await answer.isVisible()))
       await page.getByText("What stays on my PC?").click();

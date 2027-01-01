@@ -11,18 +11,21 @@
    */
   let {
     headline,
+    compact = false,
     hovered = $bindable(null),
     pinned = $bindable(null),
   }: {
     headline: UsageHeadline;
+    compact?: boolean;
     hovered?: Extreme | null;
     pinned?: Extreme | null;
   } = $props();
 
+  const extremes = ["peak", "low"] as const;
   const pct = (v: number) => `${v.toFixed(1)}%`;
 </script>
 
-<div class="stats">
+<div class="stats" class:compact>
   <div class="stat">
     <span class="stat-label">Usage now</span>
     <span class="stat-value">
@@ -44,7 +47,7 @@
     <span class="stat-label">Ownership</span>
     <span class="stat-value">{pct(headline.ownership)}</span>
   </div>
-  {#each ["peak", "low"] as const as which (which)}
+  {#each compact ? [] : extremes as which (which)}
     <button
       type="button"
       class="stat stat-button"
@@ -76,6 +79,10 @@
     .stats {
       grid-template-columns: repeat(2, minmax(0, 1fr));
     }
+  }
+
+  .stats.compact {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
   .stat {

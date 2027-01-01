@@ -47,7 +47,7 @@
   let open = $state<{ goal: string } | "picker" | null>(null);
   let choices = $state.raw<Choice[] | null>(null);
 
-  let { selection, editable, busy } = $derived(goals);
+  let { selection, editable } = $derived(goals);
   let shown = $derived(selection.scope === "goal" ? selection.goal : selection.scope);
   let one = $derived(goals.all.find(({ id }) => id === shown));
   let editing = $derived(open !== null && open !== "picker" && open.goal === shown);
@@ -73,8 +73,7 @@
     const next: Selection =
       what === "starred" || what === "all" ? { scope: what } : { scope: "goal", goal: what };
     open = null;
-    goals.problem = "";
-    void tauri.core.invoke("tracking", { selection: next });
+    goals.show(next);
   }
 
   function turn(on: boolean) {
@@ -106,11 +105,10 @@
   }
 
   /** Shows the goal there is already, or adds one and opens its target. */
-  async function add({ kind, item }: Choice) {
+  function add({ kind, item, name, icon }: Choice) {
     const existing = goals.of(kind, item);
     if (existing) return show(existing.id);
-    const id = await goals.add(kind, item);
-    if (!id) return;
+    const { id } = goals.add(kind, item, { name, icon });
     show(id);
     open = { goal: id };
   }
@@ -134,7 +132,6 @@
   sections={list}
   {status}
   {left}
-  {busy}
   problem={goals.problem}
   empty={list.length ? "" : goals.note || "You have everything these goals need."}
   {crafting}
@@ -151,9 +148,9 @@
 {#snippet actions()}
   {#if one}
     {#if one.start && one.target}
-      <button disabled={busy} onclick={() => one && (open = { goal: one.id })}>Edit goal</button>
+      <button onclick={() => one && (open = { goal: one.id })}>Edit goal</button>
     {/if}
-    <button disabled={busy} onclick={() => one && goals.change({ edit: "remove", id: one.id })}>
+    <button onclick={() => one && goals.change({ edit: "remove", id: one.id })}>
       Remove
     </button>
   {/if}
@@ -168,11 +165,9 @@
           start={fromSite(one.start)}
           target={fromSite(one.target)}
           action="Save"
-          {busy}
-          onsave={async (target) => {
-            const id = shown;
-            const saved = await goals.change({ edit: "target", id, target: toSite(target) });
-            if (saved && shown === id) open = null;
+          onsave={(target) => {
+            void goals.change({ edit: "target", id: shown, target: toSite(target) });
+            open = null;
           }}
           oncancel={() => (open = null)}
         />
@@ -185,7 +180,6 @@
   <GoalPicker
     {choices}
     chosen={(choice) => !!goals.of(choice.kind, choice.item)}
-    {busy}
     onpick={add}
     oncancel={() => (open = null)}
   />

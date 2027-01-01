@@ -1,6 +1,6 @@
 <script lang="ts">
   /** A tooltip beside `row`, above everything, so the scrolling panel can't cut it off. */
-  let { row, title, lines, id }: { row: HTMLElement; title: string; lines: string[]; id: string } =
+  let { row, title, lines, id }: { row: Element; title: string; lines: string[]; id: string } =
     $props();
 
   let left = $state(0);

@@ -1,6 +1,9 @@
-import { mount } from "svelte";
+import { mount, unmount } from "svelte";
 import Achievements from "./Achievements.svelte";
+import Audit from "./Audit.svelte";
+import { audits } from "./audit.svelte.ts";
 import Characters from "./Characters.svelte";
+import Codes from "./Codes.svelte";
 import { teams } from "./endgame/endgame.svelte.ts";
 import Endgame from "./endgame/Endgame.svelte";
 import { TAB_NAMES, type EndgameTab } from "./endgame/tabs.ts";
@@ -33,6 +36,8 @@ export async function start(
   characters: HTMLElement,
   achievements: HTMLElement,
   endgame: HTMLElement,
+  audit?: HTMLElement,
+  openCharacters?: () => void,
 ) {
   const props = $state({
     groups: null as Group[] | null,
@@ -43,7 +48,7 @@ export async function start(
   /** The account and upload that `opened` was read for. */
   let read = "";
   /** What the pages opened so far show from the site. */
-  const opened = new Set<typeof people | typeof feats | typeof teams>();
+  const opened = new Set<typeof people | typeof feats | typeof teams | typeof audits>();
 
   await Promise.all([
     tauri.event.listen<Tracking>("tracking", ({ payload }) => {
@@ -53,12 +58,24 @@ export async function start(
       for (const source of opened) if (source.state.failed) void source.load();
     }),
     tauri.event.listen<[Group[] | null, number | null, number | null, Chain[]?]>("groups", ({ payload }) => {
+      if (goals.keeps(payload[0])) return;
       // The third is for the shell.
       [props.groups, props.readAt, , props.chains = []] = payload;
     }),
   ]);
   mount(Planner, { target: planner, props });
-  mount(Characters, { target: characters });
+  const account = mount(Characters, { target: characters });
+  if (audit) {
+    mount(Audit, {
+      target: audit,
+      props: {
+        openBuilds(id: string) {
+          account.openBuilds(id);
+          openCharacters?.();
+        },
+      },
+    });
+  }
   mount(Achievements, { target: achievements });
   const teamsShown = $state<{ tab: EndgameTab }>({ tab: "abyss" });
   mount(Endgame, { target: endgame, props: teamsShown });
@@ -79,13 +96,23 @@ export async function start(
     /** A page came into view. For `endgame`, `tab` says which of its three. */
     look(page: string, tab?: string) {
       if (tab && tab in TAB_NAMES) teamsShown.tab = tab as EndgameTab;
-      const source = { characters: people, achievements: feats, endgame: teams }[page];
+      const source = { characters: people, achievements: feats, endgame: teams, audit: audits }[page];
       if (!source) return;
       opened.add(source);
+      // Audit reads the Traveler's element from the characters.
+      if (source === audits) opened.add(people);
       if (!goals.connected) return;
       // Reading the teams again would drop the player's picks.
       if (source === teams) teams.open();
       else void source.load();
     },
+    audit: !!audit,
   };
+}
+
+/** Each opening gets a fresh list, even before the player connects. */
+export function mountCodes(dialog: HTMLDialogElement, game: boolean) {
+  const view = mount(Codes, { target: dialog, props: { game, close: () => dialog.close() } });
+  dialog.addEventListener("close", () => void unmount(view), { once: true });
+  dialog.showModal();
 }

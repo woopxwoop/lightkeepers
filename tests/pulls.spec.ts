@@ -164,6 +164,7 @@ test("pulls shows stygian standouts with every character marked unowned", async 
       "Furina",
       "Xingqiu",
       "Nahida",
+      "Vesna",
     ];
     localStorage.setItem(
       "charactersOwned",

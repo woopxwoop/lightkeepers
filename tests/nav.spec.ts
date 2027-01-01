@@ -31,11 +31,12 @@ const tabs = [
   { path: "/characters", section: "Account", tab: "Characters" },
   { path: "/inventory", section: "Account", tab: "Inventory" },
   ...(PRODUCTION_BUILD
-    ? []
+    ? [{ path: "/history/battles", section: "Account", tab: "Battles" }]
     : [
         { path: "/history/pulls", section: "Account", tab: "History" },
         { path: "/history/battles", section: "Account", tab: "History" },
       ]),
+  { path: "/achievements", section: "Account", tab: "Achievements" },
   { path: "/tools/planner", section: "Planner", tab: "Goals" },
   { path: "/tools/audit", section: "Planner", tab: "Audit" },
   { path: "/tools/pulls", section: "Planner", tab: "Pulls" },
@@ -196,6 +197,9 @@ test("profile menu opens settings and closes on navigation", async ({
   await expect(trigger).toBeFocused();
 
   await trigger.click();
+  await expect(
+    page.getByRole("link", { name: "Desktop app", exact: true }),
+  ).toHaveAttribute("href", "/app");
   await page.getByRole("link", { name: "Display", exact: true }).click();
   await expect(page).toHaveURL(/\/settings#display$/);
   await expect(trigger).toHaveAttribute("aria-expanded", "false");
@@ -211,9 +215,7 @@ test("phone drawer has one close button and closes on navigation", async ({
   const drawer = page.getByRole("dialog", { name: "Navigation menu" });
   await expect(drawer.getByRole("button", { name: /close/i })).toHaveCount(1);
   await expect(drawer.getByRole("link", { name: /^Account/ })).toContainText(
-    PRODUCTION_BUILD
-      ? "Characters and inventory"
-      : "Characters, inventory and history",
+    "Characters, inventory, battles and achievements",
   );
 
   await drawer.getByRole("link", { name: /^Planner/ }).click();

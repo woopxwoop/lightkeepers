@@ -1,5 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
-import { installApiMocks } from "./helpers";
+import { installApiMocks, PRODUCTION_BUILD } from "./helpers";
 
 // Build Audit grades only what the roster has data for.
 
@@ -39,6 +39,7 @@ async function openAudit(page: Page, levels: Record<string, number>) {
           "Neuvillette",
           "Xingqiu",
           "Nahida",
+          "Vesna",
         ].map((name_id) => ({
           name_id,
           isOwned: owned.includes(name_id),
@@ -286,4 +287,166 @@ test("follows the account, and says when a save fails", async ({ page }) => {
   // The roster joined the account too, so none is left here.
   await expect(page.getByText("Set up your roster")).toBeVisible();
   expect(await storedLists(page)).toEqual([]);
+});
+
+for (const element of ["Anemo", "Geo", "Pyro"]) {
+  test(`shows the ${element} Traveler's own talent icons`, async ({ page }) => {
+    await installApiMocks(page);
+    // The sample characters have no Traveler, so one of them becomes it.
+    await page.route("**/tools/audit", async (route) => {
+      const response = await route.fetch();
+      const body = (await response.text()).replaceAll(
+        'name_id:"Albedo",name:"Albedo"',
+        'name_id:"PlayerBoy",name:"Traveler"',
+      );
+      await route.fulfill({ response, body });
+    });
+    await page.route("**/api/character-index", (route) =>
+      route.fulfill({
+        json: { characters: { TravelerPyro: summary("TravelerPyro") } },
+      }),
+    );
+    await page.route("**/api/character-kit/*", (route) => {
+      const id = route.request().url().split("/").pop();
+      const skills = ["normal", "skill", "burst"].map((type) => ({
+        type,
+        icon: `${id}_${type}`,
+      }));
+      return route.fulfill({ json: { skills, constellations: [] } });
+    });
+    await page.addInitScript((element) => {
+      const bag = "lk:inventory:guest:test";
+      const weapon = { key: "FavoniusSword", level: 90, ascension: 6 };
+      localStorage.setItem(
+        bag,
+        JSON.stringify({
+          weapons: [{ ...weapon, refinement: 1, location: "TravelerPyro" }],
+        }),
+      );
+      const progress = {
+        level: 60,
+        ascension: 4,
+        constellation: 0,
+        talents: { normal: 1, skill: 2, burst: 3 },
+        weapon: null,
+        element,
+      };
+      localStorage.setItem(
+        "lk:roster:guest",
+        JSON.stringify({
+          data: [{ name_id: "PlayerBoy", isOwned: true, progress }],
+          bag,
+        }),
+      );
+    }, element);
+    await page.goto("/tools/audit", { waitUntil: "domcontentloaded" });
+
+    await page
+      .getByRole("region", { name: "Build next" })
+      .getByRole("button", { name: /Traveler/ })
+      .click();
+    const talents = page
+      .getByRole("article")
+      .getByRole("listitem")
+      .locator('img[src*="PlayerBoy"]');
+    await expect(talents).toHaveCount(3);
+    for (const [i, type] of ["normal", "skill", "burst"].entries()) {
+      await expect(talents.nth(i)).toHaveAttribute(
+        "src",
+        new RegExp(`PlayerBoy-${element}_${type}`),
+      );
+    }
+  });
+}
+
+/** Vesna alone, wearing four of one set with the main stats the guide wants. */
+async function openVesna(page: Page, setKey: string, list: RegExp) {
+  await installApiMocks(page);
+  const account = await signIn(page);
+  account.ignored = [];
+  // No guest roster, so sign-in has nothing to ask about.
+  await page.addInitScript(() => localStorage.removeItem("charactersOwned"));
+  await page.route("**/api/character-index", (route) =>
+    route.fulfill({
+      json: { characters: { Vesna: { ...summary("Vesna"), sets: [] } } },
+    }),
+  );
+  await page.route("**/api/roster", (route) =>
+    route.fulfill({
+      json: {
+        account: "u1",
+        rev: "r1",
+        roster: [
+          {
+            name_id: "Vesna",
+            isOwned: true,
+            progress: {
+              level: 90,
+              ascension: 6,
+              constellation: 0,
+              talents: { normal: 1, skill: 9, burst: 9 },
+              weapon: null,
+            },
+          },
+        ],
+      },
+    }),
+  );
+  await page.route("**/api/roster/artifacts", (route) =>
+    route.fulfill({
+      json: {
+        artifacts: [
+          ["flower", "hp"],
+          ["plume", "atk"],
+          ["sands", "atk_"],
+          ["goblet", "atk_"],
+          ["circlet", "critRate_"],
+        ].map(([slotKey, mainStatKey]) => ({
+          slotKey,
+          mainStatKey,
+          setKey,
+          rarity: 5,
+          level: 20,
+          location: "Vesna",
+          substats: [],
+          lock: false,
+        })),
+      },
+    }),
+  );
+  await page.goto("/tools/audit", { waitUntil: "domcontentloaded" });
+  await page
+    .getByRole("group", { name: "Show" })
+    .getByRole("button", { name: list })
+    .click();
+  await page
+    .getByRole("main")
+    .getByRole("button", { name: /Vesna/ })
+    .first()
+    .click();
+  return page.getByRole("listitem").filter({ hasText: "Artifact set" });
+}
+
+test("a less recommended set is usable, and lists only better ones", async ({
+  page,
+}) => {
+  test.skip(PRODUCTION_BUILD, "artifact checks are dev only");
+  const set = await openVesna(page, "GildedDreams", /^On track 1/);
+  await expect(set).toContainText("Usable");
+  await expect(set).not.toContainText("Not approved");
+  await set.getByRole("button", { name: "Better sets" }).click();
+  await expect(page.getByText("Viridescent Venerer")).toBeVisible();
+  await expect(page.getByText("A Day Carved From Rising Winds")).toHaveCount(0);
+  await expect(page.getByText("Also usable")).toHaveCount(0);
+});
+
+test("a wrong set lists the approved ones, then the usable ones", async ({
+  page,
+}) => {
+  test.skip(PRODUCTION_BUILD, "artifact checks are dev only");
+  const set = await openVesna(page, "OceanHuedClam", /^Artifacts 1/);
+  await expect(set).toContainText("Not approved");
+  await set.getByRole("button", { name: "Approved sets" }).click();
+  await expect(page.getByText("Also usable")).toBeVisible();
+  await expect(page.getByText("Gilded Dreams")).toBeVisible();
 });

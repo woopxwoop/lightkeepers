@@ -1,16 +1,12 @@
 <script lang="ts">
-  import { onMount } from "svelte";
   import WeaponTooltip from "#lib/ui/components/WeaponTooltip.svelte";
   import WeaponIcon from "#lib/ui/components/WeaponIcon.svelte";
   import ArtifactTooltip from "#lib/ui/components/ArtifactTooltip.svelte";
   import ArtifactIcon from "#lib/ui/components/ArtifactIcon.svelte";
   import TeammateLabel from "#lib/ui/components/TeammateLabel.svelte";
+  import { weaponStars } from "#lib/equipment/equipment-data.js";
   import {
-    loadArtifactGuides,
-    weaponStars,
-  } from "#lib/equipment/equipment-data.js";
-  import {
-    labelTeammateSets,
+    setPicks,
     setTeammate,
     teammateId,
     type ArtifactGuide,
@@ -22,9 +18,8 @@
   import {
     fillHalves,
     marksGamePicks,
-    recommendedSets,
-    recommendedWeapons,
     setStandingNote,
+    weaponPicks,
     type RecommendedSet,
   } from "#lib/characters/character-builds.js";
   import OneRowList from "#lib/ui/components/OneRowList.svelte";
@@ -32,34 +27,30 @@
 
   let {
     builds,
+    guide,
     elColor,
-    goodKey,
   }: {
     builds: CharacterIndex;
+    /** Adds sets and teammate labels; without it the rest still show. */
+    guide: ArtifactGuide | undefined;
     elColor: string;
-    goodKey: string;
   } = $props();
 
   const equipment = useEquipmentData();
 
-  let rankedWeapons = $derived.by(() => {
+  let weapons = $derived.by(() => {
     void equipment.version;
-    return recommendedWeapons(builds, (key) => weaponStars(key) ?? 0);
+    return weaponPicks(builds, (key) => weaponStars(key) ?? 0);
   });
+  /** Usable weapons wait until every recommended one shows. */
+  let allWeapons = $state(false);
 
-  /** Only for teammate labels; without them the sets still show. */
-  let guides = $state.raw<ReadonlyMap<string, ArtifactGuide>>();
-  onMount(() => {
-    void loadArtifactGuides()
-      .then((loaded) => (guides = loaded))
-      .catch(() => {});
-  });
-
-  let sets = $derived(
-    labelTeammateSets(recommendedSets(builds), guides?.get(goodKey)),
-  );
+  let sets = $derived(setPicks(builds, guide));
   let marked = $derived(marksGamePicks(builds));
-  let anyTeamSets = $derived(sets.filter((s) => !setTeammate(s)));
+  let anyTeamSets = $derived(
+    sets.filter((s) => !setTeammate(s) && !s.fallback),
+  );
+  let usableSets = $derived(sets.filter((s) => !setTeammate(s) && s.fallback));
   /** Sets that need a teammate or a reaction, apart from the rest. */
   let teammateGroups = $derived.by(() => {
     const groups = new Map<
@@ -84,13 +75,14 @@
     type="button"
     class="equip-tile relative group"
     class:game-pick={marked && s.inGame}
+    class:usable={s.fallback}
   >
     {#if s.kind === "single"}
       <div class="equip-icon-wrap">
         <ArtifactIcon setKey={s.key} class="equip-icon" />
         {#if s.count}
           <div class="piece-badge">
-            <span style="color: {elColor};">{s.count}pc</span>
+            <span style:color={s.fallback ? null : elColor}>{s.count}pc</span>
           </div>
         {/if}
       </div>
@@ -101,7 +93,7 @@
           <ArtifactIcon setKey={key} class="equip-icon" />
         {/each}
         <div class="piece-badge">
-          <span style="color: {elColor};">2pc + 2pc</span>
+          <span style:color={s.fallback ? null : elColor}>2pc + 2pc</span>
         </div>
       </div>
       <HoverTooltip class="max-w-64" label="2pc + 2pc">
@@ -116,32 +108,52 @@
   </button>
 {/snippet}
 
+{#snippet weaponTile(key: string, usable = false)}
+  <button type="button" class="equip-tile relative group" class:usable>
+    <div class="equip-icon-wrap">
+      <WeaponIcon weaponKey={key} class="equip-icon" />
+    </div>
+    <WeaponTooltip weaponKey={key} />
+  </button>
+{/snippet}
+
+{#snippet bestWeapon(key: string)}{@render weaponTile(key)}{/snippet}
+
 <!-- Weapons and sets side by side; each list shows one row and expands on
      press ("+N · Show all") when it doesn't fit. -->
 <section class="board-section equip-pair">
   <!-- The game recommends no weapons, so its picks alone have no such column. -->
-  {#if rankedWeapons.length > 0 || !builds.game_build}
-    <div class="equip-col">
-      <h2 class="section-title">Weapons</h2>
-      {#if rankedWeapons.length === 0}
-        <p class="muted-note">No weapon data yet.</p>
-      {:else}
-        <OneRowList items={rankedWeapons} label="weapons">
-          {#snippet tile(w)}
-            <button type="button" class="equip-tile relative group">
-              <div class="equip-icon-wrap">
-                <WeaponIcon weaponKey={w.key} class="equip-icon" />
-              </div>
-              <WeaponTooltip weaponKey={w.key} />
-            </button>
-          {/snippet}
-        </OneRowList>
+  {#if weapons.best.length > 0 || !builds.game_build}
+    <div class="equip-col tile-groups">
+      <div class="main-group" style="--tiles: {weapons.best.length};">
+        <h2 class="section-title">Weapons</h2>
+        {#if weapons.best.length === 0}
+          <p class="muted-note">No weapon data yet.</p>
+        {:else}
+          <OneRowList
+            items={weapons.best}
+            label="weapons"
+            tile={bestWeapon}
+            more={weapons.usable.length}
+            bind:open={allWeapons}
+          />
+        {/if}
+      </div>
+      {#if weapons.usable.length > 0 && allWeapons}
+        <div class="side-group">
+          <h3 class="side-title">Also usable</h3>
+          <div class="side-tiles">
+            {#each weapons.usable as key (key)}
+              {@render weaponTile(key, true)}
+            {/each}
+          </div>
+        </div>
       {/if}
     </div>
   {/if}
 
-  <div class="equip-col set-groups">
-    <div class="any-team" style="--tiles: {anyTeamSets.length};">
+  <div class="equip-col tile-groups">
+    <div class="main-group" style="--tiles: {anyTeamSets.length};">
       <h2 class="section-title">Artifact sets</h2>
       {#if sets.length === 0}
         <p class="muted-note">No set data yet.</p>
@@ -150,15 +162,25 @@
       {/if}
     </div>
     {#each teammateGroups as [id, group] (id)}
-      <div class="teammate-group">
-        <h3 class="teammate-title"><TeammateLabel needs={group.needs} /></h3>
-        <div class="teammate-tiles">
+      <div class="side-group">
+        <h3 class="side-title"><TeammateLabel needs={group.needs} /></h3>
+        <div class="side-tiles">
           {#each group.sets as set, i (i)}
             {@render setTile(set)}
           {/each}
         </div>
       </div>
     {/each}
+    {#if usableSets.length > 0}
+      <div class="side-group">
+        <h3 class="side-title">Also usable</h3>
+        <div class="side-tiles">
+          {#each usableSets as set, i (i)}
+            {@render setTile(set)}
+          {/each}
+        </div>
+      </div>
+    {/if}
   </div>
 </section>
 
@@ -193,7 +215,7 @@
 
   /* Groups sit side by side with a divider, or stack when they don't fit. The
      divider hangs left of its group, so on a new line it's clipped away. */
-  .set-groups {
+  .tile-groups {
     --divider-gap: var(--space-5);
     display: flex;
     flex-wrap: wrap;
@@ -202,18 +224,18 @@
   }
 
   /* Sized for every tile, so the one-row list measures real free space. */
-  .any-team {
+  .main-group {
     flex: 0 1 max(9rem, calc(var(--tiles) * 5rem - 0.5rem));
     min-width: 0;
   }
 
-  .teammate-group {
+  .side-group {
     margin-left: calc(-1 * (var(--divider-gap) + var(--border-width)));
     padding-left: var(--divider-gap);
     border-left: var(--border-width) solid rgba(255, 255, 255, 0.14);
   }
 
-  .teammate-title {
+  .side-title {
     display: flex;
     align-items: center;
     /* As tall as the section title, so the tiles beside it line up. */
@@ -224,8 +246,9 @@
     color: var(--foreground-color);
   }
 
-  .teammate-tiles {
+  .side-tiles {
     display: flex;
+    flex-wrap: wrap;
     gap: 0.5rem;
   }
 
@@ -244,6 +267,11 @@
   .equip-tile.game-pick {
     border-style: dotted;
     border-color: var(--display-mid);
+  }
+
+  /* Less recommended: dimmed, but the tooltip stays readable. */
+  .usable .equip-icon-wrap :global(.equip-icon) {
+    opacity: 0.55;
   }
 
   .equip-icon-wrap {
@@ -292,6 +320,7 @@
   }
 
   .piece-badge span {
+    color: var(--foreground-mid);
     font-size: 0.65rem;
     font-weight: 600;
     letter-spacing: 0.06em;

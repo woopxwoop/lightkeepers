@@ -42,6 +42,7 @@ async function openTheater(
           "Neuvillette",
           "Xingqiu",
           "Nahida",
+          "Vesna",
         ].map((name_id) => ({
           name_id,
           isOwned: name_id in owned,

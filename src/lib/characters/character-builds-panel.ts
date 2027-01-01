@@ -59,6 +59,19 @@ export function mainStatName(key: string): string {
   return translateStatKey(key).replace(/ DMG Bonus$/, " DMG");
 }
 
+type StatPick = { key: string; favonius?: true };
+const favoniusNote = (pick: StatPick) => (pick.favonius ? " (Favonius)" : "");
+
+/** A main stat on Builds, saying so when only a Favonius weapon wants it. */
+export function mainPickName(pick: StatPick): string {
+  return mainStatName(pick.key) + favoniusNote(pick);
+}
+
+/** {@link mainPickName} for a substat. */
+export function substatPickName(pick: StatPick): string {
+  return translateStatKey(pick.key) + favoniusNote(pick);
+}
+
 /** Tooltip line: mean rolls, source phrase, and team count. */
 export function substatUsageLabel(
   roll: Pick<RecommendedSubstat, "mean" | "source" | "teams">,

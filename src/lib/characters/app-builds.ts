@@ -6,16 +6,14 @@
 import {
   fillHalves,
   MAIN_STAT_SLOTS,
-  mainStatPicks,
-  recommendedSets,
-  recommendedWeapons,
-  substatOptions,
+  weaponPicks,
   type RecommendedSet,
 } from "#lib/characters/character-builds.js";
 import {
   kitConstellation,
   kitSkillIcon,
-  mainStatName,
+  mainPickName,
+  substatPickName,
 } from "#lib/characters/character-builds-panel.js";
 import {
   formatGain,
@@ -25,6 +23,8 @@ import {
 } from "#lib/characters/invest-cards.js";
 import {
   investSections,
+  talentTargets,
+  lowPriorityTalents,
   type InvestCardRow,
 } from "#lib/characters/invest-sections.js";
 import {
@@ -34,13 +34,18 @@ import {
   weaponName,
   weaponStars,
 } from "#lib/equipment/equipment-data.js";
+import { reactionName } from "#lib/characters/reactions.js";
+import {
+  mainPicks,
+  setPicks,
+  setTeammate,
+  substatPicks,
+  type ArtifactGuide,
+  type Teammate,
+} from "#lib/roster/artifact-guides.js";
 import type { CharacterKit } from "#lib/types/character-kit.js";
 import type { CharacterIndex } from "#lib/types/investment.js";
-import {
-  artifactSlotIconUrl,
-  statIconUrl,
-  translateStatKey,
-} from "#lib/utils.js";
+import { artifactSlotIconUrl, statIconUrl } from "#lib/utils.js";
 
 const weapon = (key: string) => ({
   name: weaponName(key) ?? key,
@@ -52,16 +57,31 @@ const artifacts = (key: string) => ({
   icon: artifactSetIconSrc(key),
 });
 
+function needsName(needs: Teammate): string {
+  if ("element" in needs) return needs.element;
+  if ("reaction" in needs) return reactionName(needs.reaction);
+  // A GOOD key is the name without its spaces.
+  return needs.character.replace(/(?<=[a-z])(?=[A-Z])/g, " ");
+}
+
+const usable = (fallback: boolean | undefined) =>
+  fallback ? { fallback: true as const } : {};
+
 /** One tile. `wants` lists the pieces it takes, by any of the named sets. */
 function setTile(set: RecommendedSet) {
-  const element = set.needsElement ? { element: set.needsElement } : {};
+  const needs = setTeammate(set);
+  const extra = {
+    ...(set.needsElement ? { element: set.needsElement } : {}),
+    ...(needs ? { teams: `${needsName(needs)} teams` } : {}),
+    ...usable(set.fallback),
+  };
   if (set.kind === "single") {
     const { name, icon } = artifacts(set.key);
     return {
       name,
       icons: [icon],
       wants: [{ sets: [name], count: set.count }],
-      ...element,
+      ...extra,
     };
   }
   const shown = (fillHalves(set.halves) ?? []).map(artifacts);
@@ -72,7 +92,7 @@ function setTile(set: RecommendedSet) {
       sets: half.map((key) => artifacts(key).name),
       count: 2,
     })),
-    ...element,
+    ...extra,
   };
 }
 
@@ -91,11 +111,42 @@ function investRow(kind: InvestKind, row: InvestCardRow) {
   };
 }
 
+/** Keep the ranked investment rows for 0.3.0. New windows show this list instead. */
+function appTalents(
+  kit: Pick<CharacterKit, "skills">,
+  summary: CharacterIndex,
+) {
+  const rows = talentTargets(kit, summary);
+  const lowPriority = lowPriorityTalents(rows, summary);
+  const targets = lowPriority
+    ? []
+    : rows.map((row) => {
+        const [step, range] = investTip("talent", row);
+        const tip =
+          row.gain == null
+            ? []
+            : [`${step} · ${formatGain(row.gain)} DPS`, range!];
+        if (row.crown)
+          tip.push(`Lv 9 → 10 · ${formatGain(row.crown.gain)} DPS`);
+        return {
+          name: row.name,
+          icon: row.icon,
+          level: row.level,
+          crown: row.level === 10 && !!row.crown,
+          tip,
+        };
+      });
+  return { targets, lowPriority };
+}
+
 /** `outdated`: the character changed since the sims, so there are no builds. */
 export function appBuilds(
   kit: Pick<CharacterKit, "title" | "skills" | "constellations" | "rarity">,
   summary: CharacterIndex | null,
+  guide?: ArtifactGuide,
 ) {
+  const weapons =
+    summary && weaponPicks(summary, (key) => weaponStars(key) ?? 0);
   const outdated = summary?.upToDate === false;
   return {
     title: kit.title ?? "",
@@ -107,24 +158,26 @@ export function appBuilds(
     constellations: [1, 2, 3, 4, 5, 6].map((c) => kitConstellation(kit, c)),
     outdated,
     builds:
-      summary && !outdated
+      summary && weapons && !outdated
         ? {
-            weapons: recommendedWeapons(
-              summary,
-              (key) => weaponStars(key) ?? 0,
-            ).map(({ key }) => weapon(key)),
-            sets: recommendedSets(summary).map(setTile),
+            weapons: [
+              ...weapons.best.map(weapon),
+              ...weapons.usable.map((key) => ({
+                ...weapon(key),
+                ...usable(true),
+              })),
+            ],
+            sets: setPicks(summary, guide).map(setTile),
             mainStats: MAIN_STAT_SLOTS.map(({ key, label }) => ({
               slot: label,
               icon: artifactSlotIconUrl(key),
-              stats: mainStatPicks(summary, key).map((s) =>
-                mainStatName(s.key),
-              ),
+              stats: mainPicks(summary, guide, key).map(mainPickName),
             })),
-            substats: substatOptions(summary).map(({ key }) => ({
-              name: translateStatKey(key),
-              icon: statIconUrl(key),
+            substats: substatPicks(summary, guide).map((pick) => ({
+              name: substatPickName(pick),
+              icon: statIconUrl(pick.key),
             })),
+            talents: appTalents(kit, summary),
             invest: investSections(kit, summary).map(
               ({ kind, title, subtitle, simMissing, rows }) => ({
                 title,

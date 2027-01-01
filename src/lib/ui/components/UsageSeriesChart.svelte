@@ -1,4 +1,5 @@
 <script lang="ts">
+  import type { Snippet } from "svelte";
   import type { CharacterUsageSeriesPoint } from "#lib/definitions.js";
   import type { CharacterUsageSeriesPointAbyss } from "#lib/definitions.js";
   import { versionLabel } from "#lib/characters/character-analytics-view.js";
@@ -8,6 +9,7 @@
   let {
     points = [],
     detailed = false,
+    tooltip,
     highlight = null,
     class: className = "",
   }: {
@@ -17,6 +19,7 @@
      * labelled, the latest value marked. Off = the compact sparkline.
      */
     detailed?: boolean;
+    tooltip?: Snippet<[SVGCircleElement, string, string, string]>;
     /** Version to call out (Peak / Low hover): index into `points`. */
     highlight?: { index: number; label: string } | null;
     class?: string;
@@ -91,6 +94,7 @@
     points.length > 1 ? labelFor(points[points.length - 1]!) : "",
   );
 
+  let dot = $state<SVGCircleElement>();
   let hoverIndex = $state<number | null>(null);
   let hover = $derived(
     hoverIndex === null || !coords[hoverIndex] ? null : coords[hoverIndex],
@@ -226,7 +230,13 @@
             y1={PAD.top}
             y2={PAD.top + innerH}
           />
-          <circle class="dot" cx={hover.x} cy={hover.y} r="3.5" />
+          <circle
+            bind:this={dot}
+            class="dot"
+            cx={hover.x}
+            cy={hover.y}
+            r="3.5"
+          />
         {/if}
         {#if called}
           <circle class="dot dot-big" cx={called.x} cy={called.y} r="5.5" />
@@ -306,7 +316,14 @@
       </div>
     {/if}
 
-    {#if hover}
+    {#if hover && tooltip && dot}
+      {@render tooltip(
+        dot,
+        labelFor(hover.point),
+        formatRate(hover.v),
+        formatRate(owned[hoverIndex!] ?? 0),
+      )}
+    {:else if hover && !tooltip}
       <div class="tooltip">
         <span class="tooltip-ver">{labelFor(hover.point)}</span>
         <span class="tooltip-val">{formatRate(hover.v)}</span>

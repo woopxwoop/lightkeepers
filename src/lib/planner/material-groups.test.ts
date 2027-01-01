@@ -96,6 +96,7 @@ it("puts every needed material in one group, with its other ranks", () => {
                   ["domain", "weekly", "boss", "elite", "common"] as const
                 )[int(5)]!,
                 name: `Place ${int(4)}`,
+                ...(int(2) ? { icon: `Art ${int(3)}` } : {}),
                 ...(int(2) ? { days: [int(2) ? "Mon" : "Tue"] } : {}),
               }
             : undefined;
@@ -112,6 +113,14 @@ it("puts every needed material in one group, with its other ranks", () => {
       needed.sort(),
       `seed ${seed}`,
     );
+    // A boss or enemy has the first portrait the catalog gives its name.
+    for (const group of groups) {
+      const placed = group.kind !== "domain" && group.kind !== "other";
+      const portrait = Object.values(catalog.materials)
+        .flatMap((m) => m.sources ?? [])
+        .find(({ name, icon }) => name === group.name && icon)?.icon;
+      assert.equal(group.icon, placed ? portrait : undefined, `seed ${seed}`);
+    }
     for (const ids of families) {
       // A rank missing from the catalog breaks the chain there.
       if (ids.some((id) => !catalog.materials[id])) continue;

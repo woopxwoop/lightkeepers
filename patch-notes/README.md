@@ -32,7 +32,7 @@ They play in the note and in the popup, with that title and sentence. For other 
 
 5. Merge to `main`. Once the deploy is live, its last job (`publish-patch-notes.mjs`) creates a GitHub Release and posts to Discord (requires the `DISCORD_PATCH_WEBHOOK_URL` secret).
 
-Each note is posted once. Its clips (desktop cuts, 20 MiB each at most) are attached to the Discord message. Editing it later edits the same message and keeps the clips it has; a clip you change, add or remove later only changes on the site. Notes from before this setup only update their release. Don't rename a published file or delete its release: either one posts it again.
+Each note is posted once. Editing it later edits the same message. Clips stay on the site: Discord and GitHub get the words only. Notes from before this setup only update their release. Don't rename a published file or delete its release: either one posts it again.
 
 If the job fails because it can't tell whether Discord got the message, check the channel and re-run the job for the exact steps. `GITHUB_REPOSITORY=woopxwoop/lightkeepers node publish-patch-notes.mjs --dry-run` shows what would happen without posting.
 

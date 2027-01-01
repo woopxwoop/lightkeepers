@@ -1,9 +1,8 @@
-import { dev } from "$app/env";
 import { error } from "@sveltejs/kit";
+import { pullHistoryShown } from "#lib/ui/nav-links.js";
 
-/** Dev only for now. The nav link and `/history` have the same check. */
 export function load() {
-  if (!dev) error(404, "Not found");
+  if (!pullHistoryShown) error(404, "Not found");
 
   return {
     seo: {

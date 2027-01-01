@@ -394,5 +394,100 @@
       "https://keqingmains.com/q/prune-quickguide/"
     ],
     "order": []
+  },
+  "Anastasya": {
+    "sources": [
+      "https://www.prydwen.gg/genshin-impact/characters/anastasya",
+      "https://game8.co/games/Genshin-Impact/archives/606902"
+    ],
+    "order": ["skill", "burst"],
+    "main": ["skill", "burst"]
+  },
+  "Danica": {
+    "sources": [
+      "https://www.prydwen.gg/genshin-impact/characters/danica",
+      "https://gamewith.net/genshin-impact/article/show/76473",
+      "https://game8.co/games/Genshin-Impact/archives/606910"
+    ],
+    "order": ["burst", "skill"],
+    "main": ["burst"],
+    "useful": ["skill"]
+  },
+  "Vesna": {
+    "sources": [
+      "https://genshin-impact-helper-team.github.io/genshin-builds/en/vesna",
+      "https://www.prydwen.gg/genshin-impact/characters/vesna",
+      "https://www.icy-veins.com/genshin-impact/vesna-guide-best-builds"
+    ],
+    "order": ["skill", "burst"],
+    "main": ["skill"],
+    "useful": ["burst"]
+  },
+  "Lohen": {
+    "sources": [
+      "https://keqingmains.com/q/lohen-quickguide/",
+      "https://genshin-impact-helper-team.github.io/genshin-builds/en/lohen",
+      "https://www.prydwen.gg/genshin-impact/characters/lohen"
+    ],
+    "order": ["skill", "burst"],
+    "main": ["skill"],
+    "useful": ["burst"]
+  },
+  "Nefer": {
+    "sources": [
+      "https://keqingmains.com/q/nefer-quickguide/",
+      "https://genshin-impact-helper-team.github.io/genshin-builds/en/nefer",
+      "https://www.prydwen.gg/genshin-impact/characters/nefer"
+    ],
+    "order": ["skill", "burst"],
+    "main": ["skill"]
+  },
+  "Venti": {
+    "sources": [
+      "https://genshin-impact-helper-team.github.io/genshin-builds/en/venti",
+      "https://keqingmains.com/q/venti-quickguide/"
+    ],
+    "order": ["burst", "skill"],
+    "main": ["burst"],
+    "useful": ["skill"]
+  },
+  "Iansan": {
+    "sources": [
+      "https://genshin-impact-helper-team.github.io/genshin-builds/en/iansan",
+      "https://keqingmains.com/q/iansan-quickguide/"
+    ],
+    "order": ["burst"],
+    "main": ["burst"]
+  },
+  "Cyno": {
+    "sources": [
+      "https://genshin-impact-helper-team.github.io/genshin-builds/en/cyno",
+      "https://keqingmains.com/q/cyno-quickguide/",
+      "https://gamewith.net/genshin-impact/article/show/24371",
+      "https://allthings.how/genshin-impact-cyno-s-best-stellar-conduct-build-and-teams/"
+    ],
+    "order": ["burst", "skill"],
+    "main": ["burst"],
+    "useful": ["skill"]
+  },
+  "Klee": {
+    "sources": [
+      "https://genshin-impact-helper-team.github.io/genshin-builds/en/klee",
+      "https://keqingmains.com/q/klee-quickguide/",
+      "https://gamewith.net/genshin-impact/article/show/22348"
+    ],
+    "order": ["auto", "burst", "skill"],
+    "main": ["auto", "burst"],
+    "useful": ["skill"]
+  },
+  "YumemizukiMizuki": {
+    "sources": [
+      "https://genshin-impact-helper-team.github.io/genshin-builds/en/yumemizuki-mizuki",
+      "https://keqingmains.com/q/mizuki-quickguide/",
+      "https://allthings.how/genshin-impact-how-to-build-mizuki-for-stellar-swirl-teams/"
+    ],
+    "order": ["skill", "burst"],
+    "main": ["skill"],
+    "useful": ["burst"]
   }
 }

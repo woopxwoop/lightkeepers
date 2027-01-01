@@ -101,7 +101,7 @@ function talents(kit: Kit, builds: CharacterIndex): InvestSection {
   };
 }
 
-/** The site shows audit targets. The companion still consumes ranked gain bars. */
+/** Both Builds tabs show audit targets. Older apps still consume ranked gain bars. */
 export function talentTargets(
   kit: Pick<Kit, "skills">,
   builds: CharacterIndex,

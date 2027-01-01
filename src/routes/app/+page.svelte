@@ -1,20 +1,55 @@
 <script lang="ts">
   import { resolve } from "$app/paths";
+  import { DISCORD_INVITE_URL } from "#lib/site.js";
   import PageShell from "#lib/ui/components/PageShell.svelte";
+  import { achievementsPath, battlesPath } from "#lib/ui/nav-links.js";
   import { getSiteBackgroundUrl } from "#lib/utils.js";
   import PickupDemo from "./PickupDemo.svelte";
 
   const downloadPath = resolve("app/download");
 
-  const synced = [
-    ["Roster", "Characters, weapons and artifacts, each time you log in."],
-    ["Materials", "What you have for upgrades, and Mora, while you play."],
-    ["Achievements", "What you've finished, and how far along the rest are."],
-    [
-      "Battle teams",
-      "The teams you win with in Stygian, Theater and Abyss, if you say yes.",
-    ],
-    ["Resin", "On your desktop only. It's never uploaded."],
+  /** One feature each, as on the site: heading, sentence, picture, its text. */
+  const pages = [
+    {
+      title: "Your best endgame teams",
+      text: "Abyss and Stygian teams from your roster, and whether your cast can enter Theater.",
+      shot: "endgame",
+      alt: "The app's Endgame page, with an Abyss team for each half",
+    },
+    {
+      title: "Audit your builds",
+      text: "See who needs levels or talents next, and add them to Goals.",
+      shot: "audit",
+      alt: "The app's Audit page, with Furina's level and talents to raise",
+    },
+    {
+      title: "Codes in one place",
+      text: "Redeem them from the app, or copy one while you play.",
+      shot: "codes",
+      alt: "The app's list of codes, with example codes and their rewards",
+    },
+  ];
+
+  const synced: { name: string; what: string; href?: string }[] = [
+    {
+      name: "Characters",
+      what: "With their weapons and artifacts, each time you log in.",
+    },
+    {
+      name: "Materials",
+      what: "What you have for upgrades, and Mora, while you play.",
+    },
+    {
+      name: "Achievements",
+      what: "What you've finished, and how far along the rest are.",
+      href: achievementsPath,
+    },
+    {
+      name: "Battles",
+      what: "The teams you win with in Abyss, Stygian and Theater, if you say yes.",
+      href: battlesPath,
+    },
+    { name: "Resin", what: "On your desktop only. It's never uploaded." },
   ];
 </script>
 
@@ -38,11 +73,21 @@
     <h1>Lightkeepers Desktop App</h1>
     <div class="get">
       {@render download()}
-      <span class="quiet">Free, about 5 MB</span>
+      <span class="quiet">Open beta · Free, about 6 MB</span>
     </div>
     <p>
       Unofficial. It reads your account data and never changes the game.
       <a class="text-link" href="#safe">Is it safe to use?</a>
+    </p>
+    <p>
+      It's in open beta: ready to use, but still changing. If something breaks,
+      tell us
+      <a
+        class="text-link"
+        href={DISCORD_INVITE_URL}
+        target="_blank"
+        rel="noopener noreferrer">on Discord</a
+      >.
     </p>
   </header>
 
@@ -51,7 +96,7 @@
     src="/desktop-app/characters.webp"
     width="2080"
     height="1080"
-    alt="The app's Characters page, with Arlecchino's recommended builds open"
+    alt="The app's Characters page, with Furina's recommended builds open"
   />
 
   <PickupDemo />
@@ -68,17 +113,36 @@
       width="2080"
       height="1080"
       loading="lazy"
-      alt="The planner, with the materials three characters still need"
+      alt="The app's Goals page, with the materials three characters still need"
     />
   </section>
+
+  {#each pages as { title, text, shot, alt } (shot)}
+    <section class="feature">
+      <div>
+        <h2>{title}</h2>
+        <p class="quiet">{text}</p>
+      </div>
+      <img
+        class="shot"
+        src="/desktop-app/{shot}.webp"
+        width="1706"
+        height="1080"
+        loading="lazy"
+        {alt}
+      />
+    </section>
+  {/each}
 
   <section class="sync">
     <div>
       <h2>No more typing in your roster</h2>
       <dl>
-        {#each synced as [name, what] (name)}
+        {#each synced as { name, what, href } (name)}
           <div>
-            <dt>{name}</dt>
+            <dt>
+              {#if href}<a class="text-link" {href}>{name}</a>{:else}{name}{/if}
+            </dt>
             <dd>{what}</dd>
           </div>
         {/each}
@@ -151,14 +215,17 @@
     <h2>Questions</h2>
     <details open>
       <summary>What happens to the roster I already have?</summary>
-      <p>Each upload replaces it with what's in your game.</p>
+      <p>
+        Each upload replaces it, and your saved materials, with what's in your
+        game.
+      </p>
+      <p>
+        To keep your own material counts, turn off Sync materials in the app.
+      </p>
     </details>
     <details>
       <summary>What stays on my PC?</summary>
-      <p>
-        Your resin, Primogems, food and quest items. Your UID stays too, unless
-        you import your pulls on the site.
-      </p>
+      <p>Your UID, resin, Primogems, food and quest items.</p>
       <p>
         The app's key is kept in Windows Credential Manager and sent only to
         Lightkeepers.
@@ -167,9 +234,17 @@
     <details>
       <summary>Why does Windows warn me about the installer?</summary>
       <p>
-        Windows warns about new apps it doesn't recognize. Only download the app
-        from this page.
+        The installer isn't signed with a certificate Windows knows, so it says
+        "Unknown publisher".
       </p>
+      <p>
+        Only download the app from this page. If Windows blocks it, choose More
+        info, then Run anyway.
+      </p>
+    </details>
+    <details>
+      <summary>How do I update it?</summary>
+      <p>It updates itself after you close the game.</p>
     </details>
     <details>
       <summary>Does it work on Mac, phone or console?</summary>
@@ -297,10 +372,11 @@
     }
   }
 
-  section .shot {
+  section:not(.feature) .shot {
     margin-top: 1.75rem;
   }
 
+  .feature,
   .sync {
     display: grid;
     gap: 2rem;
@@ -399,6 +475,12 @@
   }
 
   @media (min-width: 800px) {
+    /* The same columns as the pickup demo. */
+    .feature {
+      grid-template-columns: 1fr 1.35fr;
+      gap: 4rem;
+    }
+
     .sync {
       grid-template-columns: 1.6fr 1fr;
       gap: 4rem;

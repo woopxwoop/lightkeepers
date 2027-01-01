@@ -259,6 +259,155 @@ test("Builds says which teammate or reaction an artifact set needs", async ({
   await expect(
     drawer.getByRole("heading", { name: "Artifact sets" }),
   ).toBeVisible();
+  // Neither the sims nor the game list any stats here, so our guide's show.
+  await expect(drawer.locator(".main-stat-value").first()).toContainText("HP%");
+  await expect(drawer.getByText("No substat data yet.")).toHaveCount(0);
+});
+
+test("Builds adds the guide's main stats after the sims' and marks them", async ({
+  page,
+}) => {
+  await mockFurina(page, "Zhongli");
+  await page.route("**/api/character-summary/**", (route) =>
+    route.fulfill({
+      json: {
+        key: "Zhongli",
+        upToDate: true,
+        weapons: [],
+        sets: [{ key: "EmblemOfSeveredFate", count: 4, teams: 1 }],
+        main_stats: {
+          sands: [{ key: "atk_", teams: 1 }],
+          goblet: [{ key: "geo_dmg_", teams: 1 }],
+          circlet: [{ key: "critRate_", teams: 1 }],
+        },
+        substat_rolls_liquid: {
+          teams: 1,
+          ranked: [{ key: "critDMG_", mean: 3 }],
+        },
+        build_examples: [
+          {
+            weapon: { key: "FavoniusLance" },
+            main_stats: { circlet: "critRate_" },
+          },
+        ],
+      },
+    }),
+  );
+  await page.goto("/characters?c=Zhongli");
+  const drawer = page.getByRole("tabpanel", { name: "Builds" });
+  const stats = drawer.locator(".main-stat-value");
+  // His shield guide excludes the sims' ATK% and Geo DMG.
+  await expect(stats.nth(0)).toHaveText(/^\s*HP%/);
+  await expect(stats.nth(1)).toHaveText(/^\s*HP%/);
+  await expect(stats.last()).toHaveText(
+    /^\s*CRIT Rate \(Favonius\)\s*\/\s*HP%/,
+  );
+  // Only the guide's are marked, and say where they come from.
+  await expect(stats.last().getByRole("button")).toHaveCount(1);
+  const added = stats.last().getByRole("button", { name: "HP%" });
+  await expect(added).toHaveClass(/marked/);
+  await added.hover();
+  await expect(
+    page.getByText("From our guide").filter({ visible: true }),
+  ).toHaveCount(1);
+
+  const chips = drawer.locator(".substat-row button");
+  await expect(chips).toHaveCount(2);
+  await expect(chips.first()).toHaveAccessibleName("HP%");
+  await expect(chips.first()).toHaveClass(/marked-pick/);
+  // The sims' CRIT DMG is excluded, and CRIT Rate is only for Favonius.
+  await expect(chips.last()).toHaveAccessibleName("CRIT Rate (Favonius)");
+  await expect(chips.last()).not.toHaveClass(/marked-pick/);
+});
+
+test("Builds marks the guide's main stats after the game's own", async ({
+  page,
+}) => {
+  await mockFurina(page, "Nefer");
+  await page.route("**/api/character-summary/**", (route) =>
+    route.fulfill({
+      json: {
+        key: "Nefer",
+        weapons: [],
+        sets: [],
+        main_stats: { sands: [], goblet: [], circlet: [] },
+        game_build: {
+          sets: [],
+          main_stats: { sands: [], goblet: [], circlet: ["critDMG_"] },
+          substats: ["critDMG_", "enerRech_", "eleMas"],
+        },
+      },
+    }),
+  );
+  await page.goto("/characters?c=Nefer");
+  const drawer = page.getByRole("tabpanel", { name: "Builds" });
+  const circlet = drawer.locator(".main-stat-value").last();
+  await expect(circlet.getByRole("button")).toHaveCount(3);
+  await expect(
+    circlet.getByRole("button", { name: "CRIT DMG" }),
+  ).not.toHaveClass(/marked/);
+  await expect(
+    circlet.getByRole("button", { name: "Elemental Mastery" }),
+  ).toHaveClass(/marked/);
+  // The game's substat is highlighted for the main stat our guide added.
+  const chips = drawer.locator(".substat-row");
+  await expect(
+    chips.getByRole("button", { name: "Elemental Mastery" }),
+  ).toHaveClass(/is-main/);
+  await expect(
+    chips.getByRole("button", { name: "Energy Recharge" }),
+  ).not.toHaveClass(/is-main/);
+});
+
+test("Builds keeps less recommended sets and weapons apart, after the rest", async ({
+  page,
+}) => {
+  await mockFurina(page, "Vesna");
+  await page.route("**/api/character-summary/**", (route) =>
+    route.fulfill({
+      json: {
+        key: "Vesna",
+        upToDate: true,
+        weapons: [],
+        sets: [],
+        main_stats: { sands: [], goblet: [], circlet: [] },
+        game_build: { sets: [], main_stats: {}, substats: [] },
+        guide_weapons: [
+          ...[
+            "BeyondTheChrysalis",
+            "Absolution",
+            "LightOfFoliarIncision",
+            "Azurelight",
+            "MistsplitterReforged",
+            "UrakuMisugiri",
+            "PrimordialJadeCutter",
+            "NewBough",
+          ].map((key) => ({ key })),
+          { key: "FinaleOfTheDeep", fallback: true },
+        ],
+      },
+    }),
+  );
+  await page.goto("/characters?c=Vesna");
+  const drawer = page.getByRole("tabpanel", { name: "Builds" });
+  // Our guide's three less recommended sets, with no sims to go by.
+  const usable = drawer.getByRole("heading", { name: "Also usable" });
+  await expect(usable).toHaveCount(1);
+  const tiles = drawer
+    .locator(".side-group")
+    .filter({ has: page.getByRole("heading", { name: "Also usable" }) })
+    .getByRole("button");
+  await expect(tiles).toHaveCount(3);
+  await expect(tiles.first().locator("img").first()).toHaveCSS(
+    "opacity",
+    "0.55",
+  );
+
+  // Usable weapons wait behind the button that counts them.
+  await drawer.getByRole("button", { name: "Show all 9 weapons" }).click();
+  await expect(usable).toHaveCount(2);
+  await drawer.getByRole("button", { name: "Show fewer weapons" }).click();
+  await expect(usable).toHaveCount(1);
 });
 
 test("simulated teams rank by cost or at their baseline", async ({ page }) => {

@@ -1,32 +1,35 @@
 <script lang="ts">
   import HoverTooltip from "#lib/ui/components/HoverTooltip.svelte";
-  import {
-    artifactSlotIconUrl,
-    statIconUrl,
-    translateStatKey,
-  } from "#lib/utils.js";
+  import { artifactSlotIconUrl, statIconUrl } from "#lib/utils.js";
   import {
     MAIN_STAT_SLOTS,
     marksGamePicks,
-    mainStatPicks,
+    GUIDE_NOTE,
     IN_GAME_NOTE,
-    substatOptions,
   } from "#lib/characters/character-builds.js";
   import {
-    mainStatName,
+    mainPicks,
+    substatPicks,
+    type ArtifactGuide,
+  } from "#lib/roster/artifact-guides.js";
+  import {
+    mainPickName,
+    substatPickName,
     substatUsageLabel,
   } from "#lib/characters/character-builds-panel.js";
   import type { CharacterIndex } from "#lib/types/investment.js";
 
   let {
     builds,
+    guide,
     elColor,
   }: {
     builds: CharacterIndex;
+    guide: ArtifactGuide | undefined;
     elColor: string;
   } = $props();
 
-  let recommendedSubstats = $derived(substatOptions(builds));
+  let recommendedSubstats = $derived(substatPicks(builds, guide));
   let marked = $derived(marksGamePicks(builds));
 </script>
 
@@ -35,7 +38,7 @@
   <!-- One card per piece: the slot, then its stats best-first on one line. -->
   <div class="main-stats">
     {#each MAIN_STAT_SLOTS as slot}
-      {@const stats = mainStatPicks(builds, slot.key)}
+      {@const stats = mainPicks(builds, guide, slot.key)}
       <div class="main-stat-card">
         <h3 class="slot-label">
           <img
@@ -50,23 +53,24 @@
           {#if stats.length === 0}
             —
           {:else}
-            {#each stats as { key, inGame }, i (key)}
+            {#each stats as pick, i (pick.key)}
               {#if i > 0}{" / "}{/if}
-              {#if inGame}
+              {@const name = mainPickName(pick)}
+              {#if pick.inGame || pick.fromGuide}
                 <button
                   type="button"
                   class="in-game group relative"
-                  class:marked
+                  class:marked={marked || pick.fromGuide}
                 >
-                  {mainStatName(key)}
-                  <HoverTooltip class="max-w-56" label={mainStatName(key)}>
+                  {name}
+                  <HoverTooltip class="max-w-56" label={name}>
                     <div class="tip-detail-text font-medium">
-                      {IN_GAME_NOTE}
+                      {pick.fromGuide ? GUIDE_NOTE : IN_GAME_NOTE}
                     </div>
                   </HoverTooltip>
                 </button>
               {:else}
-                {mainStatName(key)}
+                {name}
               {/if}
             {/each}
           {/if}
@@ -84,24 +88,26 @@
     <div class="substat-row">
       {#each recommendedSubstats as roll}
         {@const icon = statIconUrl(roll.key)}
+        {@const name = substatPickName(roll)}
         <button
           type="button"
           class="stat-chip group relative flex items-center justify-center"
           class:is-main={roll.matchesMain}
-          class:game-pick={marked && roll.source === "game"}
+          class:marked-pick={roll.fromGuide ||
+            (marked && roll.source === "game")}
           style={roll.matchesMain ? `border-color: ${elColor}` : undefined}
-          aria-label={translateStatKey(roll.key)}
+          aria-label={name}
         >
           {#if icon}
             <img src={icon} alt="" class="stat-icon" loading="lazy" />
           {:else}
             <span class="stat-chip-fallback">
-              {translateStatKey(roll.key)}
+              {name}
             </span>
           {/if}
-          <HoverTooltip class="max-w-56" label={translateStatKey(roll.key)}>
+          <HoverTooltip class="max-w-56" label={name}>
             <div class="tip-detail-text font-medium">
-              {translateStatKey(roll.key)}
+              {name}
             </div>
             {#if roll.matchesMain}
               <div
@@ -110,11 +116,11 @@
                 Also a main on {roll.mainSlots.join(" / ")}
               </div>
             {/if}
-            {#if roll.source === "game"}
+            {#if roll.fromGuide || roll.source === "game"}
               <div
                 class="tip-detail-text tip-detail-text--small mt-1 opacity-85"
               >
-                {IN_GAME_NOTE}
+                {roll.fromGuide ? GUIDE_NOTE : IN_GAME_NOTE}
               </div>
             {/if}
             {#if roll.mean > 0}
@@ -209,7 +215,7 @@
     border-width: 2px;
   }
 
-  .stat-chip.game-pick {
+  .stat-chip.marked-pick {
     border-style: dotted;
     border-color: var(--display-mid);
   }

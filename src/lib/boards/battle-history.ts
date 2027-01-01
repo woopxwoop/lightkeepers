@@ -173,7 +173,7 @@ function stygianResult(
       : summary && summary.fights.value < summary.fights.total
         ? // The game's own record, so nothing is missing from it.
           { kind: "fights", ...summary.fights, plus: false }
-        : { kind: "none", text: "No time yet" };
+        : { kind: "none", text: "No total time yet" };
   return { difficulty, result, arcana: null };
 }
 

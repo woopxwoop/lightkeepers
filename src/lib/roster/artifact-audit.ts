@@ -1,4 +1,5 @@
 /** Build Audit artifact checks for one owned character. */
+import { artifactSetName } from "#lib/equipment/equipment-data.js";
 import {
   guidedSets,
   guidedMains,
@@ -10,6 +11,7 @@ import {
 import {
   computeRosterSheetStats,
   artifactMainValue,
+  resolveWeaponStats,
 } from "#lib/equipment/build-stats.js";
 import {
   artifactsNegligible,
@@ -69,7 +71,6 @@ export const FLAT_STAT_KEYS: ReadonlySet<string> = new Set(
 /** 5★ +20 main-stat values used to read targets off build examples. */
 const MAIN_VALUE: Readonly<Record<string, number>> = {
   enerRech_: 51.8,
-  critRate_: 31.1,
 };
 
 /**
@@ -93,7 +94,7 @@ export type ArtifactCheck = {
   detail: string;
 };
 
-/** A check against an artifact-only % total. */
+/** A percentage check against the sheet or artifacts alone. */
 export type ArtifactStatCheck = ArtifactCheck & {
   have: number;
   target: number;
@@ -136,7 +137,8 @@ export type ArtifactAudit = {
     mains: Record<(typeof MAIN_SLOTS)[number], string[]>;
   };
   mainsMild?: boolean;
-  set: ArtifactCheck & { needs?: Teammate };
+  /** `fallback`: passes on a set the guide calls less recommended. */
+  set: ArtifactCheck & { needs?: Teammate; fallback?: true };
   /** Main-stat problems by slot (only failing slots). */
   mains: Array<{ slot: (typeof MAIN_SLOTS)[number]; detail: string }>;
   er: ArtifactStatCheck | null;
@@ -275,8 +277,8 @@ const BASELINE_ROLLS = 2;
 
 /**
  * Fewest simulated teams behind an ER or Favonius CRIT check. With one or two
- * teams the target is one optimiser run's choice, not a real need (e.g. Kuki:
- * one team put 8 rolls in ER though she barely needs it).
+ * teams the need is one optimiser run's choice, not a real one (e.g. Kuki: one
+ * team put 8 rolls in ER though she barely needs it).
  */
 export const MIN_CHECK_TEAMS = 3;
 
@@ -301,27 +303,58 @@ function erCheck(
   };
 }
 
-function critCheck(
-  view: RosterBuildView,
+/** Total CRIT Rate a Favonius holder should reach, in %. A first pick; may change. */
+const FAVONIUS_CRIT_RATE = 40;
+
+function canCheckCrit(
+  input: AuditInput,
   builds: CharacterIndex,
-): ArtifactStatCheck | null {
+  onFavonius: boolean,
+): boolean {
+  const { view } = input;
   const rec = builds.stat_recommendations;
-  if (!rec?.critRate_if_fav || rec.fav_teams < MIN_CHECK_TEAMS) return null;
-  if (!holdsFavonius(view)) return null;
-  const favExamples = (builds.build_examples ?? []).filter((ex) =>
-    ex.weapon?.key?.startsWith("Favonius"),
+  const weapon = view.weapon;
+  return !!(
+    onFavonius &&
+    rec?.critRate_if_fav &&
+    rec.fav_teams >= MIN_CHECK_TEAMS &&
+    builds.build_examples?.some((ex) =>
+      ex.weapon?.key?.startsWith("Favonius"),
+    ) &&
+    input.levelsKnown !== false &&
+    view.progress.level > 0 &&
+    view.progress.ascension != null &&
+    weapon &&
+    weapon.level > 0 &&
+    weapon.ascension != null &&
+    resolveWeaponStats(weapon.key, weapon.level, weapon.ascension) &&
+    view.setCounts.every(
+      ({ setKey, count }) => count < 2 || artifactSetName(setKey),
+    ) &&
+    Object.values(view.piecesBySlot).every(
+      (piece) =>
+        !piece ||
+        (piece.level != null &&
+          piece.rarity != null &&
+          piece.substats.every(
+            (sub) => sub.key !== "critRate_" || Number.isFinite(sub.value),
+          )),
+    )
   );
-  if (favExamples.length === 0) return null;
-  const target = Math.min(
-    ...favExamples.map((ex) => examplePct(ex, "critRate_")),
-  );
-  const have = artifactPct(view, "critRate_");
-  const ok = have >= target - AVG_ROLL.critRate_!;
+}
+
+function critCheck(rate: number | undefined): ArtifactStatCheck | null {
+  if (rate == null || !Number.isFinite(rate)) return null;
+  const target = FAVONIUS_CRIT_RATE;
+  // Sums like 5% + 35% can land just under 40%. This only absorbs float error.
+  const ok = rate * 100 >= target - 1e-9;
+  const rounded = round1(rate * 100);
+  const have = !ok && rounded === target ? target - 0.1 : rounded;
   return {
     ok,
     have,
     target,
-    detail: `CRIT Rate from artifacts ${have.toFixed(0)}% · Favonius teams run ~${target.toFixed(0)}%`,
+    detail: `Total CRIT Rate ${have}% · Favonius aim ${target}%`,
   };
 }
 
@@ -357,6 +390,7 @@ export function artifactSlotLabel(slot: InventoryArtifactSlot): string {
  * (no GOOD import, or bare character) or Builds has no usable data.
  */
 type AuditInput = {
+  levelsKnown?: boolean;
   guide?: ArtifactGuide;
   view: RosterBuildView;
   builds: CharacterIndex | null | undefined;
@@ -378,6 +412,7 @@ export function auditArtifacts(input: AuditInput): ArtifactAudit | null {
       (a, b) =>
         Number(a.needsAttention) - Number(b.needsAttention) ||
         Number(b.set.ok) - Number(a.set.ok) ||
+        Number(!!a.set.fallback) - Number(!!b.set.fallback) ||
         a.mains.length - b.mains.length ||
         gradeRank(b.rolls) - gradeRank(a.rolls),
     )[0]!;
@@ -428,6 +463,7 @@ function gradeBuild(
     .join(" + ");
   const set: ArtifactAudit["set"] = {
     needs: sets?.needs,
+    ...(setOk && sets?.match?.fallback ? { fallback: true } : {}),
     ok: setOk,
     detail: setOk
       ? have || "Set bonus not required"
@@ -471,18 +507,20 @@ function gradeBuild(
     };
   });
 
-  const sheet = build?.er
-    ? computeRosterSheetStats({
-        characterKey: builds.key,
-        level: view.progress.level,
-        ascension: view.progress.ascension,
-        weaponKey: view.weapon?.key,
-        weaponLevel: view.weapon?.level,
-        weaponAscension: view.weapon?.ascension,
-        pieces: Object.values(view.piecesBySlot),
-      })
-    : null;
-  const totalEr = sheet ? round1(sheet.enerRech * 100) : null;
+  const checkCrit = canCheckCrit(input, builds, gear.onFavonius);
+  const sheet =
+    build?.er || checkCrit
+      ? computeRosterSheetStats({
+          characterKey: builds.key,
+          level: view.progress.level,
+          ascension: view.progress.ascension,
+          weaponKey: view.weapon?.key,
+          weaponLevel: view.weapon?.level,
+          weaponAscension: view.weapon?.ascension,
+          pieces: Object.values(view.piecesBySlot),
+        })
+      : null;
+  const totalEr = build?.er && sheet ? round1(sheet.enerRech * 100) : null;
   const target = build?.er?.note_below;
   const er = !build
     ? erCheck(view, builds)
@@ -494,7 +532,7 @@ function gradeBuild(
           detail: `Energy Recharge ${totalEr}% \u00b7 target ${target}%`,
         }
       : null;
-  const crit = critCheck(view, builds);
+  const crit = checkCrit ? critCheck(sheet?.critRate) : null;
   const { rolls, pieces } = bestRolls(view, builds, build, totalEr);
   const weakPieces = rolls ? pieces.filter((p) => p.weak).length : 0;
   const needsAttention =
@@ -650,7 +688,7 @@ export type ArtifactChip = {
   detail: string;
 };
 
-/** Collapsed-row chips: only the problems, numbers left to the hover text. */
+/** Collapsed-row chips show only problems. */
 export function artifactChips(audit: ArtifactAudit | null): ArtifactChip[] {
   if (!audit) return [];
   const chips: ArtifactChip[] = [];
@@ -663,7 +701,7 @@ export function artifactChips(audit: ArtifactAudit | null): ArtifactChip[] {
     });
   if (audit.crit?.ok === false)
     chips.push({
-      text: "✗ CRIT",
+      text: `CRIT ${audit.crit.have} → ${audit.crit.target}%`,
       title: "CRIT Rate on Favonius",
       tone: "strong",
       detail: audit.crit.detail,

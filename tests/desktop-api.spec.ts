@@ -70,6 +70,30 @@ test("signed-out companion requests reject missing and invalid credentials", asy
   expect(trade.status()).toBe(400);
 });
 
+test("Audit checks the format and app key before reading or changing data", async ({
+  request,
+}) => {
+  const headers = {
+    Accept: "application/json",
+    "CF-Connecting-IP": "192.0.2.9",
+  };
+  for (const method of ["GET", "POST"]) {
+    for (const [query, status] of [
+      ["?v=0", 400],
+      ["?v=1", 401],
+      ["", 401],
+    ] as const) {
+      const response = await request.fetch("/api/sync/audit" + query, {
+        method,
+        headers,
+        data: method === "POST" ? { id: "Furina", ignored: true } : undefined,
+      });
+      expect(response.status()).toBe(status);
+      expect(response.headers()["cache-control"]).toContain("no-store");
+    }
+  }
+});
+
 test("desktop routes reject a bad format before reading credentials or data", async ({
   request,
 }) => {

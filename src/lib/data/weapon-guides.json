@@ -1,0 +1,765 @@
+{
+  "Anastasya": {
+    "sources": [
+      "https://www.prydwen.gg/genshin-impact/characters/anastasya",
+      "https://www.icy-veins.com/genshin-impact/anastasya-guide-best-builds",
+      "https://game8.co/games/Genshin-Impact/archives/606902"
+    ],
+    "weapons": [
+      {
+        "key": "Silverdawn"
+      },
+      {
+        "key": "BreezeborneRefrain"
+      },
+      {
+        "key": "TheFirstGreatMagic"
+      },
+      {
+        "key": "SkywardHarp"
+      },
+      {
+        "key": "JadeVista"
+      },
+      {
+        "key": "ThunderingPulse"
+      },
+      {
+        "key": "ElegyForTheEnd"
+      },
+      {
+        "key": "TheDaybreakChronicles"
+      },
+      {
+        "key": "PolarStar"
+      },
+      {
+        "key": "AquaSimulacra"
+      },
+      {
+        "key": "KingsSquire"
+      },
+      {
+        "key": "ChainBreaker",
+        "fallback": true
+      },
+      {
+        "key": "FavoniusWarbow",
+        "fallback": true
+      }
+    ]
+  },
+  "Danica": {
+    "sources": [
+      "https://www.prydwen.gg/genshin-impact/characters/danica",
+      "https://gamewith.net/genshin-impact/article/show/76473",
+      "https://www.icy-veins.com/genshin-impact/danica-guide-best-builds"
+    ],
+    "weapons": [
+      {
+        "key": "TorrentsOfSpring"
+      },
+      {
+        "key": "WolfsGravestone"
+      },
+      {
+        "key": "AThousandBlazingSuns"
+      },
+      {
+        "key": "TheUnforged"
+      },
+      {
+        "key": "SkywardPride"
+      },
+      {
+        "key": "UltimateOverlordsMegaMagicSword"
+      },
+      {
+        "key": "BladeOfAtonement"
+      },
+      {
+        "key": "FavoniusGreatsword"
+      },
+      {
+        "key": "BlazingLionfang",
+        "fallback": true
+      },
+      {
+        "key": "BeaconOfTheReedSea",
+        "fallback": true
+      },
+      {
+        "key": "MailedFlower",
+        "fallback": true
+      }
+    ]
+  },
+  "Vesna": {
+    "sources": [
+      "https://genshin-impact-helper-team.github.io/genshin-builds/en/vesna",
+      "https://www.prydwen.gg/genshin-impact/characters/vesna",
+      "https://www.icy-veins.com/genshin-impact/vesna-guide-best-builds",
+      "https://gamewith.net/genshin-impact/article/show/76472"
+    ],
+    "weapons": [
+      {
+        "key": "BeyondTheChrysalis"
+      },
+      {
+        "key": "WhitelakeFrostfeather"
+      },
+      {
+        "key": "NewBough"
+      },
+      {
+        "key": "Absolution"
+      },
+      {
+        "key": "LightOfFoliarIncision"
+      },
+      {
+        "key": "Azurelight"
+      },
+      {
+        "key": "MistsplitterReforged"
+      },
+      {
+        "key": "UrakuMisugiri"
+      },
+      {
+        "key": "PrimordialJadeCutter"
+      },
+      {
+        "key": "Emberwell"
+      },
+      {
+        "key": "HereticsMoltenBlade",
+        "fallback": true
+      },
+      {
+        "key": "FinaleOfTheDeep",
+        "fallback": true
+      },
+      {
+        "key": "SilverLight",
+        "fallback": true
+      }
+    ]
+  },
+  "Lohen": {
+    "sources": [
+      "https://keqingmains.com/q/lohen-quickguide/",
+      "https://genshin-impact-helper-team.github.io/genshin-builds/en/lohen",
+      "https://www.prydwen.gg/genshin-impact/characters/lohen",
+      "https://www.icy-veins.com/genshin-impact/lohen-guide-best-builds"
+    ],
+    "weapons": [
+      {
+        "key": "DisasterAndRemorse"
+      },
+      {
+        "key": "PrimordialJadeWingedSpear"
+      },
+      {
+        "key": "FracturedHalo"
+      },
+      {
+        "key": "StaffOfHoma"
+      },
+      {
+        "key": "StaffOfTheScarletSands"
+      },
+      {
+        "key": "CrimsonMoonsSemblance"
+      },
+      {
+        "key": "LumidouceElegy"
+      },
+      {
+        "key": "SymphonistOfScents"
+      },
+      {
+        "key": "CalamityQueller"
+      },
+      {
+        "key": "VortexVanquisher"
+      },
+      {
+        "key": "Deathmatch"
+      },
+      {
+        "key": "SacrificersStaff"
+      },
+      {
+        "key": "BalladOfTheFjords"
+      },
+      {
+        "key": "BlackcliffPole"
+      },
+      {
+        "key": "MissiveWindspear"
+      },
+      {
+        "key": "WhiteTassel"
+      },
+      {
+        "key": "TamayurateiNoOhanashi",
+        "fallback": true
+      },
+      {
+        "key": "PrototypeStarglitter",
+        "fallback": true
+      },
+      {
+        "key": "FavoniusLance",
+        "fallback": true
+      }
+    ]
+  },
+  "Nefer": {
+    "sources": [
+      "https://keqingmains.com/q/nefer-quickguide/",
+      "https://genshin-impact-helper-team.github.io/genshin-builds/en/nefer",
+      "https://www.prydwen.gg/genshin-impact/characters/nefer",
+      "https://www.icy-veins.com/genshin-impact/nefer-guide-best-builds"
+    ],
+    "weapons": [
+      {
+        "key": "ReliquaryOfTruth"
+      },
+      {
+        "key": "NightweaversLookingGlass"
+      },
+      {
+        "key": "NocturnesCurtainCall"
+      },
+      {
+        "key": "DawningFrost"
+      },
+      {
+        "key": "SurfsUp"
+      },
+      {
+        "key": "TomeOfTheEternalFlow"
+      },
+      {
+        "key": "SunnyMorningSleepIn"
+      },
+      {
+        "key": "StarcallersWatch"
+      },
+      {
+        "key": "AThousandFloatingDreams"
+      },
+      {
+        "key": "TheWidsith"
+      },
+      {
+        "key": "BlackmarrowLantern"
+      },
+      {
+        "key": "SacrificialJade",
+        "fallback": true
+      }
+    ]
+  },
+  "Mitya": {
+    "sources": [
+      "https://genshin-impact-helper-team.github.io/genshin-builds/en/mitya",
+      "https://www.prydwen.gg/genshin-impact/characters/mitya",
+      "https://www.icy-veins.com/genshin-impact/mitya-guide-best-builds"
+    ],
+    "weapons": [
+      {
+        "key": "StarsealedEdict"
+      },
+      {
+        "key": "ReliquaryOfTruth"
+      },
+      {
+        "key": "SunnyMorningSleepIn"
+      },
+      {
+        "key": "WintersHeavyHeart"
+      },
+      {
+        "key": "AThousandFloatingDreams"
+      },
+      {
+        "key": "StarcallersWatch"
+      },
+      {
+        "key": "DawningFrost"
+      },
+      {
+        "key": "ClashOfKings"
+      },
+      {
+        "key": "WanderingEvenstar"
+      },
+      {
+        "key": "KagurasVerity"
+      },
+      {
+        "key": "EtherlightSpindlelute"
+      },
+      {
+        "key": "TheWidsith"
+      },
+      {
+        "key": "SacrificialFragments"
+      },
+      {
+        "key": "BlackmarrowLantern"
+      },
+      {
+        "key": "SacrificialJade",
+        "fallback": true
+      },
+      {
+        "key": "ThrillingTalesOfDragonSlayers",
+        "fallback": true
+      }
+    ]
+  },
+  "Valeriy": {
+    "sources": [
+      "https://genshin-impact-helper-team.github.io/genshin-builds/en/valeriy",
+      "https://www.prydwen.gg/genshin-impact/characters/valeriy",
+      "https://www.icy-veins.com/genshin-impact/valeriy-guide-best-builds"
+    ],
+    "weapons": [
+      {
+        "key": "SummitShaper"
+      },
+      {
+        "key": "AquilaFavonia"
+      },
+      {
+        "key": "Azurelight"
+      },
+      {
+        "key": "SkywardBlade"
+      },
+      {
+        "key": "AthameArtis"
+      },
+      {
+        "key": "FreedomSworn"
+      },
+      {
+        "key": "FinaleOfTheDeep"
+      },
+      {
+        "key": "SapwoodBlade"
+      },
+      {
+        "key": "MistsplitterReforged",
+        "fallback": true
+      },
+      {
+        "key": "Absolution",
+        "fallback": true
+      },
+      {
+        "key": "SilverLight",
+        "fallback": true
+      },
+      {
+        "key": "FavoniusSword",
+        "fallback": true
+      }
+    ]
+  },
+  "Venti": {
+    "sources": [
+      "https://genshin-impact-helper-team.github.io/genshin-builds/en/venti",
+      "https://keqingmains.com/q/venti-quickguide/"
+    ],
+    "weapons": [
+      {
+        "key": "TheDaybreakChronicles"
+      },
+      {
+        "key": "ElegyForTheEnd"
+      },
+      {
+        "key": "FavoniusWarbow"
+      },
+      {
+        "key": "PolarStar"
+      },
+      {
+        "key": "AstralVulturesCrimsonPlumage"
+      },
+      {
+        "key": "TheFirstGreatMagic"
+      },
+      {
+        "key": "AquaSimulacra"
+      },
+      {
+        "key": "SkywardHarp"
+      },
+      {
+        "key": "HuntersPath"
+      },
+      {
+        "key": "ThunderingPulse"
+      },
+      {
+        "key": "TheStringless"
+      },
+      {
+        "key": "MouunsMoon"
+      },
+      {
+        "key": "AlleyHunter"
+      },
+      {
+        "key": "Rust"
+      },
+      {
+        "key": "SongOfStillness"
+      },
+      {
+        "key": "TheViridescentHunt"
+      },
+      {
+        "key": "AmosBow"
+      },
+      {
+        "key": "ChainBreaker",
+        "fallback": true
+      },
+      {
+        "key": "WindblumeOde",
+        "fallback": true
+      },
+      {
+        "key": "Cloudforged",
+        "fallback": true
+      },
+      {
+        "key": "Hamayumi",
+        "fallback": true
+      },
+      {
+        "key": "RavenBow",
+        "fallback": true
+      },
+      {
+        "key": "Slingshot",
+        "fallback": true
+      }
+    ]
+  },
+  "Iansan": {
+    "sources": [
+      "https://genshin-impact-helper-team.github.io/genshin-builds/en/iansan",
+      "https://keqingmains.com/q/iansan-quickguide/"
+    ],
+    "weapons": [
+      {
+        "key": "EngulfingLightning"
+      },
+      {
+        "key": "SymphonistOfScents"
+      },
+      {
+        "key": "CalamityQueller"
+      },
+      {
+        "key": "FavoniusLance"
+      },
+      {
+        "key": "TamayurateiNoOhanashi"
+      },
+      {
+        "key": "SkywardSpine"
+      },
+      {
+        "key": "VortexVanquisher"
+      },
+      {
+        "key": "MissiveWindspear"
+      },
+      {
+        "key": "TheCatch"
+      },
+      {
+        "key": "PrototypeStarglitter",
+        "fallback": true
+      },
+      {
+        "key": "StaffOfHoma",
+        "fallback": true
+      },
+      {
+        "key": "LumidouceElegy",
+        "fallback": true
+      },
+      {
+        "key": "KitainCrossSpear",
+        "fallback": true
+      },
+      {
+        "key": "ProspectorsDrill",
+        "fallback": true
+      },
+      {
+        "key": "WavebreakersFin",
+        "fallback": true
+      },
+      {
+        "key": "LithicSpear",
+        "fallback": true
+      },
+      {
+        "key": "SacrificersStaff",
+        "fallback": true
+      }
+    ]
+  },
+  "Cyno": {
+    "sources": [
+      "https://genshin-impact-helper-team.github.io/genshin-builds/en/cyno",
+      "https://keqingmains.com/q/cyno-quickguide/",
+      "https://gamewith.net/genshin-impact/article/show/24371",
+      "https://allthings.how/genshin-impact-cyno-s-best-stellar-conduct-build-and-teams/"
+    ],
+    "weapons": [
+      {
+        "key": "StaffOfTheScarletSands"
+      },
+      {
+        "key": "PrimordialJadeWingedSpear"
+      },
+      {
+        "key": "DisasterAndRemorse"
+      },
+      {
+        "key": "LumidouceElegy"
+      },
+      {
+        "key": "FracturedHalo"
+      },
+      {
+        "key": "StaffOfHoma"
+      },
+      {
+        "key": "SymphonistOfScents"
+      },
+      {
+        "key": "BalladOfTheFjords"
+      },
+      {
+        "key": "Deathmatch"
+      },
+      {
+        "key": "CalamityQueller"
+      },
+      {
+        "key": "DragonsBane"
+      },
+      {
+        "key": "SongOfTheVigil"
+      },
+      {
+        "key": "WhiteTassel"
+      },
+      {
+        "key": "MissiveWindspear"
+      },
+      {
+        "key": "CrimsonMoonsSemblance",
+        "fallback": true
+      },
+      {
+        "key": "BloodsoakedRuins",
+        "fallback": true
+      },
+      {
+        "key": "VortexVanquisher",
+        "fallback": true
+      },
+      {
+        "key": "SkywardSpine",
+        "fallback": true
+      },
+      {
+        "key": "KitainCrossSpear",
+        "fallback": true
+      },
+      {
+        "key": "SacrificersStaff",
+        "fallback": true
+      },
+      {
+        "key": "FavoniusLance",
+        "fallback": true
+      }
+    ]
+  },
+  "Klee": {
+    "sources": [
+      "https://genshin-impact-helper-team.github.io/genshin-builds/en/klee",
+      "https://keqingmains.com/q/klee-quickguide/",
+      "https://gamewith.net/genshin-impact/article/show/22348"
+    ],
+    "weapons": [
+      {
+        "key": "StarsealedEdict"
+      },
+      {
+        "key": "ReliquaryOfTruth"
+      },
+      {
+        "key": "KagurasVerity"
+      },
+      {
+        "key": "LostPrayerToTheSacredWinds"
+      },
+      {
+        "key": "VividNotions"
+      },
+      {
+        "key": "SurfsUp"
+      },
+      {
+        "key": "NocturnesCurtainCall"
+      },
+      {
+        "key": "TomeOfTheEternalFlow"
+      },
+      {
+        "key": "CashflowSupervision"
+      },
+      {
+        "key": "TulaytullahsRemembrance"
+      },
+      {
+        "key": "TheWidsith"
+      },
+      {
+        "key": "SolarPearl"
+      },
+      {
+        "key": "SkywardAtlas"
+      },
+      {
+        "key": "ClashOfKings"
+      },
+      {
+        "key": "AngelosHeptades"
+      },
+      {
+        "key": "DodocoTales"
+      },
+      {
+        "key": "FlowingPurity"
+      },
+      {
+        "key": "SacrificialJade",
+        "fallback": true
+      },
+      {
+        "key": "DawningFrost",
+        "fallback": true
+      },
+      {
+        "key": "MappaMare",
+        "fallback": true
+      }
+    ]
+  },
+  "YumemizukiMizuki": {
+    "sources": [
+      "https://genshin-impact-helper-team.github.io/genshin-builds/en/yumemizuki-mizuki",
+      "https://keqingmains.com/q/mizuki-quickguide/",
+      "https://allthings.how/genshin-impact-how-to-build-mizuki-for-stellar-swirl-teams/"
+    ],
+    "weapons": [
+      {
+        "key": "SunnyMorningSleepIn"
+      },
+      {
+        "key": "StarsealedEdict"
+      },
+      {
+        "key": "StarcallersWatch"
+      },
+      {
+        "key": "AThousandFloatingDreams"
+      },
+      {
+        "key": "ReliquaryOfTruth"
+      },
+      {
+        "key": "NocturnesCurtainCall"
+      },
+      {
+        "key": "TomeOfTheEternalFlow"
+      },
+      {
+        "key": "NightweaversLookingGlass"
+      },
+      {
+        "key": "TheWidsith"
+      },
+      {
+        "key": "KagurasVerity"
+      },
+      {
+        "key": "LostPrayerToTheSacredWinds"
+      },
+      {
+        "key": "SacrificialFragments"
+      },
+      {
+        "key": "DawningFrost"
+      },
+      {
+        "key": "WintersHeavyHeart"
+      },
+      {
+        "key": "SacrificialJade"
+      },
+      {
+        "key": "ClashOfKings"
+      },
+      {
+        "key": "EtherlightSpindlelute"
+      },
+      {
+        "key": "FavoniusCodex"
+      },
+      {
+        "key": "FruitOfFulfillment"
+      },
+      {
+        "key": "BlackmarrowLantern"
+      },
+      {
+        "key": "HakushinRing",
+        "fallback": true
+      },
+      {
+        "key": "PrototypeAmber",
+        "fallback": true
+      },
+      {
+        "key": "WanderingEvenstar",
+        "fallback": true
+      },
+      {
+        "key": "EchoesOfTheHeart",
+        "fallback": true
+      },
+      {
+        "key": "MagicGuide",
+        "fallback": true
+      }
+    ]
+  }
+}

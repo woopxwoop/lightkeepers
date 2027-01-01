@@ -144,13 +144,6 @@ export function materialTabs(
       ...(known ? { owned: known.owned } : {}),
     };
   };
-  const portraits = new Map<string, string>();
-  for (const { sources } of Object.values(catalog.materials)) {
-    const source = sources?.[0];
-    if (source?.icon && !portraits.has(source.name))
-      portraits.set(source.name, source.icon);
-  }
-
   const groups = groupMaterials(costs.materials, catalog);
   const tabs: MaterialTab[] = TABS.map(({ id, label }) => {
     const cards = groups
@@ -167,10 +160,7 @@ export function materialTabs(
           key: `${id}:${group.materials[0]}`,
           title: group.name,
           series: id === "domain" ? bookSeries(materials[0]!.name) : "",
-          art:
-            id === "domain" || id === "other"
-              ? null
-              : (portraits.get(group.name) ?? null),
+          art: group.icon ?? null,
           ...(group.days ? { days: group.days } : {}),
           openDays: id === "domain" ? openDaysText(group.days) : "",
           materials,

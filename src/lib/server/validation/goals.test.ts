@@ -223,6 +223,7 @@ describe("requireGoalEdit", () => {
   it("accepts one change at a time", () => {
     const full = { ...levels, talents };
     for (const body of [
+      { edit: "audit", ids: ["Hutao", "Unknown"] },
       { edit: "add", id: "a", kind: "character", item: "Hutao" },
       { edit: "add", id: "a", kind: "weapon", item: "13501" },
       { edit: "star", id: "a", starred: false },
@@ -247,6 +248,11 @@ describe("requireGoalEdit", () => {
     const long = "x".repeat(MAX_GOAL_ID_LENGTH + 1);
     for (const body of [
       {},
+      { edit: "audit", ids: [] },
+      { edit: "audit", ids: ["A"], id: "a" },
+      { edit: "audit", ids: [1] },
+      { edit: "audit", ids: ["x".repeat(65)] },
+      { edit: "audit", ids: Array(257).fill("A") },
       { edit: "clear", id: "a" },
       { edit: "remove" },
       { edit: "remove", id: "" },

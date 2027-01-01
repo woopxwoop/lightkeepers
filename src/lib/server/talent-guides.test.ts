@@ -318,6 +318,16 @@ describe("talent guides", () => {
       ["Xianyun", ["burst", "skill"], [1, 1, 8]],
       ["Yaoyao", ["skill", "burst"], [1, 8, 8]],
       ["Qiqi", ["skill", "burst"], [1, 8, 6]],
+      ["Anastasya", ["skill", "burst"], [1, 8, 8]],
+      ["Danica", ["burst", "skill"], [1, 6, 8]],
+      ["Vesna", ["skill", "burst"], [1, 8, 6]],
+      ["Lohen", ["skill", "burst"], [1, 8, 6]],
+      ["Nefer", ["skill", "burst"], [1, 8, 1]],
+      ["Venti", ["burst", "skill"], [1, 6, 8]],
+      ["Iansan", ["burst"], [1, 1, 8]],
+      ["Cyno", ["burst", "skill"], [1, 6, 8]],
+      ["Klee", ["auto", "burst", "skill"], [8, 6, 8]],
+      ["YumemizukiMizuki", ["skill", "burst"], [1, 8, 6]],
     ];
     for (const [key, order, levels] of cases) {
       const summary = sims(random, key, {
