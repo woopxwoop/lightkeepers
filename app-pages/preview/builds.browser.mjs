@@ -18,17 +18,19 @@ test("Builds switches between a character's builds and leaves everyone else alon
   await open("Raiden Shogun");
   await builds.waitFor();
   assert.deepEqual(await builds.getByRole("button").allInnerTexts(), ["Hyperbloom", "Burst damage"]);
-  assert.equal(await pressed.innerText(), "Hyperbloom");
-  assert.equal(await has("Dragon's Bane"), 1);
-  await builds.getByRole("button", { name: "Burst damage" }).click();
+  // She wears the second one.
   assert.equal(await pressed.innerText(), "Burst damage");
   assert.equal(await has("Dragon's Bane"), 0);
   assert.ok((await cards()).some((title) => title.startsWith("Constellations")));
+  await builds.getByRole("button", { name: "Hyperbloom" }).click();
+  assert.equal(await pressed.innerText(), "Hyperbloom");
+  assert.equal(await has("Dragon's Bane"), 1);
 
   // The pick stays while the character is open, and isn't passed on to the next.
   await page.getByRole("tab", { name: "You" }).click();
   await page.getByRole("tab", { name: "Builds" }).click();
-  assert.equal(await pressed.innerText(), "Burst damage");
+  assert.equal(await pressed.innerText(), "Hyperbloom");
+  // Nobody knows what Cyno wears, so he opens on the first.
   await open("Cyno");
   await page.getByRole("heading", { name: "Cyno" }).waitFor();
   await builds.waitFor();

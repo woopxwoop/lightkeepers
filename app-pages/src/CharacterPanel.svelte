@@ -35,7 +35,7 @@
   let kit = $derived(people.kit.states[id]);
   /** The build picked for `id`. */
   let picked = $state.raw<{ id: string; build: string }>();
-  let shown = $derived(known && shownBuild(known, picked?.id === id ? picked.build : undefined));
+  let shown = $derived(known && shownBuild(known, picked?.id === id ? picked.build : undefined, choice?.build));
   let options = $derived(known?.separateBuilds?.map(({ id, name }) => ({ value: id, label: name })) ?? []);
   $effect(() => {
     if (tab === "Kit") people.kit.want(id);

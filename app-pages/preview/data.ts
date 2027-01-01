@@ -91,6 +91,9 @@ const SUGGESTED: Record<string, string> = {
   "PlayerBoy-Pyro": "Lv 70/80 → 80/90, 1/1/1 → 1/9/9",
 };
 
+/** The worn build of someone with several. Cyno wears nothing that says. */
+const WORN: Record<string, string> = { Shougun: "burst" };
+
 export function characters(hasRoster: boolean): Characters {
   return {
     hasRoster,
@@ -145,7 +148,7 @@ export function characters(hasRoster: boolean): Characters {
           : null,
         goals: elements.map((element) => {
           const item = elements.length > 1 ? `${id}-${element}` : id;
-          return { item, element, suggested: SUGGESTED[item] ?? null };
+          return { item, element, suggested: SUGGESTED[item] ?? null, ...(owned && WORN[item] ? { build: WORN[item] } : {}) };
         }),
       };
     }),

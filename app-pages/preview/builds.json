@@ -115,7 +115,8 @@
               ],
               "count": 4
             }
-          ]
+          ],
+          "teams": "Lunar teams"
         }
       ],
       "mainStats": [
@@ -209,28 +210,28 @@
               "name": "Burst",
               "icon": "https://api.lightkeepers.moe/genshin/ui/UI_SkillIcon_Skill_E_Furina_01.webp",
               "rank": null,
-              "gain": "+11.6%",
+              "gain": "+11.7%",
               "tier": "Solid",
               "bar": 100,
               "tone": "strong",
               "crown": "+1.5%",
               "tip": [
                 "Talent level 1 → 9",
-                "+4.6% to +18.6% DPS across 7 teams"
+                "+3.7% to +15.8% DPS across 38 teams"
               ]
             },
             {
               "name": "Skill",
               "icon": "https://api.lightkeepers.moe/genshin/ui/UI_SkillIcon_Skill_S_Furina_01.webp",
               "rank": null,
-              "gain": "+7.6%",
+              "gain": "+7.5%",
               "tier": "Modest",
-              "bar": 66,
+              "bar": 64,
               "tone": "mild",
               "crown": "+1.1%",
               "tip": [
                 "Talent level 1 → 9",
-                "+3.0% to +12.2% DPS across 7 teams"
+                "+3.3% to +12.5% DPS across 38 teams"
               ]
             },
             {
@@ -244,7 +245,7 @@
               "crown": "+0.0%",
               "tip": [
                 "Talent level 1 → 9",
-                "+0.0% to +0.0% DPS across 7 teams"
+                "0.0% to +0.2% DPS across 38 teams"
               ]
             }
           ]
@@ -264,7 +265,7 @@
               "crown": null,
               "tip": [
                 "Level 80 → 90",
-                "+0.7% to +2.9% DPS across 7 teams"
+                "+0.8% to +3.0% DPS across 38 teams"
               ]
             },
             {
@@ -278,7 +279,7 @@
               "crown": null,
               "tip": [
                 "Level 80/80 → 80/90",
-                "+0.6% to +2.2% DPS across 7 teams"
+                "+0.6% to +2.5% DPS across 38 teams"
               ]
             }
           ]
@@ -299,7 +300,7 @@
               "crown": null,
               "tip": [
                 "C0 → C1",
-                "+3.6% to +14.6% DPS across 7 teams"
+                "+5.9% to +13.3% DPS across 19 teams"
               ]
             },
             {
@@ -313,7 +314,7 @@
               "crown": null,
               "tip": [
                 "C1 → C2",
-                "+3.9% to +15.7% DPS across 7 teams"
+                "+5.4% to +11.6% DPS across 19 teams"
               ]
             }
           ]
@@ -469,7 +470,7 @@
               "crown": "+0.1%",
               "tip": [
                 "Talent level 1 → 9",
-                "+0.1% to +0.5% DPS across 7 teams"
+                "+0.3% to +0.3% DPS across 1 team"
               ]
             },
             {
@@ -483,7 +484,7 @@
               "crown": "+0.1%",
               "tip": [
                 "Talent level 1 → 9",
-                "+0.0% to +0.2% DPS across 7 teams"
+                "+0.1% to +0.1% DPS across 1 team"
               ]
             },
             {
@@ -497,7 +498,7 @@
               "crown": "+0.2%",
               "tip": [
                 "Talent level 1 → 9",
-                "+0.0% to +0.0% DPS across 7 teams"
+                "0.0% to 0.0% DPS across 1 team"
               ]
             }
           ]
@@ -517,7 +518,7 @@
               "crown": null,
               "tip": [
                 "Level 80 → 90",
-                "+0.0% to +0.0% DPS across 7 teams"
+                "0.0% to 0.0% DPS across 1 team"
               ]
             },
             {
@@ -531,7 +532,7 @@
               "crown": null,
               "tip": [
                 "Level 80/80 → 80/90",
-                "+0.0% to +0.0% DPS across 7 teams"
+                "+0.0% to +0.0% DPS across 1 team"
               ]
             }
           ]
@@ -1563,37 +1564,8 @@
           "icon": "https://api.lightkeepers.moe/genshin/ui/UI_EquipIcon_Pole_Ruby_Awaken.webp"
         },
         {
-          "name": "Missive Windspear",
-          "icon": "https://api.lightkeepers.moe/genshin/ui/UI_EquipIcon_Pole_Windvane_Awaken.webp"
-        },
-        {
-          "name": "Crimson Moon's Semblance",
-          "icon": "https://api.lightkeepers.moe/genshin/ui/UI_EquipIcon_Pole_BloodMoon_Awaken.webp",
-          "fallback": true
-        },
-        {
-          "name": "Bloodsoaked Ruins",
-          "icon": "https://api.lightkeepers.moe/genshin/ui/UI_EquipIcon_Pole_TummaLyhty_Awaken.webp",
-          "fallback": true
-        },
-        {
-          "name": "Vortex Vanquisher",
-          "icon": "https://api.lightkeepers.moe/genshin/ui/UI_EquipIcon_Pole_Kunwu_Awaken.webp",
-          "fallback": true
-        },
-        {
-          "name": "Skyward Spine",
-          "icon": "https://api.lightkeepers.moe/genshin/ui/UI_EquipIcon_Pole_Dvalin_Awaken.webp",
-          "fallback": true
-        },
-        {
           "name": "Kitain Cross Spear",
           "icon": "https://api.lightkeepers.moe/genshin/ui/UI_EquipIcon_Pole_Bakufu_Awaken.webp",
-          "fallback": true
-        },
-        {
-          "name": "Sacrificer's Staff",
-          "icon": "https://api.lightkeepers.moe/genshin/ui/UI_EquipIcon_Pole_Krivule_Awaken.webp",
           "fallback": true
         },
         {
@@ -2113,32 +2085,8 @@
             "icon": "https://api.lightkeepers.moe/genshin/ui/UI_EquipIcon_Pole_Ruby_Awaken.webp"
           },
           {
-            "name": "Missive Windspear",
-            "icon": "https://api.lightkeepers.moe/genshin/ui/UI_EquipIcon_Pole_Windvane_Awaken.webp"
-          },
-          {
-            "name": "Crimson Moon's Semblance",
-            "icon": "https://api.lightkeepers.moe/genshin/ui/UI_EquipIcon_Pole_BloodMoon_Awaken.webp",
-            "fallback": true
-          },
-          {
-            "name": "Bloodsoaked Ruins",
-            "icon": "https://api.lightkeepers.moe/genshin/ui/UI_EquipIcon_Pole_TummaLyhty_Awaken.webp",
-            "fallback": true
-          },
-          {
-            "name": "Skyward Spine",
-            "icon": "https://api.lightkeepers.moe/genshin/ui/UI_EquipIcon_Pole_Dvalin_Awaken.webp",
-            "fallback": true
-          },
-          {
             "name": "Kitain Cross Spear",
             "icon": "https://api.lightkeepers.moe/genshin/ui/UI_EquipIcon_Pole_Bakufu_Awaken.webp",
-            "fallback": true
-          },
-          {
-            "name": "Sacrificer's Staff",
-            "icon": "https://api.lightkeepers.moe/genshin/ui/UI_EquipIcon_Pole_Krivule_Awaken.webp",
             "fallback": true
           },
           {
@@ -2577,32 +2525,8 @@
             "icon": "https://api.lightkeepers.moe/genshin/ui/UI_EquipIcon_Pole_GlintstonePolearm_Awaken.webp"
           },
           {
-            "name": "Missive Windspear",
-            "icon": "https://api.lightkeepers.moe/genshin/ui/UI_EquipIcon_Pole_Windvane_Awaken.webp"
-          },
-          {
-            "name": "Crimson Moon's Semblance",
-            "icon": "https://api.lightkeepers.moe/genshin/ui/UI_EquipIcon_Pole_BloodMoon_Awaken.webp",
-            "fallback": true
-          },
-          {
-            "name": "Vortex Vanquisher",
-            "icon": "https://api.lightkeepers.moe/genshin/ui/UI_EquipIcon_Pole_Kunwu_Awaken.webp",
-            "fallback": true
-          },
-          {
-            "name": "Skyward Spine",
-            "icon": "https://api.lightkeepers.moe/genshin/ui/UI_EquipIcon_Pole_Dvalin_Awaken.webp",
-            "fallback": true
-          },
-          {
             "name": "Kitain Cross Spear",
             "icon": "https://api.lightkeepers.moe/genshin/ui/UI_EquipIcon_Pole_Bakufu_Awaken.webp",
-            "fallback": true
-          },
-          {
-            "name": "Sacrificer's Staff",
-            "icon": "https://api.lightkeepers.moe/genshin/ui/UI_EquipIcon_Pole_Krivule_Awaken.webp",
             "fallback": true
           },
           {
