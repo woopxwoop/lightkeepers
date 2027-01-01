@@ -2,10 +2,12 @@
   /** The line above an endgame board: its title, the cycle, and the controls. */
   import type { Snippet } from "svelte";
   import Button from "#lib/ui/components/Button.svelte";
+  import { accountPath } from "#lib/ui/nav-links.js";
 
   let {
     title,
     changed,
+    newcomer = false,
     onreset,
     meta,
     actions,
@@ -14,6 +16,11 @@
     title: string;
     /** The player pinned a team, so the board differs from the best one. */
     changed: boolean;
+    /**
+     * No saved roster: offer the way to a board of their own. Not
+     * `rosterPath`, whose edit mode skips the offer to import.
+     */
+    newcomer?: boolean;
     onreset: () => void;
     meta?: Snippet;
     actions: Snippet;
@@ -27,12 +34,17 @@
   >
   {#if meta}<div class="board-meta">{@render meta()}</div>{/if}
 
-  <div class="board-actions">
+  <div class="board-actions" class:beside-find={newcomer}>
     {#if changed}
       <Button variant="secondary" onclick={onreset}>Reset</Button>
     {/if}
     {@render actions()}
   </div>
+  {#if newcomer}
+    <a class="control control-primary find-teams" href={accountPath}
+      >Find my teams</a
+    >
+  {/if}
 </div>
 
 {#if note}
@@ -74,6 +86,19 @@
     align-items: center;
     gap: var(--space-2);
     flex-shrink: 0;
+  }
+
+  .beside-find {
+    margin-left: auto;
+  }
+
+  /* Phones: a full row above the title, where it is easy to find. */
+  @media (max-width: 640px) {
+    .find-teams {
+      order: -1;
+      flex-basis: 100%;
+      min-height: 2.75rem;
+    }
   }
 
   .board-note {
