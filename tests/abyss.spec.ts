@@ -3,7 +3,9 @@ import {
   ABYSS_TEAM_BOTTOM,
   ABYSS_TEAM_TOP,
   emptyAbyssEnemies,
+  expectOwnerShare,
   installApiMocks,
+  startWithoutRoster,
   trackApiPaths,
 } from "./helpers";
 import { attachBrowserDebug } from "./debug";
@@ -14,14 +16,6 @@ test.beforeEach(async ({ page }) => {
   attachBrowserDebug(page);
   await installApiMocks(page);
 });
-
-/** Works whether this or the helper's roster seed runs first. */
-async function startWithoutRoster(page: Page) {
-  await page.addInitScript(() => {
-    localStorage.removeItem("charactersOwned");
-    localStorage.setItem("lk:roster:guest", "{}");
-  });
-}
 
 /** A new Abyss that has no usage data yet. */
 async function mockForecast(page: Page) {
@@ -97,9 +91,7 @@ test("without a roster, the most used teams show first", async ({ page }) => {
     timeout: 15_000,
   });
   await expect(page.getByRole("img", { name: "Hu Tao" }).first()).toBeVisible();
-  await expect(
-    page.getByText(/^Used by \d+% of players who have this team$/),
-  ).toHaveCount(2);
+  await expectOwnerShare(page, 2, "46%");
   await expect(page.getByText(/usage in\s+this half/)).toHaveCount(0);
   // A roster holder's heading and controls stay out of it.
   await expect(page.getByText("Best board")).toHaveCount(0);

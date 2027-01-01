@@ -821,9 +821,9 @@ for (const path of [
       localStorage.setItem("lk:roster:guest", "{}");
     });
     await page.goto(path);
-    // Abyss shows teams first, so its button also offers an import.
+    // Abyss and Stygian show teams first, so their button also offers an import.
     const setup =
-      path === "/tools/abyss"
+      path === "/tools/abyss" || path === "/tools/stygian"
         ? page.getByRole("link", { name: "Find my teams" })
         : page.locator('a[href="/characters?edit=1"]').first();
     await expect(setup).toBeVisible();

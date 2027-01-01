@@ -1,4 +1,4 @@
-import type { Page, Route } from "@playwright/test";
+import { expect, type Page, type Route } from "@playwright/test";
 import type {
   AbyssTeam,
   NearMissStygianPair,
@@ -94,8 +94,8 @@ export async function installApiMocks(
   const nearMissPairs = options.nearMissPairs ?? [];
   const tierList = options.tierList ?? e2eTierListPayload();
 
-  // Stygian hides the board behind "Configure roster" until a roster is
-  // saved (same gate as the home nudge). A saved guest roster with one entry
+  // Abyss/Stygian show the most used teams until a roster is saved (same gate
+  // as the home nudge). A saved guest roster with one entry
   // counts; every other character keeps its default (owned) flag. Seeded via
   // the pre-slot key so a spec's own `charactersOwned` init script (which runs
   // after this one) replaces it before the app migrates it into the slot.
@@ -171,6 +171,43 @@ export async function installApiMocks(
       },
     });
   });
+}
+
+/** Works whether this or `installApiMocks`'s roster seed runs first. */
+export async function startWithoutRoster(page: Page): Promise<void> {
+  await page.addInitScript(() => {
+    localStorage.removeItem("charactersOwned");
+    localStorage.setItem("lk:roster:guest", "{}");
+  });
+}
+
+/** Usage without a roster: short on the card, with a tooltip saying among whom. */
+export async function expectOwnerShare(
+  page: Page,
+  count: number,
+  percent: string,
+): Promise<void> {
+  const usage = page.getByRole("button", { name: /^\d+% usage$/ });
+  await expect(usage).toHaveCount(count);
+  const first = usage.first();
+  await expect(first).toHaveText(new RegExp(`^${percent} usage`));
+  const sentence = `Used by ${percent} of players who have this team`;
+  const tip = page.getByRole("tooltip").filter({ hasText: sentence });
+  await expect(tip).toHaveCount(0);
+
+  await first.hover();
+  await expect(tip).toBeVisible();
+  await page.mouse.move(0, 0);
+  await expect(tip).toHaveCount(0);
+
+  // Keyboard focus shows it too, and names it for screen readers.
+  await page.keyboard.press("Tab");
+  await first.focus();
+  await expect(tip).toBeVisible();
+  await expect(first).toHaveAccessibleDescription(sentence);
+  await page.keyboard.press("Escape");
+  await expect(tip).toHaveCount(0);
+  await first.blur();
 }
 
 /** Collect matching request URLs (path only) for lazy-load assertions. */
