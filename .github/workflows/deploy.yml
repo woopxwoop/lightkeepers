@@ -212,6 +212,18 @@ jobs:
             chmod 644 ~/app/secrets/remote_write_password ~/app/secrets/metrics_token
             echo "$GHCR_TOKEN" | docker login ghcr.io -u "$GHCR_USER" --password-stdin
             docker pull ghcr.io/${{ github.repository_owner }}/lightkeepers:latest
+            # Keep chunks for tabs and stale HTML across consecutive releases.
+            # tar -m dates files from retirement, even for a months-old image.
+            # A restarting container can appear in ps but reject exec. Let the fix deploy.
+            if ! current=$(docker compose -f ~/app/docker-compose.yml --project-directory ~/app ps -q app); then
+              echo "Warning: could not identify the outgoing app. Skipping asset backup." >&2
+            elif [ -n "$current" ]; then
+              docker exec "$current" tar -C /app/build/client/_app/immutable -cf - . | tar -xmf - -C ~/app/data/immutable ||
+                echo "Warning: could not save outgoing assets. Older pages may need a reload." >&2
+            fi
+            if ! find ~/app/data/immutable -type f -mmin +120 -delete; then
+              echo "Warning: could not prune retired assets. Check disk usage." >&2
+            fi
             docker compose -f ~/app/docker-compose.yml --project-directory ~/app up -d
             healthy=""
             code=""

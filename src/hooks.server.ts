@@ -9,6 +9,7 @@ import {
   metrics,
   shouldRecordHttpMetric,
 } from "#lib/server/metrics.js";
+import { retiredAsset, setHtmlCache } from "#lib/server/html-cache.js";
 import { getAuth } from "#lib/server/auth.js";
 
 const metricsHandle: Handle = async ({ event, resolve }) => {
@@ -33,6 +34,16 @@ const SESSION_COOKIE = "better-auth.session_token";
 
 const authHandle: Handle = async ({ event, resolve }) => {
   const { pathname } = event.url;
+  if (pathname.startsWith("/_app/immutable/")) {
+    const asset = await retiredAsset(pathname, event.request.method);
+    return (
+      asset ??
+      new Response("Not found", {
+        status: 404,
+        headers: { "Cache-Control": "no-store" },
+      })
+    );
+  }
   if (
     SKIP_AUTH_PATHS.has(pathname) ||
     SKIP_AUTH_PREFIXES.some((p) => pathname.startsWith(p))
@@ -74,26 +85,12 @@ const authHandle: Handle = async ({ event, resolve }) => {
     response.headers.set("Cache-Control", "no-store");
   }
 
-  // Cache anonymous HTML pages at the CDN edge.
-  // Cloudflare respects s-maxage for HTML when no session cookie is present.
-  // Logged-in users get uncached responses (private, no-cache below).
-  //
-  // Only check for the Better Auth session cookie — anonymous users with
-  // unrelated cookies (analytics, consent banners) should still get edge caching.
-  if (
-    !event.locals.user &&
-    event.request.method === "GET" &&
-    response.headers.get("content-type")?.startsWith("text/html") &&
-    !hasSessionCookie &&
-    !response.headers.has("set-cookie") &&
-    !response.headers.has("cache-control")
-  ) {
-    response.headers.set(
-      "Cache-Control",
-      "public, s-maxage=300, stale-while-revalidate=60",
-    );
-  }
-
+  setHtmlCache(
+    response,
+    event.request.method,
+    !!event.locals.user,
+    hasSessionCookie,
+  );
   return response;
 };
 
