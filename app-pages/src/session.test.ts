@@ -105,6 +105,7 @@ test("shows only the current account's data, and the newest of it in the end", a
     const it = world(() => pick(2) > 0);
     for (let step = 0; step < 40; step++) {
       const { app } = it;
+      if (!pick(4)) it.session.ahead(it.source);
       const what = pick(10);
       if (!app.connected) {
         if (what < 5) it.connect(1 + pick(3));
@@ -249,4 +250,91 @@ test("the app's own upload beats a read from before it", async () => {
   for (const ask of old) ask.settle(true);
   await settled();
   assert.equal(it.page.state.data!.version, version);
+});
+
+test("reading ahead happens once, and a visit takes it over", async () => {
+  const it = world();
+  it.session.ahead(it.source);
+  assert.equal(it.asks.length, 0, "no key");
+  it.connect(1);
+  it.session.ahead(it.source);
+  it.session.ahead(it.source);
+  it.session.look(it.source);
+  assert.equal(it.asks.length, 1);
+  it.asks.pop()!.settle(true);
+  await settled();
+  assert.equal(it.uid(), 1);
+  it.session.ahead(it.source);
+  assert.equal(it.asks.length, 0);
+});
+
+test("a page that was opened already isn't read ahead", async () => {
+  const it = await ready();
+  it.session.ahead(it.source);
+  assert.equal(it.asks.length, 0);
+});
+
+test("a failed read ahead stays quiet, and the visit reads again", async () => {
+  const it = world();
+  it.connect(1);
+  it.session.ahead(it.source);
+  it.asks.pop()!.settle(false);
+  await settled();
+  it.session.ahead(it.source);
+  it.session.retry();
+  assert.equal(it.asks.length, 0);
+  it.session.look(it.source);
+  assert.equal(it.asks.length, 1);
+});
+
+test("another game UID drops a read ahead, and it starts over once the roster is there", async () => {
+  const it = world();
+  it.connect(1);
+  it.login(1);
+  it.confirm();
+  it.uploaded(true);
+  it.session.ahead(it.source);
+  const late = it.asks.splice(0);
+  assert.equal(late.length, 1);
+  it.login(2);
+  it.confirm();
+  it.session.ahead(it.source);
+  assert.equal(it.asks.length, 0);
+  for (const ask of late) ask.settle(true);
+  await settled();
+  assert.equal(it.uid(), undefined);
+  it.uploaded(false);
+  it.session.ahead(it.source);
+  await settled();
+  assert.equal(it.asks.length, 0);
+  it.confirm();
+  it.uploaded(true);
+  it.session.ahead(it.source);
+  it.asks.pop()!.settle(true);
+  await settled();
+  assert.equal(it.uid(), 2);
+});
+
+test("an upload drops an unfinished read ahead, and keeps a finished one without reading again", async () => {
+  const it = world();
+  it.connect(1);
+  it.login(1);
+  it.confirm();
+  it.uploaded(true);
+  it.session.ahead(it.source);
+  const old = it.asks.pop()!;
+  it.login(1);
+  it.uploaded(true);
+  old.settle(true);
+  await settled();
+  assert.equal(it.uid(), undefined);
+  it.session.ahead(it.source);
+  it.asks.pop()!.settle(true);
+  await settled();
+  assert.equal(it.uid(), 1);
+  it.login(1);
+  it.uploaded(true);
+  it.session.ahead(it.source);
+  assert.equal(it.asks.length, 0);
+  assert.equal(it.uid(), 1);
 });

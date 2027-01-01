@@ -11,7 +11,7 @@ export type View = {
 
 /** Something the pages show from the site, only in memory. */
 export type Source = {
-  readonly state: { failed: boolean };
+  readonly state: { readonly data: unknown; readonly loading: boolean; readonly failed: boolean };
   /** Its page came into view. */
   visit(): void;
   /** Reads again, whatever is being read. */
@@ -25,6 +25,8 @@ export type Source = {
  */
 export class Session {
   #sources = new Set<Source>();
+  /** Read before its page was opened. */
+  #ahead: Source | null = null;
   #connected = false;
   #account = "";
   #synced: number | null = null;
@@ -70,13 +72,30 @@ export class Session {
     if (
       before !==
       [this.#account, this.#synced, this.#replacing, this.#waits].join()
-    )
+    ) {
       this.#load();
+      // Nobody looks at it yet, so an upload doesn't read it again. A read from
+      // before the upload won't do for the first visit, though.
+      const ahead = this.#ahead;
+      if (ahead && !this.#sources.has(ahead) && (switched || ahead.state.loading)) ahead.clear();
+      if (!ahead?.state.data) this.#ahead = null;
+    }
   }
 
   /** Keeps it up to date from now on. */
   add(source: Source) {
     this.#sources.add(source);
+  }
+
+  /** Reads it before its page is opened, once for each account. A visit takes over from there. */
+  ahead(source: Source) {
+    if (this.#ahead || this.#waits || this.#replacing || source.state.data) return;
+    this.#ahead = source;
+    source.visit();
+  }
+
+  watches(source: Source) {
+    return this.#sources.has(source);
   }
 
   look(source: Source) {

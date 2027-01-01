@@ -7,8 +7,8 @@ let browser;
 before(async () => (browser = await chromium.launch()));
 after(() => browser.close());
 
-/** Opens Characters, on Furina or nobody picked. `window.site` changes, holds or fails what the site answers. */
-async function open(t, pick = true) {
+/** Opens the app on the planner. `window.site` changes, holds or fails what the site answers. */
+async function start(t, { query = "", ...first } = {}) {
   const page = await browser.newPage({
     viewport: { width: 1040, height: 700 },
   });
@@ -58,7 +58,17 @@ async function open(t, pick = true) {
     site.see = (change) =>
       site.heard.changed({ payload: Object.assign(site.view, change) });
   });
-  await page.goto("http://localhost:5286/?page=characters");
+  await page.addInitScript((first) => {
+    Object.assign(site, first);
+    Object.defineProperty(document, "hidden", { get: () => !!site.hidden });
+  }, first);
+  await page.goto("http://localhost:5286/" + query);
+  await page.locator("#planner").waitFor({ state: "attached" });
+  return page;
+}
+/** Opens Characters, on Furina or nobody picked. */
+async function open(t, pick = true) {
+  const page = await start(t, { query: "?page=characters" });
   await page.getByText("No builds yet.").waitFor();
   if (!pick) return page;
   await page.getByRole("button", { name: /^Furina, level/ }).click();
@@ -298,3 +308,84 @@ for (const [what, change] of [
     assert.equal(await page.locator("#characters .tile").count(), 3);
   });
 }
+
+const asked = (page, name = "characters") => page.evaluate((name) => site.asked.filter((one) => one === name).length, name);
+const tiles = (page) => page.locator("#characters .tile");
+/** Opens Characters, and counts its tiles before any answer can arrive. */
+const visit = (page) =>
+  page.evaluate(() => {
+    document.querySelector('header [value="account"]').click();
+    return document.querySelectorAll("#characters .tile").length;
+  });
+
+test("starting reads Characters and Builds once, after the planner, for the first visit", async (t) => {
+  const page = await start(t);
+  await page.waitForFunction(() => site.asked.includes("character_builds"));
+  await rest(page);
+  const order = await page.evaluate(() => site.asked);
+  assert.ok(order.indexOf("tracking") < order.indexOf("characters"));
+  assert.deepEqual([await asked(page), await asked(page, "character_builds")], [1, 1]);
+  assert.ok(await page.locator("#characters").isHidden());
+  assert.ok((await visit(page)) > 20);
+  await page.getByText("No builds yet.").waitFor();
+});
+
+test("a visit during the read ahead shares it", async (t) => {
+  const page = await start(t, { hold: true });
+  await page.waitForFunction(() => site.held.length === 1);
+  await visit(page);
+  await rest(page);
+  assert.equal(await asked(page), 1);
+  await page.evaluate(() => site.release());
+  await tiles(page).first().waitFor();
+  assert.equal(await asked(page), 1);
+});
+
+test("nothing is read ahead without a key, or while the window is hidden", async (t) => {
+  const away = await start(t, { query: "?state=no-key" });
+  const page = await start(t, { hidden: true });
+  await rest(page);
+  await rest(page);
+  assert.equal(await asked(away), 0);
+  assert.equal(await asked(page), 0);
+  for (const hidden of [false, true, false]) {
+    await page.evaluate((hidden) => {
+      site.hidden = hidden;
+      document.dispatchEvent(new Event("visibilitychange"));
+    }, hidden);
+    await rest(page);
+    await rest(page);
+  }
+  assert.equal(await asked(page), 1);
+});
+
+test("a failed read ahead says nothing, and the visit reads again", async (t) => {
+  const page = await start(t, { fail: true });
+  await page.waitForFunction(() => site.asked.includes("characters"));
+  await rest(page);
+  assert.equal(await asked(page), 1);
+  await visit(page);
+  await page.getByText("Couldn't reach Lightkeepers").waitFor();
+  assert.equal(await asked(page), 2);
+  await page.evaluate(() => (site.fail = false));
+  await page.getByRole("button", { name: "Try again" }).click();
+  await tiles(page).first().waitFor();
+});
+
+test("another game UID during the read ahead keeps the old account out", async (t) => {
+  const page = await start(t, { hold: true });
+  await page.waitForFunction(() => site.held.length === 1);
+  const next = { uid: 600000002, roster: { uid: 600000002, synced_at: null }, status: { kind: "uploading" } };
+  await page.evaluate((next) => {
+    site.see(next);
+    site.release();
+  }, next);
+  await rest(page);
+  assert.equal(await visit(page), 0);
+  await rest(page);
+  assert.equal(await tiles(page).count(), 0);
+  assert.equal(await asked(page), 1);
+  await page.evaluate((next) => site.see({ ...next, roster: { ...next.roster, synced_at: 9 }, status: { kind: "done" } }), next);
+  await tiles(page).first().waitFor();
+  assert.equal(await asked(page), 2);
+});
