@@ -6,7 +6,7 @@
 
 import type {
   Character,
-  CharacterOwned,
+  CharacterOwnership,
   StygianCheapClearRow,
   StygianClearVideo,
   StygianClearVideoPair,
@@ -81,7 +81,7 @@ export function cheapClearsRequestKey(input: {
   difficulty: string;
   fetchMaxCost: number;
   board: BoardEnemies;
-  owned: CharacterOwned[];
+  owned: readonly CharacterOwnership[];
   attempt: number;
 }): string {
   const ids = stygianBossIds(input.board);
@@ -100,7 +100,7 @@ type SolveInput = {
   liveScheduleId?: number;
   solverMode: StygianSolverMode;
   maxCost: number;
-  owned: CharacterOwned[];
+  owned: readonly CharacterOwnership[];
   ownedTeams: StygianTeam[];
   allTeams: StygianTeam[];
   mapping: Map<string, Character>;

@@ -374,7 +374,7 @@ export function ownedGoodKeys(
 
 /** name_ids for owned roster entries. */
 export function ownedNameIds(
-  characters: { isOwned: boolean; name_id: string }[],
+  characters: readonly { isOwned: boolean; name_id: string }[],
 ): Set<string> {
   return new Set(characters.filter((c) => c.isOwned).map((c) => c.name_id));
 }

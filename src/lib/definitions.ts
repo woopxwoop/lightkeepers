@@ -92,6 +92,8 @@ export type CharacterOwned = Character & {
   isOwned: boolean;
   progress?: RosterProgress | null;
 };
+/** All the boards need to know about a roster. */
+export type CharacterOwnership = Pick<CharacterOwned, "name_id" | "isOwned">;
 
 export type AbyssTeam =
   Database["public"]["Functions"]["get_teams_with_characters_subset"]["Returns"][number];

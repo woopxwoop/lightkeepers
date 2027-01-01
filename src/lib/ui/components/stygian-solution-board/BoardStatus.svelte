@@ -10,11 +10,14 @@
   let {
     status,
     solverMode,
+    newcomer,
     onretryteams,
     onretryclears,
   }: {
     status: Exclude<StygianBoardStatus, "board">;
     solverMode: StygianSolverMode;
+    /** No saved roster, so nothing here is about "your roster". */
+    newcomer: boolean;
     onretryteams: () => void;
     onretryclears: () => void;
   } = $props();
@@ -41,6 +44,8 @@
     <LoadingState variant="pulse" message="Matching fastest clears…" />
   {:else if status === "clears-unavailable"}
     <EmptyState message="This boss lineup is incomplete." />
+  {:else if newcomer}
+    <EmptyState message="No full set of teams here yet." />
   {:else if videoClearsMode}
     <EmptyState message="No video-backed clears for this roster at baseline.">
       {#snippet action()}

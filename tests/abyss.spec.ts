@@ -4,6 +4,7 @@ import {
   ABYSS_TEAM_TOP,
   emptyAbyssEnemies,
   installApiMocks,
+  startWithoutRoster,
   trackApiPaths,
 } from "./helpers";
 import { attachBrowserDebug } from "./debug";
@@ -14,14 +15,6 @@ test.beforeEach(async ({ page }) => {
   attachBrowserDebug(page);
   await installApiMocks(page);
 });
-
-/** Works whether this or the helper's roster seed runs first. */
-async function startWithoutRoster(page: Page) {
-  await page.addInitScript(() => {
-    localStorage.removeItem("charactersOwned");
-    localStorage.setItem("lk:roster:guest", "{}");
-  });
-}
 
 /** A new Abyss that has no usage data yet. */
 async function mockForecast(page: Page) {

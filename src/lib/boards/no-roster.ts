@@ -3,11 +3,23 @@
  * solved as if they owned every character.
  */
 
+import type { CharacterOwnership } from "#lib/definitions.js";
+
 /** Everyone on any of these teams, as the solver's "owned" set. */
 export function everyCharacterIn(
   teams: readonly { members: string[] | null }[],
 ): Set<string> {
   return new Set(teams.flatMap((team) => team.members ?? []));
+}
+
+/** The roster of a player who owns every character, for boards that fetch by roster. */
+export function everyoneOwned(
+  catalog: readonly { name_id: string }[],
+  teams: readonly { members: string[] | null }[],
+): CharacterOwnership[] {
+  const ids = everyCharacterIn(teams);
+  for (const { name_id } of catalog) ids.add(name_id);
+  return [...ids].map((name_id) => ({ name_id, isOwned: true }));
 }
 
 /**

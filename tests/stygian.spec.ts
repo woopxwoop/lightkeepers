@@ -5,6 +5,8 @@ import {
   STYGIAN_TEAM_MIDDLE,
   STYGIAN_TEAM_BOTTOM,
   installApiMocks,
+  startWithoutRoster,
+  trackApiPaths,
 } from "./helpers";
 
 test.beforeEach(async ({ page }) => {
@@ -222,4 +224,118 @@ test("live bosses distinguish roster gaps from unavailable clears", async ({
   await page.getByRole("button", { name: "Try again" }).click();
   await expect(page.getByText("No matching team available")).toHaveCount(2);
   await expect(page.getByText("No clears yet")).toHaveCount(1);
+});
+
+test("without a roster, every mode shows teams", async ({ page }) => {
+  await startWithoutRoster(page);
+  const { top, middle, bottom } = e2eStaticPayload().stygianEnemies;
+  const rows = [
+    { ...STYGIAN_TEAM_TOP, enemy_id: top!.id, t: 80 },
+    { ...STYGIAN_TEAM_BOTTOM, enemy_id: middle!.id, t: 81 },
+    { ...STYGIAN_TEAM_MIDDLE, enemy_id: bottom!.id, t: 82 },
+  ].map(({ t, ...row }) => ({ ...row, min_cost: 0, frontier: [{ c: 0, t }] }));
+  await page.route("**/api/stygian-cheap-clears", (route) => {
+    expect(route.request().postDataJSON().characters).toContain("Neuvillette");
+    return route.fulfill({ json: { rows } });
+  });
+  await page.route("**/api/stygian-clear-videos", (route) =>
+    route.fulfill({
+      json: {
+        clears: rows.map(({ team_key, enemy_id }) => ({
+          clear_key: team_key,
+          team_key,
+          enemy_id,
+          difficulty: "Fearless",
+          cost: 0,
+          time_s: 80,
+          video_url: "https://example.org/clear",
+        })),
+      },
+    }),
+  );
+  const teamRequests = trackApiPaths(page, ["/api/teams"]);
+  await page.goto("/tools/stygian");
+
+  const share = page.getByText(/^Used by \d+% of players who have this team$/);
+  const mode = page.getByLabel("Stygian solution source");
+  await expect(page.getByText("Most used teams", { exact: true })).toBeVisible({
+    timeout: 15_000,
+  });
+  await expect(share).toHaveCount(3);
+  await expect(share.first()).toHaveText(/40%/);
+  await expect(page.getByText(/\d% usage/)).toHaveCount(0);
+  await expect(page.getByText("Best board")).toHaveCount(0);
+
+  await mode.press("Enter");
+  await page.getByRole("option", { name: /Balanced/ }).click();
+  await expect(page.getByText("Popular teams", { exact: true })).toBeVisible();
+  await expect(share).toHaveCount(3);
+
+  await mode.press("Enter");
+  await page.getByRole("option", { name: /Video clears/ }).click();
+  await expect(page.getByText("Fastest clears", { exact: true })).toBeVisible();
+  await expect(page.getByText("80s", { exact: true })).toBeVisible();
+  await expect(share).toHaveCount(3);
+  const videos = page.getByText("1 video", { exact: true }).first();
+  for (const width of [1024, 320]) {
+    await page.setViewportSize({ width, height: 800 });
+    const [v, u] = [
+      await videos.boundingBox(),
+      await share.first().boundingBox(),
+    ];
+    expect(v!.y + v!.height).toBeLessThanOrEqual(u!.y);
+  }
+  expect(teamRequests).toEqual([]);
+
+  await page.getByRole("link", { name: "Find my teams" }).click();
+  await expect(page).toHaveURL(/\/characters$/);
+  await expect(page.getByText("or import from GOOD")).toBeVisible();
+});
+
+test("without a roster or usage data, live bosses show clears", async ({
+  page,
+}) => {
+  await startWithoutRoster(page);
+  const liveStygian = e2eLiveStygian(Date.now());
+  await page.route("**/api/static", (route) =>
+    route.fulfill({ json: { ...e2eStaticPayload(), liveStygian } }),
+  );
+  await page.route("**/api/stygian-cheap-clears", (route) =>
+    route.fulfill({
+      json: {
+        rows: [
+          {
+            ...STYGIAN_TEAM_MIDDLE,
+            usage_rate: null,
+            enemy_id: liveStygian.enemies.middle.id,
+            min_cost: 0,
+            frontier: [{ c: 0, t: 80 }],
+          },
+        ],
+      },
+    }),
+  );
+  await page.goto("/tools/stygian");
+  await expect(page.getByText("80s", { exact: true })).toBeVisible({
+    timeout: 15_000,
+  });
+  await expect(page.getByText("Chimeric Shellspinner")).toBeVisible();
+  await expect(page.getByRole("link", { name: "Find my teams" })).toBeVisible();
+  await expect(page.getByText(/of players who have this team/)).toHaveCount(0);
+});
+
+test("without a roster or any teams, Stygian asks for a roster", async ({
+  page,
+}) => {
+  await startWithoutRoster(page);
+  await page.route("**/api/static", (route) =>
+    route.fulfill({ json: { ...e2eStaticPayload(), allTeamsStygian: [] } }),
+  );
+  await page.goto("/tools/stygian");
+  await expect(page.getByText(/^Set up your roster/)).toBeVisible({
+    timeout: 15_000,
+  });
+  await expect(
+    page.getByRole("link", { name: "Configure roster" }),
+  ).toBeVisible();
 });

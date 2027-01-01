@@ -4,7 +4,7 @@
  */
 
 import type {
-  CharacterOwned,
+  CharacterOwnership,
   StygianCheapClearRow,
   StygianCheapClearsPayload,
   StygianClearDifficulty,
@@ -79,7 +79,7 @@ function cacheKey(
  * Returns the rows (empty if none).
  */
 export async function ensureCheapClears(opts: {
-  owned: CharacterOwned[];
+  owned: readonly CharacterOwnership[];
   scheduleId?: number;
   stygianVersion: number;
   enemyIds: number[];

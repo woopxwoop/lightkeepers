@@ -94,8 +94,8 @@ export async function installApiMocks(
   const nearMissPairs = options.nearMissPairs ?? [];
   const tierList = options.tierList ?? e2eTierListPayload();
 
-  // Stygian hides the board behind "Configure roster" until a roster is
-  // saved (same gate as the home nudge). A saved guest roster with one entry
+  // Abyss/Stygian show the most used teams until a roster is saved (same gate
+  // as the home nudge). A saved guest roster with one entry
   // counts; every other character keeps its default (owned) flag. Seeded via
   // the pre-slot key so a spec's own `charactersOwned` init script (which runs
   // after this one) replaces it before the app migrates it into the slot.
@@ -170,6 +170,14 @@ export async function installApiMocks(
         stygianEnemies,
       },
     });
+  });
+}
+
+/** Works whether this or `installApiMocks`'s roster seed runs first. */
+export async function startWithoutRoster(page: Page): Promise<void> {
+  await page.addInitScript(() => {
+    localStorage.removeItem("charactersOwned");
+    localStorage.setItem("lk:roster:guest", "{}");
   });
 }
 
