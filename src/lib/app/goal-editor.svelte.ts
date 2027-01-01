@@ -8,7 +8,7 @@
  */
 
 import { fromStore } from "svelte/store";
-import { loadCharacterSummary } from "#lib/app/character-summary.js";
+import { loadWornSummary } from "#lib/app/worn-summary.js";
 import type { GoalsDraft } from "#lib/app/goals-draft.svelte.js";
 import {
   getRosterWeaponsCached,
@@ -149,7 +149,7 @@ export class GoalEditor {
       catalog: this.catalog,
       nameId,
       goalId,
-      loadSummary: loadCharacterSummary,
+      loadSummary: (key) => loadWornSummary(key, nameId, this.roster),
     });
     if (seq !== this.#autofillSeq || !next || this.draft.state !== base) return;
     this.draft.state = next;

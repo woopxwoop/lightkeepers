@@ -13,6 +13,7 @@ import type {
   InventoryArtifact,
   RosterProgress,
 } from "#lib/definitions.js";
+import { wornSummary } from "#lib/roster/worn-build.js";
 import {
   artifactMainStatText,
   sheetStatRows,
@@ -29,8 +30,6 @@ import {
   artifactPieceIconSrc,
   artifactSetIconSrc,
   artifactSetName,
-  ensureBaseStatData,
-  ensureEquipmentData,
   weaponByKey,
   weaponIconSrc,
   weaponName,
@@ -55,6 +54,7 @@ import {
 } from "#lib/roster/traveler-elements.js";
 import {
   readOwned,
+  readWornGear,
   suggestedTarget,
   type GoalEditSources,
 } from "#lib/server/goal-edit.js";
@@ -242,26 +242,22 @@ export async function syncCharacters(
   sources: SyncCharactersSources,
   userId: string,
 ) {
-  const [catalog, inventory, pieces, summaryOf] = await Promise.all([
+  const [catalog, inventory, worn, summaryOf] = await Promise.all([
     sources.catalog(),
     readOwned(sources, userId),
-    sources.roster.read(userId, "artifacts"),
+    // Also loads the base stats: without them the totals would be a level 90's.
+    readWornGear(sources.roster, userId),
     // As for an add: goals still work without Builds, only not suggested.
     sources.summaries().catch((err: unknown) => {
       console.error("sync characters, builds:", err);
       return () => null;
     }),
-    ensureEquipmentData(),
-    // Without these the totals would be a level 90's.
-    ensureBaseStatData(),
   ]);
-  const error = inventory.error ?? pieces.error;
+  const error = inventory.error ?? worn.error;
   if (error) return { data: null, error };
 
   const { owned, weapons, saved } = inventory;
-  const artifacts = (
-    Array.isArray(pieces.data) ? pieces.data : []
-  ) as InventoryArtifact[];
+  const { artifacts } = worn.gear;
   const context = { catalog, owned, weapons };
   const savedOwned = new Set(
     saved.filter((entry) => entry.isOwned).map((entry) => entry.name_id),
@@ -301,7 +297,11 @@ export async function syncCharacters(
             element: row.element,
             suggested: suggestedGoal(
               row.name_id,
-              summaryOf(simKeyForCatalogCharacter(catalog, row.name_id)),
+              wornSummary(
+                summaryOf(simKeyForCatalogCharacter(catalog, row.name_id)),
+                row.name_id,
+                { roster: owned, weapons, ...worn.gear },
+              ),
               context,
             ),
           })),

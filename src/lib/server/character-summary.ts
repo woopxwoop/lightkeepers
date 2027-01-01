@@ -8,6 +8,7 @@
  * stay uncached so the next request retries.
  */
 import type {
+  BuildSummary,
   CharacterIndex,
   CharacterIndexFile,
   CharacterLiquidSubstats,
@@ -19,6 +20,7 @@ import {
 } from "#lib/utils.js";
 import { LRUCache } from "#lib/server/cache.js";
 import { fetchCdn, isMissing, unzipText } from "#lib/server/cdn-file.js";
+import { withBuilds } from "#lib/server/build-summaries.js";
 import { emptySummary, withGameBuild } from "#lib/server/game-builds.js";
 import { TALENT_GUIDES, withTalentGuide } from "#lib/server/talent-guides.js";
 import { withWeaponGuide } from "#lib/server/weapon-guides.js";
@@ -101,7 +103,9 @@ function asLiquidMean(value: unknown): Record<string, number> {
 }
 
 /** Fill missing legacy main_stats / liquid shapes so Builds UI can iterate safely. */
-function normalizeCharacterSummary(summary: CharacterIndex): CharacterIndex {
+function normalizeCharacterSummary<T extends CharacterIndex | BuildSummary>(
+  summary: T,
+): T {
   const mains =
     summary.main_stats && typeof summary.main_stats === "object"
       ? summary.main_stats
@@ -131,6 +135,18 @@ function normalizeCharacterSummary(summary: CharacterIndex): CharacterIndex {
   };
 }
 
+/** The separate builds that hold numbers; the guides name them (ADR-0051). */
+function normalizeBuilds(value: unknown): BuildSummary[] {
+  return (Array.isArray(value) ? value : [])
+    .filter(
+      (build) =>
+        typeof build?.id === "string" &&
+        Array.isArray(build.weapons) &&
+        Array.isArray(build.sets),
+    )
+    .map(normalizeCharacterSummary<BuildSummary>);
+}
+
 /**
  * Drop merge tombstones. Stale-but-present summaries (`upToDate: false` with
  * a body, e.g. Yae after a kit buff) are returned so the UI can hide numbers.
@@ -140,7 +156,10 @@ export function liveCharacterSummary(
   summary: CharacterIndex | null | undefined,
 ): CharacterIndex | null {
   if (!summary || isSummaryTombstone(summary)) return null;
-  return normalizeCharacterSummary(summary);
+  const live = normalizeCharacterSummary(summary);
+  return summary.builds
+    ? { ...live, builds: normalizeBuilds(summary.builds) }
+    : live;
 }
 
 /** Our sims, the game's own picks and our guides. Null without any of them. */
@@ -264,9 +283,12 @@ function withOurData(
 ): CharacterIndex | null {
   const base =
     summary ?? (TALENT_GUIDES.has(goodKey) ? emptySummary(goodKey) : null);
-  return withWeaponGuide(
+  return withBuilds(
     goodKey,
-    withTalentGuide(goodKey, withGameBuild(goodKey, base)),
+    withWeaponGuide(
+      goodKey,
+      withTalentGuide(goodKey, withGameBuild(goodKey, base)),
+    ),
   );
 }
 

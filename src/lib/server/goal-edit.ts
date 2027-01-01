@@ -7,7 +7,17 @@
 import { isDeepStrictEqual } from "node:util";
 import { appendAuditSuggestions } from "#lib/planner/audit-planner-goals.js";
 import type { readAudit } from "#lib/server/sync-audit.js";
-import type { Character, InventoryWeapon } from "#lib/definitions.js";
+import type {
+  Character,
+  InventoryArtifact,
+  InventoryWeapon,
+} from "#lib/definitions.js";
+import {
+  ensureBaseStatData,
+  ensureEquipmentData,
+  loadArtifactGuides,
+} from "#lib/equipment/equipment-data.js";
+import { wornSummary, type WornGear } from "#lib/roster/worn-build.js";
 import {
   applyGoalEdit,
   type GoalEdit,
@@ -72,6 +82,26 @@ export async function readOwned(
   };
 }
 
+/** What the player wears, to tell which build they run (ADR-0051). */
+export async function readWornGear(
+  roster: Reader,
+  userId: string,
+): Promise<{
+  gear: Pick<WornGear, "artifacts" | "guides">;
+  error: unknown;
+}> {
+  const [bag, guides] = await Promise.all([
+    roster.read(userId, "artifacts"),
+    loadArtifactGuides(),
+    ensureEquipmentData(),
+    ensureBaseStatData(),
+  ]);
+  const artifacts = (
+    Array.isArray(bag.data) ? bag.data : []
+  ) as InventoryArtifact[];
+  return { gear: { artifacts, guides }, error: bag.error };
+}
+
 /** As the planner's autofill: an outdated Builds page suggests nothing. */
 export function suggestedTarget(
   catalog: UpgradeCostsCatalog,
@@ -83,19 +113,16 @@ export function suggestedTarget(
   return plannerTargetFromBuilds(summary, row.promotes);
 }
 
-/** `suggestedTarget` from the source; one that can't be read suggests nothing. */
-async function loadSuggestedTarget(
+/** The summary from the source: null when there is none, undefined when it can't be read. */
+async function loadSummary(
   catalog: UpgradeCostsCatalog,
-  item: string,
+  nameId: string,
   builds: GoalEditSources["builds"],
-): Promise<CharacterUpgradeConfig | null> {
-  const nameId = resolveCatalogCharacterId(catalog, item);
-  if (!nameId) return null;
+): Promise<CharacterIndex | null | undefined> {
   try {
-    const summary = await builds(simKeyForCatalogCharacter(catalog, nameId));
-    return suggestedTarget(catalog, nameId, summary);
+    return await builds(simKeyForCatalogCharacter(catalog, nameId));
   } catch {
-    return null;
+    return undefined;
   }
 }
 
@@ -118,15 +145,13 @@ export async function saveGoalEdit(
     weapons: [],
     suggested: null,
   };
-  if (edit.edit === "add") {
-    if (edit.kind === "character") {
-      context.suggested = await loadSuggestedTarget(
-        context.catalog,
-        edit.item,
-        sources.builds,
-      );
-    }
-  }
+  const nameId =
+    edit.edit === "add" && edit.kind === "character"
+      ? resolveCatalogCharacterId(context.catalog, edit.item)
+      : null;
+  const summary = nameId
+    ? await loadSummary(context.catalog, nameId, sources.builds)
+    : undefined;
 
   for (let attempt = 0; attempt < WRITE_ATTEMPTS; attempt++) {
     const current = await sources.goals.read(userId, "goals");
@@ -153,6 +178,23 @@ export async function saveGoalEdit(
         const { owned, weapons, rev, error } = await readOwned(sources, userId);
         if (error) return { status: "error", error };
         Object.assign(context, { owned, weapons });
+        if (nameId && summary !== undefined) {
+          const worn = summary?.builds
+            ? await readWornGear(sources.roster, userId)
+            : null;
+          if (worn?.error) return { status: "error", error: worn.error };
+          context.suggested = suggestedTarget(
+            context.catalog,
+            nameId,
+            worn
+              ? wornSummary(summary, nameId, {
+                  roster: owned,
+                  weapons,
+                  ...worn.gear,
+                })
+              : summary,
+          );
+        }
         rosterRev = rev;
       }
       result = applyGoalEdit(stored, edit, context);

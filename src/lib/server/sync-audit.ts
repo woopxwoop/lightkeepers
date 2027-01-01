@@ -6,11 +6,7 @@ import {
 import { EMOTE_PACK } from "#lib/characters/emote-pack.js";
 import { characterHeadshotUrl } from "#lib/characters/emotes.js";
 import type { CharacterOwned } from "#lib/definitions.js";
-import {
-  ensureEquipmentData,
-  weaponByKey,
-  weaponIconSrc,
-} from "#lib/equipment/equipment-data.js";
+import { weaponByKey, weaponIconSrc } from "#lib/equipment/equipment-data.js";
 import { auditRowPlannerState } from "#lib/planner/audit-planner-goals.js";
 import { parseGoalsState } from "#lib/planner/calculator-goals.js";
 import { levelCapForAscension } from "#lib/planner/upgrade-costs.js";
@@ -31,7 +27,11 @@ import {
   splitIgnored,
 } from "#lib/roster/audit-view.js";
 import { isTravelerNameId } from "#lib/roster/traveler-elements.js";
-import { readOwned, type GoalEditSources } from "#lib/server/goal-edit.js";
+import {
+  readOwned,
+  readWornGear,
+  type GoalEditSources,
+} from "#lib/server/goal-edit.js";
 import type { GoalsTable } from "#lib/server/goals-write.js";
 import { MAX_ROSTER_CHARACTERS } from "#lib/server/validation/core.js";
 import { parseIgnored, withIgnored } from "#lib/sync/ignored-doc.js";
@@ -45,15 +45,15 @@ type Sources = Pick<GoalEditSources, "roster" | "characters"> & {
 };
 
 export async function readAudit(sources: Sources, userId: string) {
-  const [inventory, flags, index, tiers] = await Promise.all([
+  const [inventory, worn, flags, index, tiers] = await Promise.all([
     readOwned(sources, userId),
+    readWornGear(sources.roster, userId),
     sources.ignored.read(userId, "ignored"),
     sources.index(),
     // As on the site, a usage failure loses only the usage ordering.
     sources.tierList().catch(() => null),
-    ensureEquipmentData(),
   ]);
-  const error = inventory.error ?? flags.error;
+  const error = inventory.error ?? worn.error ?? flags.error;
   if (error) return { data: null, error };
   const owned = inventory.owned.filter((c) => c.isOwned);
   const { checked, ignored } = splitIgnored(
@@ -63,7 +63,8 @@ export async function readAudit(sources: Sources, userId: string) {
   const grades = gradeAuditRoster({
     roster: checked,
     weapons: inventory.weapons,
-    artifacts: null,
+    ...worn.gear,
+    artifactChecks: false,
     summaryFor: (key) => index.characters[key] ?? null,
     summaryError: false,
     resolvers: { getWeaponStars: (key) => weaponByKey.get(key)?.stars ?? 0 },

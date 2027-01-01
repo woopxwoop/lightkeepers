@@ -6,7 +6,13 @@
     ],
     "order": ["burst", "skill"],
     "main": ["burst"],
-    "useful": ["skill"]
+    "useful": ["skill"],
+    "builds": {
+      "hyperbloom": {
+        "order": ["skill"],
+        "useful": ["skill"]
+      }
+    }
   },
   "KukiShinobu": {
     "sources": [

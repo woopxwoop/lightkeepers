@@ -68,7 +68,8 @@ says so like the circlet does, and goes last. Nothing is hidden where the first
 build names no `must`.
 
 Substats the first build calls a `must` follow the listed ones, with the same
-mark. Missing `nice` ones are left out. "Also a main on" follows the main stats
+mark. Missing `nice` ones are left out. Where only the game lists any, the CRIT
+Rate for a Favonius weapon is added too. "Also a main on" follows the main stats
 shown, the guide's included. The audit uses none of this.
 
 ## Consequences

@@ -118,10 +118,10 @@ function knownNeeds(needs: Teammate): boolean {
 }
 const rank = (grade?: string) =>
   ["poor", "fair", "good", "great"].indexOf(grade ?? "");
-it("validates all 37 builds against character, set and stat data", () => {
+it("validates all 35 builds against character, set and stat data", () => {
   const known = new Set(sets.map((s) => toGoodKey(s.name)));
   assert.equal(guides.size, 31);
-  assert.equal([...guides.values()].flatMap((g) => g.builds).length, 37);
+  assert.equal([...guides.values()].flatMap((g) => g.builds).length, 35);
   for (const [key, g] of guides) {
     assert.ok(Object.hasOwn(bases, key), key);
     for (const b of g.builds) {
@@ -376,7 +376,8 @@ it("labels and ER notes leave counts, row order and action chips alone, even wit
       };
       const rows = gradeAuditRoster({
         roster,
-        artifacts: off ? null : artifacts,
+        artifacts,
+        artifactChecks: !off,
         weapons: [],
         summaryFor,
         summaryError: false,
@@ -410,7 +411,8 @@ it("labels and ER notes leave counts, row order and action chips alone, even wit
       gradeAuditRoster({
         roster,
         weapons: [],
-        artifacts: null,
+        artifacts: [],
+        artifactChecks: false,
         summaryFor,
         summaryError: false,
         resolvers: {},
@@ -882,9 +884,10 @@ it("Builds hides sim stats the guide excludes, then adds the guide's own", () =>
     subsTagged: 0,
     subsExcluded: 0,
     subsFavonius: 0,
+    subsFavoniusAdded: 0,
   };
   const keys = [...guides.keys()];
-  for (let i = 0; i < 10000; i++) {
+  for (let i = 0; i < 20000; i++) {
     const key = keys[r.int(keys.length)]!;
     const g = guide(key);
     const first = g.builds[0]!;
@@ -1004,8 +1007,9 @@ it("Builds hides sim stats the guide excludes, then adds the guide's own", () =>
     assert.deepEqual(all, [...plain, ...favs]);
     const picks = [
       ...plain.filter((p) => !p.fromGuide),
-      ...favs,
+      ...favs.filter((p) => !p.fromGuide),
       ...plain.filter((p) => p.fromGuide),
+      ...favs.filter((p) => p.fromGuide),
     ];
     if (listed.length > 0) {
       // A substat listed only as a main stat we now hide goes with it.
@@ -1045,12 +1049,16 @@ it("Builds hides sim stats the guide excludes, then adds the guide's own", () =>
         kept.map((p) => p.key).filter((k) => !favs.some((p) => p.key === k)),
       );
       const added = picks.slice(own.length);
+      // With no sims to say who wears Favonius, the guide's CRIT Rate joins.
+      const gameOnly = listed.every((row) => row.source === "game");
+      const fav = gameOnly ? (first.on_favonius?.must ?? []) : [];
       assert.deepEqual(
         added.map((p) => [p.key, p.fromGuide]),
-        first.must
+        [...new Set([...first.must, ...fav])]
           .filter((k) => !kept.some((row) => row.key === k))
           .map((k) => [k, true]),
       );
+      if (added.some((p) => p.favonius)) seen.subsFavoniusAdded++;
       seen.subsDropped += allowed.length - kept.length;
       seen.subsAdded += added.length;
       for (const pick of added)
@@ -1292,7 +1300,7 @@ it("a less recommended set passes as usable, with only better sets to pick", () 
       }
     }
   }
-  assert.deepEqual([checked, recommended], [23, 1]);
+  assert.deepEqual([checked, recommended], [21, 1]);
 });
 
 it("shows the reaction label in the audit when the set is worn", () => {

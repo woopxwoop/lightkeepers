@@ -82,6 +82,31 @@ describe("roster inventory fetch generations", () => {
     assert.equal(getRosterWeaponsCached()?.[0]?.key, "Seeded");
   });
 
+  it("gives each inventory request a deadline, and can load again after it", async () => {
+    const deadline = new AbortController();
+    const timeout = mock.method(AbortSignal, "timeout", () => deadline.signal);
+    mock.method(
+      globalThis,
+      "fetch",
+      (_url: string, init?: RequestInit) =>
+        new Promise<Response>((_, reject) =>
+          init?.signal?.addEventListener("abort", () =>
+            reject(init.signal!.reason as Error),
+          ),
+        ),
+    );
+    const pending = [loadRosterWeapons(), loadRosterArtifacts()];
+    assert.equal(timeout.mock.callCount(), 2);
+    deadline.abort(new Error("too slow"));
+    for (const { status } of await Promise.allSettled(pending))
+      assert.equal(status, "rejected");
+    mock.method(globalThis, "fetch", async () =>
+      Response.json({ weapons: [], artifacts: [] }),
+    );
+    assert.deepEqual(await loadRosterWeapons(), []);
+    assert.deepEqual(await loadRosterArtifacts(), []);
+  });
+
   it("ignores an artifacts fetch after clearRosterInventory", async () => {
     let resolveFetch!: (value: Response) => void;
     const fetchPromise = new Promise<Response>((resolve) => {

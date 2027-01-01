@@ -24,6 +24,8 @@ import {
 import type { ArtifactGuide } from "#lib/roster/artifact-guides.js";
 import { levelsKnownIn } from "#lib/roster/roster-progress.js";
 import { rosterBuildViewFromOwned } from "#lib/roster/roster-build-card.js";
+import { wornBuildId } from "#lib/roster/worn-build.js";
+import { buildGuide, buildSummary } from "#lib/characters/build-summary.js";
 import type { CharacterIndex } from "#lib/types/investment.js";
 import { toGoodKey } from "#lib/utils.js";
 
@@ -38,6 +40,7 @@ export type AuditRow = {
   levelsKnown: boolean;
   progress: RosterProgress;
   weaponKey: string | null;
+  /** Of the build they wear, for a character with several (ADR-0051). */
   builds: CharacterIndex | null;
   /** Equipped-artifact checks; null without imported artifacts or Builds data, or when the checks are off. */
   artifacts: ArtifactAudit | null;
@@ -47,12 +50,14 @@ export function gradeAuditRoster(input: {
   roster: readonly CharacterOwned[];
   guides?: ReadonlyMap<string, ArtifactGuide>;
   weapons: readonly InventoryWeapon[];
-  /** Null skips the artifact checks: every row's `artifacts` is null. */
-  artifacts: readonly InventoryArtifact[] | null;
+  artifacts: readonly InventoryArtifact[];
+  /** False: they only pick the build, and every row's `artifacts` is null. */
+  artifactChecks?: boolean;
   summaryFor: (key: string) => CharacterIndex | null;
   summaryError: boolean;
   resolvers: AccountBuildNameResolvers;
 }): AuditRow[] {
+  const { artifactChecks = true } = input;
   const hasLevels = levelsKnownIn(input.roster);
   return input.roster
     .filter((c) => c.isOwned)
@@ -60,10 +65,12 @@ export function gradeAuditRoster(input: {
       const view = rosterBuildViewFromOwned(
         character,
         input.weapons,
-        input.artifacts ?? [],
+        artifactChecks ? input.artifacts : [],
       );
       const summaryKey = view.locationKey || toGoodKey(character.name) || "";
-      const builds = summaryKey ? input.summaryFor(summaryKey) : null;
+      const summary = summaryKey ? input.summaryFor(summaryKey) : null;
+      const build = wornBuildId(summary, character.name_id, input);
+      const builds = summary && buildSummary(summary, build);
       const known = hasLevels(character.progress);
       const grade = gradeOwnedBuild({
         view,
@@ -83,12 +90,12 @@ export function gradeAuditRoster(input: {
         weaponKey: view.weapon?.key ?? null,
         builds,
         artifacts:
-          input.artifacts === null || grade.bucket === "ungraded"
+          !artifactChecks || grade.bucket === "ungraded"
             ? null
             : auditArtifacts({
                 view,
                 levelsKnown: known,
-                guide: input.guides?.get(summaryKey),
+                guide: buildGuide(input.guides?.get(summaryKey), build),
                 builds,
                 getSetName: input.resolvers.getSetName,
                 translateStat: input.resolvers.translateStat,

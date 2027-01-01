@@ -6,6 +6,7 @@
     ],
     "builds": [
       {
+        "id": "hyperbloom",
         "name": "Hyperbloom",
         "sets": [
           {
@@ -80,6 +81,7 @@
         ]
       },
       {
+        "id": "burst",
         "name": "Burst damage",
         "sets": [
           {
@@ -272,33 +274,6 @@
           {
             "key": "DeepwoodMemories",
             "count": 4
-          }
-        ],
-        "sands": ["enerRech_", "eleMas"],
-        "goblet": ["eleMas"],
-        "circlet": ["eleMas"],
-        "must": ["eleMas", "enerRech_"],
-        "nice": ["critRate_", "critDMG_"],
-        "er": {
-          "note_below": 140,
-          "count_until": 210
-        },
-        "avoid": []
-      },
-      {
-        "name": "On-field damage",
-        "sets": [
-          {
-            "key": "SilkenMoonsSerenade",
-            "count": 4
-          },
-          {
-            "key": "DeepwoodMemories",
-            "count": 4
-          },
-          {
-            "key": "NightOfTheSkysUnveiling",
-            "count": 4
           },
           {
             "key": "GildedDreams",
@@ -323,14 +298,14 @@
             ]
           }
         ],
-        "sands": ["eleMas"],
+        "sands": ["enerRech_", "eleMas"],
         "goblet": ["eleMas"],
-        "circlet": ["eleMas", "critRate_", "critDMG_"],
-        "must": ["eleMas"],
-        "nice": ["critRate_", "critDMG_", "enerRech_"],
+        "circlet": ["eleMas"],
+        "must": ["eleMas", "enerRech_"],
+        "nice": ["critRate_", "critDMG_"],
         "er": {
           "note_below": 140,
-          "count_until": 175
+          "count_until": 210
         },
         "avoid": []
       }
@@ -591,6 +566,7 @@
     ],
     "builds": [
       {
+        "id": "on-field",
         "name": "On-field damage",
         "sets": [
           {
@@ -614,6 +590,7 @@
         "avoid": []
       },
       {
+        "id": "off-field",
         "name": "Off-field support",
         "sets": [
           {
@@ -1823,56 +1800,6 @@
           "count_until": 210
         },
         "avoid": []
-      },
-      {
-        "name": "On-field damage",
-        "sets": [
-          {
-            "key": "ADayCarvedFromRisingWinds",
-            "count": 4
-          },
-          {
-            "key": "EchoesOfAnOffering",
-            "count": 4
-          },
-          {
-            "halves": [
-              [
-                "GladiatorsFinale",
-                "ShimenawasReminiscence",
-                "VermillionHereafter",
-                "EchoesOfAnOffering",
-                "NighttimeWhispersInTheEchoingWoods",
-                "FragmentOfHarmonicWhimsy",
-                "UnfinishedReverie",
-                "ADayCarvedFromRisingWinds",
-                "DisenchantmentInDeepShadow",
-                "ScarletProof",
-                "HeartOfTheFurnace"
-              ],
-              ["ViridescentVenerer", "DesertPavilionChronicle"]
-            ]
-          },
-          {
-            "key": "ViridescentVenerer",
-            "count": 4
-          },
-          {
-            "key": "DesertPavilionChronicle",
-            "count": 4,
-            "fallback": true
-          }
-        ],
-        "sands": ["atk_"],
-        "goblet": ["anemo_dmg_"],
-        "circlet": ["critRate_", "critDMG_"],
-        "must": ["critRate_", "critDMG_"],
-        "nice": ["atk_", "enerRech_", "eleMas"],
-        "er": {
-          "note_below": null,
-          "count_until": 165
-        },
-        "avoid": []
       }
     ]
   },
@@ -1950,7 +1877,8 @@
     ],
     "builds": [
       {
-        "name": "Quicken, Hyperbloom and Lunar-Charged",
+        "id": "dendro-lunar",
+        "name": "Dendro and Lunar",
         "sets": [
           {
             "key": "ThunderingFury",
@@ -2039,6 +1967,7 @@
         "avoid": []
       },
       {
+        "id": "stellar-conduct",
         "name": "Stellar-Conduct",
         "sets": [
           {
@@ -2233,6 +2162,7 @@
     ],
     "builds": [
       {
+        "id": "swirl",
         "name": "Swirl support",
         "sets": [
           {
@@ -2256,6 +2186,7 @@
         "avoid": []
       },
       {
+        "id": "stellar-swirl",
         "name": "Stellar Swirl damage",
         "sets": [
           {
