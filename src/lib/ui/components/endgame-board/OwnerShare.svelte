@@ -5,7 +5,7 @@
   let { team }: { team: { usage_rate: number | null } } = $props();
 </script>
 
-<span>Used by {ownerShare(team)} who own all four</span>
+<span>Used by {ownerShare(team)} of players who have this team</span>
 
 <style>
   span {

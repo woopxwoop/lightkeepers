@@ -97,9 +97,9 @@ test("without a roster, the most used teams show first", async ({ page }) => {
     timeout: 15_000,
   });
   await expect(page.getByRole("img", { name: "Hu Tao" }).first()).toBeVisible();
-  await expect(page.getByText(/^Used by \d+% who own all four$/)).toHaveCount(
-    2,
-  );
+  await expect(
+    page.getByText(/^Used by \d+% of players who have this team$/),
+  ).toHaveCount(2);
   await expect(page.getByText(/usage in\s+this half/)).toHaveCount(0);
   // A roster holder's heading and controls stay out of it.
   await expect(page.getByText("Best board")).toHaveCount(0);
@@ -121,5 +121,5 @@ test("without a roster and without data, teams are predicted", async ({
     timeout: 15_000,
   });
   await expect(page.getByRole("link", { name: "Find my teams" })).toBeVisible();
-  await expect(page.getByText(/who own all four/)).toHaveCount(0);
+  await expect(page.getByText(/of players who have this team/)).toHaveCount(0);
 });
