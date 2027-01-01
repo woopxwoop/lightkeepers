@@ -6,7 +6,11 @@
   import CopyCode from "./CopyCode.svelte";
   import RewardItem from "./RewardItem.svelte";
 
-  let { code, now }: { code: RedemptionCode; now: number } = $props();
+  let {
+    code,
+    now,
+    fresh,
+  }: { code: RedemptionCode; now: number; fresh: boolean } = $props();
 
   const notes = $derived([
     ...(code.region === "asia" ? ["Asia only"] : []),
@@ -19,8 +23,12 @@
     <div class="code">
       {#if i > 0}<span class="note">or</span>{/if}
       <CopyCode code={text} />
-      {#if i === 0 && notes.length > 0}
-        <span class="note ends">{notes.join(" · ")}</span>
+      {#if i === 0 && (fresh || notes.length > 0)}
+        <span class="note ends">
+          {#if fresh}<strong>New</strong>{notes.length > 0
+              ? " · "
+              : ""}{/if}{notes.join(" · ")}
+        </span>
       {/if}
     </div>
     <a
@@ -76,6 +84,11 @@
   .note {
     color: var(--foreground-mid);
     font-size: var(--text-sm);
+  }
+
+  strong {
+    color: var(--foreground-color);
+    font-weight: 700;
   }
 
   ul {
