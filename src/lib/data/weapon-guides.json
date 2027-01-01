@@ -982,5 +982,43 @@
         }
       ]
     }
+  },
+  "Kachina": {
+    "sources": [
+      "https://genshin-impact-helper-team.github.io/genshin-builds/en/kachina",
+      "https://keqingmains.com/q/kachina-quickguide/",
+      "https://gamewith.net/genshin-impact/article/show/47144",
+      "https://game8.co/games/Genshin-Impact/archives/462004"
+    ],
+    "weapons": [
+      {
+        "key": "FavoniusLance"
+      },
+      {
+        "key": "TheCatch"
+      },
+      {
+        "key": "PrototypeStarglitter"
+      },
+      {
+        "key": "EngulfingLightning"
+      },
+      {
+        "key": "MountainBracingBolt",
+        "fallback": true
+      },
+      {
+        "key": "SkywardSpine",
+        "fallback": true
+      },
+      {
+        "key": "KitainCrossSpear",
+        "fallback": true
+      },
+      {
+        "key": "SacrificersStaff",
+        "fallback": true
+      }
+    ]
   }
 }
