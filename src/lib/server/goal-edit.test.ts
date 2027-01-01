@@ -210,6 +210,31 @@ describe("saveGoalEdit", () => {
     assert.equal((await s.edit(add("a", "Albedo"))).status, "ok");
   });
 
+  it("aims an owned character without Builds at the default, and suggests nothing when the read fails", async () => {
+    const talents = { normal: 1, skill: 1, burst: 1 };
+    const owned = [
+      {
+        name_id: "Hutao",
+        isOwned: true,
+        progress: { ...hutao, level: 70, ascension: 4, talents },
+      },
+    ];
+    for (const [builds, level, ascension] of [
+      [async () => null, 70, 4],
+      [async () => Promise.reject(new Error("CDN down")), 90, 6],
+    ] as const) {
+      const s = server();
+      s.sources.builds = builds;
+      s.sources.roster.read = async (_userId, column) => ({
+        data: column === "roster" ? owned : [],
+        rev: "r",
+        error: null,
+      });
+      assert.equal((await s.edit(add("a"))).status, "ok");
+      assert.deepEqual(s.goals()[0].target, { level, ascension, talents });
+    }
+  });
+
   it("refuses what the planner can't do, and saves nothing", async () => {
     const full = Array.from({ length: MAX_CALCULATOR_GOALS }, (_, i) =>
       createCharacterGoal("Albedo", { id: `g${i}` }),

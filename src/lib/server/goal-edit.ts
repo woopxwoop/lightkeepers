@@ -113,16 +113,16 @@ export function suggestedTarget(
   return plannerTargetFromBuilds(summary, row.promotes);
 }
 
-/** The summary from the source; one that can't be read suggests nothing. */
+/** The summary from the source: null when there is none, undefined when it can't be read. */
 async function loadSummary(
   catalog: UpgradeCostsCatalog,
   nameId: string,
   builds: GoalEditSources["builds"],
-): Promise<CharacterIndex | null> {
+): Promise<CharacterIndex | null | undefined> {
   try {
     return await builds(simKeyForCatalogCharacter(catalog, nameId));
   } catch {
-    return null;
+    return undefined;
   }
 }
 
@@ -149,8 +149,9 @@ export async function saveGoalEdit(
     edit.edit === "add" && edit.kind === "character"
       ? resolveCatalogCharacterId(context.catalog, edit.item)
       : null;
-  const summary =
-    nameId && (await loadSummary(context.catalog, nameId, sources.builds));
+  const summary = nameId
+    ? await loadSummary(context.catalog, nameId, sources.builds)
+    : undefined;
 
   for (let attempt = 0; attempt < WRITE_ATTEMPTS; attempt++) {
     const current = await sources.goals.read(userId, "goals");
@@ -177,8 +178,8 @@ export async function saveGoalEdit(
         const { owned, weapons, rev, error } = await readOwned(sources, userId);
         if (error) return { status: "error", error };
         Object.assign(context, { owned, weapons });
-        if (nameId && summary) {
-          const worn = summary.builds
+        if (nameId && summary !== undefined) {
+          const worn = summary?.builds
             ? await readWornGear(sources.roster, userId)
             : null;
           if (worn?.error) return { status: "error", error: worn.error };
