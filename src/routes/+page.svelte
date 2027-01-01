@@ -1,9 +1,10 @@
 <script lang="ts">
-  import { rosterPath } from "#lib/ui/nav-links.js";
+  import { appPath, rosterPath } from "#lib/ui/nav-links.js";
   import { resolve } from "$app/paths";
   import { showRosterSetup } from "#lib/stores/roster.js";
   import PageShell from "#lib/ui/components/PageShell.svelte";
   import IconDiscord from "#lib/ui/icons/IconDiscord.svelte";
+  import IconMonitor from "#lib/ui/icons/IconMonitor.svelte";
   import { DISCORD_INVITE_URL } from "#lib/site.js";
   import { siteAssetUrl } from "#lib/utils.js";
 
@@ -93,14 +94,29 @@
       <span class="hook-accent">teams, builds, and pulls.</span>
     </h1>
     <a
-      class="discord-cta"
+      class="hero-link"
       href={DISCORD_INVITE_URL}
       target="_blank"
       rel="noopener noreferrer"
     >
       <IconDiscord size={18} />
       <span>Join the Discord</span>
-      <span class="discord-cta-hint">support, feedback, & updates</span>
+      <span class="hero-link-hint">support, feedback, & updates</span>
+    </a>
+    <!-- A line under Discord on phones, a card beside the headline from 1024px. -->
+    <a class="hero-link app-link" href={appPath}>
+      <IconMonitor size={18} />
+      <span>Desktop app</span>
+      <span class="hero-link-hint">open beta for Windows</span>
+      <!-- Lazy, so phones never load it. -->
+      <img
+        src="/desktop-app/home-card.webp"
+        width="1000"
+        height="340"
+        alt=""
+        loading="lazy"
+        fetchpriority="low"
+      />
     </a>
   </header>
 
@@ -142,6 +158,7 @@
 
 <style>
   .hero {
+    position: relative;
     display: flex;
     flex-direction: column;
     gap: var(--space-4);
@@ -165,7 +182,7 @@
     color: var(--accent-2);
   }
 
-  .discord-cta {
+  .hero-link {
     display: inline-flex;
     align-items: center;
     gap: 0.5rem;
@@ -179,19 +196,79 @@
     transition: color var(--control-duration) var(--control-ease);
   }
 
-  .discord-cta:hover {
+  .hero-link:hover {
     color: var(--accent-2);
   }
 
-  .discord-cta-hint {
+  .hero-link-hint {
     font-family: var(--font-body);
     font-size: var(--text-sm);
     font-weight: 400;
     color: var(--foreground-mid);
   }
 
-  .discord-cta:hover .discord-cta-hint {
+  .hero-link:hover .hero-link-hint {
     color: inherit;
+  }
+
+  .app-link {
+    margin-top: calc(-1 * var(--space-2));
+  }
+
+  .app-link img {
+    display: none;
+  }
+
+  @media (min-width: 1024px) {
+    /* As wide as a card in the grid below, and only as tall as the hero. */
+    .app-link {
+      position: absolute;
+      inset: 0 0 0 auto;
+      flex-direction: column;
+      align-items: flex-start;
+      justify-content: flex-end;
+      gap: 0;
+      width: calc((100% - 2 * var(--space-3)) / 3);
+      margin: 0;
+      padding: var(--space-4);
+      overflow: hidden;
+      border-radius: var(--radius-lg);
+      background: var(--surface-raised);
+      font-size: var(--text-base);
+      font-weight: 600;
+    }
+
+    .app-link:hover {
+      color: var(--foreground-color);
+    }
+
+    .app-link > :global(svg) {
+      display: none;
+    }
+
+    .app-link .hero-link-hint::first-letter {
+      text-transform: uppercase;
+    }
+
+    .app-link img {
+      --picture-left: max(10.75rem, 40%);
+      display: block;
+      position: absolute;
+      top: 1.1rem;
+      left: var(--picture-left);
+      width: calc(100% - var(--picture-left));
+      height: calc(100% - 1.1rem);
+      max-width: none;
+      border-radius: var(--radius-md) 0 0 0;
+      object-fit: cover;
+      object-position: left top;
+      opacity: 0.85;
+      transition: opacity var(--motion-duration-slow) var(--motion-ease);
+    }
+
+    .app-link:hover img {
+      opacity: 1;
+    }
   }
 
   .feature-grid {
@@ -350,7 +427,8 @@
   @media (prefers-reduced-motion: reduce) {
     .feature-card,
     .feature-art,
-    .feature-arrow {
+    .feature-arrow,
+    .app-link img {
       transition: none;
     }
 

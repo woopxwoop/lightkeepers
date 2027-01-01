@@ -73,6 +73,27 @@ for (const route of routes) {
   });
 }
 
+test("the home page links to the desktop app, with its picture on wide screens only", async ({
+  page,
+}) => {
+  const pictures: string[] = [];
+  page.on("request", (request) => {
+    if (request.url().includes("/desktop-app/")) pictures.push(request.url());
+  });
+  const link = page.getByRole("link", { name: /^Desktop app/ });
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/", { waitUntil: "load" });
+  await expect(link).toHaveAttribute("href", "/app");
+  await expect(link).toContainText("open beta for Windows");
+  await expect(link.locator("img")).toBeHidden();
+  expect(pictures).toEqual([]);
+
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await expect(link.locator("img")).toBeVisible();
+  await expect.poll(() => pictures.length).toBe(1);
+});
+
 test("the home page starts a new visitor on Characters, in edit mode", async ({
   page,
 }) => {
