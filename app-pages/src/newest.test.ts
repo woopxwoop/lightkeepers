@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { Newest, type State } from "./newest.ts";
+import { keep, Newest, type State } from "./newest.ts";
 import { random } from "./random.ts";
 
 test("only the newest answer of the current account shows, in any order", async () => {
@@ -92,4 +92,47 @@ test("wants one read at a time, again after a failure, and not while it is fresh
     }
   }
   assert.ok(failures > 300);
+});
+
+test("keeps every equal part of an answer, and never changes what it says", () => {
+  let kept = 0;
+  for (let seed = 0; seed < 3000; seed++) {
+    const pick = random(seed);
+    const make = (deep: number): unknown => {
+      const kind = deep ? pick(6) : pick(4);
+      if (kind < 4) return [null, pick(3), pick(2) > 0, "a"][kind];
+      if (kind === 4) return Object.fromEntries(["a", "b", "c"].slice(pick(3)).map((key) => [key, make(deep - 1)]));
+      const ids = pick(2);
+      return Array.from({ length: pick(5) }, () => (ids ? { id: pick(4), is: make(deep - 1) } : make(deep - 1)));
+    };
+    /** The same answer with a few things changed or moved. */
+    const edit = (value: unknown): unknown => {
+      if (!pick(12)) return make(2);
+      if (Array.isArray(value)) {
+        const rows = value.map(edit);
+        if (rows.length && !pick(4)) rows.unshift(rows.pop());
+        if (!pick(6)) rows.splice(pick(rows.length + 1), pick(2), make(1));
+        return rows;
+      }
+      if (!value || typeof value !== "object") return value;
+      return Object.fromEntries(Object.entries(value).map(([key, part]) => [key, edit(part)]));
+    };
+    const old = make(4);
+    const next = pick(3) ? edit(old) : structuredClone(old);
+    const [wasOld, wasNext] = [JSON.stringify(old), structuredClone(next)];
+    const same = JSON.stringify(next) === wasOld;
+    const got = keep(old, next);
+    assert.deepEqual(got, wasNext, `seed ${seed}`);
+    assert.equal(JSON.stringify(old), wasOld, `seed ${seed}`);
+    if (!same) continue;
+    assert.equal(got, old, `seed ${seed}`);
+    if (old && typeof old === "object") kept++;
+  }
+  assert.ok(kept > 300);
+
+  const rows = [{ id: 1, name: "a" }, { id: 2, name: "b" }, { id: 3, name: "c" }];
+  const moved = keep(rows, [{ id: 3, name: "c" }, { id: 1, name: "a" }, { id: 2, name: "new" }]);
+  assert.equal(moved[0], rows[2]);
+  assert.equal(moved[1], rows[0]);
+  assert.deepEqual(moved[2], { id: 2, name: "new" });
 });

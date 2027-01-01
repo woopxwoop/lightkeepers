@@ -13,19 +13,12 @@ import type { Chain } from "#lib/planner/crafting.js";
 import type { Group } from "./live.ts";
 import { people } from "./people.svelte.ts";
 import Planner from "./Planner.svelte";
+import { session, type View } from "./session.ts";
 import { tauri } from "./tauri.ts";
 import "#lib/ui/tokens.css";
 import "./panels.css";
 import "./primary.css";
 import "./tint.css";
-
-/** What the shell knows of the account. It gives this to `see`. */
-export type View = {
-  has_key: boolean;
-  outdated?: boolean;
-  uid: number | null;
-  roster: { synced_at: number | null } | null;
-};
 
 /**
  * Starts the pages in their elements. The shell shows one at a time, and says
@@ -45,17 +38,13 @@ export async function start(
     chains: [] as Chain[],
     uid: null as number | null,
   });
-  /** The account and upload that `opened` was read for. */
-  let read = "";
-  /** What the pages opened so far show from the site. */
-  const opened = new Set<typeof people | typeof feats | typeof teams | typeof audits>();
-
   await Promise.all([
     tauri.event.listen<Tracking>("tracking", ({ payload }) => {
       goals.hear(payload);
       // The site is back.
       if (!payload.goals || payload.offline) return;
-      for (const source of opened) if (source.state.failed) void source.load();
+      session.retry();
+      people.retry();
     }),
     tauri.event.listen<[Group[] | null, number | null, number | null, Chain[]?]>("groups", ({ payload }) => {
       if (goals.keeps(payload[0])) return;
@@ -81,30 +70,20 @@ export async function start(
   mount(Endgame, { target: endgame, props: teamsShown });
 
   return {
-    see({ has_key, outdated = false, uid, roster }: View) {
-      props.uid = uid;
-      goals.connected = has_key;
-      goals.outdated = outdated;
-      const next = has_key ? `synced ${roster?.synced_at ?? "never"}` : "";
-      if (next === read) return;
-      read = next;
-      for (const source of opened) {
-        if (has_key) void source.load();
-        else source.clear();
-      }
+    see(view: View) {
+      props.uid = view.uid;
+      goals.connected = view.has_key;
+      goals.outdated = view.outdated ?? false;
+      session.see(view);
     },
     /** A page came into view. For `endgame`, `tab` says which of its three. */
     look(page: string, tab?: string) {
       if (tab && tab in TAB_NAMES) teamsShown.tab = tab as EndgameTab;
       const source = { characters: people, achievements: feats, endgame: teams, audit: audits }[page];
       if (!source) return;
-      opened.add(source);
+      session.look(source);
       // Audit reads the Traveler's element from the characters.
-      if (source === audits) opened.add(people);
-      if (!goals.connected) return;
-      // Reading the teams again would drop the player's picks.
-      if (source === teams) teams.open();
-      else void source.load();
+      if (source === audits) session.add(people);
     },
     audit: !!audit,
   };
