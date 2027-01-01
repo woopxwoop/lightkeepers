@@ -7,16 +7,24 @@
     options,
     value = $bindable(),
     class: className = "",
+    fill = false,
     "aria-label": ariaLabel = "Options",
   }: {
     options: readonly Option[];
     value: T;
     class?: string;
+    /** For names: written as given, and sharing the full width on a phone. */
+    fill?: boolean;
     "aria-label"?: string;
   } = $props();
 </script>
 
-<div class="segmented {className}" role="group" aria-label={ariaLabel}>
+<div
+  class="segmented {className}"
+  class:fill
+  role="group"
+  aria-label={ariaLabel}
+>
   {#each options as option (option.value)}
     <button
       type="button"
@@ -52,6 +60,20 @@
     color: var(--foreground-mid);
     transition: var(--control-transition);
     touch-action: manipulation;
+  }
+
+  .fill .segment {
+    text-transform: none;
+  }
+
+  @media (max-width: 640px) {
+    .fill {
+      display: flex;
+    }
+
+    .fill .segment {
+      flex: 1;
+    }
   }
 
   .segment:hover:not(.segment-active) {

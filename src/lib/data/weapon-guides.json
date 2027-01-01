@@ -417,16 +417,7 @@
         "key": "AlleyHunter"
       },
       {
-        "key": "Rust"
-      },
-      {
         "key": "SongOfStillness"
-      },
-      {
-        "key": "TheViridescentHunt"
-      },
-      {
-        "key": "AmosBow"
       },
       {
         "key": "ChainBreaker",
@@ -441,15 +432,7 @@
         "fallback": true
       },
       {
-        "key": "Hamayumi",
-        "fallback": true
-      },
-      {
         "key": "RavenBow",
-        "fallback": true
-      },
-      {
-        "key": "Slingshot",
         "fallback": true
       }
     ]
@@ -599,7 +582,133 @@
         "key": "FavoniusLance",
         "fallback": true
       }
-    ]
+    ],
+    "builds": {
+      "dendro-lunar": [
+        {
+          "key": "StaffOfTheScarletSands"
+        },
+        {
+          "key": "PrimordialJadeWingedSpear"
+        },
+        {
+          "key": "DisasterAndRemorse"
+        },
+        {
+          "key": "LumidouceElegy"
+        },
+        {
+          "key": "FracturedHalo"
+        },
+        {
+          "key": "StaffOfHoma"
+        },
+        {
+          "key": "SymphonistOfScents"
+        },
+        {
+          "key": "BalladOfTheFjords"
+        },
+        {
+          "key": "Deathmatch"
+        },
+        {
+          "key": "DragonsBane"
+        },
+        {
+          "key": "WhiteTassel"
+        },
+        {
+          "key": "MissiveWindspear"
+        },
+        {
+          "key": "CrimsonMoonsSemblance",
+          "fallback": true
+        },
+        {
+          "key": "BloodsoakedRuins",
+          "fallback": true
+        },
+        {
+          "key": "SkywardSpine",
+          "fallback": true
+        },
+        {
+          "key": "KitainCrossSpear",
+          "fallback": true
+        },
+        {
+          "key": "SacrificersStaff",
+          "fallback": true
+        },
+        {
+          "key": "FavoniusLance",
+          "fallback": true
+        }
+      ],
+      "stellar-conduct": [
+        {
+          "key": "StaffOfTheScarletSands"
+        },
+        {
+          "key": "FracturedHalo"
+        },
+        {
+          "key": "PrimordialJadeWingedSpear"
+        },
+        {
+          "key": "DisasterAndRemorse"
+        },
+        {
+          "key": "LumidouceElegy"
+        },
+        {
+          "key": "StaffOfHoma"
+        },
+        {
+          "key": "SymphonistOfScents"
+        },
+        {
+          "key": "BalladOfTheFjords"
+        },
+        {
+          "key": "Deathmatch"
+        },
+        {
+          "key": "CalamityQueller"
+        },
+        {
+          "key": "SongOfTheVigil"
+        },
+        {
+          "key": "MissiveWindspear"
+        },
+        {
+          "key": "CrimsonMoonsSemblance",
+          "fallback": true
+        },
+        {
+          "key": "VortexVanquisher",
+          "fallback": true
+        },
+        {
+          "key": "SkywardSpine",
+          "fallback": true
+        },
+        {
+          "key": "KitainCrossSpear",
+          "fallback": true
+        },
+        {
+          "key": "SacrificersStaff",
+          "fallback": true
+        },
+        {
+          "key": "FavoniusLance",
+          "fallback": true
+        }
+      ]
+    }
   },
   "Klee": {
     "sources": [
@@ -760,6 +869,118 @@
         "key": "MagicGuide",
         "fallback": true
       }
-    ]
+    ],
+    "builds": {
+      "swirl": [
+        {
+          "key": "SunnyMorningSleepIn"
+        },
+        {
+          "key": "StarcallersWatch"
+        },
+        {
+          "key": "AThousandFloatingDreams"
+        },
+        {
+          "key": "NightweaversLookingGlass"
+        },
+        {
+          "key": "SacrificialFragments"
+        },
+        {
+          "key": "EtherlightSpindlelute"
+        },
+        {
+          "key": "FavoniusCodex"
+        },
+        {
+          "key": "FruitOfFulfillment"
+        },
+        {
+          "key": "BlackmarrowLantern"
+        },
+        {
+          "key": "HakushinRing",
+          "fallback": true
+        },
+        {
+          "key": "PrototypeAmber",
+          "fallback": true
+        },
+        {
+          "key": "WanderingEvenstar",
+          "fallback": true
+        },
+        {
+          "key": "MagicGuide",
+          "fallback": true
+        }
+      ],
+      "stellar-swirl": [
+        {
+          "key": "SunnyMorningSleepIn"
+        },
+        {
+          "key": "StarsealedEdict"
+        },
+        {
+          "key": "StarcallersWatch"
+        },
+        {
+          "key": "AThousandFloatingDreams"
+        },
+        {
+          "key": "ReliquaryOfTruth"
+        },
+        {
+          "key": "NocturnesCurtainCall"
+        },
+        {
+          "key": "TomeOfTheEternalFlow"
+        },
+        {
+          "key": "NightweaversLookingGlass"
+        },
+        {
+          "key": "TheWidsith"
+        },
+        {
+          "key": "KagurasVerity"
+        },
+        {
+          "key": "LostPrayerToTheSacredWinds"
+        },
+        {
+          "key": "SacrificialFragments"
+        },
+        {
+          "key": "DawningFrost"
+        },
+        {
+          "key": "WintersHeavyHeart"
+        },
+        {
+          "key": "SacrificialJade"
+        },
+        {
+          "key": "ClashOfKings"
+        },
+        {
+          "key": "BlackmarrowLantern"
+        },
+        {
+          "key": "WanderingEvenstar",
+          "fallback": true
+        },
+        {
+          "key": "EchoesOfTheHeart",
+          "fallback": true
+        },
+        {
+          "key": "MagicGuide",
+          "fallback": true
+        }
+      ]
+    }
   }
 }

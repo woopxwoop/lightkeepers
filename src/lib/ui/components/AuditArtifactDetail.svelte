@@ -59,7 +59,7 @@
     <span class="label">
       <InfoPopover label="Rolls never flagged" align="start">
         {audit.guideOnly
-          ? "We have no sims for this character yet."
+          ? `We have no sims for this ${audit.buildId ? "build" : "character"} yet.`
           : "Artifacts matter little here."}
       </InfoPopover>
     </span>

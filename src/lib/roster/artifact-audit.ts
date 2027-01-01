@@ -20,6 +20,7 @@ import {
   recommendedSets,
   recommendedSubstatsFromBuilds,
 } from "#lib/characters/character-builds.js";
+import { buildSummary } from "#lib/characters/build-summary.js";
 import {
   INVENTORY_ARTIFACT_SLOTS,
   type RosterBuildView,
@@ -130,6 +131,7 @@ export type ArtifactRollAudit = {
 export type ArtifactAudit = {
   /** No sims: the guide alone decides, and rolls are never flagged. */
   guideOnly?: true;
+  buildId?: string;
   buildName?: string;
   recommendations?: {
     approved: ReturnType<typeof guidedSets>["approved"];
@@ -405,17 +407,23 @@ export function auditArtifacts(input: AuditInput): ArtifactAudit | null {
 
   const candidates = input.guide?.builds;
   if (!candidates?.length) return gradeBuild(input, builds);
-  // Prefer a passing build, then the closest set and mains. Guide order settles ties.
+  // A build whose set and mains both pass, then the closest set and mains. Guide
+  // order settles ties. Substats stay out of it: without sims a build's rolls
+  // are never flagged, so it would win over one that has them.
+  const passes = (a: ArtifactAudit) => a.set.ok && a.mains.length === 0;
   return candidates
-    .map((build) => gradeBuild(input, builds, build))
+    .map((build) => gradeBuild(input, buildSummary(builds, build.id), build))
     .sort(
       (a, b) =>
-        Number(a.needsAttention) - Number(b.needsAttention) ||
+        Number(passes(b)) - Number(passes(a)) ||
         Number(b.set.ok) - Number(a.set.ok) ||
         Number(!!a.set.fallback) - Number(!!b.set.fallback) ||
-        a.mains.length - b.mains.length ||
-        gradeRank(b.rolls) - gradeRank(a.rolls),
+        a.mains.length - b.mains.length,
     )[0]!;
+}
+
+function gradeRank(rolls: ArtifactRollAudit | null) {
+  return rolls ? ["poor", "fair", "good", "great"].indexOf(rolls.grade) : -1;
 }
 
 /** Whether our sims say anything about this character's gear. */
@@ -425,10 +433,6 @@ function hasSimGear(builds: CharacterIndex): boolean {
     builds.sets.length > 0 ||
     MAIN_SLOTS.some((slot) => builds.main_stats?.[slot]?.length > 0)
   );
-}
-
-function gradeRank(rolls: ArtifactRollAudit | null) {
-  return rolls ? ["poor", "fair", "good", "great"].indexOf(rolls.grade) : -1;
 }
 
 function gradeBuild(
@@ -544,6 +548,7 @@ function gradeBuild(
 
   return {
     ...(guideOnly ? { guideOnly } : {}),
+    ...(build?.id ? { buildId: build.id } : {}),
     buildName: build?.name,
     recommendations:
       sets && wanted
@@ -726,7 +731,7 @@ export function artifactChips(audit: ArtifactAudit | null): ArtifactChip[] {
       tone: "ok",
       detail: r.flaggable
         ? `${r.rolls.toFixed(1)} rolls · target ${r.cutoffs.great} for Great`
-        : `${r.rolls.toFixed(1)} rolls · target ${r.cutoffs.great} for Great · ${audit.guideOnly ? "no sims for this character yet" : "artifacts change this character's damage only a little"}, so this is never flagged`,
+        : `${r.rolls.toFixed(1)} rolls · target ${r.cutoffs.great} for Great · ${audit.guideOnly ? `no sims for this ${audit.buildId ? "build" : "character"} yet` : "artifacts change this character's damage only a little"}, so this is never flagged`,
     });
   } else if (r) {
     const n = audit.weakPieces;

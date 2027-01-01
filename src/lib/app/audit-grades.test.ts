@@ -57,7 +57,7 @@ describe("loadAuditGrades", () => {
   });
 
   for (const artifactChecks of [true, false]) {
-    it(`${artifactChecks ? "requests" : "never requests"} artifacts with the checks ${artifactChecks ? "on" : "off"}`, async () => {
+    it(`requests artifacts with the checks ${artifactChecks ? "on" : "off"}: they also pick the build`, async () => {
       clearRosterInventory();
       const requested: string[] = [];
       mock.method(globalThis, "fetch", async (input: RequestInfo | URL) => {
@@ -69,9 +69,8 @@ describe("loadAuditGrades", () => {
       });
       try {
         await loadAuditGrades({ artifactChecks });
-        assert.equal(
+        assert.ok(
           requested.some((url) => url.includes("/api/roster/artifacts")),
-          artifactChecks,
         );
       } finally {
         mock.restoreAll();

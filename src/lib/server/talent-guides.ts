@@ -15,10 +15,14 @@ import type {
 export const MAIN_TALENT_MIN = 8;
 export const USEFUL_TALENT_MIN = 6;
 
-export type TalentGuide = TalentDamageOrder & {
-  sources: string[];
+type TalentLevels = TalentDamageOrder & {
   main?: TalentSlot[];
   useful?: TalentSlot[];
+};
+export type TalentGuide = TalentLevels & {
+  sources: string[];
+  /** By build id, for builds that level talents differently (ADR-0051). */
+  builds?: Record<string, TalentLevels>;
 };
 
 const allGuides = new Map(
@@ -32,7 +36,7 @@ export const TALENT_GUIDES: ReadonlyMap<string, TalentGuide> = new Map(
   ),
 );
 
-function guidePriority(guide: TalentGuide): CharacterGuidePriority {
+function guidePriority(guide: TalentLevels): CharacterGuidePriority {
   return {
     override: false,
     talent_priority: guide.order,
@@ -43,10 +47,11 @@ function guidePriority(guide: TalentGuide): CharacterGuidePriority {
   };
 }
 
-/** Add the character's talent guide. No summary stays no summary. */
+/** Add the talent guide of the character, or of one build. No summary stays no summary. */
 export function withTalentGuide<T extends CharacterIndex | null>(
   key: string,
   summary: T,
+  build?: string,
 ): T {
   const guide = allGuides.get(key);
   if (!guide || !summary) return summary;
@@ -58,6 +63,9 @@ export function withTalentGuide<T extends CharacterIndex | null>(
   }
   return {
     ...summary,
-    guide_priority: { ...guidePriority(guide), ...summary.guide_priority },
+    guide_priority: {
+      ...guidePriority((build && guide.builds?.[build]) || guide),
+      ...summary.guide_priority,
+    },
   };
 }

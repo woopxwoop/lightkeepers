@@ -33,6 +33,8 @@ type GuideSet = (Pair | { key: string; count: number }) & {
   fallback?: true;
 };
 export type GuideBuild = Record<Slot, string[]> & {
+  /** Set on every build of a character with several (ADR-0051). */
+  id?: string;
   name: string;
   sets: GuideSet[];
   must: string[];

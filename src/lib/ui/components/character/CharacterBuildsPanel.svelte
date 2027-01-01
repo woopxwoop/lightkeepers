@@ -5,9 +5,11 @@
   import StatsSections from "#lib/ui/components/character/builds-panel/StatsSections.svelte";
   import UpgradePriorities from "#lib/ui/components/character/builds-panel/UpgradePriorities.svelte";
   import StatGoalsSection from "#lib/ui/components/character/builds-panel/StatGoalsSection.svelte";
-  import { loadArtifactGuides } from "#lib/equipment/equipment-data.js";
-  import type { ArtifactGuide } from "#lib/roster/artifact-guides.js";
-  import { loadRosterArtifacts } from "#lib/app/roster-inventory.js";
+  import SegmentedControl from "#lib/ui/components/SegmentedControl.svelte";
+  import { loadWornGear } from "#lib/app/worn-summary.js";
+  import { buildGuide, buildSummary } from "#lib/characters/build-summary.js";
+  import { wornBuildId, type WornGear } from "#lib/roster/worn-build.js";
+  import { charactersOwned } from "#lib/stores/roster.js";
   import {
     CRIMSON_WITCH_FAVICON_URL,
     type CrimsonWitchLink,
@@ -36,14 +38,25 @@
     crimsonWitchLinks: CrimsonWitchLink[];
   } = $props();
 
-  let guides = $state.raw<ReadonlyMap<string, ArtifactGuide>>();
-  let guide = $derived(guides?.get(goodKey));
+  let gear = $state.raw<Omit<WornGear, "roster">>();
   onMount(() => {
-    void loadRosterArtifacts().catch(() => {});
-    void loadArtifactGuides()
-      .then((loaded) => (guides = loaded))
-      .catch(() => {});
+    void loadWornGear().then((loaded) => (gear = loaded));
   });
+
+  let options = $derived(
+    builds?.builds?.map(({ id, name }) => ({ value: id, label: name })) ?? [],
+  );
+  /** What they wear, else the guide's first, until they pick for this character. */
+  let picked = $state.raw<{ key: string; id: string }>();
+  let worn = $derived(
+    gear &&
+      wornBuildId(builds, kit.name_id, { roster: $charactersOwned, ...gear }),
+  );
+  let buildId = $derived(
+    (picked?.key === goodKey ? picked.id : worn) ?? options[0]?.value ?? "",
+  );
+  let shown = $derived(builds && buildSummary(builds, buildId));
+  let guide = $derived(buildGuide(gear?.guides?.get(goodKey), buildId));
 </script>
 
 <div
@@ -52,16 +65,26 @@
   aria-labelledby="tab-builds"
   tabindex="0"
 >
-  {#if builds}
-    <EquipmentSections {builds} {guide} {elColor} />
-    <StatsSections {builds} {guide} {elColor} />
-    <UpgradePriorities {kit} {builds} />
-    <StatGoalsSection {kit} {builds} {goodKey} {goodKeyMap} />
+  {#if shown}
+    {#if options.length > 1}
+      <div class="build-switch">
+        <SegmentedControl
+          {options}
+          bind:value={() => buildId, (id) => (picked = { key: goodKey, id })}
+          fill
+          aria-label="Build"
+        />
+      </div>
+    {/if}
+    <EquipmentSections builds={shown} {guide} {elColor} />
+    <StatsSections builds={shown} {guide} {elColor} />
+    <UpgradePriorities {kit} builds={shown} />
+    <StatGoalsSection {kit} builds={shown} {goodKey} {goodKeyMap} />
 
-    {#if builds.notes}
+    {#if shown.notes}
       <section class="board-section notes-section">
         <h2 class="section-title">Notes</h2>
-        <p class="build-notes">{builds.notes}</p>
+        <p class="build-notes">{shown.notes}</p>
       </section>
     {/if}
   {:else}
@@ -106,6 +129,10 @@
 </div>
 
 <style>
+  .build-switch {
+    padding: 16px 16px var(--space-3);
+  }
+
   .muted-note {
     font-size: var(--text-xs);
     color: var(--foreground-mid);

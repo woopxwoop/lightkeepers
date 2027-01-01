@@ -107,12 +107,12 @@ function account(levels: number[], flags: string[] = [], weapons = false) {
     roster: {
       async read(user, key) {
         assert.equal(user, "u");
-        assert.ok(key === "roster" || key === "weapons");
+        assert.ok(["roster", "weapons", "artifacts"].includes(key));
         return {
           data:
             key === "roster"
               ? roster
-              : weapons
+              : weapons && key === "weapons"
                 ? [
                     {
                       key: "StaffOfHoma",

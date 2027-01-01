@@ -118,10 +118,10 @@ function knownNeeds(needs: Teammate): boolean {
 }
 const rank = (grade?: string) =>
   ["poor", "fair", "good", "great"].indexOf(grade ?? "");
-it("validates all 37 builds against character, set and stat data", () => {
+it("validates all 35 builds against character, set and stat data", () => {
   const known = new Set(sets.map((s) => toGoodKey(s.name)));
   assert.equal(guides.size, 31);
-  assert.equal([...guides.values()].flatMap((g) => g.builds).length, 37);
+  assert.equal([...guides.values()].flatMap((g) => g.builds).length, 35);
   for (const [key, g] of guides) {
     assert.ok(Object.hasOwn(bases, key), key);
     for (const b of g.builds) {
@@ -376,7 +376,8 @@ it("labels and ER notes leave counts, row order and action chips alone, even wit
       };
       const rows = gradeAuditRoster({
         roster,
-        artifacts: off ? null : artifacts,
+        artifacts,
+        artifactChecks: !off,
         weapons: [],
         summaryFor,
         summaryError: false,
@@ -410,7 +411,8 @@ it("labels and ER notes leave counts, row order and action chips alone, even wit
       gradeAuditRoster({
         roster,
         weapons: [],
-        artifacts: null,
+        artifacts: [],
+        artifactChecks: false,
         summaryFor,
         summaryError: false,
         resolvers: {},
@@ -1292,7 +1294,7 @@ it("a less recommended set passes as usable, with only better sets to pick", () 
       }
     }
   }
-  assert.deepEqual([checked, recommended], [23, 1]);
+  assert.deepEqual([checked, recommended], [21, 1]);
 });
 
 it("shows the reaction label in the audit when the set is worn", () => {

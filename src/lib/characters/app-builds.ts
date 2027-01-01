@@ -9,6 +9,7 @@ import {
   weaponPicks,
   type RecommendedSet,
 } from "#lib/characters/character-builds.js";
+import { buildGuide, buildSummary } from "#lib/characters/build-summary.js";
 import {
   kitConstellation,
   kitSkillIcon,
@@ -139,14 +140,46 @@ function appTalents(
   return { targets, lowPriority };
 }
 
+/** What the Builds tab recommends for one summary. */
+function recommended(
+  kit: Pick<CharacterKit, "skills" | "constellations" | "rarity">,
+  summary: CharacterIndex,
+  guide: ArtifactGuide | undefined,
+) {
+  const weapons = weaponPicks(summary, (key) => weaponStars(key) ?? 0);
+  return {
+    weapons: [
+      ...weapons.best.map(weapon),
+      ...weapons.usable.map((key) => ({ ...weapon(key), ...usable(true) })),
+    ],
+    sets: setPicks(summary, guide).map(setTile),
+    mainStats: MAIN_STAT_SLOTS.map(({ key, label }) => ({
+      slot: label,
+      icon: artifactSlotIconUrl(key),
+      stats: mainPicks(summary, guide, key).map(mainPickName),
+    })),
+    substats: substatPicks(summary, guide).map((pick) => ({
+      name: substatPickName(pick),
+      icon: statIconUrl(pick.key),
+    })),
+    talents: appTalents(kit, summary),
+    invest: investSections(kit, summary).map(
+      ({ kind, title, subtitle, simMissing, rows }) => ({
+        title,
+        subtitle,
+        fromGuide: simMissing,
+        rows: rows.map((row) => investRow(kind, row)),
+      }),
+    ),
+  };
+}
+
 /** `outdated`: the character changed since the sims, so there are no builds. */
 export function appBuilds(
   kit: Pick<CharacterKit, "title" | "skills" | "constellations" | "rarity">,
   summary: CharacterIndex | null,
   guide?: ArtifactGuide,
 ) {
-  const weapons =
-    summary && weaponPicks(summary, (key) => weaponStars(key) ?? 0);
   const outdated = summary?.upToDate === false;
   return {
     title: kit.title ?? "",
@@ -157,37 +190,21 @@ export function appBuilds(
     },
     constellations: [1, 2, 3, 4, 5, 6].map((c) => kitConstellation(kit, c)),
     outdated,
-    builds:
-      summary && weapons && !outdated
-        ? {
-            weapons: [
-              ...weapons.best.map(weapon),
-              ...weapons.usable.map((key) => ({
-                ...weapon(key),
-                ...usable(true),
-              })),
-            ],
-            sets: setPicks(summary, guide).map(setTile),
-            mainStats: MAIN_STAT_SLOTS.map(({ key, label }) => ({
-              slot: label,
-              icon: artifactSlotIconUrl(key),
-              stats: mainPicks(summary, guide, key).map(mainPickName),
-            })),
-            substats: substatPicks(summary, guide).map((pick) => ({
-              name: substatPickName(pick),
-              icon: statIconUrl(pick.key),
-            })),
-            talents: appTalents(kit, summary),
-            invest: investSections(kit, summary).map(
-              ({ kind, title, subtitle, simMissing, rows }) => ({
-                title,
-                subtitle,
-                fromGuide: simMissing,
-                rows: rows.map((row) => investRow(kind, row)),
-              }),
+    builds: summary && !outdated ? recommended(kit, summary, guide) : null,
+    // Older apps read `builds` alone, so it stays the mix of every build.
+    ...(summary?.builds && !outdated
+      ? {
+          separateBuilds: summary.builds.map(({ id, name }) => ({
+            id,
+            name,
+            ...recommended(
+              kit,
+              buildSummary(summary, id),
+              buildGuide(guide, id),
             ),
-          }
-        : null,
+          })),
+        }
+      : {}),
   };
 }
 export type AppBuilds = ReturnType<typeof appBuilds>;
