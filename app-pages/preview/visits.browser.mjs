@@ -18,7 +18,7 @@ async function start(t, { query = "", ...first } = {}) {
   await page.route("https://**", (route) =>
     route.fulfill({ contentType: "image/svg+xml", body }),
   );
-  await page.addInitScript(() => {
+  await page.addInitScript((first) => {
     const site = (window.site = {
       change: {},
       hold: false,
@@ -27,6 +27,8 @@ async function start(t, { query = "", ...first } = {}) {
       asked: [],
       heard: {},
     });
+    Object.assign(site, first);
+    Object.defineProperty(document, "hidden", { get: () => !!site.hidden });
     let bridge;
     Object.defineProperty(window, "__TAURI__", {
       get: () => bridge,
@@ -57,10 +59,6 @@ async function start(t, { query = "", ...first } = {}) {
     };
     site.see = (change) =>
       site.heard.changed({ payload: Object.assign(site.view, change) });
-  });
-  await page.addInitScript((first) => {
-    Object.assign(site, first);
-    Object.defineProperty(document, "hidden", { get: () => !!site.hidden });
   }, first);
   await page.goto("http://localhost:5286/" + query);
   await page.locator("#planner").waitFor({ state: "attached" });
