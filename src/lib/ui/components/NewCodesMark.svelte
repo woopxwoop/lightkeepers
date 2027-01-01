@@ -26,8 +26,8 @@
 <style>
   .mark {
     position: absolute;
-    top: -0.8rem;
-    right: -0.75rem;
+    top: -0.55rem;
+    right: -0.5rem;
     width: 1.4rem;
     height: 1.4rem;
     object-fit: contain;
